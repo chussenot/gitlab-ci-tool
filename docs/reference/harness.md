@@ -23,6 +23,8 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `docs-build` | Strict MkDocs build into `site/` | `docs` |
 | `compat-matrix` | Replay the compatibility cases, then regenerate the matrix in `gitlab-compatibility.md` (`tools/compatgen`) | `go` (as `compat-matrix-check`) |
 | `compat-matrix-check` | Fail if regenerating the matrix would change the page | `go` |
+| `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
+| `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
 | `docs-serve` | Local preview with live reload | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 
@@ -133,7 +135,7 @@ non-test file. A new package is added to the table in the same commit that creat
 | `.claude/` | Claude Code settings, the session hook, agents and skills |
 | `.agents/skills/` | Agent skills shared by Claude Code and Codex (beads, OpenSpec) |
 | `.codex/` | Codex hooks and configuration written by `bd init` |
-| `tools/` | Phase 0 experiments (the Ruby oracle spike, the YAML divergence experiment) and `tools/upstream`, the upstream map check |
+| `tools/` | Phase 0 experiments (the Ruby oracle spike, the YAML divergence experiment), `tools/upstream`, the upstream map check, and the generators of reference pages (`tools/compatgen`, `tools/diaggen`) |
 | `gitlab-pin.yaml` | The pinned GitLab commit |
 | `scripts/` | The docs gate, the MkDocs hooks, the release-notes extractor |
 | `AGENTS.md`, `CLAUDE.md` | Agent instructions; the beads and pact blocks are tool-managed |

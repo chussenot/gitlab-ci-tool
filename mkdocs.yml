@@ -81,6 +81,7 @@ nav:
       - Development harness: reference/harness.md
       - Compatibility fixture format: reference/fixture-format.md
       - GitLab compatibility: reference/gitlab-compatibility.md
+      - Diagnostic codes: reference/diagnostics.md
   - Explanation:
       - explanation/index.md
       - Architecture: explanation/architecture.md

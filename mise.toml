@@ -140,6 +140,14 @@ run = [
   "go run ./tools/compatgen -check",
 ]
 
+[tasks."diag-docs"]
+description = "Regenerate docs/reference/diagnostics.md from the diagnostic code registry (internal/diag)"
+run = "go run ./tools/diaggen"
+
+[tasks."diag-docs-check"]
+description = "Fail if regenerating docs/reference/diagnostics.md would change it"
+run = "go run ./tools/diaggen -check"
+
 [tasks.check]
 description = "Run the full CI gate locally, serially, as CI does"
 run = [
@@ -148,6 +156,7 @@ run = [
   "mise run lint-scripts",
   "mise run test",
   "mise run compat-matrix-check",
+  "mise run diag-docs-check",
   "mise run build",
   "mise run check-docs",
   "mise run docs-build",
