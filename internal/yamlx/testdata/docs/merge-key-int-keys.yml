@@ -1,0 +1,4 @@
+a: &a {1: one, true: t}
+j:
+  <<: *a
+  1: uno

@@ -42,6 +42,43 @@ entries:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/yaml/result.rb
         lines: 25-41
+  - go: internal/yamlx/load.go
+    note: Loader::Yaml#initialize, load_raw! and load! on one piece (raw size, BOM strip, safe_load, rescue table, parsed size and depth, not-a-Hash)
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+  - go: internal/yamlx/construct.go
+    note: Psych 5.2.2 ToRuby as safe_load runs it with permitted_classes [Symbol, Tags::Reference], aliases true; !reference built as Tags::Base#init_with keeps it
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 30-35
+      - path: lib/gitlab/ci/config/yaml/tags/base.rb
+        lines: 20-28
+  - go: internal/yamlx/tags.go
+    note: the explicit tags safe_load meets, the !reference tag the CI loader registers, and the !!omap domain type production loads
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 30-35
+      - path: lib/gitlab/ci/config/yaml/loader.rb
+        lines: 62-66
+  - go: internal/yamlx/scalar.go
+    note: Psych 5.2.2 ScalarScanner#tokenize, which safe_load applies to plain scalars
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 30-35
+  - go: internal/yamlx/deepsize.go
+    note: DeepSize with an estimate of ObjectSpace.memsize_of (approximate; see the YAML004 description)
+    upstream:
+      - path: gems/gitlab-utils/lib/gitlab/utils/deep_size.rb
+  - go: internal/yamlx/symbolize.go
+    note: load! applies ActiveSupport deep_symbolize_keys
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 59-61
+  - go: internal/yamlx/blank.go
+    note: Yaml#blank? (ActiveSupport Object#blank?)
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 63-65
   - go: internal/yamlx/psycherr.go
     note: Psych::SyntaxError text (psych 5.2.2), the loader's rescue table and the include error prefix
     upstream:

@@ -1,0 +1,3 @@
+# settings: max_yaml_size_bytes=2000
+a: &a [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, y]
+b: [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]

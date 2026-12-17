@@ -1,0 +1,6 @@
+a: !reference [.x, "y", 1]
+b: !reference str
+c: !reference {k: v}
+d: !reference
+e: !reference []
+f: !reference [[x]]

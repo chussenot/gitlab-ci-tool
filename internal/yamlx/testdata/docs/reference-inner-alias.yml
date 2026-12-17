@@ -1,0 +1,2 @@
+n: &n .x
+a: !reference [*n, y]
