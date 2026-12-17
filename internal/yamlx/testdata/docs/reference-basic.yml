@@ -1,0 +1,4 @@
+.a:
+  s: [x]
+j:
+  script: !reference [.a, s]

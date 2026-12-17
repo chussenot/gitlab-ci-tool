@@ -1,0 +1,2 @@
+b: &b {x: 1}
+r: !reference {<<: *b, y: 2}

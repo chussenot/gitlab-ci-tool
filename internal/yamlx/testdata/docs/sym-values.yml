@@ -1,0 +1,4 @@
+a: :x
+b: :"x y"
+c: ::d
+d: !ruby/sym e

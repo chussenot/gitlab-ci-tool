@@ -1,0 +1,13 @@
+1: int
+010: octal
+1.5: float
+true: bool
+off: bool
+~: nil
+12345678901234567890: big
+:s: sym
+"q": str
+? [a, b]
+: seq
+? {x: 1}
+: map

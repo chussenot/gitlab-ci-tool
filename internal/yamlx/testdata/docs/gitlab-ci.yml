@@ -1,0 +1,16 @@
+.base: &base
+  image: ruby:3.4
+  before_script: [bundle install]
+variables:
+  ON: on
+  V: 1.10
+  OCT: 010
+  T: "true"
+rspec:
+  <<: *base
+  script:
+    - !reference [.setup, script]
+    - rspec
+  rules:
+    - if: $CI
+      when: on_success

@@ -1,0 +1,2 @@
+a: *later
+b: &later 1

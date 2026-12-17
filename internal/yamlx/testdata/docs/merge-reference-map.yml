@@ -1,0 +1,2 @@
+j:
+  <<: !reference {a: 1}

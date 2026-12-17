@@ -1,0 +1,4 @@
+base: &b {k: [1, 2]}
+use: *b
+list: &l [x, y]
+again: [*l, *l]

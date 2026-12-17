@@ -1,0 +1,19 @@
+#= Quoted scalars stay strings
+"on"
+'on'
+"1.10"
+'010'
+"~"
+''
+""
+"null"
+"2024-01-01"
+':sym'
+":sym"
+"1:20"
+"\x41"
+"\u00e9"
+"a\tb"
+'it''s'
+"line1\nline2"
+"\/"

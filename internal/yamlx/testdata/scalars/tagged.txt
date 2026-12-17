@@ -1,0 +1,226 @@
+#= Core tags
+!!str 123
+!!str yes
+!!str
+!!str ~
+!!str "x"
+!<tag:yaml.org,2002:str> 7
+!!int 5
+!!int "5"
+!!int "010"
+!!int 0x1F
+!!int abc
+!!int 1.5
+!!int ""
+!!int
+!!float 1
+!!float "1"
+!!float 1.5
+!!float 1e3
+!!float 1E3
+!!float 0x1F
+!!float 010
+!!float 08
+!!float 1_000
+!!float 1,000
+!!float .inf
+!!float .nan
+!!float abc
+!!float ""
+!!float yes
+!!float :sym
+!!float 1:20
+!!float 0b101
+!!float 1.
+!!float .5
+!!float 1e
+!!float " 1.5 "
+!!float 1__0
+!!bool yes
+!!bool "no"
+!!bool 1
+!!bool maybe
+!!null ""
+!!null ~
+!!null x
+!!null
+!!timestamp "x"
+!!timestamp 2024-01-01
+!!binary aGVsbG8=
+!!binary "aGVs bG8="
+!!binary ""
+!!binary !!!
+!!binary /w==
+!binary aGVsbG8=
+!!seq x
+!!map x
+!!omap x
+!!set x
+!!merge x
+!!value x
+#= Local and unknown tags
+!foo bar
+!foo 123
+!foo "123"
+!foo "yes"
+!foo 'on'
+!foo ""
+!foo
+! 123
+! "123"
+! yes
+!str 123
+!str:Foo x
+!ruby/string x
+!ruby/string:Foo x
+!ruby/sym bar
+!ruby/symbol bar
+!ruby/sym:x bar
+!ruby/sym ""
+!ruby/regexp /a/
+!ruby/range 1..2
+!ruby/object:BigDecimal 1.5
+!ruby/object:DateTime 2024-01-01T10:00:00Z
+!ruby/object:Complex 1+2i
+!ruby/object:Rational 1/2
+!ruby/object:Foo x
+!ruby/object x
+!ruby/object:ActiveSupport::TimeWithZone x
+!ruby/class Symbol
+!ruby/class Foo
+!ruby/class ""
+!ruby/module Kernel
+!ruby/encoding UTF-8
+!ruby/encoding nope
+!ruby/struct x
+!ruby/exception x
+!ruby/array x
+!ruby/hash x
+!reference x
+!reference "x"
+!reference 1
+!reference
+!float 1
+!float x
+!binary x
+!seq x
+!map:Foo x
+#= Tagged collections
+!!seq [a, b]
+!!map {a: 1}
+!!str [a]
+!!str {str: hello}
+!!str {}
+!!str {a: 1}
+!foo [a, 1]
+!foo {a: 1}
+!!set {a, b}
+!!set {}
+!set {a}
+!!omap []
+!!omap [{a: 1}]
+!!omap [{a: 1}, {b: 2}]
+!!omap [a]
+!!omap {a: 1}
+!omap [{a: 1}]
+!ruby/object {a: 1}
+!ruby/object:Hash {a: 1}
+!ruby/object:Foo {a: 1}
+!ruby/object:Complex {real: 1}
+!ruby/struct {a: 1}
+!ruby/struct:Foo {a: 1}
+!ruby/range {begin: 1}
+!ruby/exception {message: x}
+!ruby/array:Foo [a]
+!ruby/array:Foo {internal: []}
+!ruby/hash:Foo {a: 1}
+!ruby/hash-with-ivars {elements: {a: 1}}
+!ruby/hash-with-ivars:Foo {elements: {a: 1}}
+!map:Foo {a: 1}
+!ruby/marshalable:Foo {a: 1}
+!ruby/object:ActiveSupport::TimeWithZone {a: 1}
+!ruby/object:ActiveSupport::TimeWithZone [a]
+!seq:Foo [a]
+!reference [a, b]
+!reference [.a, "b", 1]
+!reference []
+!reference {a: 1}
+!reference {}
+!reference [[a]]
+!reference [*x]
+#= More floats via !!float (Ruby Float())
+!!float "0x1.8p1"
+!!float "0x"
+!!float "0x.8"
+!!float "0x1."
+!!float "0x1p"
+!!float "0x_1"
+!!float "1e5_0"
+!!float "1_e5"
+!!float "1._5"
+!!float "1_.5"
+!!float "1.5_5"
+!!float "1.e5"
+!!float ".e5"
+!!float "-0"
+!!float "0b101"
+!!float "0o10"
+!!float "1 2"
+!!float "Infinity"
+!!float "1e400"
+!!float "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+!!float "123456789012345678901234567890"
+!!float 9007199254740993
+!!float 12345678901234567890123
+!!float "0x1F_F"
+!!float "0x1g"
+!!float "  "
+!!float "1e-5_0"
+!!float "1E+05"
+!!float " 0x10 "
+!!float "1.5e3.5"
+!!float "-.5e1"
+!!float "+0x1.0p-1"
+!!float "0X1P1"
+!!float ".e+3"
+!!float -.e+3
+#= Plain floats that reach Float() oddly
+.e+3
+-.e+3
++.e-1
+1.e+3
+_1.5
+1._5e+3
+1,.5
+,1.5
+#= Omap forms
+!omap [{}]
+!omap [[]]
+!omap [[a, b]]
+!omap [[a]]
+!omap [{a: 1, b: 2}]
+!!omap [[[a, b]]]
+!!omap [{[a, b]: c}]
+!!omap [{[a]: c}]
+!!omap [{[a, b, c]: d}]
+#= Merge oddities
+!ruby/object:Gitlab::Ci::Config::Yaml::Tags::Reference {a: 1}
+!ruby/hash-with-ivars {elements: [a, 1, b, 2]}
+!ruby/hash-with-ivars {other: 1, elements: {a: 1}}
+!!str {str: 1}
+!!str {str: x, str: y}
+!str: x
+!ruby/class Gitlab::Ci::Config::Yaml::Tags::Reference
+!str:Symbol x
+!<!yaml.org,2002/omap> x
+#= Integer to Float rounding (Float(Integer))
+!!float 9007199254740995
+!!float 9007199254740997
+!!float 18014398509481987
+!!float 36893488147419103231
+!!float 1180591620717411434496
+!!float 1180591620717411434497
+!!float 1180591620717411696640
+!!float -1180591620717411434497
+!!float 4611686018427387903
+!!float 4611686018427387905
