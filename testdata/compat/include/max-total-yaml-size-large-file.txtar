@@ -1,0 +1,285 @@
+A file longer than 614 bytes counts as 40 bytes, because GitLab measures the Ruby string object, which then shares its buffer: 80 + 40 fits a limit of 120.
+area: include
+features: [include.local, include.limits]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+settings: { ci_max_total_yaml_size_bytes: 120 }
+-- .gitlab-ci.yml --
+include: [ci/s.yml, ci/l.yml]
+j:
+  script: echo
+-- ci/s.yml --
+small:
+  script: echo
+-- ci/l.yml --
+large:
+  script:
+    - echo line 0 of a file longer than a Ruby slot
+    - echo line 1 of a file longer than a Ruby slot
+    - echo line 2 of a file longer than a Ruby slot
+    - echo line 3 of a file longer than a Ruby slot
+    - echo line 4 of a file longer than a Ruby slot
+    - echo line 5 of a file longer than a Ruby slot
+    - echo line 6 of a file longer than a Ruby slot
+    - echo line 7 of a file longer than a Ruby slot
+    - echo line 8 of a file longer than a Ruby slot
+    - echo line 9 of a file longer than a Ruby slot
+    - echo line 10 of a file longer than a Ruby slot
+    - echo line 11 of a file longer than a Ruby slot
+    - echo line 12 of a file longer than a Ruby slot
+    - echo line 13 of a file longer than a Ruby slot
+    - echo line 14 of a file longer than a Ruby slot
+    - echo line 15 of a file longer than a Ruby slot
+    - echo line 16 of a file longer than a Ruby slot
+    - echo line 17 of a file longer than a Ruby slot
+    - echo line 18 of a file longer than a Ruby slot
+    - echo line 19 of a file longer than a Ruby slot
+    - echo line 20 of a file longer than a Ruby slot
+    - echo line 21 of a file longer than a Ruby slot
+    - echo line 22 of a file longer than a Ruby slot
+    - echo line 23 of a file longer than a Ruby slot
+    - echo line 24 of a file longer than a Ruby slot
+    - echo line 25 of a file longer than a Ruby slot
+    - echo line 26 of a file longer than a Ruby slot
+    - echo line 27 of a file longer than a Ruby slot
+    - echo line 28 of a file longer than a Ruby slot
+    - echo line 29 of a file longer than a Ruby slot
+    - echo line 30 of a file longer than a Ruby slot
+    - echo line 31 of a file longer than a Ruby slot
+    - echo line 32 of a file longer than a Ruby slot
+    - echo line 33 of a file longer than a Ruby slot
+    - echo line 34 of a file longer than a Ruby slot
+    - echo line 35 of a file longer than a Ruby slot
+    - echo line 36 of a file longer than a Ruby slot
+    - echo line 37 of a file longer than a Ruby slot
+    - echo line 38 of a file longer than a Ruby slot
+    - echo line 39 of a file longer than a Ruby slot
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 120,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:24:50Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "small": {
+      "script": "echo"
+    },
+    "large": {
+      "script": [
+        "echo line 0 of a file longer than a Ruby slot",
+        "echo line 1 of a file longer than a Ruby slot",
+        "echo line 2 of a file longer than a Ruby slot",
+        "echo line 3 of a file longer than a Ruby slot",
+        "echo line 4 of a file longer than a Ruby slot",
+        "echo line 5 of a file longer than a Ruby slot",
+        "echo line 6 of a file longer than a Ruby slot",
+        "echo line 7 of a file longer than a Ruby slot",
+        "echo line 8 of a file longer than a Ruby slot",
+        "echo line 9 of a file longer than a Ruby slot",
+        "echo line 10 of a file longer than a Ruby slot",
+        "echo line 11 of a file longer than a Ruby slot",
+        "echo line 12 of a file longer than a Ruby slot",
+        "echo line 13 of a file longer than a Ruby slot",
+        "echo line 14 of a file longer than a Ruby slot",
+        "echo line 15 of a file longer than a Ruby slot",
+        "echo line 16 of a file longer than a Ruby slot",
+        "echo line 17 of a file longer than a Ruby slot",
+        "echo line 18 of a file longer than a Ruby slot",
+        "echo line 19 of a file longer than a Ruby slot",
+        "echo line 20 of a file longer than a Ruby slot",
+        "echo line 21 of a file longer than a Ruby slot",
+        "echo line 22 of a file longer than a Ruby slot",
+        "echo line 23 of a file longer than a Ruby slot",
+        "echo line 24 of a file longer than a Ruby slot",
+        "echo line 25 of a file longer than a Ruby slot",
+        "echo line 26 of a file longer than a Ruby slot",
+        "echo line 27 of a file longer than a Ruby slot",
+        "echo line 28 of a file longer than a Ruby slot",
+        "echo line 29 of a file longer than a Ruby slot",
+        "echo line 30 of a file longer than a Ruby slot",
+        "echo line 31 of a file longer than a Ruby slot",
+        "echo line 32 of a file longer than a Ruby slot",
+        "echo line 33 of a file longer than a Ruby slot",
+        "echo line 34 of a file longer than a Ruby slot",
+        "echo line 35 of a file longer than a Ruby slot",
+        "echo line 36 of a file longer than a Ruby slot",
+        "echo line 37 of a file longer than a Ruby slot",
+        "echo line 38 of a file longer than a Ruby slot",
+        "echo line 39 of a file longer than a Ruby slot"
+      ]
+    },
+    "j": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\nsmall:\n  script: echo\nlarge:\n  script:\n  - echo line 0 of a file longer than a Ruby slot\n  - echo line 1 of a file longer than a Ruby slot\n  - echo line 2 of a file longer than a Ruby slot\n  - echo line 3 of a file longer than a Ruby slot\n  - echo line 4 of a file longer than a Ruby slot\n  - echo line 5 of a file longer than a Ruby slot\n  - echo line 6 of a file longer than a Ruby slot\n  - echo line 7 of a file longer than a Ruby slot\n  - echo line 8 of a file longer than a Ruby slot\n  - echo line 9 of a file longer than a Ruby slot\n  - echo line 10 of a file longer than a Ruby slot\n  - echo line 11 of a file longer than a Ruby slot\n  - echo line 12 of a file longer than a Ruby slot\n  - echo line 13 of a file longer than a Ruby slot\n  - echo line 14 of a file longer than a Ruby slot\n  - echo line 15 of a file longer than a Ruby slot\n  - echo line 16 of a file longer than a Ruby slot\n  - echo line 17 of a file longer than a Ruby slot\n  - echo line 18 of a file longer than a Ruby slot\n  - echo line 19 of a file longer than a Ruby slot\n  - echo line 20 of a file longer than a Ruby slot\n  - echo line 21 of a file longer than a Ruby slot\n  - echo line 22 of a file longer than a Ruby slot\n  - echo line 23 of a file longer than a Ruby slot\n  - echo line 24 of a file longer than a Ruby slot\n  - echo line 25 of a file longer than a Ruby slot\n  - echo line 26 of a file longer than a Ruby slot\n  - echo line 27 of a file longer than a Ruby slot\n  - echo line 28 of a file longer than a Ruby slot\n  - echo line 29 of a file longer than a Ruby slot\n  - echo line 30 of a file longer than a Ruby slot\n  - echo line 31 of a file longer than a Ruby slot\n  - echo line 32 of a file longer than a Ruby slot\n  - echo line 33 of a file longer than a Ruby slot\n  - echo line 34 of a file longer than a Ruby slot\n  - echo line 35 of a file longer than a Ruby slot\n  - echo line 36 of a file longer than a Ruby slot\n  - echo line 37 of a file longer than a Ruby slot\n  - echo line 38 of a file longer than a Ruby slot\n  - echo line 39 of a file longer than a Ruby slot\nj:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "small",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "large",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo line 0 of a file longer than a Ruby slot",
+          "echo line 1 of a file longer than a Ruby slot",
+          "echo line 2 of a file longer than a Ruby slot",
+          "echo line 3 of a file longer than a Ruby slot",
+          "echo line 4 of a file longer than a Ruby slot",
+          "echo line 5 of a file longer than a Ruby slot",
+          "echo line 6 of a file longer than a Ruby slot",
+          "echo line 7 of a file longer than a Ruby slot",
+          "echo line 8 of a file longer than a Ruby slot",
+          "echo line 9 of a file longer than a Ruby slot",
+          "echo line 10 of a file longer than a Ruby slot",
+          "echo line 11 of a file longer than a Ruby slot",
+          "echo line 12 of a file longer than a Ruby slot",
+          "echo line 13 of a file longer than a Ruby slot",
+          "echo line 14 of a file longer than a Ruby slot",
+          "echo line 15 of a file longer than a Ruby slot",
+          "echo line 16 of a file longer than a Ruby slot",
+          "echo line 17 of a file longer than a Ruby slot",
+          "echo line 18 of a file longer than a Ruby slot",
+          "echo line 19 of a file longer than a Ruby slot",
+          "echo line 20 of a file longer than a Ruby slot",
+          "echo line 21 of a file longer than a Ruby slot",
+          "echo line 22 of a file longer than a Ruby slot",
+          "echo line 23 of a file longer than a Ruby slot",
+          "echo line 24 of a file longer than a Ruby slot",
+          "echo line 25 of a file longer than a Ruby slot",
+          "echo line 26 of a file longer than a Ruby slot",
+          "echo line 27 of a file longer than a Ruby slot",
+          "echo line 28 of a file longer than a Ruby slot",
+          "echo line 29 of a file longer than a Ruby slot",
+          "echo line 30 of a file longer than a Ruby slot",
+          "echo line 31 of a file longer than a Ruby slot",
+          "echo line 32 of a file longer than a Ruby slot",
+          "echo line 33 of a file longer than a Ruby slot",
+          "echo line 34 of a file longer than a Ruby slot",
+          "echo line 35 of a file longer than a Ruby slot",
+          "echo line 36 of a file longer than a Ruby slot",
+          "echo line 37 of a file longer than a Ruby slot",
+          "echo line 38 of a file longer than a Ruby slot",
+          "echo line 39 of a file longer than a Ruby slot"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "ci/s.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/s.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/ci/s.yml",
+      "extra": {}
+    },
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "ci/l.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/l.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/ci/l.yml",
+      "extra": {}
+    }
+  ]
+}

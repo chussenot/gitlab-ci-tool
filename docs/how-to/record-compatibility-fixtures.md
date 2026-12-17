@@ -149,12 +149,20 @@ metadata all run unchanged. `Gitlab::Git::Blob` is not used: it needs the
 `charlock_holmes` native gem, so the stand-in returns plain blobs with the attributes
 include code reads.
 
-One part of the repository stand-in decides results, so it follows production closely:
+Two parts of the repository stand-in decide results, so they follow production closely:
 
 - **Wildcard includes.** `search_files_by_wildcard_path` is `Repository`'s own code (the
   glob turned into an RE2 pattern with `RE2::Regexp.escape`); Gitaly's
   `SearchFilesByName` is replaced by matching that pattern, with the `re2` gem, against
   every path of the case, sorted by bytes as `git ls-tree -r` lists them.
+- **Blob data.** `ci_max_total_yaml_size_bytes` is checked against
+  `ObjectSpace.memsize_of(file.content.to_s)`, the size of the Ruby string object, not
+  of the file. The stand-in builds that string the way production does (Gitaly chunks
+  joined, forced to UTF-8, then `::Blob#data`'s `encode`), so the measure is
+  production's on the pinned Ruby: 40, 80, 160, 320 or 640 bytes for a file of up to
+  614 bytes (the string's slot), and 40 for any larger file (the string shares its
+  buffer). The total is kept per level of nesting (`Context#mutate` starts each nested
+  context at 0), not over the whole include tree.
 
 ### Where a recording can differ from a real GitLab 19.7.0-ee
 
