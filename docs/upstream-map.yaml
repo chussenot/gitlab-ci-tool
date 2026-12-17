@@ -13,4 +13,8 @@
 #           lines: 10-48                        # optional, 1-based, inclusive
 #
 version: 1
-entries: []
+entries:
+  - go: internal/edgestages/edgestages.go
+    note: inject_edge_stages! only; the default stage list belongs to typed composition, EE reserved stages are out of scope
+    upstream:
+      - path: lib/gitlab/ci/config/stages.rb
