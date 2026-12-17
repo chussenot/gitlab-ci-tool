@@ -18,3 +18,7 @@ entries:
     note: inject_edge_stages! only; the default stage list belongs to typed composition, EE reserved stages are out of scope
     upstream:
       - path: lib/gitlab/ci/config/stages.rb
+  - go: internal/render/yaml.go
+    note: merged_yaml is Psych's to_yaml; the Psych and libyaml ports in internal/render are not GitLab code
+    upstream:
+      - path: lib/gitlab/ci/config.rb
