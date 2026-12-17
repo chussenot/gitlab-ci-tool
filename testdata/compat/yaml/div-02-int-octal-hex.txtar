@@ -1,0 +1,93 @@
+YAML divergence corpus input 02-int-octal-hex (yaml.scalars).
+area: yaml
+features: [yaml.scalars]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:26
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+a: 010
+b: 0o10
+c: 0x1F
+d: 0b101
+e: 08
+f: 09
+g: 0_7
+h: -010
+i: +010
+j: 1_000
+k: 1,000
+l: 1,2,3
+m: 12345678901234567890
+n: -0
+o: +12
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:29Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs a config should implement the script:, run:, or trigger: keyword",
+    "jobs b config should implement the script:, run:, or trigger: keyword",
+    "jobs c config should implement the script:, run:, or trigger: keyword",
+    "jobs d config should implement the script:, run:, or trigger: keyword",
+    "jobs e config should implement the script:, run:, or trigger: keyword",
+    "jobs f config should implement the script:, run:, or trigger: keyword",
+    "jobs g config should implement the script:, run:, or trigger: keyword",
+    "jobs h config should implement the script:, run:, or trigger: keyword",
+    "jobs i config should implement the script:, run:, or trigger: keyword",
+    "jobs j config should implement the script:, run:, or trigger: keyword",
+    "jobs k config should implement the script:, run:, or trigger: keyword",
+    "jobs l config should implement the script:, run:, or trigger: keyword",
+    "jobs m config should implement the script:, run:, or trigger: keyword",
+    "jobs n config should implement the script:, run:, or trigger: keyword",
+    "jobs o config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a": 8,
+    "b": "0o10",
+    "c": 31,
+    "d": 5,
+    "e": "08",
+    "f": "09",
+    "g": 7,
+    "h": -8,
+    "i": 8,
+    "j": 1000,
+    "k": 1000,
+    "l": 123,
+    "m": {
+      "$bigint": "12345678901234567890"
+    },
+    "n": 0,
+    "o": 12
+  },
+  "merged_yaml": "---\na: 8\nb: 0o10\nc: 31\nd: 5\ne: '08'\nf: '09'\ng: 7\nh: -8\ni: 8\nj: 1000\nk: 1000\nl: 123\nm: 12345678901234567890\n\"n\": 0\no: 12\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

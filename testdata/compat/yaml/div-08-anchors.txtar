@@ -1,0 +1,92 @@
+YAML divergence corpus input 08-anchors (yaml.anchors, yaml.typed-keys).
+area: yaml
+features: [yaml.anchors, yaml.typed-keys]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:161
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+scalar: &s hello
+s_alias: *s
+seq: &q [1, 2]
+q_alias: *q
+redefine1: &r first
+redefine2: &r second
+r_alias: *r
+*s : key_from_alias
+map: &m {k: v}
+nested: {a: *m, b: *q}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:50Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs scalar config should implement the script:, run:, or trigger: keyword",
+    "jobs s_alias config should implement the script:, run:, or trigger: keyword",
+    "jobs seq config should implement the script:, run:, or trigger: keyword",
+    "jobs q_alias config should implement the script:, run:, or trigger: keyword",
+    "jobs redefine1 config should implement the script:, run:, or trigger: keyword",
+    "jobs redefine2 config should implement the script:, run:, or trigger: keyword",
+    "jobs r_alias config should implement the script:, run:, or trigger: keyword",
+    "jobs hello config should implement the script:, run:, or trigger: keyword",
+    "jobs map config should implement the script:, run:, or trigger: keyword",
+    "jobs nested config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "scalar": "hello",
+    "s_alias": "hello",
+    "seq": [
+      1,
+      2
+    ],
+    "q_alias": [
+      1,
+      2
+    ],
+    "redefine1": "first",
+    "redefine2": "second",
+    "r_alias": "second",
+    "hello": "key_from_alias",
+    "map": {
+      "k": "v"
+    },
+    "nested": {
+      "a": {
+        "k": "v"
+      },
+      "b": [
+        1,
+        2
+      ]
+    }
+  },
+  "merged_yaml": "---\nscalar: hello\ns_alias: hello\nseq:\n- 1\n- 2\nq_alias:\n- 1\n- 2\nredefine1: first\nredefine2: second\nr_alias: second\nhello: key_from_alias\nmap:\n  k: v\nnested:\n  a:\n    k: v\n  b:\n  - 1\n  - 2\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

@@ -1,0 +1,91 @@
+YAML divergence corpus input 22-misc-scalars (yaml.scalars).
+area: yaml
+features: [yaml.scalars]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:312
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+eq: =
+dot: .
+tilde_str: ~x
+colon_end: 'a:'
+hash_in: a#b
+sp_hash: a #comment
+amp: a&b
+backslash: a\b
+percent: '%x'
+version: 1.10
+ver2: 1.2.3
+semver: v1.0
+yesno: yes/no
+six: noway!
+nine: 1_2_3
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:10:38Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs eq config should implement the script:, run:, or trigger: keyword",
+    "jobs dot config should implement the script:, run:, or trigger: keyword",
+    "jobs tilde_str config should implement the script:, run:, or trigger: keyword",
+    "jobs colon_end config should implement the script:, run:, or trigger: keyword",
+    "jobs hash_in config should implement the script:, run:, or trigger: keyword",
+    "jobs sp_hash config should implement the script:, run:, or trigger: keyword",
+    "jobs amp config should implement the script:, run:, or trigger: keyword",
+    "jobs backslash config should implement the script:, run:, or trigger: keyword",
+    "jobs percent config should implement the script:, run:, or trigger: keyword",
+    "jobs version config should implement the script:, run:, or trigger: keyword",
+    "jobs ver2 config should implement the script:, run:, or trigger: keyword",
+    "jobs semver config should implement the script:, run:, or trigger: keyword",
+    "jobs yesno config should implement the script:, run:, or trigger: keyword",
+    "jobs six config should implement the script:, run:, or trigger: keyword",
+    "jobs nine config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "eq": "=",
+    "dot": ".",
+    "tilde_str": "~x",
+    "colon_end": "a:",
+    "hash_in": "a#b",
+    "sp_hash": "a",
+    "amp": "a&b",
+    "backslash": "a\\b",
+    "percent": "%x",
+    "version": 1.1,
+    "ver2": "1.2.3",
+    "semver": "v1.0",
+    "yesno": "yes/no",
+    "six": "noway!",
+    "nine": 123
+  },
+  "merged_yaml": "---\neq: \"=\"\ndot: \".\"\ntilde_str: \"~x\"\ncolon_end: 'a:'\nhash_in: a#b\nsp_hash: a\namp: a&b\nbackslash: a\\b\npercent: \"%x\"\nversion: 1.1\nver2: 1.2.3\nsemver: v1.0\nyesno: yes/no\nsix: noway!\nnine: 123\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

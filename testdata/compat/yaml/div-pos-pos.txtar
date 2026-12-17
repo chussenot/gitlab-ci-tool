@@ -1,0 +1,84 @@
+YAML divergence corpus input pos-pos (yaml.split, yaml.merge-keys, yaml.anchors).
+area: yaml
+features: [yaml.split, yaml.merge-keys, yaml.anchors]
+source: corpus:tools/yaml-divergence/corpus-pos/pos.yml
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+.base: &base
+  image: ruby:3.3
+  variables:
+    A: "1"
+job:
+  <<: *base
+  script:
+    - é: x
+    - "日本" 
+  after: *base
+  tabbed:	v
+---
+second: doc
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:11:00Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job config contains unknown keys: after, tabbed"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".base": {
+      "image": "ruby:3.3",
+      "variables": {
+        "A": "1"
+      }
+    },
+    "job": {
+      "image": "ruby:3.3",
+      "variables": {
+        "A": "1"
+      },
+      "script": [
+        {
+          "é": "x"
+        },
+        "日本"
+      ],
+      "after": {
+        "image": "ruby:3.3",
+        "variables": {
+          "A": "1"
+        }
+      },
+      "tabbed": "v"
+    }
+  },
+  "merged_yaml": "---\n\".base\":\n  image: ruby:3.3\n  variables:\n    A: '1'\njob:\n  image: ruby:3.3\n  variables:\n    A: '1'\n  script:\n  - é: x\n  - 日本\n  after:\n    image: ruby:3.3\n    variables:\n      A: '1'\n  tabbed: v\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}
