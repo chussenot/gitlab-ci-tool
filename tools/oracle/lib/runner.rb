@@ -118,8 +118,9 @@ module OracleRunner
         'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
       }
       out['stamp'] = stamp
-      unless OracleStubs::STATE.exceptions.empty?
-        raise CaseError, "GitLab reported an exception: #{OracleStubs::STATE.exceptions.map(&:inspect).join('; ')}"
+      unexpected = OracleStubs::STATE.exceptions.reject { |e| out['errors'].include?(OracleEncode.text(e.message)) }
+      unless unexpected.empty?
+        raise CaseError, "GitLab reported an exception: #{unexpected.map(&:inspect).join('; ')}"
       end
 
       out

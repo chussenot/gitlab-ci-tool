@@ -54,8 +54,10 @@ def run_archive(path)
   [archive, OracleRunner.run(archive.files)]
 end
 
+# No nesting limit: `merged` is as deep as GitLab lets a config be (max_yaml_depth,
+# 100 by default, plus the result's own levels), deeper than the JSON gem's default 100.
 def to_json(result)
-  "#{JSON.pretty_generate(result)}\n"
+  "#{JSON.pretty_generate(result, max_nesting: false)}\n"
 end
 
 case command
@@ -73,7 +75,7 @@ when 'record'
     archive, result = run_archive(path)
     previous = archive.files.find { |n, _| n == name }&.last
     if previous
-      old = JSON.parse(previous)
+      old = JSON.parse(previous, max_nesting: false)
       old_at = old.dig('stamp', 'recorded_at')
       candidate = result.merge('stamp' => result['stamp'].merge('recorded_at' => old_at))
       result = candidate if old_at && to_json(candidate) == previous.dup.force_encoding('UTF-8')

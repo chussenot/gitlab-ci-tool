@@ -92,6 +92,29 @@ func TestParsePin(t *testing.T) {
 	mustErr(t, err, "unknown key")
 }
 
+// A recording's merged value is as deep as GitLab lets a config be: max_yaml_depth
+// (100 by default) is a setting. The reader's only cap is encoding/json's 10000
+// levels; the oracle's Psych overflows its stack before 1500, so no recording can
+// come near it.
+func TestValueParseDeep(t *testing.T) {
+	const depth = 9000
+	v, err := ParseValue([]byte(`{"a":` + strings.Repeat("[", depth) + strings.Repeat("]", depth) + "}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for cur, _ := v.Get("a"); cur.Kind == Array; n++ {
+		if len(cur.Items) == 0 {
+			n++
+			break
+		}
+		cur = cur.Items[0]
+	}
+	if n != depth {
+		t.Fatalf("depth %d, want %d", n, depth)
+	}
+}
+
 func TestValueParseAndTags(t *testing.T) {
 	v, err := ParseValue([]byte(`{"b":1,"a":{"$sym":"x"},"c":{"$float":"nan"},"d":{"$bytes":"AAE="},"e":{"$bigint":"123456789012345678901"},"f":[null,true,1.5],"$other":1}`))
 	if err != nil {

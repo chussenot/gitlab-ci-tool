@@ -88,7 +88,8 @@ var bigintRE = regexp.MustCompile(`^-?[0-9]+$`)
 
 // ParseValue decodes one JSON value, keeping object key order and resolving
 // the tagged encodings. Duplicate object keys, malformed tags and trailing
-// data are errors.
+// data are errors, and so is nesting beyond encoding/json's 10000 levels, far
+// deeper than any recording (the oracle's Psych cannot parse 1500).
 func ParseValue(data []byte) (Value, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()

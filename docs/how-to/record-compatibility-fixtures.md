@@ -131,7 +131,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
 | `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops |
 | `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
-| `Gitlab::ErrorTracking` | Sentry | Records the exception; the case then fails to record instead of producing a silent result |
+| `Gitlab::ErrorTracking` | Sentry | Records the exception. The case then fails to record, unless GitLab surfaced the exception's message as an error of the result: `Config#expand_config` tracks a `DataTooLargeError` (`The provided YAML is too big`, `The parsed YAML is too big`) and raises it again as a `ConfigError`, which `YamlProcessor` returns as the user-visible error |
 | `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |
 | `Ci::Build.failure_reasons` | ActiveRecord enum | `Enums::Ci::CommitStatus.failure_reasons`, the file the model's enum is built from |
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
@@ -190,5 +190,8 @@ produced. Details the format page leaves open:
   `includes[].type` (`{"$sym": "local"}`) and `jobs[].scheduling_type`.
 - Ruby object addresses in strings are normalised to `0xXXXXXXXX`
   ([fixture format](../reference/fixture-format.md#oracle-result)).
+- `merged` has no depth limit of its own: a config as deep as `max_yaml_depth` allows is
+  recorded (the JSON gem's default nesting cap of 100 is lifted). Psych itself overflows
+  the stack before about 1500 levels, so deeper configs cannot be recorded.
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.
