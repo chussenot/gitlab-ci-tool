@@ -1,0 +1,23 @@
+---
+title: Architecture decision records
+description: The index of architecture decision records, one decision per page, with the context and the alternatives considered.
+audience: contributors
+---
+
+# Architecture decision records
+
+Each record states one decision, the forces behind it, the alternatives that lost
+and the consequences. The format and when an ADR is required are set by
+[ADR-0001](0001-record-architecture-decisions.md).
+
+| ADR | Decision |
+|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions |
+| [0002](0002-traceable-go-reimplementation.md) | Reimplement GitLab's semantics in Go, stage by stage, with an explicit upstream map |
+| [0003](0003-provenance-carrying-value-tree.md) | A single immutable, provenance-carrying value tree is the core data model |
+| [0004](0004-yaml-parsing-layer.md) | YAML layer: vendored libyaml port plus our own Psych-compatible constructor |
+| [0005](0005-explicit-external-resolution.md) | External includes are resolved through explicit sources and a lockfile |
+| [0006](0006-dual-diagnostics-model.md) | Diagnostics distinguish what GitLab reports from what the tool can tell you |
+| [0007](0007-pin-upstream-gitlab-version.md) | Target one pinned GitLab version at a time, with explicit feature flags |
+| [0008](0008-oracle-strategy.md) | Differential testing uses GitLab's own Ruby code as the primary oracle |
+| [0009](0009-scope-config-processing-vs-pipeline-simulation.md) | Separate deterministic configuration processing from pipeline simulation |
