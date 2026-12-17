@@ -85,7 +85,7 @@ when 'record'
     File.binwrite(path, updated) if changed
     ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
     warn format('%-9s %-6s %5d ms  %s', changed ? 'recorded' : 'unchanged', result['valid'] ? 'valid' : 'invalid', ms, path)
-  rescue StandardError => e
+  rescue StandardError, NotImplementedError => e
     failed += 1
     warn "error     #{path}: #{e.class}: #{e.message}"
   end
