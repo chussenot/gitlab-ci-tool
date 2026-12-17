@@ -13,4 +13,12 @@
 #           lines: 10-48                        # optional, 1-based, inclusive
 #
 version: 1
-entries: []
+entries:
+  - go: internal/reference
+    note: "Resolver, Reference and Base as one stage; recovery after the first error is the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/yaml/tags/resolver.rb
+      - path: lib/gitlab/ci/config/yaml/tags/reference.rb
+      - path: lib/gitlab/ci/config/yaml/tags/base.rb
+      - path: lib/gitlab/ci/config.rb
+        lines: 241-247
