@@ -15,7 +15,7 @@ specified in `openspec/specs/` before they are built.
 
 | Command | Effect |
 |---|---|
-| `gitlab-ci-tool version` | Print `gitlab-ci-tool <version>` and exit 0 |
+| `gitlab-ci-tool version` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit; exit 0 |
 | `gitlab-ci-tool --version`, `-v` | Same as `version` |
 | `gitlab-ci-tool --help`, `-h`, `help` | Print the usage to standard output and exit 0 |
 
@@ -24,7 +24,7 @@ $ gitlab-ci-tool --help
 gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
 
 Usage:
-  gitlab-ci-tool version    Print the version and exit
+  gitlab-ci-tool version    Print the tool and pinned GitLab versions
   gitlab-ci-tool --version  Same as version
   gitlab-ci-tool --help     Print this help
 ```
@@ -45,3 +45,13 @@ The version printed is, in order of preference:
 2. the module version recorded by
    `go install github.com/chussenot/gitlab-ci-tool/cmd/gitlab-ci-tool@vX.Y.Z`;
 3. `dev`, for a plain `go build` or `go run`.
+
+The second line names the GitLab release the tool reproduces
+([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)), read from
+`gitlab-pin.yaml` at build time:
+
+```console
+$ gitlab-ci-tool version
+gitlab-ci-tool v0.1.0
+gitlab 19.7.0-ee (e550935b1397)
+```
