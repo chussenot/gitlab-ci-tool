@@ -379,8 +379,9 @@ reports. Diagnostics after the first unsupported point are reported, but marked 
 ### 6.2 Codes
 
 A code is a stage mnemonic plus three digits. Codes are never reused or renumbered; retired
-codes stay reserved. The registry is a Go table from which `docs/diagnostics.md` is
-generated.
+codes stay reserved. The registry is a Go table in `internal/diag` from which
+[`docs/reference/diagnostics.md`](../reference/diagnostics.md) is generated
+(`mise run diag-docs`).
 
 | Mnemonic | Stage | Examples |
 |---|---|---|

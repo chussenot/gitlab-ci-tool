@@ -1,0 +1,207 @@
+package explain
+
+import (
+	"sort"
+	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+// The sources a trace groups values by, in the order groups are listed.
+const (
+	// SourceOwn: written in the job's own document.
+	SourceOwn = "own"
+	// SourceInclude: written in another document, merged in by an include.
+	SourceInclude = "include"
+	// SourceExtends: inherited from an extends base.
+	SourceExtends = "extends"
+	// SourceReference: the result of a !reference.
+	SourceReference = "reference"
+	// SourceInjected: synthesised (inject, policy-inject).
+	SourceInjected = "injected"
+)
+
+var sourceRank = map[string]int{SourceOwn: 0, SourceInclude: 1, SourceExtends: 2, SourceReference: 3, SourceInjected: 4}
+
+// JobTrace is every leaf of one job with its history, grouped by source.
+type JobTrace struct {
+	// Job is the job name; Path its path.
+	Job  string    `json:"job"`
+	Path prov.Path `json:"path"`
+	// Pos is the position of the job's key, nil when unknown.
+	Pos *Position `json:"pos"`
+	// Includes is the include chain of the job key's document.
+	Includes []ChainLink `json:"includes"`
+	// Groups are the leaves grouped by source: own document first, then
+	// each other document (by document ID), each extends chain, each
+	// reference target, then synthesised values; within a source, groups
+	// and entries keep the job's key order.
+	Groups []Group `json:"groups"`
+
+	graph *Graph
+}
+
+// Group is the leaves of a job that come from one source.
+type Group struct {
+	// Source is one of the Source* constants.
+	Source string `json:"source"`
+	// File names the document, for own and include groups.
+	File string `json:"file"`
+	// Doc is that document's ID (0 for other sources).
+	Doc prov.DocID `json:"doc"`
+	// Chain is, for an extends group, the chain from the job to the base
+	// that supplied the values (the outermost extends step).
+	Chain []ExtendsLink `json:"chain"`
+	// Base is, for an extends group, the base that supplied the values.
+	Base string `json:"base"`
+	// Target is, for a reference group, the referenced path (dotted); Tag
+	// the position of the !reference tag.
+	Target string    `json:"target"`
+	Tag    *Position `json:"tag"`
+	// Entries are the leaves, in the job's key order.
+	Entries []Entry `json:"entries"`
+}
+
+// Entry is one leaf of a job.
+type Entry struct {
+	// Path is the leaf's full path; Key its path relative to the job.
+	Path prov.Path `json:"path"`
+	Key  prov.Path `json:"key"`
+	Kind string    `json:"kind"`
+	// Value is the leaf in Ruby's inspect form.
+	Value string `json:"value"`
+	// Enclosing are the !reference and alias steps of the collections
+	// enclosing the leaf, nearest first.
+	Enclosing []Enclosing `json:"enclosing"`
+	Derived
+}
+
+// Trace lists every leaf of the top-level entry job under root (scalars,
+// references and empty collections, tree.Leaves) with its history, grouped by
+// the source it comes from. The error is a *NotFoundError (Job set) when root
+// has no such entry or its value is not a mapping.
+func Trace(root *tree.Node, g *Graph, job string) (*JobTrace, error) {
+	var jobNode, jobKey *tree.Node
+	if root != nil && root.Kind() == tree.KindMap {
+		for k, v := range root.Map().All() {
+			if tree.KeyString(k) == job && v.Kind() == tree.KindMap {
+				jobKey, jobNode = k, v
+				break
+			}
+		}
+	}
+	if jobNode == nil {
+		e := &NotFoundError{Input: job, Job: true, Missing: job, Candidates: []string{}}
+		if root != nil {
+			nf := notFound(prov.Path{}, root, []comp{{text: job, index: -1}}, "")
+			e.Nearest, e.Candidates, e.Container = nf.Nearest, nf.Candidates, nf.Container
+		}
+		return nil, e
+	}
+	jp := prov.KeyPath(job)
+	t := &JobTrace{Job: job, Path: jp, Pos: g.position(jobKey.Span()), Includes: []ChainLink{}, Groups: []Group{}, graph: g}
+	ownDoc, hasOwn := prov.DocID(0), false
+	if t.Pos != nil {
+		ownDoc, hasOwn = t.Pos.Doc, true
+		t.Includes = g.IncludeChain(ownDoc)
+	} else if o := jobNode.Derivation().Origins(); len(o) > 0 {
+		if sp, ok := o[0].Pos(); ok {
+			ownDoc, hasOwn = sp.Doc(), true
+		}
+	}
+
+	index := map[string]int{}
+	for _, l := range tree.Leaves(jobNode) {
+		full := jp.Join(l.Path)
+		enc := g.enclosing(root, full)
+		grp := classify(g, l.Node.Derivation(), ownDoc, hasOwn)
+		for _, x := range enc {
+			if x.Op == prov.OpReference.String() {
+				grp = Group{Source: SourceReference, Chain: []ExtendsLink{}, Target: x.Target, Tag: x.Tag}
+				break
+			}
+		}
+		id := grp.id()
+		i, ok := index[id]
+		if !ok {
+			i = len(t.Groups)
+			index[id] = i
+			grp.Entries = []Entry{}
+			t.Groups = append(t.Groups, grp)
+		}
+		t.Groups[i].Entries = append(t.Groups[i].Entries, Entry{
+			Path: full, Key: l.Path, Kind: l.Node.Kind().String(), Value: valueText(l.Node), Enclosing: enc,
+			Derived: g.describe(l.Node.Derivation()),
+		})
+	}
+	sort.SliceStable(t.Groups, func(a, b int) bool {
+		ga, gb := t.Groups[a], t.Groups[b]
+		if ga.Source != gb.Source {
+			return sourceRank[ga.Source] < sourceRank[gb.Source]
+		}
+		if ga.Source == SourceInclude {
+			return ga.Doc < gb.Doc
+		}
+		return false
+	})
+	return t, nil
+}
+
+// id identifies a group for merging entries into it.
+func (gr Group) id() string {
+	parts := []string{gr.Source, gr.File, gr.Base, gr.Target}
+	for _, l := range gr.Chain {
+		parts = append(parts, l.Name)
+		if l.Pos != nil {
+			parts = append(parts, l.Pos.String())
+		}
+	}
+	if gr.Tag != nil {
+		parts = append(parts, gr.Tag.String())
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// classify finds the source of a value (whose enclosing collections hold no
+// !reference: the caller checks those first) from the outermost operation that
+// says where it came from: a reference, an extends, a synthesis, or else the
+// document its first origin was written in. Overrides, aliases, coercions
+// and flattening are looked through (first input).
+func classify(g *Graph, d *prov.Derivation, own prov.DocID, hasOwn bool) Group {
+	for d != nil {
+		switch d.Op() {
+		case prov.OpInject, prov.OpPolicyInject:
+			return Group{Source: SourceInjected, Chain: []ExtendsLink{}}
+		case prov.OpReference:
+			gr := Group{Source: SourceReference, Chain: []ExtendsLink{}}
+			if det, ok := d.Detail().(prov.ReferenceDetail); ok {
+				gr.Target = det.Target.Dotted()
+				gr.Tag = g.position(det.Tag)
+			}
+			return gr
+		case prov.OpExtends:
+			s := g.step(d, 0)
+			gr := Group{Source: SourceExtends, Chain: s.Chain}
+			if len(s.Chain) > 0 {
+				gr.Base = s.Chain[len(s.Chain)-1].Name
+			}
+			return gr
+		case prov.OpParse:
+			sp, _ := d.Pos()
+			gr := Group{Source: SourceInclude, Doc: sp.Doc(), File: g.Name(sp.Doc()), Chain: []ExtendsLink{}}
+			if hasOwn && sp.Doc() == own {
+				gr.Source = SourceOwn
+			}
+			return gr
+		}
+		if len(d.Inputs()) == 0 {
+			break
+		}
+		d = d.Inputs()[0]
+	}
+	return Group{Source: SourceInjected, Chain: []ExtendsLink{}}
+}
+
+// JSON returns the trace as indented JSON with a trailing newline.
+func (t *JobTrace) JSON() ([]byte, error) { return marshal(t) }

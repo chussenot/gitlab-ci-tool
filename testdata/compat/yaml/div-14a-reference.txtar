@@ -1,0 +1,71 @@
+YAML divergence corpus input 14a-reference (yaml.reference-tag).
+area: yaml
+features: [yaml.reference-tag]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:234
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+.base:
+  script: [echo a]
+job:
+  script:
+    - !reference [.base, script]
+    - echo b
+  vars: !reference [.base]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:10:14Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job config contains unknown keys: vars"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".base": {
+      "script": [
+        "echo a"
+      ]
+    },
+    "job": {
+      "script": [
+        [
+          "echo a"
+        ],
+        "echo b"
+      ],
+      "vars": {
+        "script": [
+          "echo a"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\n\".base\":\n  script:\n  - echo a\njob:\n  script:\n  - - echo a\n  - echo b\n  vars:\n    script:\n    - echo a\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

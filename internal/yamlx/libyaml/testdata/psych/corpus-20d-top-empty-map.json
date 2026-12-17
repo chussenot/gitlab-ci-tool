@@ -1,0 +1,12 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,1],"anchor":null,"tag":null,"implicit":true,"style":2},
+    {"type":"-MAP","loc":[0,1,0,2]},
+    {"type":"-DOC","loc":[1,0,1,0],"implicit":true},
+    {"type":"-STR","loc":[1,0,1,0]}
+  ]
+}

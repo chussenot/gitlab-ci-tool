@@ -1,0 +1,147 @@
+YAML 1.1 plain scalar coercions in a valid config, in variables and in a hidden key: booleans, octal, hex, sexagesimal, floats, nulls and their quoted forms (dates are refused: Date is not a permitted class).
+area: yaml
+features: [yaml.scalars]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+variables:
+  INT: 42
+  OCTAL: 010
+  OCTAL_O: 0o10
+  HEX: 0x1F
+  UNDERSCORE: 1_000
+  SEXAGESIMAL: 1:20
+  FLOAT: 1.10
+  EXP: 1e3
+  NEG: -0
+  QUOTED_INT: "010"
+  QUOTED_FLOAT: '1.10'
+.coercions:
+  "yes": yes
+  "No": No
+  "on": on
+  "OFF": OFF
+  "y": y
+  "n": n
+  "true": True
+  "null": null
+  "tilde": ~
+  "empty":
+  "inf": .inf
+  "neg_inf": -.Inf
+  "nan": .NaN
+  "binary_like": 0b101
+  "comma": 1,000
+  "plus": +12
+  "dot_five": .5
+job:
+  script: echo $INT
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:26:56Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "INT": 42,
+      "OCTAL": 8,
+      "OCTAL_O": "0o10",
+      "HEX": 31,
+      "UNDERSCORE": 1000,
+      "SEXAGESIMAL": 4800,
+      "FLOAT": 1.1,
+      "EXP": "1e3",
+      "NEG": 0,
+      "QUOTED_INT": "010",
+      "QUOTED_FLOAT": "1.10"
+    },
+    ".coercions": {
+      "yes": true,
+      "No": false,
+      "on": true,
+      "OFF": false,
+      "y": "y",
+      "n": "n",
+      "true": true,
+      "null": null,
+      "tilde": null,
+      "empty": null,
+      "inf": {
+        "$float": "inf"
+      },
+      "neg_inf": {
+        "$float": "-inf"
+      },
+      "nan": {
+        "$float": "nan"
+      },
+      "binary_like": 5,
+      "comma": 1000,
+      "plus": 12,
+      "dot_five": 0.5
+    },
+    "job": {
+      "script": "echo $INT"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  INT: 42\n  OCTAL: 8\n  OCTAL_O: 0o10\n  HEX: 31\n  UNDERSCORE: 1000\n  SEXAGESIMAL: 4800\n  FLOAT: 1.1\n  EXP: 1e3\n  NEG: 0\n  QUOTED_INT: '010'\n  QUOTED_FLOAT: '1.10'\n\".coercions\":\n  'yes': true\n  'No': false\n  'on': true\n  'OFF': false\n  \"y\": \"y\"\n  \"n\": \"n\"\n  'true': true\n  'null':\n  tilde:\n  empty:\n  inf: .inf\n  neg_inf: -.inf\n  nan: .nan\n  binary_like: 5\n  comma: 1000\n  plus: 12\n  dot_five: 0.5\njob:\n  script: echo $INT\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo $INT"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

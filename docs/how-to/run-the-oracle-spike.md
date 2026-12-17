@@ -11,6 +11,12 @@ audience: contributors
 > differential-testing oracle. See
 > [Oracles and prior art](../explanation/research/oracles-and-prior-art.md) §2b
 > and [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
+>
+> **Superseded.** The production oracle is [`tools/oracle`](../../tools/oracle/README.md):
+> Ruby 3.4.13, GitLab v19.7.0-ee with EE, GitLab's own boot path and gem versions, and a
+> fake repository for `include:local`. It closes known gaps 1 to 4 below, gap 5 for
+> `include:local` only, and gap 6 except for the infrastructure stand-ins it lists (gap 3
+> turned out moot: v19.7.0 has no Psych parser patch). See [Record compatibility fixtures](record-compatibility-fixtures.md).
 
 It loads GitLab's `lib/` from a GitLab source checkout using Zeitwerk, adds about 70 stub
 definitions for Rails-application singletons (`stubs.rb`), and runs GitLab's real code.

@@ -1,0 +1,71 @@
+One more hidden job in the chain exceeds the nesting limit.
+area: extends
+features: [extends, extends.nesting]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+.l1:
+  extends: .l2
+.l2:
+  extends: .l3
+.l3:
+  extends: .l4
+.l4:
+  extends: .l5
+.l5:
+  extends: .l6
+.l6:
+  extends: .l7
+.l7:
+  extends: .l8
+.l8:
+  extends: .l9
+.l9:
+  extends: .l10
+.l10:
+  extends: .l11
+.l11:
+  extends: .l12
+.l12:
+  script: echo
+  image: deep
+job:
+  extends: .l1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:11:54Z"
+  },
+  "valid": false,
+  "errors": [
+    ".l11: nesting too deep in `extends`"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "includes": null
+}

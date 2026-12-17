@@ -83,7 +83,7 @@ include: templates/base.yml
 |---|---|---|
 | `valid` | exact | |
 | `errors` | exact, ordered | GitLab stops at the first fatal error at most stages; only diagnostics with `reported_by_gitlab = true` are compared ([ADR-0006](decisions/0006-dual-diagnostics-model.md)). |
-| YAML syntax errors | `category` + line | libyaml's wording (`did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11`) is compared by category and position until a differential fuzz run shows the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)). |
+| YAML syntax errors | `category` + line and column | libyaml's wording (`did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11`) is compared by category and position until a differential fuzz run shows the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)). |
 | `warnings` | exact, ordered | capped at 25 by GitLab |
 | `merged` | exact, **order-sensitive** | Parsed `merged_yaml`. Key order is observable in GitLab and is compared. |
 | `stages` | exact | |

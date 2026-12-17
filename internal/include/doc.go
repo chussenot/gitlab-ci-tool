@@ -1,0 +1,83 @@
+// Package include is stage 2 of the engine: it resolves include: the way
+// GitLab 19.7's External::Processor does, recursively and per file, merges the
+// documents in GitLab's order, and records why each document is part of the
+// configuration (docs/explanation/architecture.md §3, §5.1;
+// docs/explanation/research/includes.md).
+//
+// It is layer L2. It fetches documents through a source.Resolver, registers
+// them in a source.Registry, and loads each one through a Loader (stage 1,
+// which GitLab runs per included file), so it does not depend on the YAML
+// layer's implementation.
+//
+// # What is reproduced
+//
+// For each file's include list, in GitLab's order:
+//
+//   - the Normalizer: a string is a local path, or a remote URL when
+//     UrlSanitizer.valid? says so; a hash is kept; anything else fails with
+//     "Each include must be a hash or a string"; include: null and [] are
+//     no includes at all;
+//   - the Filter (include:rules), the LocationExpander (project file arrays;
+//     local wildcards matched like Repository#search_files_by_wildcard_path
+//     against the files a source.Lister lists, without the including file
+//     itself) and the VariablesExpander;
+//   - the Matcher: exactly one of local, project, remote, template, artifact,
+//     component, with GitLab's two messages (the location printed with
+//     to_json);
+//   - the Verifier's passes: every include counts towards ci_max_includes,
+//     repeats included and with no cycle detection, so a cycle ends with
+//     "Maximum of N nested includes are allowed!"; the location's YAML
+//     extension; the file's presence ("does not exist", "is empty"); loading
+//     with the "`location`: " prefix on loader errors; "contains no
+//     configuration"; the recursive expansion of the file's own includes;
+//     and ci_max_total_yaml_size_bytes, which GitLab applies per include list;
+//   - the Processor: the first error of the first invalid file is GitLab's,
+//     except that errors raised while expanding a nested list, and the
+//     limits, surface as soon as they happen; then {} deep-merged with each
+//     file in order, then with the file's own content, and include deleted —
+//     unless the list resolved to no file, when the content is returned as
+//     is, include: included.
+//
+// Local paths keep GitLab's rules (source.LocalPath): a leading slash is
+// removed, nothing else is normalised, so "./a.yml" and "a/../b.yml" do not
+// exist. Paths are relative to the repository root at every level.
+//
+// # Modes
+//
+// ModePipeline (the default) reproduces pipeline creation, which wraps the
+// entry file in a synthetic `include: [{local: <entry>}]`: the entry is then
+// an include itself, so its errors are those of an included file and the
+// include: key never survives. ModeLint reproduces the static CI Lint, which
+// processes the raw entry content: an empty entry is "Please provide content
+// of .gitlab-ci.yml" and the entry's loader errors are unprefixed.
+//
+// # Diagnostics
+//
+// Diagnostics are recorded in GitLab's evaluation order in a diag.List, whose
+// rules mark the first fatal one as GitLab's and the rest as the extended
+// view. After a failing include the stage carries on without it, so that the
+// extended view lists every include error found; only the include limit stops
+// everything, as a cycle would otherwise never end. The tool adds LINT006
+// (an include cycle), LINT007 (a file included more than once) and LINT005
+// (a symbolic link), which GitLab does not report.
+//
+// Include forms the tool does not resolve yet — project, remote, template,
+// component, artifact, variables in locations, include:rules
+// and include:inputs — each produce a TOOL001 diagnostic with their feature
+// id, and the include is skipped: the result is then incomplete.
+//
+// # Provenance
+//
+// Every document is registered once per inclusion, so a file included twice
+// has two DocIDs, and every value keeps the position it was written at.
+// Merging records an override derivation for each replaced value (its Edge
+// names the include that supplied the winner) and an include-merge derivation
+// for each map merged from several documents, the root included.
+//
+// # Total size
+//
+// GitLab sums ObjectSpace.memsize_of of each file's content string, per include
+// list, for ci_max_total_yaml_size_bytes; rubyStringMemsize reproduces the
+// recorded Ruby 3.4.13 values from the byte size. A wildcard against a
+// Resolver that is not a source.Lister is reported as TOOL001.
+package include

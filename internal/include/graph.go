@@ -1,0 +1,161 @@
+// Upstream: lib/gitlab/ci/config/external/context.rb:162-164
+// Upstream: lib/gitlab/ci/config/external/file/base.rb:63-69
+
+package include
+
+import (
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+// EdgeStatus is what became of an include entry.
+type EdgeStatus uint8
+
+// The statuses of an edge.
+const (
+	// EdgeLoaded: the document was fetched, loaded, expanded and merged.
+	EdgeLoaded EdgeStatus = iota + 1
+	// EdgeFailed: the include failed (missing file, wrong extension, YAML
+	// error, …) or processing stopped before it was loaded; nothing of it was
+	// merged.
+	EdgeFailed
+	// EdgeUnsupported: the include is of a kind the tool does not resolve
+	// yet; it was skipped and a TOOL001 diagnostic recorded.
+	EdgeUnsupported
+)
+
+// String returns "loaded", "failed" or "unsupported".
+func (s EdgeStatus) String() string {
+	switch s {
+	case EdgeLoaded:
+		return "loaded"
+	case EdgeFailed:
+		return "failed"
+	case EdgeUnsupported:
+		return "unsupported"
+	}
+	return "status(?)"
+}
+
+// Edge is one include: why a document is part of the configuration
+// (docs/explanation/provenance.md §2.2). Edges are exactly GitLab's expandset:
+// every include GitLab counts towards ci_max_includes, repeats included, in
+// the order GitLab appends them (all direct includes of a list, then the
+// includes of the first one, and so on). The synthetic include that wraps the
+// entry file in pipeline mode is not an edge, as GitLab leaves it out.
+type Edge struct {
+	// Parent is the including document.
+	Parent prov.DocID
+	// Child is the included document, nil when it was not loaded (Status is
+	// not EdgeLoaded).
+	Child *prov.DocID
+	// Entry is the span of the include entry in the parent: the list item,
+	// or the include: value itself for the string and hash forms. Zero when
+	// the entry has no position.
+	Entry prov.Span
+	// Path is the address of the include entry in the parent ("include[1]",
+	// or "include" for a single entry).
+	Path prov.Path
+	// Index is the include's position in the parent's resolved include list:
+	// its merge order among its siblings.
+	Index int
+	// Kind is the include type (source.KindLocal, KindProject, …).
+	Kind source.Kind
+	// Location is the location as GitLab names it in include metadata: for a
+	// local include the path with leading slashes removed, not otherwise
+	// normalised.
+	Location string
+	// Extra holds the entry's other keys (GitLab's metadata `extra`: params
+	// except local), in order; nil when there are none.
+	Extra *tree.Map
+	// Status says what became of the include.
+	Status EdgeStatus
+}
+
+// Graph is the include graph of one run: the documents, indexed by DocID,
+// and the edges in GitLab's processing order. Document IDs are assigned in
+// load order (depth-first: an included file's own includes load before its
+// next sibling), which is GitLab's fetch-and-expand order.
+type Graph struct {
+	// Docs are the registry's documents, indexed by DocID.
+	Docs []*source.Document
+	// Edges are the includes, in GitLab's expandset order.
+	Edges []Edge
+	// Root is the entry document. Valid only when HasRoot is true.
+	Root    prov.DocID
+	HasRoot bool
+	// Instance is the identity used for include metadata.
+	Instance Instance
+}
+
+// EdgeOf returns the index of the edge that brought doc in, or -1 for the
+// entry document or an unknown one.
+func (g *Graph) EdgeOf(doc prov.DocID) int {
+	for i, e := range g.Edges {
+		if e.Child != nil && *e.Child == doc {
+			return i
+		}
+	}
+	return -1
+}
+
+// Chain returns the edges from the entry document down to the edge that
+// brought doc in, outermost first; empty for the entry document.
+func (g *Graph) Chain(doc prov.DocID) []Edge {
+	var rev []Edge
+	for {
+		i := g.EdgeOf(doc)
+		if i < 0 {
+			break
+		}
+		rev = append(rev, g.Edges[i])
+		doc = g.Edges[i].Parent
+	}
+	out := make([]Edge, len(rev))
+	for i, e := range rev {
+		out[len(rev)-1-i] = e
+	}
+	return out
+}
+
+// Include is one entry of GitLab's include metadata (Config#metadata[:includes],
+// the CI Lint `includes` field), in GitLab's key order.
+type Include struct {
+	// Type is the include type: "local", "project", "remote", …
+	Type string
+	// ContextProject and ContextSHA identify the project and commit the
+	// include statement was evaluated in (the includer's).
+	ContextProject, ContextSHA string
+	// Location is the location as GitLab prints it.
+	Location string
+	// Blob and Raw are the file's URLs; "" stands for GitLab's nil (an
+	// include that is not local, or not loaded).
+	Blob, Raw string
+	// Extra is the entry's other keys, in order; nil when there are none.
+	Extra *tree.Map
+}
+
+// Includes returns GitLab's include metadata, one entry per edge. GitLab only
+// exposes it when the configuration loaded; for an unsupported edge only Type
+// and Location are filled, and the result is incomplete anyway.
+func (g *Graph) Includes() []Include {
+	out := make([]Include, 0, len(g.Edges))
+	for _, e := range g.Edges {
+		in := Include{
+			Type:     e.Kind.String(),
+			Location: e.Location,
+			Extra:    e.Extra,
+		}
+		if e.Status != EdgeUnsupported {
+			in.ContextProject = g.Instance.ProjectPath
+			in.ContextSHA = g.Instance.SHA
+		}
+		if e.Kind == source.KindLocal && e.Status == EdgeLoaded {
+			in.Blob = g.Instance.BlobURL(e.Location)
+			in.Raw = g.Instance.RawURL(e.Location)
+		}
+		out = append(out, in)
+	}
+	return out
+}

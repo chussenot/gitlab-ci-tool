@@ -1,0 +1,114 @@
+# Go file or package -> the GitLab files it reproduces, at the commit pinned in
+# gitlab-pin.yaml. Checked by `tools/upstream check`; a Go file that starts with
+# `// Upstream: <gitlab path>` must have that path listed here. Reference:
+# docs/reference/harness.md ("Upstream map").
+#
+# The format is a strict subset of YAML (tools/upstream parses it itself):
+#
+#   entries:
+#     - go: internal/entry/keyword/image.go     # a file, or a package directory
+#       note: why, or what is partial           # optional
+#       upstream:
+#         - path: lib/gitlab/ci/config/entry/image.rb
+#           lines: 10-48                        # optional, 1-based, inclusive
+#
+version: 1
+entries:
+  - go: internal/extends/extends.go
+    note: recovery after the first error and provenance are the tool's own; Ruby inspect only for names it renders exactly
+    upstream:
+      - path: lib/gitlab/ci/config/extendable.rb
+      - path: lib/gitlab/ci/config/extendable/entry.rb
+  - go: internal/edgestages/edgestages.go
+    note: inject_edge_stages! only; the default stage list belongs to typed composition, EE reserved stages are out of scope
+    upstream:
+      - path: lib/gitlab/ci/config/stages.rb
+  - go: internal/render/yaml.go
+    note: merged_yaml is Psych's to_yaml; the Psych and libyaml ports in internal/render are not GitLab code
+    upstream:
+      - path: lib/gitlab/ci/config.rb
+  - go: internal/reference
+    note: "Resolver, Reference and Base as one stage; recovery after the first error is the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/yaml/tags/resolver.rb
+      - path: lib/gitlab/ci/config/yaml/tags/reference.rb
+      - path: lib/gitlab/ci/config/yaml/tags/base.rb
+      - path: lib/gitlab/ci/config.rb
+        lines: 241-247
+  - go: internal/yamlx/split.go
+    note: the regex split, leading-directive join, blank-document drop and header rule; parsing is the constructor's
+    upstream:
+      - path: lib/gitlab/config/loader/multi_doc_yaml.rb
+      - path: lib/gitlab/ci/config/yaml/loader.rb
+      - path: lib/gitlab/ci/config/yaml/result.rb
+        lines: 25-41
+  - go: internal/yamlx/psycherr.go
+    note: Psych::SyntaxError text (psych 5.2.2), the loader's rescue table and the include error prefix
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 18-89
+      - path: lib/gitlab/ci/config/external/file/base.rb
+        lines: 110-110
+  - go: internal/include/graph.go
+    note: expandset and include metadata.
+    upstream:
+      - path: lib/gitlab/ci/config/external/context.rb
+        lines: 162-164
+      - path: lib/gitlab/ci/config/external/file/base.rb
+        lines: 63-69
+  - go: internal/include/include.go
+    note: Entry points: Config#build_config (lint, raw content) and the ProjectSetting wrapper include (pipeline); YamlProcessor blank-content check.
+    upstream:
+      - path: lib/gitlab/ci/config.rb
+        lines: 216-254
+      - path: lib/gitlab/ci/project_config/source.rb
+        lines: 59-73
+      - path: lib/gitlab/ci/project_config/project_setting.rb
+        lines: 9-28
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 22-22
+  - go: internal/include/instance.go
+    note: blob/raw URLs of include metadata.
+    upstream:
+      - path: lib/gitlab/ci/config/external/file/local.rb
+        lines: 98-118
+  - go: internal/include/mapper.go
+    note: Normalizer, Filter, LocationExpander, VariablesExpander, Matcher. rules, wildcards and variables are reported unsupported (TOOL001), not evaluated.
+    upstream:
+      - path: lib/gitlab/ci/config/external/mapper.rb
+        lines: 15-50
+      - path: lib/gitlab/ci/config/external/mapper/normalizer.rb
+      - path: lib/gitlab/ci/config/external/mapper/filter.rb
+      - path: lib/gitlab/ci/config/external/mapper/location_expander.rb
+      - path: lib/gitlab/ci/config/external/mapper/variables_expander.rb
+      - path: lib/gitlab/ci/config/external/mapper/matcher.rb
+      - path: lib/gitlab/ci/config/external/file/project.rb
+        lines: 14-27
+  - go: internal/include/merge.go
+    note: deep_merge! order and include deletion, with provenance.
+    upstream:
+      - path: lib/gitlab/ci/config/external/processor.rb
+        lines: 48-62
+  - go: internal/include/processor.go
+    note: Verifier passes, Processor#perform, File::Base and File::Local validations and messages. Total size uses an estimate of ObjectSpace.memsize_of.
+    upstream:
+      - path: lib/gitlab/ci/config/external/processor.rb
+      - path: lib/gitlab/ci/config/external/mapper/verifier.rb
+      - path: lib/gitlab/ci/config/external/file/base.rb
+      - path: lib/gitlab/ci/config/external/file/local.rb
+      - path: lib/gitlab/ci/config/external/context.rb
+        lines: 108-122
+  - go: internal/include/ruby.go
+    note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
+    upstream:
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
+        lines: 53-55
+      - path: lib/gitlab/url_sanitizer.rb
+        lines: 67-79
+      - path: lib/expand_variables.rb
+        lines: 6-6
+  - go: internal/include/wildcard.go
+    note: Wildcard local include matching (RE2 pattern from the glob), as Gitaly applies it to the commit's tree in byte order.
+    upstream:
+      - path: app/models/repository.rb
+        lines: 1256-1269

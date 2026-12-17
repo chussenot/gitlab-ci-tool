@@ -1,0 +1,48 @@
+An unclosed flow sequence is a Psych syntax error reported with line and column.
+area: yaml
+features: [yaml.errors]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: [echo, "x"
+  stage: test
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_pipeline_creation_logger": true
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:00:03Z"
+  },
+  "valid": false,
+  "errors": [
+    "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+  ],
+  "warnings": [],
+  "yaml_error": {
+    "line": 2,
+    "column": 11,
+    "problem": "did not find expected ',' or ']'",
+    "context": "while parsing a flow sequence"
+  },
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "includes": null
+}

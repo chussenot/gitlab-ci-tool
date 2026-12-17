@@ -1,0 +1,45 @@
+# Every code ever registered, with the name of its Go constant. Append-only:
+# a code is never removed, renumbered or renamed (retire it instead).
+# go test ./internal/diag -run TestCodesStable -update appends new codes.
+YAML001 YAMLSyntax
+YAML002 YAMLInvalidFormat
+YAML003 YAMLRawSize
+YAML004 YAMLParsedSize
+YAML005 YAMLDepth
+YAML006 YAMLUnspecifiedClass
+YAML007 YAMLUnknownAlias
+YAML008 YAMLInvalidSyntax
+YAML009 YAMLTagDirectives
+YAML010 YAMLInvalidUTF8
+SRC001 SRCNotFound
+SRC002 SRCEscapesRoot
+SRC003 SRCNotRegular
+SRC004 SRCRead
+SRC005 SRCEmpty
+SRC006 SRCNotCanonical
+INC001 INCInvalidEntry
+INC002 INCNoSubkey
+INC003 INCManySubkeys
+INC004 INCMaxIncludes
+INC005 INCTotalSize
+INC006 INCLocationNotString
+INC007 INCNotYAMLExtension
+INC008 INCNoConfiguration
+EXT001 EXTUnknownBase
+EXT002 EXTInvalidBase
+EXT003 EXTTooDeep
+EXT004 EXTCircular
+EXT005 EXTSelf
+REF001 REFNotFound
+REF002 REFInvalid
+REF003 REFCircular
+REF004 REFTooDeep
+LINT001 LINTDuplicateKey
+LINT002 LINTInterpolationWithoutHeader
+LINT003 LINTOverridden
+LINT004 LINTIgnoredDocument
+LINT005 LINTSymlink
+LINT006 LINTIncludeCycle
+LINT007 LINTDuplicateInclude
+TOOL001 TOOLUnsupported
+TOOL002 TOOLInternal

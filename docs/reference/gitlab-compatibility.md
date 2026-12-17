@@ -6,9 +6,8 @@ audience: users, contributors
 
 # GitLab compatibility
 
-> **Target:** `gitlab-org/gitlab` @ `0f651619c804` (19.8.0-pre, 2026-12-17) for Phase 0
-> research. The first release will pin a stable version
-> ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)).
+> **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
+> ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
 > **Status: nothing is implemented.** This page makes no compatibility claim yet.
 
 ## How to read this page
@@ -83,7 +82,16 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
 | `extends` | Single and multiple bases, order, nesting limit, error messages | Not implemented | slice 1 |
+| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Not implemented | slice 1 |
+| `extends.multiple` | Several bases, later base wins | Not implemented | slice 1 |
+| `extends.chain` | A base that itself extends another | Not implemented | slice 1 |
+| `extends.nesting` | Nesting limit of 10 | Not implemented | slice 1 |
+| `extends.default` | `extends` and `default:` | Not implemented | slice 1 |
+| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Not implemented | slice 1 |
 | `reference` | `!reference` resolution, circular chains, not found | Not implemented | slice 1 |
+| `reference.nested` | A referenced value that itself holds `!reference` | Not implemented | slice 1 |
+| `reference.errors` | Missing, circular and malformed references | Not implemented | slice 1 |
+| `reference.extends-order` | `!reference` resolved after `extends` | Not implemented | slice 1 |
 | `stages.edge` | `.pre` / `.post` | Not implemented | slice 1 |
 
 ### Entry tree (stage 6)

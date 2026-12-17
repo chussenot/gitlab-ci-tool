@@ -1,0 +1,29 @@
+---
+".setup":
+  script:
+  - echo setup # ci.yml:3
+  - echo, [two] # ci.yml:4
+build:
+  script:
+  - !reference [".setup", script] # ci.yml:7
+  - echo $[[ inputs.who | expand_vars ]] # ci.yml:8
+  image: # ci.yml:9
+  variables: !reference # ci.yml:10
+    k: v
+  when: !reference on_success # ci.yml:11
+  tags: !reference [a, 'b with, comma', '', 'on'] # ci.yml:12
+  empty: [] # ci.yml:13
+1: int key # ci.yml:14
+'1': symbol key one # ci.yml:15
+'on': :sym-value # ci.yml:16
+!!str string key: true # ci.yml:17
+null: 1.5 # ci.yml:18
+!!binary Ymlu: binary key # ci.yml:19
+? - a
+  - b
+: sequence key # ci.yml:20
+long: word word word word word word word word word word word word word word word word
+  word word word word word word word word word word word word word word end # ci.yml:21
+lit: | # ci.yml:22
+  line one
+  line two

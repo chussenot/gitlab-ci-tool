@@ -43,7 +43,7 @@ Rules for every slice:
 | Layering test | Fails if a package imports a higher layer, or if anything but `source` and `cli` imports `os`, `net` or `os/exec` ([architecture.md §4.1](architecture.md#41-dependency-rules)) |
 | `tools/oracle` | Productionise [`tools/oracle-spike`](../../tools/oracle-spike/): Ruby 3.4.13 (the pinned Ruby), GitLab checkout at the pinned commit, boot through GitLab's own `fast_spec_helper` path instead of hand-written stubs, a JSON protocol (`stamp`, `valid`, `errors`, `warnings`, `merged`, `stages`, `jobs`, `includes`) |
 | In-memory repository for the oracle | **New work, not in the spike.** `include:local` reads `project.repository` at a SHA; the oracle needs a stub repository backed by the fixture's files. Needed for slice 1. |
-| txtar fixture runner | Replays `expected/*.json` offline; comparison policies `exact`, `set`, `category`; strict `known-differences.yaml` |
+| txtar fixture runner | Replays `expected/*.json` offline; comparison policies `exact` and `category`; strict `known-differences.yaml` |
 | Recorder | `tools/oracle record testdata/compat/...` writes `expected/gitlab-src@<version>-<edition>.json` |
 | Matrix generator | `tools/compatgen` rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-compatibility.md) |
 

@@ -1,7 +1,7 @@
 // Command gitlab-ci-tool parses, validates and explains GitLab CI
 // configuration offline, without running a pipeline.
 //
-// This is the harness skeleton: it only reports its version. The commands
+// This is the harness skeleton: it only reports its version and the GitLab version it targets. The commands
 // (check, explain, trace, includes, dump, diff) are specified under
 // openspec/ and implemented per docs/explanation/implementation-plan.md.
 package main
@@ -11,6 +11,8 @@ import (
 	"io"
 	"os"
 	"runtime/debug"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 )
 
 // version is set at link time by the build and release tasks:
@@ -25,7 +27,7 @@ var version string
 const usage = `gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
 
 Usage:
-  gitlab-ci-tool version    Print the version and exit
+  gitlab-ci-tool version    Print the tool and pinned GitLab versions
   gitlab-ci-tool --version  Same as version
   gitlab-ci-tool --help     Print this help
 `
@@ -44,7 +46,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	switch args[0] {
 	case "version", "--version", "-v":
-		fmt.Fprintf(stdout, "gitlab-ci-tool %s\n", resolveVersion(version, debug.ReadBuildInfo))
+		fmt.Fprintf(stdout, "gitlab-ci-tool %s\ngitlab %s\n",
+			resolveVersion(version, debug.ReadBuildInfo), gitlabversion.Current)
 		return 0
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, usage)

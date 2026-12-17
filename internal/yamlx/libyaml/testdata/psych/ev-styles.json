@@ -1,0 +1,28 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,5],"value":"plain","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,7,0,8],"value":"v","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,0,1,6],"value":"single","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,8,1,15],"value":"it's","anchor":null,"tag":null,"plain":false,"quoted":true,"style":2},
+    {"type":"=VAL","loc":[2,0,2,6],"value":"double","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,8,3,4],"value":"a\tbéAc","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"=VAL","loc":[4,0,4,7],"value":"literal","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,9,7,0],"value":"line1\nline2\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[7,0,7,6],"value":"folded","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[7,8,12,0],"value":"folded text\npara","anchor":null,"tag":null,"plain":false,"quoted":true,"style":5},
+    {"type":"=VAL","loc":[12,0,12,4],"value":"keep","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[12,6,15,0],"value":"k\n\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[15,0,15,5],"value":"strip","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[15,7,17,0],"value":"s","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[17,0,17,6],"value":"indent","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[17,8,19,0],"value":" two\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"-MAP","loc":[19,0,19,0]},
+    {"type":"-DOC","loc":[19,0,19,0],"implicit":true},
+    {"type":"-STR","loc":[19,0,19,0]}
+  ]
+}

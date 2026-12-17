@@ -1,0 +1,244 @@
+{
+  "path": "build.image",
+  "pointer": "/build/image",
+  "kind": "str",
+  "value": "\"golang:1.25\"",
+  "enclosing": [],
+  "origins": [
+    {
+      "op": "parse",
+      "pos": {
+        "doc": 0,
+        "file": ".gitlab-ci.yml",
+        "line": 4,
+        "col": 10,
+        "offset": 72,
+        "end_line": 4,
+        "end_col": 21,
+        "end_offset": 83
+      },
+      "lexeme": "golang:1.25",
+      "tag": "!!str",
+      "style": "plain",
+      "reason": "",
+      "upstream": "",
+      "includes": [
+        {
+          "doc": 0,
+          "file": ".gitlab-ci.yml",
+          "kind": "root",
+          "location": ".gitlab-ci.yml",
+          "edge": -1,
+          "index": -1,
+          "entry": null
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "depth": 0,
+      "op": "override",
+      "stage": "extended",
+      "pos": {
+        "doc": 0,
+        "file": ".gitlab-ci.yml",
+        "line": 4,
+        "col": 10,
+        "offset": 72,
+        "end_line": 4,
+        "end_col": 21,
+        "end_offset": 83
+      },
+      "detail": "by extends, doc0 over [doc2]",
+      "cause": "extends",
+      "chain": [],
+      "target": "",
+      "tag": null,
+      "anchor": "",
+      "docs": []
+    }
+  ],
+  "overrides": [
+    {
+      "op": "override",
+      "cause": "extends",
+      "at": {
+        "doc": 0,
+        "file": ".gitlab-ci.yml",
+        "line": 4,
+        "col": 10,
+        "offset": 72,
+        "end_line": 4,
+        "end_col": 21,
+        "end_offset": 83
+      },
+      "value": "alpine",
+      "lost": {
+        "origins": [
+          {
+            "op": "parse",
+            "pos": {
+              "doc": 2,
+              "file": "templates/base.yml",
+              "line": 2,
+              "col": 10,
+              "offset": 25,
+              "end_line": 2,
+              "end_col": 16,
+              "end_offset": 31
+            },
+            "lexeme": "alpine",
+            "tag": "!!str",
+            "style": "plain",
+            "reason": "",
+            "upstream": "",
+            "includes": [
+              {
+                "doc": 2,
+                "file": "templates/base.yml",
+                "kind": "local",
+                "location": "templates/base.yml",
+                "edge": 1,
+                "index": 0,
+                "entry": {
+                  "doc": 1,
+                  "file": "templates/language.yml",
+                  "line": 1,
+                  "col": 10,
+                  "offset": 9,
+                  "end_line": 1,
+                  "end_col": 28,
+                  "end_offset": 27
+                }
+              },
+              {
+                "doc": 1,
+                "file": "templates/language.yml",
+                "kind": "local",
+                "location": "templates/language.yml",
+                "edge": 0,
+                "index": 0,
+                "entry": {
+                  "doc": 0,
+                  "file": ".gitlab-ci.yml",
+                  "line": 1,
+                  "col": 10,
+                  "offset": 9,
+                  "end_line": 1,
+                  "end_col": 32,
+                  "end_offset": 31
+                }
+              },
+              {
+                "doc": 0,
+                "file": ".gitlab-ci.yml",
+                "kind": "root",
+                "location": ".gitlab-ci.yml",
+                "edge": -1,
+                "index": -1,
+                "entry": null
+              }
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "depth": 0,
+            "op": "extends",
+            "stage": "extended",
+            "pos": {
+              "doc": 0,
+              "file": ".gitlab-ci.yml",
+              "line": 3,
+              "col": 12,
+              "offset": 50,
+              "end_line": 3,
+              "end_col": 24,
+              "end_offset": 62
+            },
+            "detail": "build → .go-template → .base-template",
+            "cause": "",
+            "chain": [
+              {
+                "name": "build",
+                "pos": null
+              },
+              {
+                "name": ".go-template",
+                "pos": {
+                  "doc": 0,
+                  "file": ".gitlab-ci.yml",
+                  "line": 3,
+                  "col": 12,
+                  "offset": 50,
+                  "end_line": 3,
+                  "end_col": 24,
+                  "end_offset": 62
+                }
+              },
+              {
+                "name": ".base-template",
+                "pos": {
+                  "doc": 1,
+                  "file": "templates/language.yml",
+                  "line": 3,
+                  "col": 12,
+                  "offset": 53,
+                  "end_line": 3,
+                  "end_col": 26,
+                  "end_offset": 67
+                }
+              }
+            ],
+            "target": "",
+            "tag": null,
+            "anchor": "",
+            "docs": []
+          },
+          {
+            "depth": 1,
+            "op": "extends",
+            "stage": "extended",
+            "pos": {
+              "doc": 1,
+              "file": "templates/language.yml",
+              "line": 3,
+              "col": 12,
+              "offset": 53,
+              "end_line": 3,
+              "end_col": 26,
+              "end_offset": 67
+            },
+            "detail": ".go-template → .base-template",
+            "cause": "",
+            "chain": [
+              {
+                "name": ".go-template",
+                "pos": null
+              },
+              {
+                "name": ".base-template",
+                "pos": {
+                  "doc": 1,
+                  "file": "templates/language.yml",
+                  "line": 3,
+                  "col": 12,
+                  "offset": 53,
+                  "end_line": 3,
+                  "end_col": 26,
+                  "end_offset": 67
+                }
+              }
+            ],
+            "target": "",
+            "tag": null,
+            "anchor": "",
+            "docs": []
+          }
+        ],
+        "overrides": []
+      }
+    }
+  ]
+}

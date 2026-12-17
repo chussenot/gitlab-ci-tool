@@ -1,0 +1,476 @@
+{
+  "stamp": {
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "cases": [
+    {
+      "input": "a: [\n",
+      "file": null,
+      "line": 2,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected node content",
+      "context": "while parsing a flow node",
+      "message": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1",
+      "gitlab": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1"
+    },
+    {
+      "input": "job:\n  script: [echo, \"x\"\n  stage: test\n",
+      "file": null,
+      "line": 2,
+      "column": 11,
+      "offset": 0,
+      "problem": "did not find expected ',' or ']'",
+      "context": "while parsing a flow sequence",
+      "message": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11",
+      "gitlab": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+    },
+    {
+      "input": "a:\n\tb: 1\n",
+      "file": null,
+      "line": 2,
+      "column": 1,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 1",
+      "gitlab": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 1"
+    },
+    {
+      "input": "-\tb\n",
+      "file": null,
+      "line": 1,
+      "column": 2,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 2",
+      "gitlab": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 2"
+    },
+    {
+      "input": "a: b: c\n",
+      "file": null,
+      "line": 1,
+      "column": 5,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 1 column 5",
+      "gitlab": "(<unknown>): mapping values are not allowed in this context at line 1 column 5"
+    },
+    {
+      "input": "ééé = abc: x: y\n",
+      "file": null,
+      "line": 1,
+      "column": 13,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 1 column 13",
+      "gitlab": "(<unknown>): mapping values are not allowed in this context at line 1 column 13"
+    },
+    {
+      "input": "a: 'x\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "found unexpected end of stream",
+      "context": "while scanning a quoted scalar",
+      "message": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4",
+      "gitlab": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4"
+    },
+    {
+      "input": "a: \"x\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "found unexpected end of stream",
+      "context": "while scanning a quoted scalar",
+      "message": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4",
+      "gitlab": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4"
+    },
+    {
+      "input": "a: {b: 1\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "did not find expected ',' or '}'",
+      "context": "while parsing a flow mapping",
+      "message": "(<unknown>): did not find expected ',' or '}' while parsing a flow mapping at line 1 column 4",
+      "gitlab": "(<unknown>): did not find expected ',' or '}' while parsing a flow mapping at line 1 column 4"
+    },
+    {
+      "input": "a: !<x\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "did not find the expected '>'",
+      "context": "while scanning a tag",
+      "message": "(<unknown>): did not find the expected '>' while scanning a tag at line 1 column 4",
+      "gitlab": "(<unknown>): did not find the expected '>' while scanning a tag at line 1 column 4"
+    },
+    {
+      "input": "a: &\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "did not find expected alphabetic or numeric character",
+      "context": "while scanning an anchor",
+      "message": "(<unknown>): did not find expected alphabetic or numeric character while scanning an anchor at line 1 column 4",
+      "gitlab": "(<unknown>): did not find expected alphabetic or numeric character while scanning an anchor at line 1 column 4"
+    },
+    {
+      "input": "a: *\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "did not find expected alphabetic or numeric character",
+      "context": "while scanning an alias",
+      "message": "(<unknown>): did not find expected alphabetic or numeric character while scanning an alias at line 1 column 4",
+      "gitlab": "(<unknown>): did not find expected alphabetic or numeric character while scanning an alias at line 1 column 4"
+    },
+    {
+      "input": "%YAML 1.2\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected <document start>",
+      "context": null,
+      "message": "(<unknown>): did not find expected <document start> at line 1 column 1",
+      "gitlab": "(<unknown>): did not find expected <document start> at line 1 column 1"
+    },
+    {
+      "input": "%TAG ! tag:x,2000:\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected <document start>",
+      "context": null,
+      "message": "(<unknown>): did not find expected <document start> at line 1 column 1",
+      "gitlab": "(<unknown>): did not find expected <document start> at line 1 column 1"
+    },
+    {
+      "input": "%FOO\n---\na: 1\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "found unknown directive name",
+      "context": "while scanning a directive",
+      "message": "(<unknown>): found unknown directive name while scanning a directive at line 1 column 1",
+      "gitlab": "(<unknown>): found unknown directive name while scanning a directive at line 1 column 1"
+    },
+    {
+      "input": "a: 1\n b: 2\n",
+      "file": null,
+      "line": 2,
+      "column": 3,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 3",
+      "gitlab": "(<unknown>): mapping values are not allowed in this context at line 2 column 3"
+    },
+    {
+      "input": "- a\nb: 1\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected '-' indicator",
+      "context": "while parsing a block collection",
+      "message": "(<unknown>): did not find expected '-' indicator while parsing a block collection at line 1 column 1",
+      "gitlab": "(<unknown>): did not find expected '-' indicator while parsing a block collection at line 1 column 1"
+    },
+    {
+      "input": "a: |\n x\n  y\n z: 1\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "? a\n? b\n: c\n:\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected key",
+      "context": "while parsing a block mapping",
+      "message": "(<unknown>): did not find expected key while parsing a block mapping at line 1 column 1",
+      "gitlab": "(<unknown>): did not find expected key while parsing a block mapping at line 1 column 1"
+    },
+    {
+      "input": "a: 1\n...\n...\nb\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "[a, b]]\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "{a: 1}}\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "a: @x\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 4",
+      "gitlab": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 4"
+    },
+    {
+      "input": "a: `x\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 4",
+      "gitlab": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 4"
+    },
+    {
+      "input": "a: \"\\q\"\n",
+      "file": null,
+      "line": 1,
+      "column": 4,
+      "offset": 0,
+      "problem": "found unknown escape character",
+      "context": "while parsing a quoted scalar",
+      "message": "(<unknown>): found unknown escape character while parsing a quoted scalar at line 1 column 4",
+      "gitlab": "(<unknown>): found unknown escape character while parsing a quoted scalar at line 1 column 4"
+    },
+    {
+      "input": "a: 'x' y\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected key",
+      "context": "while parsing a block mapping",
+      "message": "(<unknown>): did not find expected key while parsing a block mapping at line 1 column 1",
+      "gitlab": "(<unknown>): did not find expected key while parsing a block mapping at line 1 column 1"
+    },
+    {
+      "input": "key: \"line\n  \t\"\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "<!DOCTYPE html>\n<html>: :\n",
+      "file": null,
+      "line": 2,
+      "column": 7,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 7",
+      "gitlab": "Invalid configuration format"
+    },
+    {
+      "input": "<HTML>\n<body>: :\n",
+      "file": null,
+      "line": 2,
+      "column": 7,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 7",
+      "gitlab": "Invalid configuration format"
+    },
+    {
+      "input": "x: y\n<html>: :\n",
+      "file": null,
+      "line": 2,
+      "column": 9,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 9",
+      "gitlab": "Invalid configuration format"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n<html>: :\n",
+      "file": null,
+      "line": 2,
+      "column": 7,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 7",
+      "gitlab": "(<unknown>): mapping values are not allowed in this context at line 2 column 7"
+    },
+    {
+      "input": "a: éé\n  b: [\n",
+      "file": null,
+      "line": 2,
+      "column": 4,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(<unknown>): mapping values are not allowed in this context at line 2 column 4",
+      "gitlab": "(<unknown>): mapping values are not allowed in this context at line 2 column 4"
+    },
+    {
+      "input": "a: \"\u0001\"\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 4,
+      "problem": "control characters are not allowed",
+      "context": null,
+      "message": "(<unknown>): control characters are not allowed at line 1 column 1",
+      "gitlab": "(<unknown>): control characters are not allowed at line 1 column 1"
+    },
+    {
+      "input": "\u0000\n",
+      "file": null,
+      "line": 1,
+      "column": 1,
+      "offset": 0,
+      "problem": "control characters are not allowed",
+      "context": null,
+      "message": "(<unknown>): control characters are not allowed at line 1 column 1",
+      "gitlab": "(<unknown>): control characters are not allowed at line 1 column 1"
+    },
+    {
+      "input": "a: 1\n%YAML 1.1\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "--- a\n--- b: c\n",
+      "file": null,
+      "syntax_error": null,
+      "gitlab": null
+    },
+    {
+      "input": "a: [\n",
+      "file": "templates/bad.yml",
+      "line": 2,
+      "column": 1,
+      "offset": 0,
+      "problem": "did not find expected node content",
+      "context": "while parsing a flow node",
+      "message": "(templates/bad.yml): did not find expected node content while parsing a flow node at line 2 column 1",
+      "gitlab": "(templates/bad.yml): did not find expected node content while parsing a flow node at line 2 column 1"
+    },
+    {
+      "input": "job:\n  script: [echo, \"x\"\n  stage: test\n",
+      "file": "templates/bad.yml",
+      "line": 2,
+      "column": 11,
+      "offset": 0,
+      "problem": "did not find expected ',' or ']'",
+      "context": "while parsing a flow sequence",
+      "message": "(templates/bad.yml): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11",
+      "gitlab": "(templates/bad.yml): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+    },
+    {
+      "input": "a:\n\tb: 1\n",
+      "file": "templates/bad.yml",
+      "line": 2,
+      "column": 1,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(templates/bad.yml): found character that cannot start any token while scanning for the next token at line 2 column 1",
+      "gitlab": "(templates/bad.yml): found character that cannot start any token while scanning for the next token at line 2 column 1"
+    },
+    {
+      "input": "-\tb\n",
+      "file": "templates/bad.yml",
+      "line": 1,
+      "column": 2,
+      "offset": 0,
+      "problem": "found character that cannot start any token",
+      "context": "while scanning for the next token",
+      "message": "(templates/bad.yml): found character that cannot start any token while scanning for the next token at line 1 column 2",
+      "gitlab": "(templates/bad.yml): found character that cannot start any token while scanning for the next token at line 1 column 2"
+    },
+    {
+      "input": "<html>\n<b>: :\n",
+      "file": "templates/page.yml",
+      "line": 2,
+      "column": 4,
+      "offset": 0,
+      "problem": "mapping values are not allowed in this context",
+      "context": null,
+      "message": "(templates/page.yml): mapping values are not allowed in this context at line 2 column 4",
+      "gitlab": "(templates/page.yml): Invalid configuration format"
+    },
+    {
+      "synthetic": true,
+      "file": null,
+      "line": 3,
+      "column": 9,
+      "offset": 17,
+      "problem": "p",
+      "context": "c",
+      "message": "(<unknown>): p c at line 3 column 9"
+    },
+    {
+      "synthetic": true,
+      "file": null,
+      "line": 3,
+      "column": 9,
+      "offset": 17,
+      "problem": "p",
+      "context": null,
+      "message": "(<unknown>): p at line 3 column 9"
+    },
+    {
+      "synthetic": true,
+      "file": null,
+      "line": 3,
+      "column": 9,
+      "offset": 17,
+      "problem": null,
+      "context": "c",
+      "message": "(<unknown>): c at line 3 column 9"
+    },
+    {
+      "synthetic": true,
+      "file": null,
+      "line": 3,
+      "column": 9,
+      "offset": 17,
+      "problem": null,
+      "context": null,
+      "message": "(<unknown>):  at line 3 column 9"
+    },
+    {
+      "synthetic": true,
+      "file": "f.yml",
+      "line": 3,
+      "column": 9,
+      "offset": 17,
+      "problem": null,
+      "context": null,
+      "message": "(f.yml):  at line 3 column 9"
+    }
+  ]
+}

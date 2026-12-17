@@ -1,0 +1,34 @@
+YAML divergence corpus input 19a-empty (yaml.split).
+area: yaml
+features: [yaml.split]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:304
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {},
+    "settings": {},
+    "recorded_at": "2026-12-17T19:10:31Z"
+  },
+  "valid": false,
+  "errors": [
+    "Please provide content of .gitlab-ci.yml"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "includes": null
+}

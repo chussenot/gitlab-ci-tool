@@ -1,0 +1,477 @@
+// Upstream: lib/gitlab/ci/config/external/processor.rb
+// Upstream: lib/gitlab/ci/config/external/mapper/verifier.rb
+// Upstream: lib/gitlab/ci/config/external/file/base.rb
+// Upstream: lib/gitlab/ci/config/external/file/local.rb
+// Upstream: lib/gitlab/ci/config/external/context.rb:108-122
+
+package include
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+// processor holds the state GitLab shares across one include tree through
+// Context#mutate: the expandset (here the graph's edges), the limits, and the
+// diagnostics.
+type processor struct {
+	ctx   context.Context
+	opts  Options
+	graph *Graph
+	// edgeOfDoc maps every included document to the edge that loaded it.
+	edgeOfDoc map[prov.DocID]int
+	// aborted is set when GitLab stops the whole tree at once (the include
+	// limit): nothing more is fetched, merged or reported.
+	aborted bool
+	// failed: a GitLab-view error was recorded. incomplete: an unsupported
+	// or unreadable point was recorded.
+	failed, incomplete bool
+	// reported dedupes the extended-view LINT006/LINT007 findings.
+	reported map[string]bool
+}
+
+// level is the Context of one include list: the file whose include: is being
+// expanded.
+type level struct {
+	// doc is the including document; edge the edge that loaded it (-1 for the
+	// entry document).
+	doc  prov.DocID
+	edge int
+	// internal is the top-level context of pipeline mode, whose single file
+	// (the entry) is not counted (Context#internal_include?).
+	internal bool
+	// chain lists the files from the entry down to this one.
+	chain []link
+	// total is total_file_size_in_bytes, which Context#mutate does not carry
+	// over: the size limit applies per include list.
+	total        int64
+	sizeReported bool
+	// merged is set once at least one file was merged into this level.
+	merged bool
+	// parent is the location of the local file whose include: this is
+	// (Context#parent_file); hasParent is false for the entry content of
+	// lint mode and the top level of pipeline mode.
+	parent    string
+	hasParent bool
+}
+
+// link is one step of an include chain.
+type link struct {
+	location string
+	doc      prov.DocID
+	entry    prov.Span
+	path     prov.Path
+}
+
+// file is one File::Local (or another File class) of an include list.
+type file struct {
+	loc  *location
+	kind source.Kind
+	// location is the location as GitLab prints it (local: leading slashes
+	// removed).
+	location string
+	// index is the file's position in its list; edge its index in
+	// graph.Edges, -1 for the pipeline wrapper's entry file.
+	index, edge int
+	// root marks the entry file processed through the pipeline wrapper.
+	root bool
+	// errs are the errors GitLab collects on the file and raises, first one
+	// first, once the whole list has been verified.
+	errs   []diag.Diagnostic
+	status EdgeStatus
+	result *tree.Node
+}
+
+func (f *file) valid() bool { return len(f.errs) == 0 && f.status != EdgeUnsupported }
+
+// add records d and keeps the stage's verdicts.
+func (p *processor) add(d diag.Diagnostic) diag.Diagnostic {
+	if d.Stage == prov.StageNone {
+		if info, ok := diag.Lookup(d.Code); ok && info.Stage == prov.StageNone {
+			d = d.WithStage(prov.StageIncluded)
+		}
+	}
+	rec := p.opts.Diags.Add(d)
+	if rec.Reported && rec.IsError() {
+		p.failed = true
+	}
+	if info, ok := diag.Lookup(rec.Code); ok && info.Incomplete {
+		p.incomplete = true
+	}
+	return rec
+}
+
+// unsupported records a TOOL001 diagnostic for an include entry.
+func (p *processor) unsupported(feature string, l *location, msg string) {
+	d := diag.Unsupported(feature, prov.StageIncluded, l.path, spanPtr(l.span))
+	if msg != "" {
+		d = d.WithMessage(msg)
+	}
+	p.add(d)
+}
+
+// entryDiag starts a diagnostic about an include entry of the list at lvl.
+func (p *processor) entryDiag(code diag.Code, l *location, lvl *level) diag.Diagnostic {
+	return diag.New(code, l.path, spanPtr(l.span)).WithRelated(chainRelated(lvl.chain)...)
+}
+
+// fileDiag is a diagnostic about file f of the list at lvl, with GitLab's
+// message gitlab and the include chain in the extended view.
+func (p *processor) fileDiag(code diag.Code, f *file, lvl *level, gitlab, msg string) diag.Diagnostic {
+	d := diag.New(code, f.loc.path, spanPtr(f.loc.span)).WithRelated(chainRelated(lvl.chain)...)
+	if gitlab != "" {
+		d = d.WithGitLab(gitlab)
+	}
+	return d.WithMessage(msg + chainSuffix(lvl.chain, f.location))
+}
+
+// chainRelated lists the include entries that led to the list at the end of
+// chain, outermost first.
+func chainRelated(chain []link) []diag.Related {
+	var out []diag.Related
+	for i := 1; i < len(chain); i++ {
+		if !chain[i].entry.IsValid() {
+			continue
+		}
+		out = append(out, diag.Related{
+			Label: "included from " + chain[i-1].location,
+			Span:  chain[i].entry,
+			Path:  chain[i].path,
+		})
+	}
+	return out
+}
+
+// chainSuffix renders the include chain for the tool's own message:
+// " (included from .gitlab-ci.yml → ci/a.yml)".
+func chainSuffix(chain []link, loc string) string {
+	if len(chain) == 0 {
+		return ""
+	}
+	names := make([]string, 0, len(chain)+1)
+	for _, l := range chain {
+		names = append(names, l.location)
+	}
+	names = append(names, loc)
+	return " (include chain: " + strings.Join(names, " → ") + ")"
+}
+
+func spanPtr(s prov.Span) *prov.Span {
+	if !s.IsValid() {
+		return nil
+	}
+	return &s
+}
+
+// expand is External::Processor#perform on a file's own content values: it
+// runs the mapper and the verifier on values' include list, then merges
+// {} ← each file in order ← values and deletes include. It returns values
+// unchanged when the list resolves to no file, include: included.
+func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
+	items := includeItems(values)
+	if len(items) == 0 {
+		return values
+	}
+	locs := p.normalize(items, lvl)
+	locs = p.filter(locs)
+	locs = p.expandLocations(locs, lvl)
+	locs = p.expandVariables(locs)
+	files := p.match(locs, lvl)
+	if len(files) == 0 && len(locs) == len(items) {
+		// Every entry resolved to nothing (a project include without file:):
+		// GitLab returns the content untouched.
+		return values
+	}
+	p.verify(files, lvl)
+	if p.aborted {
+		return nil
+	}
+	var content *tree.Node
+	for _, f := range files {
+		if f.status == EdgeLoaded {
+			content = p.merge(content, f.result, f.edge)
+			lvl.merged = true
+		}
+	}
+	content = p.merge(content, values, lvl.edge)
+	return deleteInclude(content)
+}
+
+// yamlExtension is File::Base::YAML_ALLOWLIST_EXTENSION, /.+\.(yml|yaml)$/i,
+// with Ruby's $ (end of any line).
+var yamlExtension = regexp.MustCompile(`(?im).+\.(?:yml|yaml)$`)
+
+// rubyBasename is File.basename: the last component, trailing slashes
+// ignored; "/" for a path of slashes only.
+func rubyBasename(s string) string {
+	t := strings.TrimRight(s, "/")
+	if t == "" {
+		if s == "" {
+			return ""
+		}
+		return "/"
+	}
+	if i := strings.LastIndexByte(t, '/'); i >= 0 {
+		return t[i+1:]
+	}
+	return t
+}
+
+// verify is the Verifier's three passes over one list, then the Processor's
+// validate_external_files!: the first error of the first invalid file is what
+// GitLab raises, so the files' collected errors are recorded in file order
+// only after the passes, while the errors GitLab raises on the spot (the
+// include limit, the size limit, and errors raised by nested lists) are
+// recorded when they happen.
+func (p *processor) verify(files []*file, lvl *level) {
+	defer p.flush(files)
+
+	// Pass 1: count, check the limit, validate the location.
+	for _, f := range files {
+		if !lvl.internal {
+			f.edge = p.addEdge(f, lvl)
+			if len(p.graph.Edges) > p.opts.Profile.MaxIncludes {
+				limit := p.opts.Profile.MaxIncludes
+				p.add(p.fileDiag(diag.INCMaxIncludes, f, lvl,
+					fmt.Sprintf("Maximum of %d nested includes are allowed!", limit),
+					fmt.Sprintf("more than %d includes: %s is include number %d", limit, f.location, len(p.graph.Edges))))
+				p.aborted = true
+				return
+			}
+		}
+		if f.kind != source.KindLocal {
+			continue
+		}
+		if !yamlExtension.MatchString(rubyBasename(f.location)) {
+			f.errs = append(f.errs, p.fileDiag(diag.INCNotYAMLExtension, f, lvl,
+				fmt.Sprintf("Included file `%s` does not have YAML extension!", f.location),
+				fmt.Sprintf("%s does not end in .yml or .yaml", f.location)))
+		}
+	}
+
+	// Pass 2 (context and content preloading) has no observable effect for
+	// local files; pass 3 fetches, loads, expands and measures each file.
+	for _, f := range files {
+		if p.aborted {
+			return
+		}
+		if f.kind != source.KindLocal {
+			f.status = EdgeUnsupported
+			p.setEdgeStatus(f)
+			p.unsupported("include."+f.kind.String(), f.loc,
+				fmt.Sprintf("include:%s is not resolved yet: %s was skipped", f.kind, f.location))
+			continue
+		}
+		if !f.valid() {
+			continue
+		}
+		size, ok := p.loadFile(f, lvl)
+		if p.aborted {
+			return
+		}
+		if !ok {
+			continue
+		}
+		lvl.total += rubyStringMemsize(size)
+		if lvl.total > p.opts.Profile.MaxTotalYAMLSizeBytes && !lvl.sizeReported {
+			lvl.sizeReported = true
+			p.add(p.fileDiag(diag.INCTotalSize, f, lvl,
+				"Total size of combined CI/CD configuration is too big",
+				fmt.Sprintf("the files of this include list take about %d bytes, more than ci_max_total_yaml_size_bytes (%d)", lvl.total, p.opts.Profile.MaxTotalYAMLSizeBytes)))
+		}
+	}
+}
+
+// flush records the files' collected errors in file order: GitLab raises the
+// first one (Processor#validate_external_files!); the others are the extended
+// view.
+func (p *processor) flush(files []*file) {
+	for _, f := range files {
+		for _, d := range f.errs {
+			p.add(d)
+		}
+		if f.status == 0 {
+			// Invalid, or never reached because processing stopped.
+			f.status = EdgeFailed
+		}
+		p.setEdgeStatus(f)
+	}
+}
+
+// addEdge appends f to the expandset and returns its index. It also records
+// the extended-view findings GitLab does not report: an include cycle and a
+// repeated include.
+func (p *processor) addEdge(f *file, lvl *level) int {
+	e := Edge{
+		Parent:   lvl.doc,
+		Entry:    f.loc.span,
+		Path:     f.loc.path,
+		Index:    f.index,
+		Kind:     f.kind,
+		Location: f.location,
+		Status:   EdgeFailed,
+	}
+	if f.kind == source.KindLocal {
+		e.Extra = f.loc.extra()
+	}
+	if f.kind == source.KindLocal {
+		cycle := false
+		for _, l := range lvl.chain {
+			if l.location == f.location {
+				cycle = true
+				break
+			}
+		}
+		key := ""
+		switch {
+		case cycle:
+			key = "cycle:" + lvl.chain[len(lvl.chain)-1].location + "\x00" + f.location
+			if !p.reported[key] {
+				p.reported[key] = true
+				names := make([]string, 0, len(lvl.chain)+1)
+				for _, l := range lvl.chain {
+					names = append(names, l.location)
+				}
+				names = append(names, f.location)
+				p.add(diag.New(diag.LINTIncludeCycle, f.loc.path, spanPtr(f.loc.span)).
+					WithStage(prov.StageIncluded).
+					WithRelated(chainRelated(lvl.chain)...).
+					WithMessagef("%s includes itself: %s; GitLab expands the cycle until the limit of %d includes", f.location, strings.Join(names, " → "), p.opts.Profile.MaxIncludes))
+			}
+		case p.seen(f.location):
+			key = "dup:" + f.location
+			if !p.reported[key] {
+				p.reported[key] = true
+				p.add(diag.New(diag.LINTDuplicateInclude, f.loc.path, spanPtr(f.loc.span)).
+					WithStage(prov.StageIncluded).
+					WithRelated(chainRelated(lvl.chain)...).
+					WithMessagef("%s is included more than once; GitLab merges it again each time and counts every inclusion", f.location))
+			}
+		}
+	}
+	p.graph.Edges = append(p.graph.Edges, e)
+	return len(p.graph.Edges) - 1
+}
+
+// seen reports whether a local file at location is already in the expandset.
+func (p *processor) seen(location string) bool {
+	n := 0
+	for _, e := range p.graph.Edges {
+		if e.Kind == source.KindLocal && e.Location == location {
+			n++
+		}
+	}
+	return n > 0
+}
+
+func (p *processor) setEdgeStatus(f *file) {
+	if f.edge >= 0 && f.status != 0 {
+		p.graph.Edges[f.edge].Status = f.status
+	}
+}
+
+// loadFile is pass 3 for one local file: validate_content_presence!,
+// load_and_validate_expanded_hash! (which expands the file's own includes,
+// recursively) and validate_parsed_content_presence!. It returns the
+// content's size in bytes and whether the file is valid.
+func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
+	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
+	if err != nil {
+		switch {
+		case errors.Is(err, source.ErrRead):
+			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.location, err)))
+		case errors.Is(err, source.ErrUnsupported):
+			f.status = EdgeUnsupported
+			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.location))
+		default:
+			code, ok := source.CodeOf(err)
+			if !ok {
+				code = diag.SRCNotFound
+			}
+			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
+				fmt.Sprintf("Local file `%s` does not exist!", f.location),
+				fmt.Sprintf("%s: %v", f.location, err)))
+		}
+		return 0, false
+	}
+	if source.Blank(fetched.Bytes) {
+		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
+			fmt.Sprintf("Local file `%s` is empty!", f.location),
+			fmt.Sprintf("%s is empty", f.location)))
+		return 0, false
+	}
+	if fetched.Symlink {
+		p.add(diag.New(diag.LINTSymlink, f.loc.path, spanPtr(f.loc.span)).
+			WithStage(prov.StageIncluded).
+			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.location, string(fetched.Bytes)))
+	}
+	if f.loc.get("inputs") != nil {
+		f.status = EdgeUnsupported
+		p.unsupported("include.inputs", f.loc, fmt.Sprintf("include:inputs is not supported yet: %s was skipped", f.location))
+		return 0, false
+	}
+
+	kind := source.KindLocal
+	if f.root {
+		kind = source.KindRoot
+	}
+	doc := p.opts.Registry.Register(source.NewDocument(kind, fetched))
+	if f.root {
+		p.graph.Root, p.graph.HasRoot = doc.ID, true
+	}
+	if f.edge >= 0 {
+		id := doc.ID
+		p.graph.Edges[f.edge].Child = &id
+		p.edgeOfDoc[doc.ID] = f.edge
+	}
+
+	node, ds := p.opts.Loader.Load(doc)
+	loadFailed := false
+	for _, d := range ds {
+		if !d.IsError() {
+			p.add(d)
+			continue
+		}
+		loadFailed = true
+		if d.GitLab != "" {
+			// File::Base#load_and_validate_expanded_hash!: "`location`: error".
+			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.location, d.GitLab))
+		}
+		d = d.WithRelated(chainRelated(lvl.chain)...)
+		f.errs = append(f.errs, d)
+	}
+	if loadFailed {
+		return 0, false
+	}
+	if rubyBlank(node) {
+		f.errs = append(f.errs, p.fileDiag(diag.INCNoConfiguration, f, lvl,
+			fmt.Sprintf("Included file `%s` contains no configuration!", f.location),
+			fmt.Sprintf("%s has no configuration", f.location)))
+		return 0, false
+	}
+	if node.Kind() != tree.KindMap {
+		f.errs = append(f.errs, p.fileDiag(diag.YAMLInvalidFormat, f, lvl,
+			fmt.Sprintf("`%s`: Invalid configuration format", f.location),
+			fmt.Sprintf("%s is not a mapping", f.location)))
+		return 0, false
+	}
+
+	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true}
+	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
+		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+	res := p.expand(node, child)
+	if p.aborted {
+		return 0, false
+	}
+	f.result = res
+	f.status = EdgeLoaded
+	return len(fetched.Bytes), true
+}

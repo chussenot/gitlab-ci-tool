@@ -1,0 +1,18 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"é","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,3,0,34],"value":"café A        \u001b","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"=VAL","loc":[1,0,1,2],"value":"日本","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,4,1,5],"value":"語","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,0,2,5],"value":"emoji","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,7,2,19],"value":"😀","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"-MAP","loc":[3,0,3,0]},
+    {"type":"-DOC","loc":[3,0,3,0],"implicit":true},
+    {"type":"-STR","loc":[3,0,3,0]}
+  ]
+}

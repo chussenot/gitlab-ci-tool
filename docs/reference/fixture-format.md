@@ -1,0 +1,114 @@
+---
+title: "Compatibility fixture format"
+description: "The txtar layout of a compatibility case, the oracle's JSON result, and how results are compared."
+audience: contributors
+---
+
+# Compatibility fixture format
+
+A compatibility case is one [txtar](https://pkg.go.dev/golang.org/x/tools/txtar) archive
+under `testdata/compat/<area>/<name>.txtar`. The reasons are in
+[Testing strategy](../explanation/testing.md#2-compatibility-fixtures).
+
+## Archive layout
+
+The comment (text before the first file) is a one-line description, then header lines:
+
+| Header | Required | Value |
+|---|---|---|
+| `area:` | yes | `yaml`, `include`, `extends`, `reference`, `stages`, … |
+| `features:` | yes | Flow list of feature ids from the [matrix](gitlab-compatibility.md), e.g. `[extends.multi-level]` |
+| `source:` | yes | `hand-written`, `spec-mined:<upstream path>:<line>`, `corpus:<path>` or `template:<path>` |
+
+Files:
+
+| File | Written by | Content |
+|---|---|---|
+| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty) |
+| any other path not under `expected/` | author | The repository files of the case |
+| `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below |
+
+Every file's content is kept exactly as written: unlike `golang.org/x/tools/txtar`,
+neither the reader (`internal/compat/txtar.go`, the contract) nor the recorder adds a
+final newline. A file that does not end in a newline can therefore only be the last
+member of the archive (the marker after any other member starts a new line). The
+recorder keeps it last and writes `expected/` just before it; an archive with two
+such files cannot be written. Two members with the same name are an error, for the
+reader and the recorder alike.
+
+## Oracle result
+
+One JSON object. Object key order is significant wherever GitLab's is.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stamp` | object | `oracle` (`gitlab-src`), `gitlab_version`, `gitlab_commit`, `edition`, `ruby`, `psych`, `libyaml`, `feature_flags`, `settings`, `recorded_at` |
+| `valid` | bool | `YamlProcessor::Result#valid?` |
+| `errors` | string[] | GitLab's messages, in order |
+| `warnings` | string[] | In order |
+| `yaml_error` | object or null | For a YAML syntax error: `line`, `column` (both required), `problem`, `context` as Psych reports them |
+| `merged` | value or null | `Config#to_hash` with keys stringified, as an ordered JSON value; null when loading failed |
+| `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
+| `stages` | string[] or null | |
+| `jobs` | object[] or null | `Result#builds`, in order |
+| `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
+
+Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0`,
+`1.0e+20`; Ruby always writes one for a Float) is a Float, any other an Integer. An
+Integer never equals a Float, so `1` and `1.0` differ; two Floats compare by value.
+
+Values JSON cannot carry are tagged objects with a single key: `{"$sym": "name"}` for a
+Ruby Symbol, `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` for a binary
+string, `{"$bigint": "<digits>"}` for an integer beyond 64 bits.
+
+Strings are recorded as GitLab produced them, with one normalisation: the address in a
+Ruby object's default `inspect` (`#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f…>`,
+also downcased inside error messages) is replaced by `0xXXXXXXXX`, in `errors`,
+`warnings`, `merged` keys and values, `merged_yaml` and `jobs`. GitLab prints one when a
+`!reference` is used as a mapping key; the real address changes on every run.
+
+`recorded_at` is the only field that changes between two recordings of the same case; the
+recorder keeps the previous value when nothing else changed.
+
+## Comparison
+
+| Field | Policy |
+|---|---|
+| `valid`, `stages`, `includes` | exact |
+| `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
+| YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
+| `merged`, `jobs` | exact, key order included |
+| Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
+
+`stamp` and `merged_yaml` are not compared.
+
+A field is compared only once the tool implements the stage that produces it. A case's
+status follows from the fields its recording holds (`valid`, `errors`, `warnings`,
+`yaml_error`, `merged`, `stages`, `jobs`, `includes`; a field absent from the recording is
+not one of them):
+
+| Compared fields | Recorded fields not compared | Status |
+|---|---|---|
+| one differs | any | `fail` (or `known-difference`, if listed) |
+| all match | none | `pass` |
+| all match | some | `not-implemented`; the results file names the fields not compared (`not_compared`) |
+| none | | `not-implemented` |
+
+A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,
+`jobs` and `includes` as null when processing stops on an error, and a case is not passed
+until the tool reproduces that null too. A tool claims a field for a case only when it
+computes it; a tool that knows processing stops at the first error can claim `stages` and
+`jobs` (null) for the results it finds invalid while it cannot yet compose them for valid
+ones. This is the stricter reading of the spec, which says only that a case with an
+uncompared field is not implemented.
+
+The matrix generator keeps the statuses above, and shows, for a feature whose cases are
+not implemented, how many of them match on every field compared so far and which fields
+they still wait for.
+
+## Known differences
+
+`testdata/compat/known-differences.yaml` is a list of `case` (path), `id`, `reason` and
+`feature`. A mismatching case not listed fails the build. A listed case that passes fails
+too, so the list cannot rot, and so does one that has no recording or is not implemented:
+an entry tolerates a difference the runner has seen, never one it cannot judge yet.

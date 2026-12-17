@@ -1,0 +1,113 @@
+YAML 1.1 plain scalars are coerced silently: on is true, 1.10 is 1.1, 010 is 8, 1:20 is 4800.
+area: yaml
+features: [yaml.scalars]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+coerced:
+  script: echo
+  variables:
+    "ON": on
+    V: 1.10
+    OCTAL: 010
+    SEXAGESIMAL: 1:20
+    QUOTED: "1.10"
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:00:03Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "coerced": {
+      "script": "echo",
+      "variables": {
+        "ON": true,
+        "V": 1.1,
+        "OCTAL": 8,
+        "SEXAGESIMAL": 4800,
+        "QUOTED": "1.10"
+      }
+    }
+  },
+  "merged_yaml": "---\ncoerced:\n  script: echo\n  variables:\n    'ON': true\n    V: 1.1\n    OCTAL: 8\n    SEXAGESIMAL: 4800\n    QUOTED: '1.10'\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "coerced",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "ON",
+          "value": "true"
+        },
+        {
+          "key": "V",
+          "value": "1.1"
+        },
+        {
+          "key": "OCTAL",
+          "value": "8"
+        },
+        {
+          "key": "SEXAGESIMAL",
+          "value": "4800"
+        },
+        {
+          "key": "QUOTED",
+          "value": "1.10"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

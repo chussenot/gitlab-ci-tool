@@ -1,0 +1,254 @@
+// Command compatgen regenerates the compatibility matrix in
+// docs/reference/gitlab-compatibility.md from the per-case results written by
+// the replay test (internal/compat, COMPAT_RESULTS) and the feature catalogue
+// (features.txt). The status of a feature is computed, never written by hand
+// (docs/explanation/testing.md §2.4).
+//
+//	go run ./tools/compatgen            rewrite the generated section
+//	go run ./tools/compatgen -check     fail if rewriting would change the file
+//
+// Standard library only. Run from the repository root (mise run compat-matrix).
+package main
+
+import (
+	"bufio"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+)
+
+//go:embed features.txt
+var catalogueText string
+
+const (
+	beginMarker = "<!-- BEGIN GENERATED: compat-matrix (tools/compatgen) -->"
+	endMarker   = "<!-- END GENERATED: compat-matrix -->"
+)
+
+type feature struct{ id, title, planned string }
+
+type group struct {
+	heading  string
+	features []feature
+}
+
+// parseCatalogue reads features.txt: "## heading" opens a group, other lines
+// are "id | title | planned".
+func parseCatalogue(text string) ([]group, error) {
+	var groups []group
+	seen := map[string]bool{}
+	sc := bufio.NewScanner(strings.NewReader(text))
+	for n := 1; sc.Scan(); n++ {
+		line := strings.TrimSpace(sc.Text())
+		switch {
+		case line == "" || strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "## "):
+		case strings.HasPrefix(line, "## "):
+			groups = append(groups, group{heading: strings.TrimPrefix(line, "## ")})
+		default:
+			if len(groups) == 0 {
+				return nil, fmt.Errorf("features.txt:%d: feature before the first ## heading", n)
+			}
+			parts := strings.Split(line, " | ")
+			if len(parts) != 3 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" || strings.TrimSpace(parts[2]) == "" {
+				return nil, fmt.Errorf("features.txt:%d: want \"id | title | planned\", got %q", n, line)
+			}
+			f := feature{strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]), strings.TrimSpace(parts[2])}
+			if seen[f.id] {
+				return nil, fmt.Errorf("features.txt:%d: duplicate feature id %q", n, f.id)
+			}
+			seen[f.id] = true
+			g := &groups[len(groups)-1]
+			g.features = append(g.features, f)
+		}
+	}
+	return groups, nil
+}
+
+// caseResult mirrors the fields of internal/compat.CaseResult that matter here.
+type caseResult struct {
+	Case            string   `json:"case"`
+	Area            string   `json:"area"`
+	Detail          string   `json:"detail"`
+	Features        []string `json:"features"`
+	Valid           *bool    `json:"valid"`
+	Status          string   `json:"status"`
+	KnownDifference string   `json:"known_difference"`
+	NotCompared     []string `json:"not_compared"`
+}
+
+type results struct {
+	Pin      json.RawMessage `json:"pin"`
+	Engine   string          `json:"engine"`
+	Problems []string        `json:"problems"`
+	Cases    []caseResult    `json:"cases"`
+}
+
+func readResults(file string) ([]caseResult, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil, fmt.Errorf("%w (run the replay test with COMPAT_RESULTS set; mise run compat-matrix does)", err)
+	}
+	dec := json.NewDecoder(strings.NewReader(string(data)))
+	dec.DisallowUnknownFields()
+	var r results
+	if err := dec.Decode(&r); err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return r.Cases, nil
+}
+
+// status computes the matrix status of one feature from the cases naming it.
+func status(cases []caseResult) string {
+	total, pass := len(cases), 0
+	var kds []string
+	hasValid, hasInvalid := false, false
+	waiting, pending := 0, map[string]bool{}
+	for _, c := range cases {
+		switch c.Status {
+		case "not-implemented":
+			if len(c.NotCompared) > 0 {
+				waiting++
+				for _, f := range c.NotCompared {
+					pending[f] = true
+				}
+			}
+		case "pass":
+			pass++
+			if c.Valid != nil {
+				if *c.Valid {
+					hasValid = true
+				} else {
+					hasInvalid = true
+				}
+			}
+		case "known-difference":
+			kds = append(kds, c.KnownDifference)
+		}
+	}
+	sort.Strings(kds)
+	// A not-implemented case whose compared fields all match is progress the
+	// status cannot show: say how many, and which fields they still wait for.
+	var waitNote string
+	if waiting > 0 {
+		names := make([]string, 0, len(pending))
+		for f := range pending {
+			names = append(names, f)
+		}
+		sort.Strings(names)
+		waitNote = fmt.Sprintf("%d of %d cases match so far, %s not compared yet", waiting, total, strings.Join(names, ", "))
+	}
+	switch {
+	case pass == 0 && len(kds) == 0 && waitNote == "":
+		return "Not implemented"
+	case pass == 0 && len(kds) == 0:
+		return "Not implemented (" + waitNote + ")"
+	case pass == total && hasValid && hasInvalid:
+		return "Implemented"
+	}
+	var notes []string
+	notes = append(notes, fmt.Sprintf("%d of %d cases pass", pass, total))
+	if len(kds) > 0 {
+		notes = append(notes, "known differences: "+strings.Join(kds, ", "))
+	}
+	if pass == total && (!hasValid || !hasInvalid) {
+		notes = append(notes, "needs a valid and an invalid case")
+	}
+	if waitNote != "" {
+		notes = append(notes, waitNote)
+	}
+	return "Partial (" + strings.Join(notes, "; ") + ")"
+}
+
+// render produces the text between the markers.
+func render(groups []group, cases []caseResult) (string, error) {
+	known := map[string]bool{}
+	for _, g := range groups {
+		for _, f := range g.features {
+			known[f.id] = true
+		}
+	}
+	byFeature := map[string][]caseResult{}
+	var unknown []string
+	for _, c := range cases {
+		for _, id := range c.Features {
+			if !known[id] {
+				unknown = append(unknown, fmt.Sprintf("%s names feature %q", c.Case, id))
+				continue
+			}
+			byFeature[id] = append(byFeature[id], c)
+		}
+	}
+	if len(unknown) > 0 {
+		sort.Strings(unknown)
+		return "", fmt.Errorf("features missing from tools/compatgen/features.txt:\n  %s", strings.Join(unknown, "\n  "))
+	}
+	var parts []string
+	for _, g := range groups {
+		var b strings.Builder
+		fmt.Fprintf(&b, "### %s\n\n| Feature id | Feature | Status | Planned |\n|---|---|---|---|\n", g.heading)
+		for _, f := range g.features {
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", f.id, f.title, status(byFeature[f.id]), f.planned)
+		}
+		parts = append(parts, b.String())
+	}
+	return "\n" + strings.Join(parts, "\n") + "\n", nil
+}
+
+// splice replaces what lies between the markers.
+func splice(doc, body string) (string, error) {
+	b := strings.Index(doc, beginMarker)
+	e := strings.Index(doc, endMarker)
+	if b < 0 || e < 0 || e < b {
+		return "", fmt.Errorf("the page needs the lines %q and %q, in this order", beginMarker, endMarker)
+	}
+	return doc[:b+len(beginMarker)] + "\n" + body + doc[e:], nil
+}
+
+func run(resultsFile, docFile string, check bool) error {
+	groups, err := parseCatalogue(catalogueText)
+	if err != nil {
+		return err
+	}
+	cases, err := readResults(resultsFile)
+	if err != nil {
+		return err
+	}
+	body, err := render(groups, cases)
+	if err != nil {
+		return err
+	}
+	old, err := os.ReadFile(docFile)
+	if err != nil {
+		return err
+	}
+	updated, err := splice(string(old), body)
+	if err != nil {
+		return fmt.Errorf("%s: %w", docFile, err)
+	}
+	if updated == string(old) {
+		return nil
+	}
+	if check {
+		return fmt.Errorf("%s is out of date: run `mise run compat-matrix` and commit the result", docFile)
+	}
+	return os.WriteFile(docFile, []byte(updated), 0o644)
+}
+
+func main() {
+	resultsFile := flag.String("results", "dist/compat-results.json", "per-case results written by the replay test")
+	docFile := flag.String("doc", "docs/reference/gitlab-compatibility.md", "the page to rewrite")
+	check := flag.Bool("check", false, "fail instead of rewriting when the page is out of date")
+	flag.Parse()
+	if err := run(*resultsFile, *docFile, *check); err != nil {
+		fmt.Fprintln(os.Stderr, "compatgen:", err)
+		if errors.Is(err, os.ErrNotExist) {
+			os.Exit(2)
+		}
+		os.Exit(1)
+	}
+}

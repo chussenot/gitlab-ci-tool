@@ -1,0 +1,32 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,2],"value":".a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[0,4,1,2],"anchor":"a","tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[1,2,1,6],"value":"vars","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[1,8,1,9],"anchor":null,"tag":null,"implicit":true,"style":2},
+    {"type":"=VAL","loc":[1,9,1,10],"value":"A","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,12,1,13],"value":"1","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,15,1,16],"value":"B","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,18,1,19],"value":"1","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[1,19,1,20]},
+    {"type":"-MAP","loc":[2,0,2,0]},
+    {"type":"=VAL","loc":[2,0,2,3],"value":"job","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[3,2,3,2],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[3,2,3,4],"value":"<<","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=ALI","loc":[3,6,3,8],"anchor":"a"},
+    {"type":"=VAL","loc":[4,2,4,6],"value":"vars","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[4,8,4,9],"anchor":null,"tag":null,"implicit":true,"style":2},
+    {"type":"=VAL","loc":[4,9,4,10],"value":"B","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,12,4,13],"value":"2","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[4,13,4,14]},
+    {"type":"-MAP","loc":[5,0,5,0]},
+    {"type":"-MAP","loc":[5,0,5,0]},
+    {"type":"-DOC","loc":[5,0,5,0],"implicit":true},
+    {"type":"-STR","loc":[5,0,5,0]}
+  ]
+}

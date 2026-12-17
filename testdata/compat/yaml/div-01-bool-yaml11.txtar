@@ -1,0 +1,94 @@
+YAML divergence corpus input 01-bool-yaml11 (yaml.scalars).
+area: yaml
+features: [yaml.scalars]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:8
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+a_yes: yes
+b_no: no
+c_on: on
+d_off: off
+e_y: y
+f_n: n
+g_True: True
+h_TRUE: TRUE
+i_tRUE: tRUE
+j_Yes: Yes
+k_YES: YES
+l_yES: yES
+m_true: true
+n_Off: Off
+o_quoted_yes: "yes"
+p_Y: Y
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:28Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs a_yes config should implement the script:, run:, or trigger: keyword",
+    "jobs b_no config should implement the script:, run:, or trigger: keyword",
+    "jobs c_on config should implement the script:, run:, or trigger: keyword",
+    "jobs d_off config should implement the script:, run:, or trigger: keyword",
+    "jobs e_y config should implement the script:, run:, or trigger: keyword",
+    "jobs f_n config should implement the script:, run:, or trigger: keyword",
+    "jobs g_true config should implement the script:, run:, or trigger: keyword",
+    "jobs h_true config should implement the script:, run:, or trigger: keyword",
+    "jobs i_true config should implement the script:, run:, or trigger: keyword",
+    "jobs j_yes config should implement the script:, run:, or trigger: keyword",
+    "jobs k_yes config should implement the script:, run:, or trigger: keyword",
+    "jobs l_yes config should implement the script:, run:, or trigger: keyword",
+    "jobs m_true config should implement the script:, run:, or trigger: keyword",
+    "jobs n_off config should implement the script:, run:, or trigger: keyword",
+    "jobs o_quoted_yes config should implement the script:, run:, or trigger: keyword",
+    "jobs p_y config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a_yes": true,
+    "b_no": false,
+    "c_on": true,
+    "d_off": false,
+    "e_y": "y",
+    "f_n": "n",
+    "g_True": true,
+    "h_TRUE": true,
+    "i_tRUE": true,
+    "j_Yes": true,
+    "k_YES": true,
+    "l_yES": true,
+    "m_true": true,
+    "n_Off": false,
+    "o_quoted_yes": "yes",
+    "p_Y": "Y"
+  },
+  "merged_yaml": "---\na_yes: true\nb_no: false\nc_on: true\nd_off: false\ne_y: \"y\"\nf_n: \"n\"\ng_True: true\nh_TRUE: true\ni_tRUE: true\nj_Yes: true\nk_YES: true\nl_yES: true\nm_true: true\nn_Off: false\no_quoted_yes: 'yes'\np_Y: \"Y\"\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

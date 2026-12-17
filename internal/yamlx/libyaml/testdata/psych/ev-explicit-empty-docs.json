@@ -1,0 +1,14 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,3],"version":[],"tags":[],"implicit":false},
+    {"type":"=VAL","loc":[1,0,1,0],"value":"","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-DOC","loc":[1,0,1,0],"implicit":true},
+    {"type":"+DOC","loc":[1,0,1,3],"version":[],"tags":[],"implicit":false},
+    {"type":"=VAL","loc":[2,0,2,0],"value":"","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-DOC","loc":[2,0,2,3],"implicit":false},
+    {"type":"-STR","loc":[3,0,3,0]}
+  ]
+}

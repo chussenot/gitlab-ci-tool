@@ -1,0 +1,15 @@
+eq: =
+dot: .
+tilde_str: ~x
+colon_end: 'a:'
+hash_in: a#b
+sp_hash: a #comment
+amp: a&b
+backslash: a\b
+percent: '%x'
+version: 1.10
+ver2: 1.2.3
+semver: v1.0
+yesno: yes/no
+six: noway!
+nine: 1_2_3

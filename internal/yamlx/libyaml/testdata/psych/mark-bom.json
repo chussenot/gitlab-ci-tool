@@ -1,0 +1,14 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":1,"column":1,"offset":0,"problem":"did not find expected <document start>","context":null,"message":"(<unknown>): did not find expected <document start> at line 1 column 1"},
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,1,0,1],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,1,0,1],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,1,0,2],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,4,0,5],"value":"1","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[1,0,1,0]},
+    {"type":"-DOC","loc":[1,0,1,0],"implicit":true}
+  ]
+}

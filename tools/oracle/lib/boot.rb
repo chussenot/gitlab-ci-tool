@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+# Loads GitLab's CI configuration code from a pinned checkout, outside Rails, the way
+# GitLab's own spec/fast_spec_helper.rb does: ActiveSupport, the in-tree gems, then
+# spec/rails_autoload.rb (Zeitwerk over lib/ and ee/lib/ with GitLab's inflections and
+# the EE module injection). What fast_spec_helper gets from the database or Rails
+# (application settings, feature flags, ActiveRecord models, routes) is replaced by the
+# infrastructure stubs in stubs.rb; no file of lib/gitlab/ci or lib/gitlab/config is
+# stubbed.
+
+module OracleBoot
+  module_function
+
+  def gitlab_dir
+    ENV.fetch('GITLAB_DIR')
+  end
+
+  def load!
+    ENV['RAILS_ENV'] ||= 'production'
+    ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
+    ENV['BUNDLE_PATH'] ||= ENV.fetch('ORACLE_BUNDLE_PATH') do
+      File.join(Dir.home, '.cache', 'gitlab-ci-tool', 'oracle', 'bundle')
+    end
+    ENV['BUNDLE_FROZEN'] = 'true'
+    require 'bundler/setup'
+
+    Encoding.default_external = 'UTF-8'
+    # Shims for gems the oracle does not install (see lib/shims/).
+    $LOAD_PATH.unshift File.join(__dir__, 'shims')
+    %w[gitlab-utils gitlab-safe_request_store gitlab-ci-config].each do |gem|
+      $LOAD_PATH.unshift File.join(gitlab_dir, 'gems', gem, 'lib')
+    end
+
+    # fast_spec_helper.rb: slower_app_requires, then app_requires.
+    require 'active_support/all'
+    require 'active_model' # Rails loads it; entry validators are ActiveModel validators
+    require 'tsort' # loaded by Rails at boot; YamlProcessor::Dag includes it
+    require 'gitlab/utils/all'
+    # config/application.rb's Bundler.require, for the gems CI config code uses.
+    %w[gitlab_chronic_duration gitlab-chronic re2 json_schemer batch-loader addressable/uri oj].each { |lib| require lib }
+    require 'gitlab_ci_config'
+    # rails_autoload.rb pushes relative directories (lib, ee/lib): GitLab runs it from
+    # the checkout root.
+    Dir.chdir(gitlab_dir) { require File.join(gitlab_dir, 'spec/rails_autoload.rb') }
+
+    require_relative 'stubs'
+    OracleStubs.install!(gitlab_dir)
+
+  end
+end

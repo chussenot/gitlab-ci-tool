@@ -1,0 +1,14 @@
+1: int
+true: bool
+on: on_key
+off: off_key
+yes: yes_key
+~: nullkey
+1.5: float
+010: octal
+:sym: symbol
+y: y_key
+? [a, b]
+: seq_key
+? {x: 1}
+: map_key

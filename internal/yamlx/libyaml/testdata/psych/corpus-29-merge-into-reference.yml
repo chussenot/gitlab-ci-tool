@@ -1,0 +1,4 @@
+.a: &a {s: !reference [.b]}
+.b: [x]
+job:
+  <<: *a
