@@ -1,0 +1,73 @@
+YAML divergence corpus input 05-nulls (yaml.scalars).
+area: yaml
+features: [yaml.scalars]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:75
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+a: ~
+b: null
+c:
+d: Null
+e: NULL
+f: nUll
+g: ""
+h: '~'
+i: !!null ''
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:33Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs a config should implement the script:, run:, or trigger: keyword",
+    "jobs b config should implement the script:, run:, or trigger: keyword",
+    "jobs c config should implement the script:, run:, or trigger: keyword",
+    "jobs d config should implement the script:, run:, or trigger: keyword",
+    "jobs e config should implement the script:, run:, or trigger: keyword",
+    "jobs f config should implement the script:, run:, or trigger: keyword",
+    "jobs g config should implement the script:, run:, or trigger: keyword",
+    "jobs h config should implement the script:, run:, or trigger: keyword",
+    "jobs i config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a": null,
+    "b": null,
+    "c": null,
+    "d": null,
+    "e": null,
+    "f": null,
+    "g": "",
+    "h": "~",
+    "i": null
+  },
+  "merged_yaml": "---\na:\nb:\nc:\nd:\ne:\nf:\ng: ''\nh: \"~\"\ni:\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

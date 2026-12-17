@@ -1,0 +1,60 @@
+YAML divergence corpus input 07g-merge-str-tag (yaml.merge-keys, yaml.tags).
+area: yaml
+features: [yaml.merge-keys, yaml.tags]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:136
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+.a: &a {x: a}
+job:
+  !!str <<: *a
+  y: 1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:46Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs job config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".a": {
+      "x": "a"
+    },
+    "job": {
+      "<<": {
+        "x": "a"
+      },
+      "y": 1
+    }
+  },
+  "merged_yaml": "---\n\".a\":\n  x: a\njob:\n  !!str '<<':\n    x: a\n  \"y\": 1\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

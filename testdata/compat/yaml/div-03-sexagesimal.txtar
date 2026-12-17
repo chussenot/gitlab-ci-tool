@@ -1,0 +1,70 @@
+YAML divergence corpus input 03-sexagesimal (yaml.scalars).
+area: yaml
+features: [yaml.scalars]
+source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:44
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+-- .gitlab-ci.yml --
+a: 1:20
+b: 1:20:30
+c: 190:20:30.15
+d: 1:60
+e: "1:20"
+f: 12:30:00
+g: -1:30
+h: 1:2:3:4
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:09:31Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs a config should implement the script:, run:, or trigger: keyword",
+    "jobs b config should implement the script:, run:, or trigger: keyword",
+    "jobs c config should implement the script:, run:, or trigger: keyword",
+    "jobs d config should implement the script:, run:, or trigger: keyword",
+    "jobs e config should implement the script:, run:, or trigger: keyword",
+    "jobs f config should implement the script:, run:, or trigger: keyword",
+    "jobs g config should implement the script:, run:, or trigger: keyword",
+    "jobs h config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a": 4800,
+    "b": 4830,
+    "c": 685230.15,
+    "d": "1:60",
+    "e": "1:20",
+    "f": 45000,
+    "g": -1800,
+    "h": "1:2:3:4"
+  },
+  "merged_yaml": "---\na: 4800\nb: 4830\nc: 685230.15\nd: 1:60\ne: '1:20'\nf: 45000\ng: -1800\nh: 1:2:3:4\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}
