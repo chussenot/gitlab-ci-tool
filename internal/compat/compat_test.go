@@ -50,6 +50,27 @@ func TestTxtarFinalNewline(t *testing.T) {
 	if d, _ := c.File(".gitlab-ci.yml"); d != "a: 1\n---" || c.Expected == nil {
 		t.Fatalf("got %q, expected %v", d, c.Expected)
 	}
+	// The committed case the convention exists for.
+	pin, err := ParsePin(mustRead(t, "../../gitlab-pin.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err = LoadCase("../../testdata/compat", "../../testdata/compat/yaml/div-13j-trailing-marker-no-newline.txtar", pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := c.File(".gitlab-ci.yml"); d != "a: 1\n---" || c.Expected == nil {
+		t.Fatalf("got %q, expected %v", d, c.Expected)
+	}
+}
+
+func mustRead(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 func TestMiniYAML(t *testing.T) {
