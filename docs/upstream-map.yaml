@@ -14,6 +14,15 @@
 #
 version: 1
 entries:
+  - go: internal/engine/engine.go
+    note: "the stage order of build_config; recovery after the first error, snapshots and the extended view are the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config.rb
+        lines: 200-253
+  - go: internal/yamlx/file.go
+    note: "one file through MultiDocYaml and the content document; a spec: header (interpolation, inputs) is reported unsupported"
+    upstream:
+      - path: lib/gitlab/ci/config/yaml/loader.rb
   - go: internal/extends/extends.go
     note: recovery after the first error and provenance are the tool's own; Ruby inspect only for names it renders exactly
     upstream:

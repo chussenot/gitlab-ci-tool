@@ -33,6 +33,13 @@ module OracleBoot
 
     # fast_spec_helper.rb: slower_app_requires, then app_requires.
     require 'active_support/all'
+    # Production eager-loads ActiveSupport (OrderedHash is in its eager_autoload
+    # block), and ordered_hash.rb registers a global YAML !!omap domain type that
+    # changes what Psych.safe_load does with !!omap: GitLab's loader then answers
+    # "Invalid YAML syntax" (spec/lib/gitlab/config/loader/yaml_spec.rb requires
+    # it "to reproduce the production behavior"). active_support/all leaves it
+    # autoloaded, so it is required here.
+    require 'active_support/ordered_hash'
     require 'active_model' # Rails loads it; entry validators are ActiveModel validators
     require 'tsort' # loaded by Rails at boot; YamlProcessor::Dag includes it
     require 'gitlab/utils/all'

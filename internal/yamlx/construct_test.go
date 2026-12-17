@@ -99,7 +99,7 @@ func TestDuplicateKeys(t *testing.T) {
 	if v == nil {
 		t.Fatal(diags)
 	}
-	if got := v.String(); got != "{:a=>3, :b=>2, :c=>5}" {
+	if got := v.String(); got != "{a: 3, b: 2, c: 5}" {
 		t.Errorf("value %s", got)
 	}
 	var codes []string

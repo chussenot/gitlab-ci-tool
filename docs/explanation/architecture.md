@@ -139,6 +139,7 @@ internal/
     duration/                ChronicDuration
     untrusted/               Gitlab::UntrustedRegexp (RE2 /re/flags syntax)
     inspect/                 Ruby to_s / inspect formatting used by interpolation
+    rstr/                    String and Symbol inspect, below tree
   explain/                   provenance queries: origin, trace, why-not, include chain
   simulate/                  pipeline-creation simulation (later)
   render/                    text, JSON, GitLab-Lint JSON, deterministic YAML emitter
@@ -168,7 +169,7 @@ L1  source · rules · entry · expr · vars · yamlx
 L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml
 ```
 
-- `prov` imports nothing from this module. `tree` imports `prov`. `diag` imports `prov`.
+- `prov` imports nothing from this module. `tree` imports `prov` and `rubycompat/rstr` (Ruby's String and Symbol inspect, which its Ruby `to_s`/`inspect` of keys needs). `diag` imports `prov`.
 - Only `source` performs I/O. A test enforces this by scanning imports for `os`, `net`,
   `os/exec` outside `source` and `cli`.
 - Only `engine` knows the stage order. Stage packages do not import each other, except

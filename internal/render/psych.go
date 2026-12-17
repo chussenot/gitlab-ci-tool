@@ -36,6 +36,15 @@ func stringKey(k *tree.Node) (text string, binary bool, err error) {
 	case tree.KindFloat:
 		f, _ := k.Float()
 		return rubyFloat(f), false, nil
+	case tree.KindRef:
+		// Object#to_s of GitLab's Reference object, address normalised.
+		return tree.ReferenceToS, false, nil
+	case tree.KindSeq, tree.KindMap:
+		// Array#to_s and Hash#to_s are inspect; a Reference inside is
+		// written with its instance variables, which cannot be reproduced.
+		if s, ok := tree.Inspect(k); ok {
+			return s, false, nil
+		}
 	}
 	return "", false, fmt.Errorf("%w: a %s used as a hash key", errUnrepresentable, k.Kind())
 }

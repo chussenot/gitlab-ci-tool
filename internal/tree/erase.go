@@ -2,8 +2,9 @@ package tree
 
 import (
 	"math/big"
-	"strconv"
 	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Symbol is the erased form of a Sym node.
@@ -76,10 +77,11 @@ func Erase(n *Node) any {
 	return nil
 }
 
-// String returns a one-line, Ruby-inspect-like rendering of the value for
-// debugging and messages: nil, true, 1, 1.5, "s", :sym, [1, "a"],
-// {:a=>1, "b"=>nil}, !reference [".x", "y"], $[[tmpl text]]. Provenance is
-// not shown; aliases render as their target.
+// String returns a one-line rendering of the value for debugging: Ruby 3.4's
+// inspect (see Inspect: nil, true, 1, 1.5, "s", :sym, [1, "a"],
+// {a: 1, "b" => nil}), except that a Ref is written !reference [".x", "y"]
+// and a Tmpl $[[tmpl text]]. Provenance is not shown; aliases render as their
+// target.
 func (n *Node) String() string {
 	var sb strings.Builder
 	n.inspect(&sb)
@@ -91,11 +93,12 @@ func (n *Node) inspect(sb *strings.Builder) {
 	switch v.kind {
 	case KindNull:
 		sb.WriteString("nil")
-	case KindStr, KindBytes:
-		sb.WriteString(strconv.Quote(v.s))
+	case KindStr:
+		sb.WriteString(rstr.String(v.s))
+	case KindBytes:
+		sb.WriteString(rstr.Binary([]byte(v.s)))
 	case KindSym:
-		sb.WriteByte(':')
-		sb.WriteString(v.s)
+		sb.WriteString(rstr.Symbol(v.s))
 	case KindTmpl:
 		sb.WriteString("$[[")
 		sb.WriteString(v.s)
@@ -115,8 +118,13 @@ func (n *Node) inspect(sb *strings.Builder) {
 			if i > 0 {
 				sb.WriteString(", ")
 			}
-			e.key.inspect(sb)
-			sb.WriteString("=>")
+			if k := e.key.val(); k.kind == KindSym {
+				sb.WriteString(rstr.HashKey(k.s))
+				sb.WriteByte(' ')
+			} else {
+				e.key.inspect(sb)
+				sb.WriteString(" => ")
+			}
 			e.value.inspect(sb)
 		}
 		sb.WriteByte('}')

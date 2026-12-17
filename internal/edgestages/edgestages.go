@@ -45,7 +45,9 @@ const upstream = "lib/gitlab/ci/config/stages.rb:20-26"
 // The key is looked up as a Symbol, as every GitLab lookup after the load
 // stage is. root is returned unchanged (same pointer) when it is nil or not a
 // map, when it has no stages key, when stages is not a sequence, and when the
-// sequence is empty.
+// sequence is empty, and none of its hashes has a key tree.DeepDup moves
+// (Stages#initialize deep_dups the configuration first, which moves keys
+// that are neither Strings nor Symbols to the end of their hash).
 //
 // The new .pre and .post nodes carry an inject derivation (stage merged) and
 // no source span, even when the user wrote one of them; the user's own
@@ -56,6 +58,8 @@ func Inject(root *tree.Node) *tree.Node {
 	if root == nil || root.Kind() != tree.KindMap {
 		return root
 	}
+	// Stages#initialize: @config = config.to_h.deep_dup.
+	root = tree.DeepDup(root)
 	m := root.Map()
 	entry, ok := lookup(m, "stages")
 	if !ok {

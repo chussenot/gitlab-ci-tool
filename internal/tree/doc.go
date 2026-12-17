@@ -3,7 +3,8 @@
 // Ruby hashes, arrays and scalars GitLab passes from stage to stage
 // (docs/explanation/architecture.md §5.2, ADR-0003).
 //
-// It is layer L0: it imports only internal/prov and the standard library and
+// It is layer L0: it imports only internal/prov, internal/rubycompat/rstr (for
+// Ruby's inspect of Strings and Symbols) and the standard library, and
 // performs no I/O.
 //
 // # Nodes
