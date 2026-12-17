@@ -31,7 +31,7 @@ The txtar comment (the text before the first file marker) SHALL be a one-line de
 - **THEN** loading the case fails with an error naming the file and the missing `source:` header
 
 ### Requirement: The features header lists matrix feature ids
-`features:` SHALL be a YAML flow list of one or more feature ids, each declared in the feature catalogue `testdata/compat/features.yaml`, from which the matrix of docs/reference/gitlab-compatibility.md is generated.
+`features:` SHALL be a YAML flow list of one or more feature ids, each declared in the feature catalogue `tools/compatgen/features.txt`, from which the matrix of docs/reference/gitlab-compatibility.md is generated.
 
 #### Scenario: Unknown feature id
 - **WHEN** a case declares `features: [extends.typo]` and `extends.typo` is not in the feature catalogue

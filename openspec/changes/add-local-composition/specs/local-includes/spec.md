@@ -85,7 +85,7 @@ The same file included several times SHALL be loaded and merged each time. More 
 - **THEN** both occurrences count and are merged, the later one winning
 
 ### Requirement: The total size of one include list is limited
-The combined size of the files of one include list SHALL be checked against `ci_max_total_yaml_size_bytes` and fail with `Total size of combined CI/CD configuration is too big`, applied per include list as GitLab does.
+The combined size of the files of one include list SHALL be checked against `ci_max_total_yaml_size_bytes` and fail with `Total size of combined CI/CD configuration is too big`, applied per include list (per nesting level) as GitLab does. GitLab sums Ruby's `ObjectSpace.memsize_of` of each file's content, not its byte length, so the tool's sum is an approximation and the limit can differ at the boundary.
 
 #### Scenario: Setting lowered
 - **WHEN** `--setting ci_max_total_yaml_size_bytes=100` is given and one include list loads 200 bytes

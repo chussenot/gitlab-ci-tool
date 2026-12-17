@@ -59,8 +59,23 @@ Properties:
 ## Consequences
 
 - One merge implementation (`tree.DeepMerge`, ActiveSupport semantics plus provenance)
-  serves includes, `extends`, `default:` and matrix expansion.
+  serves includes and `extends` (see the correction below for `default:`).
 - The keyword schema operates on `tree.Node`, which keeps validation messages aligned with
   GitLab's untyped `Entry` tree.
 - JSON/YAML output is a straightforward walk; provenance output is a side table keyed by
   derivation id.
+
+## Correction (2026-12-17)
+
+Two statements above did not survive the first implementation. The decision stands; these
+details do not.
+
+- **Keys are typed nodes, not strings plus a position.** Property 3 says keys are strings.
+  `tree` keeps each key as a node with its own kind, position and derivation: a Psych-resolved
+  `1`, `true` or `on` stays an Int, Bool or Bool until GitLab's symbolisation, which the YAML
+  layer records as a `coerce` derivation. Keys `1`, `"1"` and `:"1"` are distinct, and the
+  provenance JSON shows the kind of every key (`{"$sym": "image"}`).
+- **`default:` inheritance does not use `DeepMerge`.** The consequence listing `default:`
+  was wrong: GitLab shares the `default:` entry by object and a job key replaces it whole
+  ([processing-pipeline.md](../research/processing-pipeline.md)). Matrix expansion, like
+  `default:`, is later work and its merge is not settled here.

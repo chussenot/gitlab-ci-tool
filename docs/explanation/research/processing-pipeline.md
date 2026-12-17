@@ -113,7 +113,7 @@ against runtime context.
   (`extendable/entry.rb:89-116`). The `extends:` key itself remains in the result.
 - Errors (`ExtensionError`, single): `"<key>: unknown keys in `extends` (<list>)"`,
   `"<key>: invalid base hashes in `extends` (<list>)"`, `"<key>: nesting too deep in
-  `extends`"` (more than 10 ancestors), `"<key>: circular dependency detected in `extends`"`.
+  `extends`"` (a chain of 12 `extends`: 11 are accepted, 12 rejected, measured on the binary), `"<key>: circular dependency detected in `extends`"`.
 - Because it runs after includes, `extends` can reference jobs from any file. Because it
   runs before `!reference`, `!reference` tags are copied by `extends` as opaque values.
 

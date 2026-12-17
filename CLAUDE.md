@@ -62,7 +62,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ```bash
 mise install          # the pinned toolchain, from mise.lock
-mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, build, check-docs, docs-build
+mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, compat-matrix-check, diag-docs-check, upstream-check, build, check-docs, docs-build
 mise run test         # go test -race ./...
 mise run build        # dist/gitlab-ci-tool, stamped with git describe
 ```
@@ -74,7 +74,9 @@ All tasks and tools: `docs/reference/harness.md`.
 
 An offline, deterministic Go reimplementation of how GitLab parses, composes and
 validates `.gitlab-ci.yml`, keeping the provenance of every value. It never runs a
-pipeline. Only the harness exists so far: `cmd/gitlab-ci-tool` prints its version.
+pipeline. Slice 1 works: `cmd/gitlab-ci-tool` composes local files (stages 1-5) and has
+`check`, `dump`, `includes`, `explain`, `trace`, `where-used` and `version`; keyword
+validation (stage 6 on) is not implemented.
 
 - Design: `docs/explanation/architecture.md`, `docs/explanation/provenance.md`.
 - Decisions: `docs/explanation/decisions/` (an ADR is required for a change to the

@@ -16,13 +16,13 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | Command | Effect |
 |---|---|
 | `check [FILE]` | Print the GitLab view, then the extended view, of the diagnostics. Always says keyword validation is not implemented; exits 1, 2 or 3, never 0 |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. A later stage (`injected`, `composed`, `normalized`) is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
-| `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also `jobs:build:image` and `/build/image`) |
+| `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
 | `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation |
-| `where-used LOCATION [FILE]` | Show what a source file, or one line (`templates/base.yml:2`), contributes to |
+| `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
-| `help`, `--help`, `-h` | Print the usage to standard output |
+| `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
 | `diff`, `lock`, `simulate` | Not implemented in this slice: an error and exit 3 |
 
 ## Flags
@@ -35,7 +35,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` also takes `tree` (the default) and `dot`; `dump` takes `yaml` for `text`. `check --format gitlab` (the CI Lint JSON) is not implemented yet |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check --format gitlab` (the CI Lint JSON) is not implemented yet |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes` |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 
@@ -44,16 +44,9 @@ but `check` go to standard error. JSON output is one object with `"schema":
 "gitlab-ci-tool/v1"`, the `command`, its `data` and the `diagnostics` of both views, in a
 fixed key order. The same files and arguments always give the same bytes.
 
-```console
-$ gitlab-ci-tool explain build.image
-build.image = "golang:1.25"
-  written at  .gitlab-ci.yml:4:10
-  overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
-    written at  templates/base.yml:2:10
-    include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
-    via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
-    ...
-```
+The shape of every JSON output, and the fields of each command's `data`, are in
+[Output formats](output-formats.md). A worked run of each command is in the
+[first tutorial](../tutorials/first-provenance.md).
 
 ## Exit codes
 
