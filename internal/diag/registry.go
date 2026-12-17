@@ -29,7 +29,7 @@ const (
 	YAMLUnknownAlias Code = "YAML007"
 	// YAMLInvalidSyntax: Psych raised ArgumentError while building values.
 	YAMLInvalidSyntax Code = "YAML008"
-	// YAMLTagDirectives: more than 100 %TAG directives.
+	// YAMLTagDirectives: retired; GitLab 19.7.0 has no limit on %TAG directives.
 	YAMLTagDirectives Code = "YAML009"
 	// YAMLInvalidUTF8: the content is not valid UTF-8.
 	YAMLInvalidUTF8 Code = "YAML010"
@@ -70,7 +70,7 @@ const (
 	EXTUnknownBase Code = "EXT001"
 	// EXTInvalidBase: extends names a key whose value is not a hash.
 	EXTInvalidBase Code = "EXT002"
-	// EXTTooDeep: an extends chain has more than 10 ancestors.
+	// EXTTooDeep: an entry with extends has more than 10 ancestors (a chain of 12 extends).
 	EXTTooDeep Code = "EXT003"
 	// EXTCircular: an extends chain loops through several jobs.
 	EXTCircular Code = "EXT004"
@@ -170,9 +170,8 @@ var registry = []Info{
 	{
 		Code: YAMLTagDirectives, Name: "YAMLTagDirectives", Severity: SeverityError, Stage: prov.StageLoaded,
 		Title:       "Too many %TAG directives",
-		Description: "The text has more than 100 `%TAG` directives, a limit GitLab patches into Psych's parser.",
-		GitLab:      "found more than 100 %TAG directives",
-		Upstream:    "lib/gitlab/patch/psych_parser.rb:8",
+		Description: "Retired, never emitted: it described a limit of 100 `%TAG` directives that GitLab 19.7.0 does not patch into Psych's parser.",
+		Retired:     true,
 	},
 	{
 		Code: YAMLInvalidUTF8, Name: "YAMLInvalidUTF8", Severity: SeverityError, Stage: prov.StageLoaded,
@@ -296,7 +295,7 @@ var registry = []Info{
 	{
 		Code: EXTTooDeep, Name: "EXTTooDeep", Severity: SeverityError, Stage: prov.StageExtended,
 		Title:       "extends chain too deep",
-		Description: "An extends chain has more than 10 ancestors.",
+		Description: "An entry with `extends` has more than 10 ancestors (`ancestors.count > 10`): a chain of 11 `extends` is accepted, 12 is rejected.",
 		GitLab:      "<key>: nesting too deep in `extends`",
 		Upstream:    "lib/gitlab/ci/config/extendable/entry.rb:14",
 	},

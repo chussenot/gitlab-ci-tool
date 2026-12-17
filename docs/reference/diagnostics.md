@@ -39,7 +39,7 @@ Loading: YAML syntax, document structure, size and depth limits, tags. Stage: `l
 | `YAML006` | error | Tag of a class GitLab does not load | `Tried to load unspecified class: <class>` |
 | `YAML007` | error | Alias to an unknown anchor | `An alias referenced an unknown anchor: <anchor>` |
 | `YAML008` | error | Invalid YAML syntax | `Invalid YAML syntax` |
-| `YAML009` | error | Too many %TAG directives | `found more than 100 %TAG directives` |
+| `YAML009` | error | Too many %TAG directives (retired) | – |
 | `YAML010` | error | Content is not valid UTF-8 | – |
 
 - **`YAML001`** (`diag.YAMLSyntax`): libyaml rejected the text. GitLab reports Psych's message, whose line and column are relative to the document chunk MultiDocYaml split off and come from libyaml's context mark when there is one. Messages are compared by category and position, not wording. Upstream: `lib/gitlab/config/loader/yaml.rb:36-46`.
@@ -50,7 +50,7 @@ Loading: YAML syntax, document structure, size and depth limits, tags. Stage: `l
 - **`YAML006`** (`diag.YAMLUnspecifiedClass`): An explicit tag (or an implicit timestamp) resolves to a Ruby class that `safe_load` does not permit, such as `!ruby/object` or a `Date`. Upstream: `lib/gitlab/config/loader/yaml.rb:36-46`.
 - **`YAML007`** (`diag.YAMLUnknownAlias`): An alias names an anchor that is not defined before it in the document. Anchors on `!reference` sequences are never registered, so aliasing one fails too. Upstream: `lib/gitlab/config/loader/yaml.rb:36-46`.
 - **`YAML008`** (`diag.YAMLInvalidSyntax`): Psych raised an ArgumentError while building a value (for example `!!omap` or `0x_`). Upstream: `lib/gitlab/config/loader/yaml.rb:36-46`.
-- **`YAML009`** (`diag.YAMLTagDirectives`): The text has more than 100 `%TAG` directives, a limit GitLab patches into Psych's parser. Upstream: `lib/gitlab/patch/psych_parser.rb:8`.
+- **`YAML009`** (`diag.YAMLTagDirectives`): Retired, never emitted: it described a limit of 100 `%TAG` directives that GitLab 19.7.0 does not patch into Psych's parser.
 - **`YAML010`** (`diag.YAMLInvalidUTF8`): The content contains bytes that are not valid UTF-8. GitLab's loader does not rescue the resulting error, so what a user sees is not established: the tool reports the condition without a GitLab message, and the analysis is incomplete. *Incomplete*: later diagnostics are uncertain. Upstream: `lib/gitlab/config/loader/multi_doc_yaml.rb`.
 
 ## `INP`
@@ -117,7 +117,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 
 - **`EXT001`** (`diag.EXTUnknownBase`): Upstream: `lib/gitlab/ci/config/extendable/entry.rb`.
 - **`EXT002`** (`diag.EXTInvalidBase`): Upstream: `lib/gitlab/ci/config/extendable/entry.rb`.
-- **`EXT003`** (`diag.EXTTooDeep`): An extends chain has more than 10 ancestors. Upstream: `lib/gitlab/ci/config/extendable/entry.rb:14`.
+- **`EXT003`** (`diag.EXTTooDeep`): An entry with `extends` has more than 10 ancestors (`ancestors.count > 10`): a chain of 11 `extends` is accepted, 12 is rejected. Upstream: `lib/gitlab/ci/config/extendable/entry.rb:14`.
 - **`EXT004`** (`diag.EXTCircular`): Upstream: `lib/gitlab/ci/config/extendable/entry.rb`.
 - **`EXT005`** (`diag.EXTSelf`): A job lists its own name in `extends`. GitLab reports it as a circular dependency; the tool names the simpler cause. Upstream: `lib/gitlab/ci/config/extendable/entry.rb`.
 
