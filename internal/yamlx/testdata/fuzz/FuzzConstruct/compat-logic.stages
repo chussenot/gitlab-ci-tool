@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("stages: [build, deploy]\nfirst:\n  stage: .pre\n  script: echo first\ncompile:\n  stage: build\n  script: make\nlast:\n  stage: .post\n  script: echo last\nlost:\n  stage: test\n  script: echo lost\n")

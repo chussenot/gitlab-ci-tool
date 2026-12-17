@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("variables:\n  INT: 42\n  OCTAL: 010\n  OCTAL_O: 0o10\n  HEX: 0x1F\n  UNDERSCORE: 1_000\n  SEXAGESIMAL: 1:20\n  FLOAT: 1.10\n  EXP: 1e3\n  NEG: -0\n  QUOTED_INT: \"010\"\n  QUOTED_FLOAT: '1.10'\n.coercions:\n  \"yes\": yes\n  \"No\": No\n  \"on\": on\n  \"OFF\": OFF\n  \"y\": y\n  \"n\": n\n  \"true\": True\n  \"null\": null\n  \"tilde\": ~\n  \"empty\":\n  \"inf\": .inf\n  \"neg_inf\": -.Inf\n  \"nan\": .NaN\n  \"binary_like\": 0b101\n  \"comma\": 1,000\n  \"plus\": +12\n  \"dot_five\": .5\njob:\n  script: echo $INT\n")

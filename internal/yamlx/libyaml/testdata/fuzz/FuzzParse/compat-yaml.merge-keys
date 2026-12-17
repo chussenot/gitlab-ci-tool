@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".base: &base\n  image: alpine\n  script: echo base\n  tags: [docker]\n.vars_a: &vars_a\n  A: from-a\n  SHARED: from-a\n.vars_b: &vars_b\n  B: from-b\n  SHARED: from-b\nbuild:\n  <<: *base\n  script: echo build\ntest:\n  <<: [*base]\n  variables:\n    <<: [*vars_a, *vars_b]\n    OWN: own\n    A: overridden\n")

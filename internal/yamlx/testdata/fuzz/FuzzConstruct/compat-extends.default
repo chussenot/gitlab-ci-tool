@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("default:\n  image: default-image\n  tags: [default]\n  before_script: [default-prep]\n.base:\n  image: base-image\n  script: echo\njob:\n  extends: .base\n")
