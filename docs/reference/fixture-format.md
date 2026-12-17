@@ -28,6 +28,13 @@ Files:
 | any other path not under `expected/` | author | The repository files of the case |
 | `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below |
 
+Every file's content is kept exactly as written: unlike `golang.org/x/tools/txtar`,
+neither the reader (`internal/compat/txtar.go`, the contract) nor the recorder adds a
+final newline. A file that does not end in a newline can therefore only be the last
+member of the archive (the marker after any other member starts a new line). The
+recorder keeps it last and writes `expected/` just before it; an archive with two
+such files cannot be written.
+
 ## Oracle result
 
 One JSON object. Object key order is significant wherever GitLab's is.

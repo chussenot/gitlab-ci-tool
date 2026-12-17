@@ -38,6 +38,20 @@ func TestTxtar(t *testing.T) {
 	}
 }
 
+// A file is kept exactly as written: one without a final newline can only be the
+// archive's last member, so the recorder writes expected/ just before it. Both
+// orders read the same case.
+func TestTxtarFinalNewline(t *testing.T) {
+	arc := header + "-- case.yaml --\nmode: lint\n" + rec(okRec) + "-- .gitlab-ci.yml --\na: 1\n---"
+	c, err := ParseCase(arc, testPin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := c.File(".gitlab-ci.yml"); d != "a: 1\n---" || c.Expected == nil {
+		t.Fatalf("got %q, expected %v", d, c.Expected)
+	}
+}
+
 func TestMiniYAML(t *testing.T) {
 	doc, err := parseDoc("a: x  # c\nb: [1, \"two, 2\", 'it''s']\nc: {k: v, \"q k\": \"w\"}\nd: {}\ne:\n  f: g\n  h: 1\n# only\n")
 	if err != nil || len(doc) != 5 {

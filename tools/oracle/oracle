@@ -79,7 +79,7 @@ when 'record'
       result = candidate if old_at && to_json(candidate) == previous.dup.force_encoding('UTF-8')
     end
     json = to_json(result).b
-    files = archive.files.reject { |n, _| n == name } + [[name, json]]
+    files = Txtar.append(archive.files.reject { |n, _| n == name }, [name, json])
     updated = Txtar.format(Txtar::Archive.new(archive.comment, files))
     changed = updated != File.binread(path)
     File.binwrite(path, updated) if changed
