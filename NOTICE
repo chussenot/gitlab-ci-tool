@@ -1,0 +1,10 @@
+gitlab-ci-tool
+Copyright 2026 The gitlab-ci-tool authors
+
+This product reimplements, in Go, configuration-processing logic of GitLab
+(https://gitlab.com/gitlab-org/gitlab), whose code outside doc/ and ee/ is
+licensed under the MIT Expat licence:
+
+  Copyright (c) 2011-present GitLab B.V.
+
+Notices of vendored code are added below by the change that vendors it.

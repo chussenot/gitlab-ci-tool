@@ -79,6 +79,7 @@ nav:
       - reference/index.md
       - Command line: reference/cli.md
       - Development harness: reference/harness.md
+      - Compatibility fixture format: reference/fixture-format.md
       - GitLab compatibility: reference/gitlab-compatibility.md
   - Explanation:
       - explanation/index.md

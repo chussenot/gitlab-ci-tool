@@ -13,5 +13,7 @@ argument. The reasons behind them are in [Explanation](../explanation/index.md).
   version.
 - **[Development harness](harness.md)**: mise tasks, pinned tools, CI workflows,
   commit types and release tags, repository layout.
+- **[Compatibility fixture format](fixture-format.md)**: the txtar layout of a case, the
+  oracle's JSON result and how results are compared.
 - **[GitLab compatibility](gitlab-compatibility.md)**: what is reproduced against
   the pinned GitLab version, and the known differences.

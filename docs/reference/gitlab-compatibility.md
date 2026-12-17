@@ -6,9 +6,8 @@ audience: users, contributors
 
 # GitLab compatibility
 
-> **Target:** `gitlab-org/gitlab` @ `0f651619c804` (19.8.0-pre, 2026-12-17) for Phase 0
-> research. The first release will pin a stable version
-> ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)).
+> **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
+> ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
 > **Status: nothing is implemented.** This page makes no compatibility claim yet.
 
 ## How to read this page
