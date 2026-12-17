@@ -36,9 +36,12 @@
 // These are not approximated; they return an error wrapping
 // ErrUnrepresentable or are listed here as unverified:
 //
-//   - A tree that still holds !reference or $[[ ]] nodes, a Seq or Map used
-//     as a map key, and strings or symbols that are not valid UTF-8, have no
-//     merged_yaml (StageYAML renders them).
+//   - A tree that still holds !reference or $[[ ]] values, a Seq or Map key
+//     holding a !reference, and strings or symbols that are not valid UTF-8,
+//     have no merged_yaml (StageYAML renders them). Other keys are
+//     stringified as deep_stringify_keys does with to_s: a Seq or Map key in
+//     Ruby 3.4's inspect form ({"x" => 1}), a !reference key as
+//     tree.ReferenceToS, the object address normalised as the oracle does.
 //   - [[:word:]] and [[:alpha:]] come from Ruby's Unicode 15.0 tables
 //     (unicode_tables.go, generated); Ruby upgrading Unicode needs a
 //     regeneration.

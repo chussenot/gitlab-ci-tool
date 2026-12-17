@@ -102,7 +102,11 @@ func TestKeyString(t *testing.T) {
 		{sym("job"), "job"},
 		{NewBytes([]byte("b"), syn()), "b"},
 		{seq(str("a"), num(1)), `["a", 1]`},
-		{mapOf(sym("a"), NewNull(syn())), "{:a=>nil}"},
+		// Ruby 3.4: {a: nil}.to_s, {"x" => 1}.to_s, and a !reference key's to_s.
+		{mapOf(sym("a"), NewNull(syn())), "{a: nil}"},
+		{mapOf(str("x"), num(1)), `{"x" => 1}`},
+		{mapOf(sym("a b"), num(1)), `{"a b": 1}`},
+		{NewRef(seq(str(".x")), syn()), ReferenceToS},
 	}
 	for _, c := range cases {
 		if got := KeyString(c.n); got != c.want {
@@ -159,7 +163,7 @@ func TestEraseAndString(t *testing.T) {
 		t.Fatalf("Erase = %#v", got)
 	}
 	s := n.String()
-	for _, part := range []string{`:a=>$[[x-$[[ inputs.y ]]]]`, `"b"=>"\x00"`, `:r=>!reference [".x"]`, `:f=>2.0`} {
+	for _, part := range []string{`a: $[[x-$[[ inputs.y ]]]]`, `"b" => "\x00"`, `r: !reference [".x"]`, `f: 2.0`} {
 		if !strings.Contains(s, part) {
 			t.Errorf("String() = %s, missing %s", s, part)
 		}

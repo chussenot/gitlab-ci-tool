@@ -84,9 +84,9 @@ func TestMergedYAMLKeysAndErrors(t *testing.T) {
 		t.Errorf("got %q want %q", got, want)
 	}
 	for name, n := range map[string]*tree.Node{
-		"bad utf8": tree.NewStr("\xff", syn()),
-		"seq key":  keyed(tree.NewSeq(nil, syn())),
-		"bad sym":  tree.NewSym("\xff", syn()),
+		"bad utf8":                 tree.NewStr("\xff", syn()),
+		"seq key with a reference": keyed(tree.NewSeq([]*tree.Node{tree.NewRef(tree.NewSeq([]*tree.Node{tree.NewStr(".x", syn())}, syn()), syn())}, syn())),
+		"bad sym":                  tree.NewSym("\xff", syn()),
 	} {
 		if _, err := render.MergedYAML(n); !errors.Is(err, render.ErrUnrepresentable) {
 			t.Errorf("%s: err = %v", name, err)
@@ -97,6 +97,38 @@ func TestMergedYAMLKeysAndErrors(t *testing.T) {
 	}
 	if _, err := render.MergedYAML(nil); err == nil {
 		t.Error("nil root")
+	}
+}
+
+// TestCollectionAndReferenceKeys: deep_stringify_keys writes a Seq or Map key
+// with Ruby 3.4's inspect and a !reference key with Object#to_s, as recorded
+// in testdata/compat/yaml/div-11-nonstring-keys and div-34-reference-key.
+func TestCollectionAndReferenceKeys(t *testing.T) {
+	b := tree.NewMapBuilder(0)
+	b.Set(tree.NewSeq([]*tree.Node{tree.NewStr("a", syn()), tree.NewStr("b", syn())}, syn()), tree.NewStr("seq_key", syn()))
+	b.Set(keyed(tree.NewStr("x", syn())), tree.NewStr("map_key", syn()))
+	b.Set(tree.NewRef(tree.NewSeq([]*tree.Node{tree.NewStr("a", syn())}, syn()), syn()), tree.NewStr("v", syn()))
+	root := b.Node(syn())
+	got, err := render.MergedYAML(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "---\n'[\"a\", \"b\"]': seq_key\n'{\"x\" => 1}': map_key\n\"#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>\": v\n"
+	if got != want {
+		t.Errorf("merged_yaml\n got %q\nwant %q", got, want)
+	}
+	js, err := render.MergedJSON(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantJS := `{
+  "[\"a\", \"b\"]": "seq_key",
+  "{\"x\" => 1}": "map_key",
+  "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>": "v"
+}
+`
+	if string(js) != wantJS {
+		t.Errorf("merged JSON\n got %s\nwant %s", js, wantJS)
 	}
 }
 

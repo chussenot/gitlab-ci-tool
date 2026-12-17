@@ -80,19 +80,19 @@ func TestForms(t *testing.T) {
 		{
 			name:  "null include is no include; pipeline drops the key",
 			files: map[string]string{".gitlab-ci.yml": "include:\njob:\n  script: x\n"},
-			root:  `{:job=>{:script=>"x"}}`,
+			root:  `{job: {script: "x"}}`,
 		},
 		{
 			name:  "null include in lint mode keeps the key",
 			files: map[string]string{".gitlab-ci.yml": "include:\njob:\n  script: x\n"},
 			opts:  []runOpt{lint},
-			root:  `{:include=>nil, :job=>{:script=>"x"}}`,
+			root:  `{include: nil, job: {script: "x"}}`,
 		},
 		{
 			name:  "empty list in lint mode keeps the key",
 			files: map[string]string{".gitlab-ci.yml": "include: []\njob:\n  script: x\n"},
 			opts:  []runOpt{lint},
-			root:  `{:include=>[], :job=>{:script=>"x"}}`,
+			root:  `{include: [], job: {script: "x"}}`,
 		},
 		{
 			name: "nested empty list is deleted by the includer",
@@ -101,7 +101,7 @@ func TestForms(t *testing.T) {
 				"a.yml":          "include: [~]\na:\n  script: a\n",
 			},
 			opts: []runOpt{lint},
-			root: `{:a=>{:script=>"a"}, :job=>{:script=>"x"}}`,
+			root: `{a: {script: "a"}, job: {script: "x"}}`,
 		},
 		{
 			name:  "number in a list",
@@ -136,7 +136,7 @@ func TestForms(t *testing.T) {
 		{
 			name:  "upper-case extension",
 			files: map[string]string{".gitlab-ci.yml": "include: A.YAML\n", "A.YAML": "a: {script: x}\n"},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "extension alone is not a name",
@@ -151,7 +151,7 @@ func TestForms(t *testing.T) {
 		{
 			name:  "several leading slashes",
 			files: map[string]string{".gitlab-ci.yml": "include: ///a.yml\n", "a.yml": "a: {script: x}\n"},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "pipeline entry comments only",
@@ -217,13 +217,13 @@ func TestForms(t *testing.T) {
 			// Each list holds one small file (an 80-byte slot); the tree
 			// holds three.
 			opts: []runOpt{setting("ci_max_total_yaml_size_bytes", "80")},
-			root: `{:b=>{:script=>"x"}, :a=>{:script=>"x"}}`,
+			root: `{b: {script: "x"}, a: {script: "x"}}`,
 		},
 		{
 			name:  "N includes with a limit of N is valid",
 			files: map[string]string{".gitlab-ci.yml": "include: [a.yml, a.yml]\n", "a.yml": "a: {script: x}\n"},
 			opts:  []runOpt{setting("ci_max_includes", "2")},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "N+1 includes with a limit of N",
@@ -311,7 +311,7 @@ func TestUnsupported(t *testing.T) {
 			if res.Complete {
 				t.Error("result complete")
 			}
-			if got := erased(res.Root); got != `{:job=>{:script=>"x"}}` {
+			if got := erased(res.Root); got != `{job: {script: "x"}}` {
 				t.Errorf("root %s: the include was not skipped", got)
 			}
 		})
@@ -360,7 +360,7 @@ func TestNestedErrorRaisesFirst(t *testing.T) {
 	}
 	// Recovery for the extended view: missing.yml is skipped, and a.yml is
 	// merged without its missing nested file.
-	if got := erased(res.Root); got != `{:a=>{:script=>"x"}}` {
+	if got := erased(res.Root); got != `{a: {script: "x"}}` {
 		t.Errorf("recovered root %s", got)
 	}
 }

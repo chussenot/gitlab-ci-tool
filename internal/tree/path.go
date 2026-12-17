@@ -11,8 +11,8 @@ import (
 // KeyString returns the string form of a key, as Ruby's to_s writes it and as
 // prov.Path key segments name it: a Sym's name, a Str's or Tmpl's text, a
 // Bytes' content, an Int in decimal, a Float as Ruby's Float#to_s ("1.0",
-// "1.0e+16", "Infinity", "NaN"), "true"/"false", "" for nil, and Ruby's
-// inspect form for collections and references (see Node.String).
+// "1.0e+16", "Infinity", "NaN"), "true"/"false", "" for nil, Ruby 3.4's
+// inspect form for collections (see Inspect), and ReferenceToS for a Ref.
 func KeyString(n *Node) string {
 	v := n.val()
 	switch v.kind {
@@ -29,8 +29,12 @@ func KeyString(n *Node) string {
 		return rubyFloat(v.f)
 	case KindStr, KindSym, KindBytes, KindTmpl:
 		return v.s
+	case KindRef:
+		return ReferenceToS
 	}
-	return v.String()
+	// Array#to_s and Hash#to_s are their inspect.
+	s, _ := Inspect(v)
+	return s
 }
 
 // rubyFloat formats f as Ruby's Float#to_s does.
