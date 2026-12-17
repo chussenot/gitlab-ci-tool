@@ -1,0 +1,8 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":1,"column":1,"offset":3,"problem":"invalid leading UTF-8 octet","context":null,"message":"(<unknown>): invalid leading UTF-8 octet at line 1 column 1"},
+  "events": [
+
+  ]
+}

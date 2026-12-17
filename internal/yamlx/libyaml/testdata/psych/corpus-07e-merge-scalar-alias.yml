@@ -1,0 +1,4 @@
+.s: &s scalar
+job:
+  <<: *s
+  k: v

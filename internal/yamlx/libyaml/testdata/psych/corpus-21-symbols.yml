@@ -1,0 +1,6 @@
+:sym_value_key: :sym_value
+b: :"quoted sym"
+c: ':not_sym'
+e: ::double
+f: !ruby/sym bar
+g: :1

@@ -1,0 +1,28 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,2],"value":".a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[0,4,0,8],"anchor":"a","tag":null,"implicit":true,"style":2},
+    {"type":"=VAL","loc":[0,8,0,9],"value":"s","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+SEQ","loc":[0,11,0,23],"anchor":null,"tag":"!reference","implicit":false,"style":2},
+    {"type":"=VAL","loc":[0,23,0,25],"value":".b","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-SEQ","loc":[0,25,0,26]},
+    {"type":"-MAP","loc":[0,26,0,27]},
+    {"type":"=VAL","loc":[1,0,1,2],"value":".b","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+SEQ","loc":[1,4,1,5],"anchor":null,"tag":null,"implicit":true,"style":2},
+    {"type":"=VAL","loc":[1,5,1,6],"value":"x","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-SEQ","loc":[1,6,1,7]},
+    {"type":"=VAL","loc":[2,0,2,3],"value":"job","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[3,2,3,2],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[3,2,3,4],"value":"<<","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=ALI","loc":[3,6,3,8],"anchor":"a"},
+    {"type":"-MAP","loc":[4,0,4,0]},
+    {"type":"-MAP","loc":[4,0,4,0]},
+    {"type":"-DOC","loc":[4,0,4,0],"implicit":true},
+    {"type":"-STR","loc":[4,0,4,0]}
+  ]
+}

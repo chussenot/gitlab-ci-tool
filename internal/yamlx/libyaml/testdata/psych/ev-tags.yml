@@ -1,0 +1,9 @@
+a: !!str 1
+b: !!int "2"
+c: !custom x
+d: !<tag:example.com,2000:x> y
+e: ! z
+f: !!map {k: v}
+g: !!seq [1]
+h: !reference [.job, script]
+i: !ruby/object:Foo {}

@@ -1,0 +1,24 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[0,3,0,7],"anchor":"x","tag":null,"implicit":true,"style":2},
+    {"type":"=VAL","loc":[0,7,0,8],"value":"k","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,10,0,11],"value":"v","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[0,11,0,12]},
+    {"type":"=VAL","loc":[1,0,1,1],"value":"b","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+MAP","loc":[2,2,2,2],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[2,2,2,4],"value":"<<","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=ALI","loc":[2,6,2,8],"anchor":"x"},
+    {"type":"=VAL","loc":[3,2,3,6],"value":"<<","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"=ALI","loc":[3,8,3,10],"anchor":"x"},
+    {"type":"-MAP","loc":[4,0,4,0]},
+    {"type":"-MAP","loc":[4,0,4,0]},
+    {"type":"-DOC","loc":[4,0,4,0],"implicit":true},
+    {"type":"-STR","loc":[4,0,4,0]}
+  ]
+}

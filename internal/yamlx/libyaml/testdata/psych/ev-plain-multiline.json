@@ -1,0 +1,16 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,3,3,14],"value":"this is a multi line\nplain scalar","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,0,4,1],"value":"b","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,3,5,8],"value":"quoted multi","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"-MAP","loc":[6,0,6,0]},
+    {"type":"-DOC","loc":[6,0,6,0],"implicit":true},
+    {"type":"-STR","loc":[6,0,6,0]}
+  ]
+}

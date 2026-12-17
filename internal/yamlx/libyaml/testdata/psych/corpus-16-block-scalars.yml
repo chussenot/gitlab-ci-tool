@@ -1,0 +1,30 @@
+lit: |
+  line1
+    indented
+  line3
+
+lit_strip: |-
+  a
+  b
+
+lit_keep: |+
+  a
+
+fold: >
+  a
+  b
+
+  c
+    more
+  d
+fold_keep: >+
+  a
+
+lit_indent: |2
+    two-extra
+plain_multi: a
+  b
+  c
+dq_multi: "a
+  b\
+  c"

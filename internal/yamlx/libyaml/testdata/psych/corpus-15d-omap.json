@@ -1,0 +1,23 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+SEQ","loc":[0,3,1,2],"anchor":null,"tag":"tag:yaml.org,2002:omap","implicit":false,"style":1},
+    {"type":"+MAP","loc":[1,4,1,4],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[1,4,1,5],"value":"x","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,7,1,8],"value":"1","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[2,2,2,2]},
+    {"type":"+MAP","loc":[2,4,2,4],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[2,4,2,5],"value":"y","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,7,2,8],"value":"2","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"-MAP","loc":[3,0,3,0]},
+    {"type":"-SEQ","loc":[3,0,3,0]},
+    {"type":"-MAP","loc":[3,0,3,0]},
+    {"type":"-DOC","loc":[3,0,3,0],"implicit":true},
+    {"type":"-STR","loc":[3,0,3,0]}
+  ]
+}

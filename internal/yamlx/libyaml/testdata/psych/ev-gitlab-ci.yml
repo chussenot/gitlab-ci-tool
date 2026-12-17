@@ -1,0 +1,16 @@
+stages: [build, test]
+variables:
+  GIT_DEPTH: "10"
+.base: &base
+  image: ruby:3.4
+  before_script:
+    - echo hi
+build:
+  <<: *base
+  stage: build
+  script:
+    - make
+    - !reference [.base, before_script]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: always

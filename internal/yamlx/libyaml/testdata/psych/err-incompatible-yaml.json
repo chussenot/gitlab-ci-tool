@@ -1,0 +1,8 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":1,"column":1,"offset":0,"problem":"found incompatible YAML document","context":null,"message":"(<unknown>): found incompatible YAML document at line 1 column 1"},
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1}
+  ]
+}

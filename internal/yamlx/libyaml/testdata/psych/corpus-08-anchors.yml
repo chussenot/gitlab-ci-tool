@@ -1,0 +1,10 @@
+scalar: &s hello
+s_alias: *s
+seq: &q [1, 2]
+q_alias: *q
+redefine1: &r first
+redefine2: &r second
+r_alias: *r
+*s : key_from_alias
+map: &m {k: v}
+nested: {a: *m, b: *q}

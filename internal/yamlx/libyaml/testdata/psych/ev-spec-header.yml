@@ -1,0 +1,7 @@
+spec:
+  inputs:
+    name:
+      default: x
+---
+job:
+  script: echo $[[ inputs.name ]]
