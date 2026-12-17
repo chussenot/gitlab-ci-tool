@@ -177,3 +177,18 @@ For one experienced Go engineer with oracle access. These are order-of-magnitude
 | Use of GitLab `doc/` (CC BY-SA 4.0) and `ee/` (EE licence) content in fixtures | include, exclude | Exclude from the repository; derive EE behaviour from black-box oracle output ([testing.md §3](testing.md#3-where-cases-come-from)) |
 | YAML syntax error wording | emulate libyaml text exactly, compare by category | Category and position now; exact text after a clean differential fuzz run |
 | Tier-2 and tier-3 oracle access | Docker Hub (or a mirror) for GitLab EE images; a gitlab.com token and scratch project | Needed by slice 2 for calibration, not for slice 1 |
+
+## 7. How the plan is tracked
+
+The plan is held as beads, not as checklists in this page. Each slice is an epic
+(label `slice:N`), and each row of the work breakdown is a bead under it, with its
+acceptance criteria, an estimate and a link to the section it implements.
+
+- A slice ends with a milestone bead, `Slice N exit`, that carries the slice's exit
+  criteria. It blocks the next slice's epic, so `bd ready` shows only work of the
+  current slice.
+- Decisions that need a person carry the label `human`: `bd human list`.
+- `bd epic status` shows progress per slice; `bd swarm validate <epic>` shows the
+  waves of work that can run in parallel.
+
+The commands are in [Plan and track work](../how-to/track-work.md).
