@@ -1,0 +1,6 @@
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": null,
+  "diagnostics": []
+}

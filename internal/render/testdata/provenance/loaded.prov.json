@@ -1,0 +1,106 @@
+{
+  "tree": {"$prov": 1, "entries": [
+    {"key": {"$prov": 2, "value": {"$sym": ".setup"}}, "value": {"$prov": 3, "entries": [
+        {"key": {"$prov": 4, "value": {"$sym": "script"}}, "value": {"$prov": 5, "items": [
+            {"$prov": 6, "value": "echo setup"},
+            {"$prov": 7, "value": "echo, [two]"}
+          ]}}
+      ]}},
+    {"key": {"$prov": 8, "value": {"$sym": "build"}}, "value": {"$prov": 9, "entries": [
+        {"key": {"$prov": 10, "value": {"$sym": "script"}}, "value": {"$prov": 11, "items": [
+            {"$prov": 12, "ref": {"$prov": 13, "items": [
+              {"$prov": 14, "value": ".setup"},
+              {"$prov": 15, "value": "script"}
+            ]}},
+            {"$prov": 16, "template": "echo $[[ inputs.who | expand_vars ]]"}
+          ]}},
+        {"key": {"$prov": 17, "value": {"$sym": "image"}}, "value": {"$prov": 18, "value": null}},
+        {"key": {"$prov": 19, "value": {"$sym": "variables"}}, "value": {"$prov": 20, "ref": {"$prov": 21, "entries": [
+            {"key": {"$prov": 22, "value": {"$sym": "k"}}, "value": {"$prov": 23, "value": "v"}}
+          ]}}},
+        {"key": {"$prov": 24, "value": {"$sym": "when"}}, "value": {"$prov": 25, "ref": {"$prov": 26, "value": "on_success"}}},
+        {"key": {"$prov": 27, "value": {"$sym": "tags"}}, "value": {"$prov": 28, "ref": {"$prov": 29, "items": [
+            {"$prov": 30, "value": "a"},
+            {"$prov": 31, "value": "b with, comma"},
+            {"$prov": 32, "value": ""},
+            {"$prov": 33, "value": "on"}
+          ]}}},
+        {"key": {"$prov": 34, "value": {"$sym": "empty"}}, "value": {"$prov": 35, "items": []}}
+      ]}},
+    {"key": {"$prov": 36, "value": 1}, "value": {"$prov": 37, "value": "int key"}},
+    {"key": {"$prov": 38, "value": {"$sym": "1"}}, "value": {"$prov": 39, "value": "symbol key one"}},
+    {"key": {"$prov": 40, "value": {"$sym": "on"}}, "value": {"$prov": 41, "value": {"$sym": "sym-value"}}},
+    {"key": {"$prov": 42, "value": "string key"}, "value": {"$prov": 43, "value": true}},
+    {"key": {"$prov": 44, "value": null}, "value": {"$prov": 45, "value": 1.5}},
+    {"key": {"$prov": 46, "value": "bin"}, "value": {"$prov": 47, "value": "binary key"}},
+    {"key": {"$prov": 48, "items": [
+        {"$prov": 49, "value": "a"},
+        {"$prov": 50, "value": "b"}
+      ]}, "value": {"$prov": 51, "value": "sequence key"}},
+    {"key": {"$prov": 52, "value": {"$sym": "long"}}, "value": {"$prov": 53, "value": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end"}},
+    {"key": {"$prov": 54, "value": {"$sym": "lit"}}, "value": {"$prov": 55, "value": "line one\nline two\n"}}
+  ]},
+  "$prov": {
+    "documents": [
+      {"id": 0, "kind": "root", "display": ".gitlab-ci.yml", "sha256": "4813494d137e1631bba301d5acab6e7bb7aa74ce1185d456565ef51d737677b2", "included_by": null},
+      {"id": 1, "kind": "local", "display": "ci/b.yml", "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d", "included_by": {"doc": 0, "span": {"doc": 0, "start": {"line": 1, "col": 3, "offset": 103}, "end": {"line": 1, "col": 12, "offset": 112}}, "index": 0}}
+    ],
+    "derivations": {
+      "1": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 1, "col": 1, "offset": 101}, "end": {"line": 1, "col": 4, "offset": 104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "2": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 1, "col": 1, "offset": 101}, "end": {"line": 1, "col": 4, "offset": 104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "3": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 201}, "end": {"line": 2, "col": 4, "offset": 204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "4": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 201}, "end": {"line": 2, "col": 4, "offset": 204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "5": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 1, "offset": 301}, "end": {"line": 3, "col": 4, "offset": 304}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "6": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 3, "offset": 303}, "end": {"line": 3, "col": 6, "offset": 306}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "7": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 4, "col": 3, "offset": 403}, "end": {"line": 4, "col": 6, "offset": 406}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "8": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 5, "col": 1, "offset": 501}, "end": {"line": 5, "col": 4, "offset": 504}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "9": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 6, "col": 1, "offset": 601}, "end": {"line": 6, "col": 4, "offset": 604}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "10": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 6, "col": 1, "offset": 601}, "end": {"line": 6, "col": 4, "offset": 604}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "11": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 1, "offset": 701}, "end": {"line": 7, "col": 4, "offset": 704}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "12": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 3, "offset": 703}, "end": {"line": 7, "col": 6, "offset": 706}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "13": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 1, "offset": 701}, "end": {"line": 7, "col": 4, "offset": 704}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "14": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 3, "offset": 703}, "end": {"line": 7, "col": 6, "offset": 706}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "15": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 3, "offset": 703}, "end": {"line": 7, "col": 6, "offset": 706}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "16": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 8, "col": 5, "offset": 805}, "end": {"line": 8, "col": 8, "offset": 808}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "17": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 9, "col": 1, "offset": 901}, "end": {"line": 9, "col": 4, "offset": 904}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "18": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 9, "col": 8, "offset": 908}, "end": {"line": 9, "col": 11, "offset": 911}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "19": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 10, "col": 1, "offset": 1001}, "end": {"line": 10, "col": 4, "offset": 1004}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "20": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 10, "col": 3, "offset": 1003}, "end": {"line": 10, "col": 6, "offset": 1006}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "21": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 10, "col": 1, "offset": 1001}, "end": {"line": 10, "col": 4, "offset": 1004}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "22": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 10, "col": 1, "offset": 1001}, "end": {"line": 10, "col": 4, "offset": 1004}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "23": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 10, "col": 3, "offset": 1003}, "end": {"line": 10, "col": 6, "offset": 1006}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "24": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 11, "col": 1, "offset": 1101}, "end": {"line": 11, "col": 4, "offset": 1104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "25": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 11, "col": 3, "offset": 1103}, "end": {"line": 11, "col": 6, "offset": 1106}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "26": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 11, "col": 3, "offset": 1103}, "end": {"line": 11, "col": 6, "offset": 1106}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "27": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 1, "offset": 1201}, "end": {"line": 12, "col": 4, "offset": 1204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "28": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 3, "offset": 1203}, "end": {"line": 12, "col": 6, "offset": 1206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "29": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 1, "offset": 1201}, "end": {"line": 12, "col": 4, "offset": 1204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "30": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 3, "offset": 1203}, "end": {"line": 12, "col": 6, "offset": 1206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "31": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 3, "offset": 1203}, "end": {"line": 12, "col": 6, "offset": 1206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "32": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 3, "offset": 1203}, "end": {"line": 12, "col": 6, "offset": 1206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "33": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 12, "col": 3, "offset": 1203}, "end": {"line": 12, "col": 6, "offset": 1206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "34": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 13, "col": 1, "offset": 1301}, "end": {"line": 13, "col": 4, "offset": 1304}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "35": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 13, "col": 1, "offset": 1301}, "end": {"line": 13, "col": 4, "offset": 1304}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "36": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 14, "col": 1, "offset": 1401}, "end": {"line": 14, "col": 4, "offset": 1404}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "37": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 14, "col": 3, "offset": 1403}, "end": {"line": 14, "col": 6, "offset": 1406}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "38": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 15, "col": 1, "offset": 1501}, "end": {"line": 15, "col": 4, "offset": 1504}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "39": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 15, "col": 3, "offset": 1503}, "end": {"line": 15, "col": 6, "offset": 1506}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "40": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 16, "col": 1, "offset": 1601}, "end": {"line": 16, "col": 4, "offset": 1604}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "41": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 16, "col": 6, "offset": 1606}, "end": {"line": 16, "col": 9, "offset": 1609}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "42": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 17, "col": 1, "offset": 1701}, "end": {"line": 17, "col": 4, "offset": 1704}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "43": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 17, "col": 14, "offset": 1714}, "end": {"line": 17, "col": 17, "offset": 1717}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "44": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 18, "col": 1, "offset": 1801}, "end": {"line": 18, "col": 4, "offset": 1804}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "45": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 18, "col": 4, "offset": 1804}, "end": {"line": 18, "col": 7, "offset": 1807}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "46": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 19, "col": 1, "offset": 1901}, "end": {"line": 19, "col": 4, "offset": 1904}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "47": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 19, "col": 3, "offset": 1903}, "end": {"line": 19, "col": 6, "offset": 1906}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "48": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 20, "col": 1, "offset": 2001}, "end": {"line": 20, "col": 4, "offset": 2004}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "49": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 20, "col": 3, "offset": 2003}, "end": {"line": 20, "col": 6, "offset": 2006}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "50": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 20, "col": 3, "offset": 2003}, "end": {"line": 20, "col": 6, "offset": 2006}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "51": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 20, "col": 3, "offset": 2003}, "end": {"line": 20, "col": 6, "offset": 2006}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "52": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 21, "col": 1, "offset": 2101}, "end": {"line": 21, "col": 4, "offset": 2104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "53": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 21, "col": 3, "offset": 2103}, "end": {"line": 21, "col": 6, "offset": 2106}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "54": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 22, "col": 1, "offset": 2201}, "end": {"line": 22, "col": 4, "offset": 2204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "55": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 22, "col": 3, "offset": 2203}, "end": {"line": 22, "col": 6, "offset": 2206}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []}
+    }
+  }
+}
