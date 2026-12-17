@@ -114,6 +114,7 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
 | Command | Does |
 |---|---|
 | `mise run upstream-check` | Checks that every mapped Go path exists and no `// Upstream:` header is unmapped. Upstream files are not checked without a checkout. |
+| `mise run pr-artifact -- <pr>` | Publishes the status report (per-slice plan progress, open work, compatibility replay by area) to the pull request's Artifacts tab; the same name updates the artifact, so run it after each push. Needs `gh` with write access to the pull request. |
 | `go run ./tools/upstream check --gitlab DIR` | Also checks that the checkout is at the pin, every mapped upstream file exists and every line range fits. |
 | `go run ./tools/upstream diff --gitlab DIR OLD NEW` | Lists the mapped upstream files that changed between two commits (`git diff --name-only`): the review checklist of a re-pin. |
 

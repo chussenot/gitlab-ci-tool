@@ -107,6 +107,10 @@ run = ["go vet ./...", "golangci-lint run ./..."]
 description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
 run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
 
+[tasks."pr-artifact"]
+description = "Publish the status report (plan progress, compatibility replay) as a pull request artifact: mise run pr-artifact -- <pr-number>"
+run = "scripts/pr-artifact.sh"
+
 [tasks."upstream-check"]
 description = "Check docs/upstream-map.yaml; pass --gitlab DIR (a checkout at the pin) to check the upstream files too"
 run = "go run ./tools/upstream check"
