@@ -1,0 +1,98 @@
+Non-string keys in a valid config: in a hidden key, integer, float, boolean, null and symbol keys (true and on are the same key: last value, first position), stringified in merged; in variables an integer key is a valid name.
+area: yaml
+features: [yaml.typed-keys]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+.typed:
+  1: int
+  2.5: float
+  true: bool
+  on: on_is_true
+  ~: null_key
+  :sym: symbol
+variables:
+  1: one
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:26:56Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".typed": {
+      "sym": "symbol",
+      "1": "int",
+      "2.5": "float",
+      "true": "on_is_true",
+      "": "null_key"
+    },
+    "variables": {
+      "1": "one"
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\n\".typed\":\n  sym: symbol\n  '1': int\n  '2.5': float\n  'true': on_is_true\n  '': null_key\nvariables:\n  '1': one\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

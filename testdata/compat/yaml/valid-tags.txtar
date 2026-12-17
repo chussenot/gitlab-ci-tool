@@ -1,0 +1,108 @@
+Explicit core tags in a valid config: !!str, !!int, !!float, !!bool and !!null in variables and a hidden key.
+area: yaml
+features: [yaml.tags]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+variables:
+  STR_NUM: !!str 010
+  STR_BOOL: !!str yes
+  INT: !!int "42"
+  FLOAT: !!float "1.5"
+.tagged:
+  bool: !!bool "true"
+  null_value: !!null ""
+  seq: !!seq [a, b]
+  map: !!map {k: v}
+  binary: !!binary aGVsbG8=
+job:
+  script: !!str echo tagged
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:26:56Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "STR_NUM": "010",
+      "STR_BOOL": "yes",
+      "INT": 42,
+      "FLOAT": 1.5
+    },
+    ".tagged": {
+      "bool": true,
+      "null_value": null,
+      "seq": [
+        "a",
+        "b"
+      ],
+      "map": {
+        "k": "v"
+      },
+      "binary": "hello"
+    },
+    "job": {
+      "script": "echo tagged"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  STR_NUM: '010'\n  STR_BOOL: 'yes'\n  INT: 42\n  FLOAT: 1.5\n\".tagged\":\n  bool: true\n  null_value:\n  seq:\n  - a\n  - b\n  map:\n    k: v\n  binary: hello\njob:\n  script: echo tagged\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo tagged"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

@@ -131,7 +131,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
 | `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops |
 | `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
-| `Gitlab::ErrorTracking` | Sentry | Records the exception; the case then fails to record instead of producing a silent result |
+| `Gitlab::ErrorTracking` | Sentry | Records the exception. The case then fails to record, unless GitLab surfaced the exception's message as an error of the result: `Config#expand_config` tracks a `DataTooLargeError` (`The provided YAML is too big`, `The parsed YAML is too big`) and raises it again as a `ConfigError`, which `YamlProcessor` returns as the user-visible error |
 | `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |
 | `Ci::Build.failure_reasons` | ActiveRecord enum | `Enums::Ci::CommitStatus.failure_reasons`, the file the model's enum is built from |
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
@@ -140,7 +140,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
 | `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
-| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`; blobs cut at 10 MiB like `Repository#blobs_at` |
+| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
 
 The repository stand-in is the lowest level that keeps GitLab's include path real:
 `External::File::Local#fetch_local_content` calls `project.repository.blobs_at` inside its
@@ -148,6 +148,21 @@ own `BatchLoader` batch, so the Mapper, Verifier, `File::Local`, its errors and 
 metadata all run unchanged. `Gitlab::Git::Blob` is not used: it needs the
 `charlock_holmes` native gem, so the stand-in returns plain blobs with the attributes
 include code reads.
+
+Two parts of the repository stand-in decide results, so they follow production closely:
+
+- **Wildcard includes.** `search_files_by_wildcard_path` is `Repository`'s own code (the
+  glob turned into an RE2 pattern with `RE2::Regexp.escape`); Gitaly's
+  `SearchFilesByName` is replaced by matching that pattern, with the `re2` gem, against
+  every path of the case, sorted by bytes as `git ls-tree -r` lists them.
+- **Blob data.** `ci_max_total_yaml_size_bytes` is checked against
+  `ObjectSpace.memsize_of(file.content.to_s)`, the size of the Ruby string object, not
+  of the file. The stand-in builds that string the way production does (Gitaly chunks
+  joined, forced to UTF-8, then `::Blob#data`'s `encode`), so the measure is
+  production's on the pinned Ruby: 40, 80, 160, 320 or 640 bytes for a file of up to
+  614 bytes (the string's slot), and 40 for any larger file (the string shares its
+  buffer). The total is kept per level of nesting (`Context#mutate` starts each nested
+  context at 0), not over the whole include tree.
 
 ### Where a recording can differ from a real GitLab 19.7.0-ee
 
@@ -166,6 +181,8 @@ include code reads.
 - **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
   validates through pipeline creation instead (`Gitlab::Ci::Lint#validate`), which is not
   modelled.
+- **Gitaly limits.** Gitaly refuses a wildcard pattern longer than 1000 characters
+  (after RE2 escaping); the stand-in does not.
 - **Not reachable** without the network or the database: `include:project`,
   `include:remote`, `include:component`, `include:template` content beyond what the
   checkout holds, `rules:exists` against a real tree, dry runs. Those are tier-2 (Docker)
@@ -188,5 +205,10 @@ produced. Details the format page leaves open:
 - Hash keys become strings everywhere, as in `merged_yaml`; a key's original type (a YAML
   1.1 boolean, an integer, a Symbol) is not kept. Symbol *values* are tagged, including
   `includes[].type` (`{"$sym": "local"}`) and `jobs[].scheduling_type`.
+- Ruby object addresses in strings are normalised to `0xXXXXXXXX`
+  ([fixture format](../reference/fixture-format.md#oracle-result)).
+- `merged` has no depth limit of its own: a config as deep as `max_yaml_depth` allows is
+  recorded (the JSON gem's default nesting cap of 100 is lifted). Psych itself overflows
+  the stack before about 1500 levels, so deeper configs cannot be recorded.
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.

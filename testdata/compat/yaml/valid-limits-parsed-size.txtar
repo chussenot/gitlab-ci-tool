@@ -1,0 +1,221 @@
+A valid config whose parsed size, Ruby memsize_of summed over every node with aliases counted per use, is exactly max_yaml_size_bytes (9320) is accepted.
+area: yaml
+features: [yaml.limits.parsed-size, yaml.anchors]
+source: hand-written
+-- case.yaml --
+mode: lint
+settings: { max_yaml_size_bytes: 9320 }
+-- .gitlab-ci.yml --
+.words: &words [alpha, beta, gamma, delta]
+.many: &many [*words, *words, *words, *words]
+.more: [*many, *many, *many, *many]
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 9320
+    },
+    "recorded_at": "2026-12-17T19:26:56Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".words": [
+      "alpha",
+      "beta",
+      "gamma",
+      "delta"
+    ],
+    ".many": [
+      [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta"
+      ],
+      [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta"
+      ],
+      [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta"
+      ],
+      [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta"
+      ]
+    ],
+    ".more": [
+      [
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ]
+      ],
+      [
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ]
+      ],
+      [
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ]
+      ],
+      [
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ]
+      ]
+    ],
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\n\".words\":\n- alpha\n- beta\n- gamma\n- delta\n\".many\":\n- - alpha\n  - beta\n  - gamma\n  - delta\n- - alpha\n  - beta\n  - gamma\n  - delta\n- - alpha\n  - beta\n  - gamma\n  - delta\n- - alpha\n  - beta\n  - gamma\n  - delta\n\".more\":\n- - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n- - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n- - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n- - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\n  - - alpha\n    - beta\n    - gamma\n    - delta\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

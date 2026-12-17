@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 're2'
 
 # The case's repository, served to GitLab's real include code.
 #
@@ -54,19 +55,66 @@ module OracleFake
 
     def ls_files(_ref) = @files.keys.sort
 
+    # Repository#search_files_by_wildcard_path (app/models/repository.rb), verbatim: the
+    # glob becomes an RE2 pattern. Gitaly's SearchFilesByName (query '.', with a filter)
+    # then lists the commit's tree (`git ls-tree -r --full-tree`, so blobs only, in
+    # git's path order, which is byte order of the full paths) and keeps the paths the
+    # pattern matches, with Go's regexp, the same RE2 syntax and semantics.
+    def search_files_by_wildcard_path(path, ref = 'HEAD')
+      regexp_string = RE2::Regexp.escape(path)
+
+      any_directories_or_root = '(.*?\/)?'
+      any_characters = '.*?'
+      any_characters_except_slash = '([^\/])*?'
+
+      regexp_string.gsub!('\*\*\/', any_directories_or_root)
+      regexp_string.gsub!('\*\*', any_characters)
+      regexp_string.gsub!('\*', any_characters_except_slash)
+
+      search_files_by_regexp("^#{regexp_string}$", ref)
+    end
+
     private
+
+    def search_files_by_regexp(filter, ref)
+      return [] unless [SHA, DEFAULT_BRANCH, 'HEAD'].include?(ref)
+
+      re = RE2::Regexp.new(filter)
+      @files.keys.sort_by(&:b).select { |p| re.partial_match?(p) }
+    end
 
     def blob(sha, path, limit)
       return unless sha == SHA
 
-      data = @files[path]
-      return unless data
+      content = @files[path]
+      return unless content
 
       Blob.new(
-        id: Digest::SHA1.hexdigest("blob #{data.bytesize}\0#{data}"),
-        name: File.basename(path), path: path, size: data.bytesize,
-        data: data.byteslice(0, limit), mode: '100644', commit_id: sha
+        id: Digest::SHA1.hexdigest("blob #{content.bytesize}\0#{content}"),
+        name: File.basename(path), path: path, size: content.bytesize,
+        data: blob_data(content.byteslice(0, limit)), mode: '100644', commit_id: sha
       )
+    end
+
+    # The data string GitLab's include code receives, built the way production builds
+    # it, because GitLab measures it: Mapper::Verifier adds
+    # ObjectSpace.memsize_of(file.content.to_s) to the ci_max_total_yaml_size_bytes
+    # total. Each GetBlobs message carries a new string (google-protobuf's rb_str_new;
+    # Gitaly streams 128 KiB chunks), GitalyClient::BlobsStitcher joins them,
+    # Gitlab::Git::Blob#data forces the result to UTF-8, and ::Blob#data (app/models/
+    # blob.rb) returns `encode(UTF_8, invalid: :replace, undef: :replace)` of it. On
+    # Ruby 3.4 memsize_of that string is its slot when it is embedded (0-15 bytes: 40,
+    # 16-55: 80, 56-135: 160, 136-295: 320, 296-614: 640) and 40 above that, where it
+    # shares its buffer. Invalid UTF-8 is passed through unreplaced, as before
+    # (charlock_holmes detection is not modelled).
+    GITALY_CHUNK = 128 * 1024
+
+    def blob_data(bytes)
+      parts = (0...bytes.bytesize).step(GITALY_CHUNK).map { |i| ''.b + bytes.byteslice(i, GITALY_CHUNK) }
+      data = parts.join.force_encoding(Encoding::UTF_8)
+      return data unless data.valid_encoding?
+
+      data.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
     end
   end
 

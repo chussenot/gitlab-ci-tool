@@ -38,6 +38,41 @@ func TestTxtar(t *testing.T) {
 	}
 }
 
+// A file is kept exactly as written: one without a final newline can only be the
+// archive's last member, so the recorder writes expected/ just before it. Both
+// orders read the same case.
+func TestTxtarFinalNewline(t *testing.T) {
+	arc := header + "-- case.yaml --\nmode: lint\n" + rec(okRec) + "-- .gitlab-ci.yml --\na: 1\n---"
+	c, err := ParseCase(arc, testPin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := c.File(".gitlab-ci.yml"); d != "a: 1\n---" || c.Expected == nil {
+		t.Fatalf("got %q, expected %v", d, c.Expected)
+	}
+	// The committed case the convention exists for.
+	pin, err := ParsePin(mustRead(t, "../../gitlab-pin.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err = LoadCase("../../testdata/compat", "../../testdata/compat/yaml/div-13j-trailing-marker-no-newline.txtar", pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := c.File(".gitlab-ci.yml"); d != "a: 1\n---" || c.Expected == nil {
+		t.Fatalf("got %q, expected %v", d, c.Expected)
+	}
+}
+
+func mustRead(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func TestMiniYAML(t *testing.T) {
 	doc, err := parseDoc("a: x  # c\nb: [1, \"two, 2\", 'it''s']\nc: {k: v, \"q k\": \"w\"}\nd: {}\ne:\n  f: g\n  h: 1\n# only\n")
 	if err != nil || len(doc) != 5 {
@@ -76,6 +111,29 @@ func TestParsePin(t *testing.T) {
 	mustErr(t, err, "needs version")
 	_, err = ParsePin("version: 1\nedition: ce\nfoo: 1\n")
 	mustErr(t, err, "unknown key")
+}
+
+// A recording's merged value is as deep as GitLab lets a config be: max_yaml_depth
+// (100 by default) is a setting. The reader's only cap is encoding/json's 10000
+// levels; the oracle's Psych overflows its stack before 1500, so no recording can
+// come near it.
+func TestValueParseDeep(t *testing.T) {
+	const depth = 9000
+	v, err := ParseValue([]byte(`{"a":` + strings.Repeat("[", depth) + strings.Repeat("]", depth) + "}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for cur, _ := v.Get("a"); cur.Kind == Array; n++ {
+		if len(cur.Items) == 0 {
+			n++
+			break
+		}
+		cur = cur.Items[0]
+	}
+	if n != depth {
+		t.Fatalf("depth %d, want %d", n, depth)
+	}
 }
 
 func TestValueParseAndTags(t *testing.T) {

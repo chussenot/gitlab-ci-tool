@@ -24,4 +24,5 @@ Setup, recording, the stubs and their limits:
 | `lib/fake_project.rb` | The case's files served as `project.repository`; the fake `Ci::Pipeline` |
 | `lib/runner.rb` | One case: `case.yaml`, lint or pipeline mode, the result JSON |
 | `lib/txtar.rb`, `lib/encode.rb` | The archive format; Ruby values to tagged JSON |
+| `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |
 | `Dockerfile` | The same, pinned, as a container |

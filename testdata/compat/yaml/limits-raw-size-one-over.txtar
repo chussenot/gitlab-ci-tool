@@ -1,0 +1,73 @@
+The same config one byte over max_yaml_size_bytes is refused before parsing.
+area: yaml
+features: [yaml.limits.raw-size]
+source: hand-written
+-- case.yaml --
+mode: lint
+settings: { max_yaml_size_bytes: 1810 }
+-- .gitlab-ci.yml --
+job:
+  script: echo
+# comment line 1: comments count towards the raw size only
+# comment line 2: comments count towards the raw size only
+# comment line 3: comments count towards the raw size only
+# comment line 4: comments count towards the raw size only
+# comment line 5: comments count towards the raw size only
+# comment line 6: comments count towards the raw size only
+# comment line 7: comments count towards the raw size only
+# comment line 8: comments count towards the raw size only
+# comment line 9: comments count towards the raw size only
+# comment line 10: comments count towards the raw size only
+# comment line 11: comments count towards the raw size only
+# comment line 12: comments count towards the raw size only
+# comment line 13: comments count towards the raw size only
+# comment line 14: comments count towards the raw size only
+# comment line 15: comments count towards the raw size only
+# comment line 16: comments count towards the raw size only
+# comment line 17: comments count towards the raw size only
+# comment line 18: comments count towards the raw size only
+# comment line 19: comments count towards the raw size only
+# comment line 20: comments count towards the raw size only
+# comment line 21: comments count towards the raw size only
+# comment line 22: comments count towards the raw size only
+# comment line 23: comments count towards the raw size only
+# comment line 24: comments count towards the raw size only
+# comment line 25: comments count towards the raw size only
+# comment line 26: comments count towards the raw size only
+# comment line 27: comments count towards the raw size only
+# comment line 28: comments count towards the raw size only
+# comment line 29: comments count towards the raw size only
+# comment line 30: comments count towards the raw size only
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_pipeline_creation_logger": true
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_size_bytes": 1810
+    },
+    "recorded_at": "2026-12-17T19:26:56Z"
+  },
+  "valid": false,
+  "errors": [
+    "The provided YAML is too big"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "includes": null
+}
