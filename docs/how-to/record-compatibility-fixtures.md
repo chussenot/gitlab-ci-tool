@@ -1,0 +1,192 @@
+---
+title: "Record compatibility fixtures"
+description: "Set up the tier-1 oracle (Ruby 3.4.13, the pinned GitLab checkout, GitLab's gems) and record the expected results of compatibility cases."
+audience: contributors
+---
+
+# Record compatibility fixtures
+
+The tier-1 oracle, [`tools/oracle`](../../tools/oracle/README.md), runs GitLab's own CI
+configuration code on a compatibility case and writes what GitLab answered into the case's
+`expected/gitlab-src@v19.7.0-ee.json`. The case layout and the JSON are specified in
+[Compatibility fixture format](../reference/fixture-format.md); why GitLab's own code is
+the oracle is [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
+
+Go CI never runs the oracle. It compares against the committed `expected/` files, so you
+need this page only to add a case or to re-record after a re-pin.
+
+## 1. Set up
+
+You need the three things `gitlab-pin.yaml` names: Ruby **3.4.13**, the GitLab checkout at
+commit `e550935b…` (tag `v19.7.0-ee`), and GitLab's locked gems.
+
+```sh
+# Ruby 3.4.13 on PATH (any installer; with mise: `mise install ruby@3.4.13`)
+ruby -v                                   # ruby 3.4.13
+
+export GITLAB_DIR=$HOME/src/gitlab        # an existing checkout, or where to clone one
+export ORACLE_BUNDLE_PATH=$HOME/.cache/gitlab-ci-tool/oracle/bundle   # the default
+tools/oracle/setup
+```
+
+`setup` is idempotent. It checks the Ruby version, clones GitLab (blobless, sparse:
+`lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, the feature-flag definitions and
+two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
+checkout, refuses a checkout at another commit, and runs `bundle install` into
+`ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
+
+The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
+GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
+GitLab's version (63 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
+`gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
+Psych is Ruby's own: Psych 5.2.2 with libyaml 0.2.5, as in production.
+
+Without a local Ruby, use the container (built from the repository root; **not built or
+tested yet**):
+
+```sh
+docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
+docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat
+```
+
+## 2. Write a case
+
+A case is `testdata/compat/<area>/<name>.txtar`: a one-line description, the `area:`,
+`features:` and `source:` headers, `case.yaml`, and the repository files. Feature ids come
+from the [compatibility matrix](../reference/gitlab-compatibility.md).
+
+```
+A local include of a file that is not in the repository is an error naming the file.
+area: include
+features: [include.local]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - local: ci/present.yml
+  - local: /ci/absent.yml
+job:
+  script: echo
+-- ci/present.yml --
+.present:
+  image: alpine
+```
+
+`case.yaml` keys, all optional:
+
+| Key | Default | Effect in the oracle |
+|---|---|---|
+| `entry` | `.gitlab-ci.yml` | The project's CI config path |
+| `mode` | `pipeline` | `pipeline`: GitLab's pipeline creation, the `include: [{local: <entry>}]` wrapper built by `Gitlab::Ci::ProjectConfig`. `lint`: the raw entry file, as the CI Lint REST API and web page do (`Gitlab::Ci::Lint#legacy_validate`, static) |
+| `settings` | `{}` | Application settings overriding the defaults, e.g. `{ci_max_includes: 3}` |
+| `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
+| `variables` | `{}` | The CI/CD variables include expansion sees |
+
+Do not put GitLab `doc/` or `ee/` content, or anything copied from GitLab's templates, in a
+case. A case that includes a GitLab template records the template's content in `merged`,
+so it is a copy too.
+
+## 3. Record
+
+```sh
+tools/oracle/oracle run testdata/compat/include/local-missing-file.txtar   # print the JSON
+tools/oracle/oracle record testdata/compat                                  # write expected/ files
+```
+
+`record` takes files or directories (walked for `*.txtar`), prints one line per case
+(`recorded` or `unchanged`, `valid` or `invalid`, milliseconds), and exits non-zero if
+any case failed to record. It is idempotent: when nothing but the time would change, the
+archive is left untouched and the previous `recorded_at` is kept. Commit the archives
+with the change that needs them.
+
+Both commands refuse to run on another Ruby or another GitLab commit than the pin;
+`--allow-unpinned` lifts the commit check for experiments, never for committed fixtures.
+`--gitlab DIR` overrides `GITLAB_DIR`.
+
+Cost, measured on a 4-vCPU container: about 0.6 s to boot, then 1–20 ms per case (the
+first case of a run pays about 180 ms of lazy loading). The ten cases of
+`testdata/compat/` record in 1.0 s. A case gives the same result alone or in a batch, in
+any order.
+
+## 4. What the oracle runs, and what it does not
+
+GitLab is loaded the way its own `spec/fast_spec_helper.rb` loads it: ActiveSupport and
+ActiveModel, the in-tree gems, then `spec/rails_autoload.rb`, which sets up Zeitwerk over
+`lib/` and `ee/lib/` with GitLab's inflections and `config/initializers/0_inject_enterprise_edition_module.rb`.
+EE modules are therefore prepended as on a real EE instance. Every file under
+`lib/gitlab/ci/` and `lib/gitlab/config/` runs as shipped, and so do the EE overrides
+(`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts).
+
+### Stand-ins
+
+Only infrastructure is replaced ([`lib/stubs.rb`](../../tools/oracle/lib/stubs.rb),
+[`lib/shims/grpc.rb`](../../tools/oracle/lib/shims/grpc.rb),
+[`lib/fake_project.rb`](../../tools/oracle/lib/fake_project.rb)). Where a stand-in
+carries data, the data is read from the pinned checkout, not copied by hand.
+
+| Replaced | Why | Behaviour in the oracle |
+|---|---|---|
+| `Gitlab::CurrentSettings` | Needs the `application_settings` table | Column defaults from `db/structure.sql` overlaid by `ApplicationSettingImplementation.defaults`, then `case.yaml` `settings`. A setting with no known default raises |
+| `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
+| `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops |
+| `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
+| `Gitlab::ErrorTracking` | Sentry | Records the exception; the case then fails to record instead of producing a silent result |
+| `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |
+| `Ci::Build.failure_reasons` | ActiveRecord enum | `Enums::Ci::CommitStatus.failure_reasons`, the file the model's enum is built from |
+| `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
+| `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
+| `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
+| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
+| `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
+| `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
+| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`; blobs cut at 10 MiB like `Repository#blobs_at` |
+
+The repository stand-in is the lowest level that keeps GitLab's include path real:
+`External::File::Local#fetch_local_content` calls `project.repository.blobs_at` inside its
+own `BatchLoader` batch, so the Mapper, Verifier, `File::Local`, its errors and its
+metadata all run unchanged. `Gitlab::Git::Blob` is not used: it needs the
+`charlock_holmes` native gem, so the stand-in returns plain blobs with the attributes
+include code reads.
+
+### Where a recording can differ from a real GitLab 19.7.0-ee
+
+- **Predefined variables.** A real pipeline sees `CI_PROJECT_PATH`, `CI_COMMIT_REF_NAME`
+  and the rest; the oracle sees only the case's `variables`. A case that expands a
+  predefined variable in an include path must declare it.
+- **Licence and policies.** The instance is EE with no licence and no security
+  policies, so licensed EE keywords and policy-injected jobs behave as on the Free tier.
+- **Feature flags** are `default_enabled`, as on a fresh self-managed instance; gitlab.com
+  enables some earlier. The flags a case read, with their values, are in its `stamp`.
+- **Encoding.** Gitaly blobs normally go through `Gitlab::EncodingHelper#encode!`
+  (charlock_holmes detection); the oracle passes the bytes as UTF-8. Cases with invalid
+  UTF-8 are not faithful.
+- **Instance identity.** `blob` and `raw` URLs, `context_project` and `context_sha` in
+  `includes` use the fixed values above, not a real instance's.
+- **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
+  validates through pipeline creation instead (`Gitlab::Ci::Lint#validate`), which is not
+  modelled.
+- **Not reachable** without the network or the database: `include:project`,
+  `include:remote`, `include:component`, `include:template` content beyond what the
+  checkout holds, `rules:exists` against a real tree, dry runs. Those are tier-2 (Docker)
+  material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
+
+### Result fields
+
+Every field of the [oracle result](../reference/fixture-format.md#oracle-result) is
+produced. Details the format page leaves open:
+
+- `merged` and `includes` are `null` whenever `Gitlab::Ci::Config` raised (a YAML error,
+  an include error, an `extends` or `!reference` error), because GitLab has no config
+  object then. Validation errors leave both present.
+- `stages` and `jobs` are `null` unless the result is valid (`Result#assign_valid_attributes`).
+- `warnings` is `YamlProcessor::Result#warnings`, uncapped.
+- `yaml_error` is set for a `Psych::SyntaxError` behind the first error, in the entry file
+  or an included one; `line` and `column` are Psych's (1-based, relative to the YAML
+  document GitLab parsed). Other Psych failures (unknown alias, disallowed class) are
+  ordinary errors with `yaml_error: null`.
+- Hash keys become strings everywhere, as in `merged_yaml`; a key's original type (a YAML
+  1.1 boolean, an integer, a Symbol) is not kept. Symbol *values* are tagged, including
+  `includes[].type` (`{"$sym": "local"}`) and `jobs[].scheduling_type`.
+- `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
+  read, sorted by name, not every flag of the instance.

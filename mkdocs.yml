@@ -73,6 +73,7 @@ nav:
       - Plan and track work: how-to/track-work.md
       - Write documentation: how-to/write-documentation.md
       - Cut a release: how-to/release.md
+      - Record compatibility fixtures: how-to/record-compatibility-fixtures.md
       - Run the Ruby oracle spike: how-to/run-the-oracle-spike.md
       - Run the YAML divergence experiment: how-to/run-the-yaml-divergence-experiment.md
   - Reference:
