@@ -516,6 +516,7 @@ func skip(parser *yaml_parser_t) {
 	}
 	parser.mark.index++
 	parser.mark.column++
+	parser.mark.offset += inputWidth(parser, width(parser.buffer[parser.buffer_pos])) // [gct]
 	parser.unread--
 	parser.buffer_pos += width(parser.buffer[parser.buffer_pos])
 }
@@ -523,6 +524,7 @@ func skip(parser *yaml_parser_t) {
 func skip_line(parser *yaml_parser_t) {
 	if is_crlf(parser.buffer, parser.buffer_pos) {
 		parser.mark.index += 2
+		parser.mark.offset += 2 * inputWidth(parser, 1) // [gct]
 		parser.mark.column = 0
 		parser.mark.line++
 		parser.unread -= 2
@@ -530,6 +532,7 @@ func skip_line(parser *yaml_parser_t) {
 		parser.newlines++
 	} else if is_break(parser.buffer, parser.buffer_pos) {
 		parser.mark.index++
+		parser.mark.offset += inputWidth(parser, width(parser.buffer[parser.buffer_pos])) // [gct]
 		parser.mark.column = 0
 		parser.mark.line++
 		parser.unread--
@@ -560,6 +563,7 @@ func read(parser *yaml_parser_t, s []byte) []byte {
 	}
 	parser.mark.index++
 	parser.mark.column++
+	parser.mark.offset += inputWidth(parser, w) // [gct]
 	parser.unread--
 	return s
 }
@@ -568,6 +572,7 @@ func read(parser *yaml_parser_t, s []byte) []byte {
 func read_line(parser *yaml_parser_t, s []byte) []byte {
 	buf := parser.buffer
 	pos := parser.buffer_pos
+	start_pos := pos // [gct]
 	switch {
 	case buf[pos] == '\r' && buf[pos+1] == '\n':
 		// CR LF . LF
@@ -590,6 +595,7 @@ func read_line(parser *yaml_parser_t, s []byte) []byte {
 	default:
 		return s
 	}
+	parser.mark.offset += inputWidthRange(parser, start_pos, parser.buffer_pos) // [gct]
 	parser.mark.index++
 	parser.mark.column = 0
 	parser.mark.line++
@@ -657,19 +663,27 @@ func trace(args ...interface{}) func() {
 func yaml_parser_fetch_more_tokens(parser *yaml_parser_t) bool {
 	// While we need more tokens to fetch, do it.
 	for {
-		// [Go] The comment parsing logic requires a lookahead of two tokens
-		// so that foot comments may be parsed in time of associating them
-		// with the tokens that are parsed before them, and also for line
-		// comments to be transformed into head comments in some edge cases.
-		if parser.tokens_head < len(parser.tokens)-2 {
-			// If a potential simple key is at the head position, we need to fetch
-			// the next token to disambiguate it.
-			head_tok_idx, ok := parser.simple_keys_by_tok[parser.tokens_parsed]
-			if !ok {
-				break
-			} else if valid, ok := yaml_simple_key_is_valid(parser, &parser.simple_keys[head_tok_idx]); !ok {
+		// [gct] libyaml 0.2.5 lookahead: fetch only while the queue is empty
+		// or a possible simple key may occupy the head position, after
+		// removing stale simple keys. Upstream Go kept two extra tokens of
+		// lookahead for its comment parsing, which reported scanner errors
+		// before parser errors that libyaml reports first.
+		if parser.tokens_head != len(parser.tokens) {
+			if !yaml_parser_stale_simple_keys(parser) {
 				return false
-			} else if !valid {
+			}
+			// Check if any potential simple key may occupy the head
+			// position. libyaml scans the stack; upstream Go's index map
+			// lost the entry of a key whose token number a popped flow
+			// level shared.
+			need_more := false
+			for i := range parser.simple_keys {
+				if parser.simple_keys[i].possible && parser.simple_keys[i].token_number == parser.tokens_parsed {
+					need_more = true
+					break
+				}
+			}
+			if !need_more {
 				break
 			}
 		}
@@ -702,9 +716,10 @@ func yaml_parser_fetch_next_token(parser *yaml_parser_t) (ok bool) {
 		return false
 	}
 
-	// [Go] While unrolling indents, transform the head comments of prior
-	// indentation levels observed after scan_start into foot comments at
-	// the respective indexes.
+	// [gct] Remove obsolete potential simple keys, as libyaml 0.2.5 does.
+	if !yaml_parser_stale_simple_keys(parser) {
+		return false
+	}
 
 	// Check the indentation level against the current column.
 	if !yaml_parser_unroll_indent(parser, parser.mark.column, scan_mark) {
@@ -740,25 +755,8 @@ func yaml_parser_fetch_next_token(parser *yaml_parser_t) (ok bool) {
 		return yaml_parser_fetch_document_indicator(parser, yaml_DOCUMENT_END_TOKEN)
 	}
 
-	comment_mark := parser.mark
-	if len(parser.tokens) > 0 && (parser.flow_level == 0 && buf[pos] == ':' || parser.flow_level > 0 && buf[pos] == ',') {
-		// Associate any following comments with the prior token.
-		comment_mark = parser.tokens[len(parser.tokens)-1].start_mark
-	}
-	defer func() {
-		if !ok {
-			return
-		}
-		if len(parser.tokens) > 0 && parser.tokens[len(parser.tokens)-1].typ == yaml_BLOCK_ENTRY_TOKEN {
-			// Sequence indicators alone have no line comments. It becomes
-			// a head comment for whatever follows.
-			return
-		}
-		if !yaml_parser_scan_line_comment(parser, comment_mark) {
-			ok = false
-			return
-		}
-	}()
+	// [gct] Upstream Go scanned line comments here (deferred); comments are
+	// skipped as in libyaml instead.
 
 	// Is it the flow sequence start indicator?
 	if buf[pos] == '[' {
@@ -906,6 +904,19 @@ func yaml_simple_key_is_valid(parser *yaml_parser_t, simple_key *yaml_simple_key
 	return true, true
 }
 
+// [gct] yaml_parser_stale_simple_keys is libyaml 0.2.5's check, restored:
+// every potential simple key that is no longer on the current line, or is
+// more than 1024 characters behind, stops being possible; a required one is
+// an error.
+func yaml_parser_stale_simple_keys(parser *yaml_parser_t) bool {
+	for i := range parser.simple_keys {
+		if _, ok := yaml_simple_key_is_valid(parser, &parser.simple_keys[i]); !ok {
+			return false
+		}
+	}
+	return true
+}
+
 // Check if a simple key may start at the current position and add it if
 // needed.
 func yaml_parser_save_simple_key(parser *yaml_parser_t) bool {
@@ -1032,37 +1043,13 @@ func yaml_parser_unroll_indent(parser *yaml_parser_t, column int, scan_mark yaml
 		return true
 	}
 
-	block_mark := scan_mark
-	block_mark.index--
+	// [gct] BLOCK-END tokens are marked at the current position, as in
+	// libyaml 0.2.5; upstream Go moved them back before foot comments.
+	block_mark := parser.mark
+	_ = scan_mark
 
 	// Loop through the indentation levels in the stack.
 	for parser.indent > column {
-
-		// [Go] Reposition the end token before potential following
-		//      foot comments of parent blocks. For that, search
-		//      backwards for recent comments that were at the same
-		//      indent as the block that is ending now.
-		stop_index := block_mark.index
-		for i := len(parser.comments) - 1; i >= 0; i-- {
-			comment := &parser.comments[i]
-
-			if comment.end_mark.index < stop_index {
-				// Don't go back beyond the start of the comment/whitespace scan, unless column < 0.
-				// If requested indent column is < 0, then the document is over and everything else
-				// is a foot anyway.
-				break
-			}
-			if comment.start_mark.column == parser.indent+1 {
-				// This is a good match. But maybe there's a former comment
-				// at that same indent level, so keep searching.
-				block_mark = comment.start_mark
-			}
-
-			// While the end of the former comment matches with
-			// the start of the following one, we know there's
-			// nothing in between and scanning is still safe.
-			stop_index = comment.scan_mark.index
-		}
 
 		// Create a token and append it to the queue.
 		token := yaml_token_t{
@@ -1534,8 +1521,6 @@ func yaml_parser_fetch_plain_scalar(parser *yaml_parser_t) bool {
 // Eat whitespaces and comments until the next token is found.
 func yaml_parser_scan_to_next_token(parser *yaml_parser_t) bool {
 
-	scan_mark := parser.mark
-
 	// Until the next token is not found.
 	for {
 		// Allow the BOM mark to start a line.
@@ -1562,33 +1547,14 @@ func yaml_parser_scan_to_next_token(parser *yaml_parser_t) bool {
 			}
 		}
 
-		// Check if we just had a line comment under a sequence entry that
-		// looks more like a header to the following content. Similar to this:
-		//
-		// - # The comment
-		//   - Some data
-		//
-		// If so, transform the line comment to a head comment and reposition.
-		if len(parser.comments) > 0 && len(parser.tokens) > 1 {
-			tokenA := parser.tokens[len(parser.tokens)-2]
-			tokenB := parser.tokens[len(parser.tokens)-1]
-			comment := &parser.comments[len(parser.comments)-1]
-			if tokenA.typ == yaml_BLOCK_SEQUENCE_START_TOKEN && tokenB.typ == yaml_BLOCK_ENTRY_TOKEN && len(comment.line) > 0 && !is_break(parser.buffer, parser.buffer_pos) {
-				// If it was in the prior line, reposition so it becomes a
-				// header of the follow up token. Otherwise, keep it in place
-				// so it becomes a header of the former.
-				comment.head = comment.line
-				comment.line = nil
-				if comment.start_mark.line == parser.mark.line-1 {
-					comment.token_mark = parser.mark
-				}
-			}
-		}
-
 		// Eat a comment until a line break.
+		// [gct] As libyaml 0.2.5 does; upstream Go collected comments here.
 		if parser.buffer[parser.buffer_pos] == '#' {
-			if !yaml_parser_scan_comments(parser, scan_mark) {
-				return false
+			for !is_breakz(parser.buffer, parser.buffer_pos) {
+				skip(parser)
+				if parser.unread < 1 && !yaml_parser_update_buffer(parser, 1) {
+					return false
+				}
 			}
 		}
 
@@ -1633,7 +1599,7 @@ func yaml_parser_scan_directive(parser *yaml_parser_t, token *yaml_token_t) bool
 	// Is it a YAML directive?
 	if bytes.Equal(name, []byte("YAML")) {
 		// Scan the VERSION directive value.
-		var major, minor int8
+		var major, minor int // [gct] int, not int8
 		if !yaml_parser_scan_version_directive_value(parser, start_mark, &major, &minor) {
 			return false
 		}
@@ -1761,7 +1727,7 @@ func yaml_parser_scan_directive_name(parser *yaml_parser_t, start_mark yaml_mark
 //
 //	%YAML   1.1     # a comment \n
 //	     ^^^^^^
-func yaml_parser_scan_version_directive_value(parser *yaml_parser_t, start_mark yaml_mark_t, major, minor *int8) bool {
+func yaml_parser_scan_version_directive_value(parser *yaml_parser_t, start_mark yaml_mark_t, major, minor *int) bool { // [gct] int, not int8
 	// Eat whitespaces.
 	if parser.unread < 1 && !yaml_parser_update_buffer(parser, 1) {
 		return false
@@ -1793,7 +1759,7 @@ func yaml_parser_scan_version_directive_value(parser *yaml_parser_t, start_mark 
 	return true
 }
 
-const max_number_length = 2
+const max_number_length = 9 // [gct] libyaml 0.2.5's MAX_NUMBER_LENGTH; upstream Go: 2.
 
 // Scan the version number of VERSION-DIRECTIVE.
 //
@@ -1803,13 +1769,13 @@ const max_number_length = 2
 //	        ^
 //	%YAML   1.1     # a comment \n
 //	          ^
-func yaml_parser_scan_version_directive_number(parser *yaml_parser_t, start_mark yaml_mark_t, number *int8) bool {
+func yaml_parser_scan_version_directive_number(parser *yaml_parser_t, start_mark yaml_mark_t, number *int) bool { // [gct] int, not int8
 
 	// Repeat while the next character is digit.
 	if parser.unread < 1 && !yaml_parser_update_buffer(parser, 1) {
 		return false
 	}
-	var value, length int8
+	var value, length int // [gct] int, not int8
 	for is_digit(parser.buffer, parser.buffer_pos) {
 		// Check if the number is too long.
 		length++
@@ -1817,7 +1783,7 @@ func yaml_parser_scan_version_directive_number(parser *yaml_parser_t, start_mark
 			return yaml_parser_set_scanner_error(parser, "while scanning a %YAML directive",
 				start_mark, "found extremely long version number")
 		}
-		value = value*10 + int8(as_digit(parser.buffer, parser.buffer_pos))
+		value = value*10 + as_digit(parser.buffer, parser.buffer_pos) // [gct]
 		skip(parser)
 		if parser.unread < 1 && !yaml_parser_update_buffer(parser, 1) {
 			return false
@@ -1878,7 +1844,7 @@ func yaml_parser_scan_tag_directive_value(parser *yaml_parser_t, start_mark yaml
 	}
 
 	// Scan a prefix.
-	if !yaml_parser_scan_tag_uri(parser, true, nil, start_mark, &prefix_value) {
+	if !yaml_parser_scan_tag_uri(parser, true, true, nil, start_mark, &prefix_value) { // [gct] uri_char
 		return false
 	}
 
@@ -1973,7 +1939,7 @@ func yaml_parser_scan_tag(parser *yaml_parser_t, token *yaml_token_t) bool {
 		skip(parser)
 
 		// Consume the tag value.
-		if !yaml_parser_scan_tag_uri(parser, false, nil, start_mark, &suffix) {
+		if !yaml_parser_scan_tag_uri(parser, true, false, nil, start_mark, &suffix) { // [gct] uri_char
 			return false
 		}
 
@@ -1996,12 +1962,12 @@ func yaml_parser_scan_tag(parser *yaml_parser_t, token *yaml_token_t) bool {
 		// Check if it is, indeed, handle.
 		if handle[0] == '!' && len(handle) > 1 && handle[len(handle)-1] == '!' {
 			// Scan the suffix now.
-			if !yaml_parser_scan_tag_uri(parser, false, nil, start_mark, &suffix) {
+			if !yaml_parser_scan_tag_uri(parser, false, false, nil, start_mark, &suffix) { // [gct] uri_char
 				return false
 			}
 		} else {
 			// It wasn't a handle after all.  Scan the rest of the tag.
-			if !yaml_parser_scan_tag_uri(parser, false, handle, start_mark, &suffix) {
+			if !yaml_parser_scan_tag_uri(parser, false, false, handle, start_mark, &suffix) { // [gct] uri_char
 				return false
 			}
 
@@ -2021,9 +1987,12 @@ func yaml_parser_scan_tag(parser *yaml_parser_t, token *yaml_token_t) bool {
 		return false
 	}
 	if !is_blankz(parser.buffer, parser.buffer_pos) {
-		yaml_parser_set_scanner_error(parser, "while scanning a tag",
-			start_mark, "did not find expected whitespace or line break")
-		return false
+		// [gct] libyaml 0.2.5 also accepts a ',' after a tag in the flow context.
+		if parser.flow_level == 0 || parser.buffer[parser.buffer_pos] != ',' {
+			yaml_parser_set_scanner_error(parser, "while scanning a tag",
+				start_mark, "did not find expected whitespace or line break")
+			return false
+		}
 	}
 
 	end_mark := parser.mark
@@ -2046,8 +2015,12 @@ func yaml_parser_scan_tag_handle(parser *yaml_parser_t, directive bool, start_ma
 		return false
 	}
 	if parser.buffer[parser.buffer_pos] != '!' {
-		yaml_parser_set_scanner_tag_error(parser, directive,
-			start_mark, "did not find expected '!'")
+		// [gct] libyaml 0.2.5's context texts for this error.
+		context := "while scanning a tag"
+		if directive {
+			context = "while scanning a tag directive"
+		}
+		yaml_parser_set_scanner_error(parser, context, start_mark, "did not find expected '!'")
 		return false
 	}
 
@@ -2074,7 +2047,8 @@ func yaml_parser_scan_tag_handle(parser *yaml_parser_t, directive bool, start_ma
 		// It's either the '!' tag or not really a tag handle.  If it's a %TAG
 		// directive, it's an error.  If it's a tag token, it must be a part of URI.
 		if directive && string(s) != "!" {
-			yaml_parser_set_scanner_tag_error(parser, directive,
+			// [gct] libyaml 0.2.5's context text for this error.
+			yaml_parser_set_scanner_error(parser, "while parsing a tag directive",
 				start_mark, "did not find expected '!'")
 			return false
 		}
@@ -2085,7 +2059,10 @@ func yaml_parser_scan_tag_handle(parser *yaml_parser_t, directive bool, start_ma
 }
 
 // Scan a tag.
-func yaml_parser_scan_tag_uri(parser *yaml_parser_t, directive bool, head []byte, start_mark yaml_mark_t, uri *[]byte) bool {
+// [gct] uri_char is libyaml 0.2.5's parameter: ',', '[' and ']' are URI
+// characters only in a verbatim tag and a %TAG prefix ("Flow indicators can
+// not be part of local tags").
+func yaml_parser_scan_tag_uri(parser *yaml_parser_t, uri_char, directive bool, head []byte, start_mark yaml_mark_t, uri *[]byte) bool {
 	//size_t length = head ? strlen((char *)head) : 0
 	var s []byte
 	hasTag := len(head) > 0
@@ -2113,12 +2090,13 @@ func yaml_parser_scan_tag_uri(parser *yaml_parser_t, directive bool, head []byte
 		parser.buffer[parser.buffer_pos] == ':' || parser.buffer[parser.buffer_pos] == '@' ||
 		parser.buffer[parser.buffer_pos] == '&' || parser.buffer[parser.buffer_pos] == '=' ||
 		parser.buffer[parser.buffer_pos] == '+' || parser.buffer[parser.buffer_pos] == '$' ||
-		parser.buffer[parser.buffer_pos] == ',' || parser.buffer[parser.buffer_pos] == '.' ||
+		parser.buffer[parser.buffer_pos] == '.' ||
 		parser.buffer[parser.buffer_pos] == '!' || parser.buffer[parser.buffer_pos] == '~' ||
 		parser.buffer[parser.buffer_pos] == '*' || parser.buffer[parser.buffer_pos] == '\'' ||
 		parser.buffer[parser.buffer_pos] == '(' || parser.buffer[parser.buffer_pos] == ')' ||
-		parser.buffer[parser.buffer_pos] == '[' || parser.buffer[parser.buffer_pos] == ']' ||
-		parser.buffer[parser.buffer_pos] == '%' {
+		parser.buffer[parser.buffer_pos] == '%' ||
+		(uri_char && (parser.buffer[parser.buffer_pos] == ',' || // [gct]
+			parser.buffer[parser.buffer_pos] == '[' || parser.buffer[parser.buffer_pos] == ']')) {
 		// Check if it is a URI-escape sequence.
 		if parser.buffer[parser.buffer_pos] == '%' {
 			if !yaml_parser_scan_uri_escapes(parser, directive, start_mark, &s) {
@@ -2262,9 +2240,7 @@ func yaml_parser_scan_block_scalar(parser *yaml_parser_t, token *yaml_token_t, l
 		}
 	}
 	if parser.buffer[parser.buffer_pos] == '#' {
-		if !yaml_parser_scan_line_comment(parser, start_mark) {
-			return false
-		}
+		// [gct] Upstream Go collected a line comment here.
 		for !is_breakz(parser.buffer, parser.buffer_pos) {
 			skip(parser)
 			if parser.unread < 1 && !yaml_parser_update_buffer(parser, 1) {
@@ -2521,8 +2497,8 @@ func yaml_parser_scan_flow_scalar(parser *yaml_parser_t, token *yaml_token_t, si
 					s = append(s, '\x20')
 				case '"':
 					s = append(s, '"')
-				case '\'':
-					s = append(s, '\'')
+				case '/': // [gct] libyaml 0.2.5 accepts "\/" and rejects "\'"; upstream Go the reverse.
+					s = append(s, '/')
 				case '\\':
 					s = append(s, '\\')
 				case 'N': // NEL (#x85)
@@ -2724,11 +2700,25 @@ func yaml_parser_scan_plain_scalar(parser *yaml_parser_t, token *yaml_token_t) b
 		// Consume non-blank characters.
 		for !is_blankz(parser.buffer, parser.buffer_pos) {
 
+			// [gct] libyaml 0.2.5: in the flow context, ':' followed by one of
+			// ',?[]{}' is an error (upstream Go lacks this check).
+			if parser.flow_level > 0 && parser.buffer[parser.buffer_pos] == ':' &&
+				(parser.buffer[parser.buffer_pos+1] == ',' || parser.buffer[parser.buffer_pos+1] == '?' ||
+					parser.buffer[parser.buffer_pos+1] == '[' || parser.buffer[parser.buffer_pos+1] == ']' ||
+					parser.buffer[parser.buffer_pos+1] == '{' || parser.buffer[parser.buffer_pos+1] == '}') {
+				yaml_parser_set_scanner_error(parser, "while scanning a plain scalar",
+					start_mark, "found unexpected ':'")
+				return false
+			}
+
 			// Check for indicators that may end a plain scalar.
+			// [gct] libyaml 0.2.5 allows '?' inside a plain scalar in the flow
+			// context ("Allow question marks in plain scalars in flow
+			// collections"); upstream Go ended the scalar there.
 			if (parser.buffer[parser.buffer_pos] == ':' && is_blankz(parser.buffer, parser.buffer_pos+1)) ||
 				(parser.flow_level > 0 &&
 					(parser.buffer[parser.buffer_pos] == ',' ||
-						parser.buffer[parser.buffer_pos] == '?' || parser.buffer[parser.buffer_pos] == '[' ||
+						parser.buffer[parser.buffer_pos] == '[' ||
 						parser.buffer[parser.buffer_pos] == ']' || parser.buffer[parser.buffer_pos] == '{' ||
 						parser.buffer[parser.buffer_pos] == '}')) {
 				break
@@ -2947,10 +2937,10 @@ func yaml_parser_scan_comments(parser *yaml_parser_t, scan_mark yaml_mark_t) boo
 							scan_mark:  scan_mark,
 							token_mark: token_mark,
 							start_mark: start_mark,
-							end_mark:   yaml_mark_t{parser.mark.index + peek, line, column},
+							end_mark:   yaml_mark_t{parser.mark.index + peek, line, column, 0},
 							foot:       text,
 						})
-						scan_mark = yaml_mark_t{parser.mark.index + peek, line, column}
+						scan_mark = yaml_mark_t{parser.mark.index + peek, line, column, 0}
 						token_mark = scan_mark
 						text = nil
 					}
@@ -2977,10 +2967,10 @@ func yaml_parser_scan_comments(parser *yaml_parser_t, scan_mark yaml_mark_t) boo
 				scan_mark:  scan_mark,
 				token_mark: token_mark,
 				start_mark: start_mark,
-				end_mark:   yaml_mark_t{parser.mark.index + peek, line, column},
+				end_mark:   yaml_mark_t{parser.mark.index + peek, line, column, 0},
 				foot:       text,
 			})
-			scan_mark = yaml_mark_t{parser.mark.index + peek, line, column}
+			scan_mark = yaml_mark_t{parser.mark.index + peek, line, column, 0}
 			token_mark = scan_mark
 			text = nil
 		}
@@ -2990,7 +2980,7 @@ func yaml_parser_scan_comments(parser *yaml_parser_t, scan_mark yaml_mark_t) boo
 		}
 
 		if len(text) == 0 {
-			start_mark = yaml_mark_t{parser.mark.index + peek, line, column}
+			start_mark = yaml_mark_t{parser.mark.index + peek, line, column, 0}
 		} else {
 			text = append(text, '\n')
 		}
@@ -3032,7 +3022,7 @@ func yaml_parser_scan_comments(parser *yaml_parser_t, scan_mark yaml_mark_t) boo
 			scan_mark:  scan_mark,
 			token_mark: start_mark,
 			start_mark: start_mark,
-			end_mark:   yaml_mark_t{parser.mark.index + peek - 1, line, column},
+			end_mark:   yaml_mark_t{parser.mark.index + peek - 1, line, column, 0},
 			head:       text,
 		})
 	}

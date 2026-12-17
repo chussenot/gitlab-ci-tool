@@ -71,6 +71,7 @@ func yaml_parser_determine_encoding(parser *yaml_parser_t) bool {
 	} else {
 		parser.encoding = yaml_UTF8_ENCODING
 	}
+	parser.mark.offset = parser.offset // [gct] Start byte offsets after a skipped BOM.
 	return true
 }
 

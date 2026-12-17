@@ -29,8 +29,8 @@ import (
 
 // The version directive data.
 type yaml_version_directive_t struct {
-	major int8 // The major version number.
-	minor int8 // The minor version number.
+	major int // The major version number. [gct] int, not int8
+	minor int // The minor version number. [gct] int, not int8
 }
 
 // The tag directive data.
@@ -84,6 +84,7 @@ type yaml_mark_t struct {
 	index  int // The position index.
 	line   int // The position line.
 	column int // The position column.
+	offset int // [gct] The byte offset in the input (not in upstream).
 }
 
 // Node Styles
@@ -238,7 +239,7 @@ type yaml_token_t struct {
 	style yaml_scalar_style_t
 
 	// The version directive major/minor (for yaml_VERSION_DIRECTIVE_TOKEN).
-	major, minor int8
+	major, minor int // [gct] int, not int8
 }
 
 // Events

@@ -306,7 +306,8 @@ func yaml_parser_parse_document_start(parser *yaml_parser_t, event *yaml_event_t
 		*event = yaml_event_t{
 			typ:        yaml_DOCUMENT_START_EVENT,
 			start_mark: token.start_mark,
-			end_mark:   token.end_mark,
+			end_mark:   token.start_mark, // [gct] libyaml: start_mark; upstream Go: end_mark.
+			implicit:   true,             // [gct] As libyaml sets it; upstream Go left it false.
 
 			head_comment: head_comment,
 		}
@@ -1022,7 +1023,7 @@ func yaml_parser_parse_flow_sequence_entry_mapping_value(parser *yaml_parser_t, 
 	}
 	if token.typ == yaml_VALUE_TOKEN {
 		skip_token(parser)
-		token := peek_token(parser)
+		token = peek_token(parser) // [gct] '=', not ':=': the empty value is marked at the next token, as in libyaml.
 		if token == nil {
 			return false
 		}
@@ -1194,7 +1195,8 @@ func yaml_parser_process_directives(parser *yaml_parser_t,
 					"found duplicate %YAML directive", token.start_mark)
 				return false
 			}
-			if token.major != 1 || token.minor != 1 {
+			// [gct] libyaml 0.2.5 accepts %YAML 1.1 and 1.2; upstream Go only 1.1.
+			if token.major != 1 || (token.minor != 1 && token.minor != 2) {
 				yaml_parser_set_parser_error(parser,
 					"found incompatible YAML document", token.start_mark)
 				return false

@@ -24,7 +24,10 @@ package libyaml
 
 const (
 	// The size of the input raw buffer.
-	input_raw_buffer_size = 512
+	// [gct] libyaml 0.2.5's INPUT_RAW_BUFFER_SIZE; upstream Go: 512. The reader
+	// validates a whole raw buffer at a time, so the size decides how early
+	// a reader error (invalid UTF-8, control character) is reported.
+	input_raw_buffer_size = 16384
 
 	// The size of the input buffer.
 	// It should be possible to decode the whole raw buffer.
@@ -101,7 +104,10 @@ func is_z(b []byte, i int) bool {
 
 // Check if the beginning of the buffer is a BOM.
 func is_bom(b []byte, i int) bool {
-	return b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF
+	// [gct] Check at i, as libyaml's IS_BOM does; upstream Go checked b[0:3],
+	// which skipped the first character of every line of a stream that
+	// starts with a BOM when the encoding is set explicitly.
+	return b[i] == 0xEF && b[i+1] == 0xBB && b[i+2] == 0xBF
 }
 
 // Check if the character at the specified position is space.
