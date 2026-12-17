@@ -82,7 +82,10 @@ echo "dist/gitlab-ci-tool ($version)"
 [tasks.test]
 description = "Run the test suite with the race detector"
 # -race needs cgo, so it is switched back on for this task alone.
-env = { CGO_ENABLED = "1" }
+# COMPAT_REQUIRE_RECORDED: a compatibility case with no recording for the pin
+# fails instead of being skipped (openspec compat-fixtures, "Case without a
+# recording for the pinned version").
+env = { CGO_ENABLED = "1", COMPAT_REQUIRE_RECORDED = "1" }
 run = "go test -race -count=1 ./..."
 
 [tasks.fmt]
@@ -126,7 +129,7 @@ run = "cog check --ignore-merge-commits \"$(git merge-base origin/main HEAD)..HE
 
 [tasks."compat-matrix"]
 description = "Replay the compatibility cases and regenerate the matrix in docs/reference/gitlab-compatibility.md"
-env = { COMPAT_RESULTS = "dist/compat-results.json" }
+env = { COMPAT_RESULTS = "dist/compat-results.json", COMPAT_REQUIRE_RECORDED = "1" }
 run = [
   "go test -count=1 -run TestCompatReplay ./internal/compat",
   "go run ./tools/compatgen",
@@ -134,7 +137,7 @@ run = [
 
 [tasks."compat-matrix-check"]
 description = "Fail if regenerating the compatibility matrix would change docs/reference/gitlab-compatibility.md"
-env = { COMPAT_RESULTS = "dist/compat-results.json" }
+env = { COMPAT_RESULTS = "dist/compat-results.json", COMPAT_REQUIRE_RECORDED = "1" }
 run = [
   "go test -count=1 -run TestCompatReplay ./internal/compat",
   "go run ./tools/compatgen -check",
