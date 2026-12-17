@@ -1,0 +1,152 @@
+Extends chain across two nested local includes overrides image but keeps tags from the base.
+area: extends
+features: [extends, include.local, include.local.nested, include.merge-order, include.modes]
+source: hand-written
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: pipeline
+settings: {}
+feature_flags: {}
+variables: {}
+-- .gitlab-ci.yml --
+include: templates/language.yml
+build:
+  extends: .go-template
+  image: golang:1.25
+-- templates/language.yml --
+include: templates/base.yml
+.go-template:
+  extends: .base-template
+-- templates/base.yml --
+.base-template:
+  image: alpine
+  tags: [docker]
+  script: [make]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:00:03Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".base-template": {
+      "image": "alpine",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ]
+    },
+    ".go-template": {
+      "image": "alpine",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ],
+      "extends": ".base-template"
+    },
+    "build": {
+      "image": "golang:1.25",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ],
+      "extends": ".go-template"
+    }
+  },
+  "merged_yaml": "---\n\".base-template\":\n  image: alpine\n  tags:\n  - docker\n  script:\n  - make\n\".go-template\":\n  image: alpine\n  tags:\n  - docker\n  script:\n  - make\n  extends: \".base-template\"\nbuild:\n  image: golang:1.25\n  tags:\n  - docker\n  script:\n  - make\n  extends: \".go-template\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "tag_list": [
+        "docker"
+      ],
+      "name": "build",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "golang:1.25"
+        },
+        "script": [
+          "make"
+        ]
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "templates/language.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/templates/language.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/templates/language.yml",
+      "extra": {}
+    },
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "templates/base.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/templates/base.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/templates/base.yml",
+      "extra": {}
+    }
+  ]
+}
