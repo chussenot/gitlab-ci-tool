@@ -117,6 +117,10 @@ ActiveModel, the in-tree gems, then `spec/rails_autoload.rb`, which sets up Zeit
 EE modules are therefore prepended as on a real EE instance. Every file under
 `lib/gitlab/ci/` and `lib/gitlab/config/` runs as shipped, and so do the EE overrides
 (`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts).
+One addition to `fast_spec_helper`: `active_support/ordered_hash` is required, because a
+production server eager-loads it and it registers a global YAML `!!omap` handler that
+changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
+`spec/lib/gitlab/config/loader/yaml_spec.rb` reproduces).
 
 ### Stand-ins
 

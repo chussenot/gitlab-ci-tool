@@ -135,12 +135,8 @@ func compatLoad(data []byte, prof gitlabversion.Profile) (*tree.Node, []diag.Dia
 }
 
 // compatKnown lists the applicable cases the YAML layer does not match,
-// with the reason.
-var compatKnown = map[string]string{
-	"div-11-nonstring-keys.txtar": "tree.KeyString renders a Hash key with Ruby 3.3's inspect ({\"x\"=>1}); Ruby 3.4 writes {\"x\" => 1}",
-	"div-15d-omap.txtar": "the oracle does not load active_support/ordered_hash; production does, and GitLab's own " +
-		"yaml_spec.rb expects Invalid YAML syntax for !!omap, which the tool reproduces",
-}
+// with the reason. It is empty: keep it for the next one.
+var compatKnown = map[string]string{}
 
 // compatJSON renders a loaded value as the oracle writes `merged`
 // (Config#to_hash with keys stringified; tagged forms for what JSON cannot

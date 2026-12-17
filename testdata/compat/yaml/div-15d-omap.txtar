@@ -21,34 +21,24 @@ a: !!omap
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_config_fetch_timeout_override": false,
-      "ci_config_skip_unneeded_composed_validation": false,
-      "ci_pipeline_creation_logger": true,
-      "dependency_firewall_native_enablement_proxy": false,
-      "required_pipelines": false
+      "ci_pipeline_creation_logger": true
     },
     "settings": {
       "ci_max_includes": 150,
       "ci_max_total_yaml_size_bytes": 314572800,
-      "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:24Z"
+    "recorded_at": "2026-12-17T20:24:26Z"
   },
   "valid": false,
   "errors": [
-    "jobs a config should implement the script:, run:, or trigger: keyword",
-    "jobs config should contain at least one visible job"
+    "Invalid YAML syntax"
   ],
   "warnings": [],
   "yaml_error": null,
-  "merged": {
-    "a": {
-      "x": 1,
-      "y": 2
-    }
-  },
-  "merged_yaml": "---\na:\n  x: 1\n  \"y\": 2\n",
+  "merged": null,
+  "merged_yaml": null,
   "stages": null,
   "jobs": null,
-  "includes": []
+  "includes": null
 }
