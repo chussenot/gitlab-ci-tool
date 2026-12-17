@@ -29,7 +29,7 @@ var layers = map[string]int{
 	"include": 2, "extends": 2, "reference": 2, "edgestages": 2, "inject": 2,
 	"entry/keyword": 2, "normalize": 2, "logic": 2, "interp": 2,
 	// L1
-	"source": 1, "source/*": 1, "rules": 1, "entry": 1, "expr": 1, "vars": 1, "yamlx": 1,
+	"source": 1, "source/*": 1, "rules": 1, "entry": 1, "entryrewrite": 1, "expr": 1, "vars": 1, "yamlx": 1,
 	// L0
 	"prov": 0, "tree": 0, "diag": 0, "evalctx": 0, "gitlabversion": 0,
 	"rubycompat": 0, "rubycompat/*": 0, "yamlx/libyaml": 0,

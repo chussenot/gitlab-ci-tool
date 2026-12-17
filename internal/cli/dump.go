@@ -38,6 +38,9 @@ func runDump(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if stage == prov.StageMerged {
+		noteTypedRewrites(s.res)
+	}
 	root, _ := s.res.Snapshot(stage)
 	if stage == prov.StageMerged && s.res.Failed() {
 		// GitLab has no merged configuration for a configuration it rejects.

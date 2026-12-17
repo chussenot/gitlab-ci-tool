@@ -38,6 +38,7 @@ func runCheck(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	noteTypedRewrites(s.res)
 	// The one exit code check never has in this slice is 0.
 	code := exitFor(s)
 	if code == diag.ExitValid {

@@ -9,7 +9,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/entryrewrite"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
@@ -211,4 +213,26 @@ func exitFor(s *session) int { return s.res.ExitCode }
 // envelope writes data wrapped in the JSON envelope of command.
 func envelope(inv *invocation, s *session, command string, data []byte) {
 	_, _ = inv.stdout.Write(render.JSONEnvelope(command, data, s.res.Diags.All(), s.names))
+}
+
+// noteTypedRewrites records, for the commands that report on the merged
+// configuration (check, dump --stage merged), that GitLab's typed entries may rewrite
+// some of its keys in place, which this slice does not reproduce. The
+// diagnostic is the tool's own (TOOL001, not reported by GitLab) and makes the
+// result incomplete.
+func noteTypedRewrites(res *engine.Result) {
+	merged := res.Merged()
+	if merged == nil {
+		return
+	}
+	keys := entryrewrite.Keys(merged)
+	if len(keys) == 0 {
+		return
+	}
+	d := diag.Unsupported("entry.framework", prov.StageMerged, prov.Path{}, nil).WithMessage(
+		"GitLab rewrites " + strings.Join(keys, ", ") + " in place when it validates the entries of the configuration, " +
+			"and entry validation is not implemented yet: the merged configuration can differ from GitLab's merged YAML there")
+	res.Diags.Add(d)
+	res.Complete = false
+	res.ExitCode = res.Diags.ExitCode(res.Complete)
 }
