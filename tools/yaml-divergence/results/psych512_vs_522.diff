@@ -1,0 +1,4 @@
+3c3
+< {"name":"02b-int-0x-underscore","psych_raw":"ERR ArgumentError: invalid value for Integer(): \"0x\"","psych_raw_sorted":"ERR ArgumentError: invalid value for Integer(): \"0x\"","gitlab":"ERR Gitlab::Config::Loader::FormatError: Invalid YAML syntax"}
+---
+> {"name":"02b-int-0x-underscore","psych_raw":"{\"p\": \"0x_\", \"q\": \"0b_\", \"r\": \"0_\"}","psych_raw_sorted":"{\"p\": \"0x_\", \"q\": \"0b_\", \"r\": \"0_\"}","gitlab":"docs=1 header=false content={sym:p: \"0x_\", sym:q: \"0b_\", sym:r: \"0_\"}"}

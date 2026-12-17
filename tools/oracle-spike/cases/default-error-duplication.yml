@@ -1,0 +1,7 @@
+default:
+  image: 123
+My Job:
+  script: x
+b:
+  script: x
+  retry: {max: 5}

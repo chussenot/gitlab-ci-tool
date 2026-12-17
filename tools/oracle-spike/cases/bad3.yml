@@ -1,0 +1,8 @@
+stages: [build]
+job1:
+  script: echo
+  stage: nostage
+job2:
+  script: echo
+  stage: build
+  needs: [missing]

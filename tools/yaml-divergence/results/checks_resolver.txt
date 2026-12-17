@@ -1,0 +1,22 @@
+Psych 5.1.2 libyaml 0.2.5 Ruby 3.3.6
+nested arrays not flattened      {sym:.a: {sym:s: ["x", "y"]}, sym:j: {sym:script: [["x", "y"], "z"]}}
+deep nesting refs                {sym:.a: ["x"], sym:.b: [["x"], "y"], sym:.c: [[["x"], "y"], "z"], sym:j: {sym:script: [[[["x"], "y"], "z"]]}}
+ref into array index             TagError(MissingReferenceError): !reference [".a", "s", "0"] could not be found
+ref into array int               TagError(NotValidError): !reference [".a", "s", 0] is not valid
+ref through scalar               TagError(MissingReferenceError): !reference [".a", "s", "x"] could not be found
+ref through reference            TagError(MissingReferenceError): !reference [".a", "k"] could not be found
+ref to reference                 {sym:.a: {sym:k: "v"}, sym:.b: {sym:k: "v"}, sym:j: {sym:k: "v"}}
+ref to null                      TagError(MissingReferenceError): !reference [".a", "k"] could not be found
+ref to false                     {sym:.a: {sym:k: false}, sym:j: false}
+ref missing                      TagError(MissingReferenceError): !reference [".nope", "k"] could not be found
+self ref                         TagError(CircularReferenceError): !reference ["j"] is part of a circular chain
+circular                         TagError(CircularReferenceError): !reference ["b"] is part of a circular chain
+invalid map                      TagError(NotValidError): !reference {"b"=>"c"} is not valid
+invalid scalar                   TagError(NotValidError): !reference "str" is not valid
+invalid empty                    TagError(NotValidError): !reference [] is not valid
+invalid int elem                 TagError(NotValidError): !reference [1] is not valid
+invalid nested seq               TagError(NotValidError): !reference [["x"]] is not valid
+ref to integer key               TagError(MissingReferenceError): !reference ["1", "k"] could not be found
+ref to true key (on:)            TagError(MissingReferenceError): !reference ["on", "k"] could not be found
+ref key as hash key              {sym:a: "x", !reference(seq=["a"]): "v"}
+ref in included-like dup         {sym:a: int:1, sym:c: int:1}

@@ -1,0 +1,172 @@
+# Testing strategy
+
+> Status: **design (Phase 0)**. Defines how compatibility is demonstrated. Oracle choice is
+> recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
+> [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
+
+The project makes one kind of promise: *for the features listed as implemented in
+[gitlab-compatibility.md](gitlab-compatibility.md), the tool produces the same result as
+GitLab X.Y*. Every test layer below exists to make that promise checkable, or to protect
+the provenance model that GitLab does not have.
+
+## 1. Layers
+
+| Layer | What it proves | Where | Runs |
+|---|---|---|---|
+| Unit | Each algorithm is correct in isolation (merge, wildcard translation, expression lexer, duration parser, scalar resolution) | `*_test.go` next to the code | every PR |
+| Stage golden | Each stage's output tree (with provenance) for small inputs | `internal/<stage>/testdata/*.txtar` | every PR |
+| **Compatibility** | Our "GitLab view" equals recorded GitLab results | `testdata/compat/**/*.txtar` | every PR (offline replay) |
+| Provenance invariants | Every final value has a complete, well-formed derivation | property tests over all compat cases | every PR |
+| CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
+| Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
+| Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
+| Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | `tools/difffuzz` (needs oracle container) | nightly |
+| Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
+| Benchmarks | Provenance stays cheap on large configurations | `*_bench_test.go` | nightly, tracked |
+
+Go CI on pull requests never needs Ruby, Docker, network access or credentials.
+
+## 2. Compatibility fixtures
+
+### 2.1 Format
+
+One case is one [txtar](https://pkg.go.dev/golang.org/x/tools/txtar) archive: readable
+in review, multi-file, diff-friendly.
+
+```
+Extends chain overrides image but keeps tags from the base.
+area: extends
+features: [extends.multi-level, merge.deep-hash, merge.array-replace]
+source: hand-written            # or spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1234, corpus:templates/...
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint                       # lint (raw content) | pipeline (synthetic include wrapper) | dry_run
+settings: {}                     # overrides of application settings (defaults: pinned GitLab)
+feature_flags: {}                # overrides (defaults: pinned GitLab default_enabled)
+variables: {}                    # CI/CD variables visible to include expansion / rules
+-- .gitlab-ci.yml --
+include: templates/language.yml
+build:
+  extends: .go-template
+  image: golang:1.25
+-- templates/language.yml --
+include: templates/base.yml
+.go-template:
+  extends: .base-template
+-- templates/base.yml --
+.base-template:
+  image: alpine
+  tags: [docker]
+  script: [make]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{ "stamp": {...}, "valid": true, "errors": [], "warnings": [], "merged": {...},
+  "stages": [...], "jobs": [...], "includes": [...] }
+```
+
+- Files under `expected/` are **written only by the recorder**, never by hand. The header
+  line `source:` records where the input came from (licence tracking, see §6).
+- `mode` matters: GitLab's pipeline creation wraps the root file in a synthetic
+  `include: [{local: .gitlab-ci.yml}]`, while CI Lint passes raw content. Error prefixes
+  and include counting differ ([research/includes.md](research/includes.md) §9).
+- The `stamp` records oracle id, GitLab version, commit, edition, Ruby / Psych / libyaml
+  versions, every feature flag and setting value used, and the recording date.
+
+### 2.2 What is compared
+
+| Field | Policy | Notes |
+|---|---|---|
+| `valid` | exact | |
+| `errors` | exact, ordered | GitLab stops at the first fatal error at most stages; only diagnostics with `reported_by_gitlab = true` are compared ([ADR-0006](decisions/0006-dual-diagnostics-model.md)). |
+| YAML syntax errors | `category` + line | libyaml's wording (`did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11`) is compared by category and position until a differential fuzz run shows the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)). |
+| `warnings` | exact, ordered | capped at 25 by GitLab |
+| `merged` | exact, **order-sensitive** | Parsed `merged_yaml`. Key order is observable in GitLab and is compared. |
+| `stages` | exact | |
+| `jobs` | exact per job, order-sensitive | `YamlProcessor::Result#builds`: tier-1 only, richer than the Lint API. |
+| `includes` | exact | GitLab's include metadata projection (type, location, blob, raw, extra, context_project, context_sha). |
+
+### 2.3 Known differences
+
+A mismatch fails the build unless the case is listed in
+`testdata/compat/known-differences.yaml` with an id, a reason, and a link to the row in
+[gitlab-compatibility.md](gitlab-compatibility.md). The list is **strict**: a listed
+case that starts passing also fails, so the list cannot rot.
+
+### 2.4 The compatibility matrix is generated, not asserted
+
+Each case declares `features:` ids. A generator aggregates results per feature id and
+rewrites the generated section of [gitlab-compatibility.md](gitlab-compatibility.md):
+
+- **Implemented**: every case for the feature passes, the feature has at least one valid
+  and one invalid case, and there are no known differences.
+- **Partial**: some cases pass, or known differences exist (listed).
+- **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
+  the feature (it does not silently approximate).
+
+A pull request cannot mark a feature implemented by editing prose.
+
+## 3. Where cases come from
+
+| Source | Volume | How | Licence |
+|---|---|---|---|
+| Hand-written edge cases | grows per feature | written with the feature, recorded with tier 1 | ours |
+| **Spec-mined** | ~2.5k examples in `spec/lib/gitlab/ci/config/**`, `spec/lib/gitlab/config/**`, `yaml_processor_spec.rb` | Run GitLab's specs under the tier-1 bootstrap with a recorder prepended to `YamlProcessor#execute`, `Config#initialize`, `Extendable#to_hash`, `Tags::Resolver#to_hash`; each captured input becomes a case. Static extraction is impractical (nested `let`s). | MIT |
+| GitLab templates | 134 files | Wrapped in a host config the way `spec/lib/gitlab/ci/templates/templates_spec.rb` does | MIT |
+| GitLab's own CI configuration | `.gitlab-ci.yml` + 82 files in `.gitlab/ci/` + 52 nested | Real-world, heavy use of `include:local`, `rules`, `!reference`, `needs`, matrices | MIT (outside `ee/`) |
+| Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | Pinned snapshots, per-source licence recorded | varies |
+| Fuzz-found divergences | open-ended | Minimised by the differential fuzzer, then committed | ours |
+| GitLab docs examples | ~550 YAML blocks | **Not committed** until the CC BY-SA question is settled; used to pick inputs | CC BY-SA 4.0 |
+
+Rule: **every discovered incompatibility becomes a compat case** before it is fixed.
+
+## 4. Provenance testing
+
+GitLab has no provenance, so no oracle exists for it. Correctness is checked by invariants
+and goldens instead.
+
+1. **Erasure equivalence**: stripping provenance from our output equals the GitLab view.
+   Provenance must never change values.
+2. **Completeness**: every leaf of the final tree has a derivation DAG whose every path ends
+   in a `parse` (with a valid position in a known document), `inject` or `policy-inject`
+   derivation. No dangling or empty derivations.
+3. **Soundness of positions**: for every `parse` leaf, re-reading the source document at
+   the recorded span yields the lexeme recorded in the derivation.
+4. **Override correctness**: for every `override` derivation, the shadowed value is not
+   equal in position to the winner, and removing the winner's document (when it is an
+   include) makes the shadowed value win. This is checked by re-running the engine with the
+   include removed, on a sample.
+5. **Trace goldens**: `trace` output for curated cases (the brief's three-file example
+   among them) is golden-tested in human and JSON form.
+
+## 5. Determinism
+
+- Run each compat case twice in one process and once with `GOMAXPROCS=1`; outputs must be
+  byte-identical.
+- No Go map iteration reaches output: enforced with a lint rule (forbid `range` over maps in
+  `internal/render`) and by the byte-identity test.
+- No wall-clock, environment or network data in output unless the user asks for it
+  (lockfile timestamps are the only exception and are excluded from comparisons).
+
+## 6. Drift and re-recording
+
+Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
+
+1. Build the tier-1 oracle at the target tag and re-record all goldens under a new oracle id.
+2. Diff against the previous goldens; open a merge request summarising semantic changes per
+   feature area.
+3. **Upstream source watch**: diff the Ruby files listed in `docs/upstream-map.yaml`
+   between the pinned commit and the new tag. Any change to a mapped file is flagged even
+   if no golden changed, because that points to a coverage gap.
+4. **Feature-flag watch**: diff `config/feature_flags/**` for flags the engine consults; a
+   `default_enabled` flip or a removal triggers re-recording with the new default.
+5. **Message catalogue**: extract every literal error and warning template from the mapped
+   Ruby files; report added, removed or reworded messages.
+6. Calibrate tier 1 against tier 2 (Docker) on the full corpus; any difference is a
+   harness bug and blocks re-pinning.
+
+## 7. Performance
+
+Benchmarks on: the GitLab monorepo CI configuration (many local includes), the largest
+templates (Auto-DevOps), a synthetic 1,000-job configuration with 3-level `extends`, and a
+200-instance `parallel:matrix`. Budgets are set in Phase 5 after a baseline. The design
+target is that full provenance costs under 2× the time of a provenance-free run of the same
+engine (measured with a build tag that stubs derivations, used only for this benchmark).

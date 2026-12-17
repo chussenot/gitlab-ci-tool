@@ -1,0 +1,6 @@
+job1:
+  script: echo
+  stage: nostage
+  needs: [missing]
+  retry: {max: 5}
+  artifacts: {expire_in: "3 fortnights"}

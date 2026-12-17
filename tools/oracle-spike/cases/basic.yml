@@ -1,0 +1,22 @@
+stages: [build, test]
+variables:
+  FOO: bar
+.base:
+  image: ruby:3.3
+  script: [echo base]
+  tags: [docker]
+.refs:
+  before: [echo ref-before]
+build:
+  stage: build
+  extends: .base
+  before_script: !reference [.refs, before]
+  script: make
+test:
+  extends: [.base]
+  needs: [build]
+  parallel:
+    matrix:
+      - OS: [linux, mac]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

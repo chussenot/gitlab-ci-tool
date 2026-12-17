@@ -1,0 +1,13 @@
+.base: &base
+  image: ruby:3.3
+  variables:
+    A: "1"
+job:
+  <<: *base
+  script:
+    - é: x
+    - "日本" 
+  after: *base
+  tabbed:	v
+---
+second: doc
