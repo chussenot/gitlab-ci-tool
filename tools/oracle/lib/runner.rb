@@ -108,11 +108,11 @@ module OracleRunner
       out = {
         'stamp' => nil, # filled in last: it lists every flag and setting read
         'valid' => result.valid?,
-        'errors' => result.errors.map(&:to_s),
-        'warnings' => result.warnings.map(&:to_s),
+        'errors' => result.errors.map { |m| OracleEncode.text(m.to_s) },
+        'warnings' => result.warnings.map { |m| OracleEncode.text(m.to_s) },
         'yaml_error' => yaml_error(result),
         'merged' => merged.nil? ? nil : OracleEncode.value(merged.deep_stringify_keys),
-        'merged_yaml' => metadata[:merged_yaml]&.call,
+        'merged_yaml' => (yaml = metadata[:merged_yaml]&.call) && OracleEncode.text(yaml),
         'stages' => result.valid? ? OracleEncode.value(result.stages) : nil,
         'jobs' => result.valid? ? OracleEncode.value(result.builds) : nil,
         'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
@@ -129,7 +129,8 @@ module OracleRunner
       err = syntax_errors.first
       return unless err && !result.valid? && result.errors.any? { |m| m.include?(err.problem.to_s) }
 
-      { 'line' => err.line, 'column' => err.column, 'problem' => err.problem, 'context' => err.context }
+      { 'line' => err.line, 'column' => err.column, 'problem' => err.problem && OracleEncode.text(err.problem),
+        'context' => err.context && OracleEncode.text(err.context) }
     end
 
     def stamp

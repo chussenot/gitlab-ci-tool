@@ -56,6 +56,12 @@ Values JSON cannot carry are tagged objects with a single key: `{"$sym": "name"}
 Ruby Symbol, `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` for a binary
 string, `{"$bigint": "<digits>"}` for an integer beyond 64 bits.
 
+Strings are recorded as GitLab produced them, with one normalisation: the address in a
+Ruby object's default `inspect` (`#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f…>`,
+also downcased inside error messages) is replaced by `0xXXXXXXXX`, in `errors`,
+`warnings`, `merged` keys and values, `merged_yaml` and `jobs`. GitLab prints one when a
+`!reference` is used as a mapping key; the real address changes on every run.
+
 `recorded_at` is the only field that changes between two recordings of the same case; the
 recorder keeps the previous value when nothing else changed.
 
@@ -67,6 +73,7 @@ recorder keeps the previous value when nothing else changed.
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
 | YAML syntax errors | `category`: both sides report a syntax error, with the same `line` |
 | `merged`, `jobs` | exact, key order included |
+| Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
 
 A field is compared only once the tool implements the stage that produces it; until then
 the case counts as not implemented, not as failed.

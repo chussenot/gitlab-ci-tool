@@ -188,5 +188,7 @@ produced. Details the format page leaves open:
 - Hash keys become strings everywhere, as in `merged_yaml`; a key's original type (a YAML
   1.1 boolean, an integer, a Symbol) is not kept. Symbol *values* are tagged, including
   `includes[].type` (`{"$sym": "local"}`) and `jobs[].scheduling_type`.
+- Ruby object addresses in strings are normalised to `0xXXXXXXXX`
+  ([fixture format](../reference/fixture-format.md#oracle-result)).
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.
