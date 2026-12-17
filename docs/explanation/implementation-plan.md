@@ -188,6 +188,13 @@ acceptance criteria, an estimate and a link to the section it implements.
   criteria. It blocks the next slice's epic, so `bd ready` shows only work of the
   current slice.
 - Decisions that need a person carry the label `human`: `bd human list`.
+- Each bead names the model and reasoning effort it is meant for, as metadata and as
+  labels (`model:opus`, `effort:high`, `role:implement`). Epics are orchestration and
+  exit milestones are review: both run on the strongest model. Everything else is
+  capped one tier below, and mechanical work goes lower still.
+- Fields have one job each: the description says what and why, design holds the
+  approach and risks, acceptance holds the checkable criteria, notes hold execution
+  guidance, and `spec_id` links the section the bead implements.
 - `bd epic status` shows progress per slice; `bd swarm validate <epic>` shows the
   waves of work that can run in parallel.
 
