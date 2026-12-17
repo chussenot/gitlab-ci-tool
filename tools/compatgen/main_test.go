@@ -29,6 +29,12 @@ func TestStatus(t *testing.T) {
 		{"a known difference blocks Implemented", []caseResult{pass(yes()), pass(no()), {Status: "known-difference", KnownDifference: "kd-2"}, {Status: "known-difference", KnownDifference: "kd-1"}},
 			"Partial (2 of 4 cases pass; known differences: kd-1, kd-2)"},
 		{"known difference only", []caseResult{{Status: "known-difference", KnownDifference: "kd-1"}}, "Partial (0 of 1 cases pass; known differences: kd-1)"},
+		// Compared fields match, but recorded fields are not compared yet:
+		// still Not implemented, with the evidence.
+		{"matches so far", []caseResult{{Status: "not-implemented", NotCompared: []string{"stages", "jobs"}}, {Status: "not-implemented", NotCompared: []string{"jobs"}}, {Status: "not-implemented"}},
+			"Not implemented (2 of 3 cases match so far, jobs, stages not compared yet)"},
+		{"some pass, some match so far", []caseResult{pass(no()), {Status: "not-implemented", NotCompared: []string{"jobs"}}},
+			"Partial (1 of 2 cases pass; 1 of 2 cases match so far, jobs not compared yet)"},
 		{"a failure blocks Implemented", []caseResult{pass(yes()), pass(no()), {Status: "fail"}}, "Partial (2 of 3 cases pass)"},
 	}
 	for _, c := range cases {

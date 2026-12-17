@@ -109,7 +109,7 @@ func LoadCase(root, file string, pin Pin) (*Case, error) {
 // ParseCase parses and validates a txtar archive against the format of
 // docs/reference/fixture-format.md. It is strict: a missing required header,
 // an unknown key anywhere, a malformed recording or a recording stamped for
-// another GitLab is an error.
+// another GitLab is an error, and so is an entry file the archive lacks.
 func ParseCase(archive string, pin Pin) (*Case, error) {
 	comment, files, err := parseTxtar(archive)
 	if err != nil {
@@ -137,6 +137,9 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			}
 			c.Files = append(c.Files, f)
 		}
+	}
+	if _, ok := c.File(c.Entry); !ok {
+		return nil, fmt.Errorf("the entry file %q is not in the archive", c.Entry)
 	}
 	if expectedData != nil {
 		if c.Expected, err = parseExpected(expectedData, pin); err != nil {

@@ -36,7 +36,11 @@ type CaseResult struct {
 	Status Status `json:"status"`
 	// KnownDifference is the id of the known-differences entry, if any.
 	KnownDifference string `json:"known_difference,omitempty"`
-	Detail          string `json:"detail,omitempty"`
+	// NotCompared, on a not-implemented case whose compared fields all
+	// match, names the recorded fields the engine does not implement yet:
+	// what stands between the case and a pass.
+	NotCompared []string `json:"not_compared,omitempty"`
+	Detail      string   `json:"detail,omitempty"`
 }
 
 // Report is the whole replay: the per-case results plus problems that belong
@@ -242,6 +246,11 @@ func Run(opts Options, engine Engine) (*Report, error) {
 	return rep, nil
 }
 
+// replay decides the status of one case. A case passes only when every
+// recorded field was compared and matched; a mismatch on any compared field
+// fails it, whatever the other fields; otherwise it is not implemented. A
+// known-differences entry must name a case that is compared and mismatches:
+// on any other (passing, not implemented, unrecorded) the entry fails the case.
 func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 	r := CaseResult{Case: c.Path, Area: c.Area, Features: c.Features}
 	if kd.ID != "" {
@@ -255,7 +264,15 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 			return r
 		}
 	}
+	staleKD := func(why string) CaseResult {
+		r.Status = StatusFail
+		r.Detail = fmt.Sprintf("listed as known difference %q but %s: there is no difference to tolerate, remove the entry", kd.ID, why)
+		return r
+	}
 	if c.Expected == nil {
+		if kd.ID != "" {
+			return staleKD("the case has no recording")
+		}
 		r.Status = StatusUnrecorded
 		return r
 	}
@@ -263,22 +280,31 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 	r.Valid = &v
 	obs := engine.Run(c)
 	if obs.Unsupported {
+		if kd.ID != "" {
+			return staleKD("the engine does not support it")
+		}
 		r.Status = StatusNotImplemented
 		return r
 	}
 	out := Compare(c.Expected, obs)
+	missing := c.Expected.Recorded &^ out.Compared
 	switch {
+	case len(out.Mismatches) > 0 && kd.ID != "":
+		r.Status, r.Detail = StatusKnownDifference, strings.Join(out.Mismatches, "; ")
+	case len(out.Mismatches) > 0:
+		r.Status, r.Detail = StatusFail, strings.Join(out.Mismatches, "\n")
+	case out.Compared == 0 && kd.ID != "":
+		return staleKD("the engine implements none of its fields")
 	case out.Compared == 0:
 		r.Status = StatusNotImplemented
-	case len(out.Mismatches) == 0 && kd.ID != "":
-		r.Status = StatusFail
-		r.Detail = fmt.Sprintf("listed as known difference %q but passes: remove the entry", kd.ID)
-	case len(out.Mismatches) == 0:
-		r.Status = StatusPass
+	case missing != 0 && kd.ID != "":
+		return staleKD("its compared fields match and " + strings.Join(missing.Names(), ", ") + " is not compared yet")
+	case missing != 0:
+		r.Status, r.NotCompared = StatusNotImplemented, missing.Names()
 	case kd.ID != "":
-		r.Status, r.Detail = StatusKnownDifference, strings.Join(out.Mismatches, "; ")
+		return staleKD("it passes")
 	default:
-		r.Status, r.Detail = StatusFail, strings.Join(out.Mismatches, "\n")
+		r.Status = StatusPass
 	}
 	return r
 }

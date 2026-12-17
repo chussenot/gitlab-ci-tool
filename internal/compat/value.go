@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/big"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -260,14 +261,30 @@ func keyPath(k string) string {
 	return fmt.Sprintf("[%q]", k)
 }
 
+// sameNumber compares two JSON number literals the way the oracle's types
+// distinguish them: a literal with a fraction or an exponent is a Ruby Float
+// (Ruby always writes one, 1.0 or 1.0e+20), any other an Integer. An Integer
+// never equals a Float, so 1 and 1.0 differ; two Integers compare by value,
+// and so do two Floats, as IEEE doubles.
 func sameNumber(a, b string) bool {
 	if a == b {
 		return true
 	}
-	x, ok1 := new(big.Rat).SetString(a)
-	y, ok2 := new(big.Rat).SetString(b)
+	fa, fb := isFloatLiteral(a), isFloatLiteral(b)
+	if fa != fb {
+		return false
+	}
+	if fa {
+		x, err1 := strconv.ParseFloat(a, 64)
+		y, err2 := strconv.ParseFloat(b, 64)
+		return err1 == nil && err2 == nil && x == y
+	}
+	x, ok1 := new(big.Int).SetString(a, 10)
+	y, ok2 := new(big.Int).SetString(b, 10)
 	return ok1 && ok2 && x.Cmp(y) == 0
 }
+
+func isFloatLiteral(lit string) bool { return strings.ContainsAny(lit, ".eE") }
 
 // describe renders a value for a failure message: compact, truncated.
 func (v Value) describe() string {

@@ -19,8 +19,29 @@ const (
 // Has reports whether f contains every field of g.
 func (f Fields) Has(g Fields) bool { return f&g == g }
 
-// YAMLError is a YAML syntax error as reported by the parser. Only Line takes
-// part in the comparison (docs/reference/fixture-format.md, Comparison).
+var fieldNames = []struct {
+	f    Fields
+	name string
+}{
+	{FieldValid, "valid"}, {FieldErrors, "errors"}, {FieldWarnings, "warnings"},
+	{FieldYAMLError, "yaml_error"}, {FieldMerged, "merged"}, {FieldStages, "stages"},
+	{FieldJobs, "jobs"}, {FieldIncludes, "includes"},
+}
+
+// Names returns the recording's names of the fields in f, in recording order.
+func (f Fields) Names() []string {
+	out := []string{}
+	for _, n := range fieldNames {
+		if f.Has(n.f) {
+			out = append(out, n.name)
+		}
+	}
+	return out
+}
+
+// YAMLError is a YAML syntax error as reported by the parser. Line and Column
+// take part in the comparison, the wording does not
+// (docs/reference/fixture-format.md, Comparison).
 type YAMLError struct {
 	Line    int
 	Column  int
@@ -30,7 +51,19 @@ type YAMLError struct {
 
 // Observed is what an engine says about one case: its GitLab view of the
 // result. A field is compared with the recorded one only if it is in
-// Implemented; the others are ignored whatever they hold.
+// Implemented; the others are ignored whatever they hold. A case passes only
+// when every field the recording holds is compared and matches: a recorded
+// field the engine does not implement, null included, leaves the case
+// "not-implemented" (docs/reference/fixture-format.md, Comparison).
+//
+// Claim a field only for a value the engine computes. A recorded null is a
+// value: GitLab reports stages and jobs as null for every invalid result, so
+// an engine that implements that rule (processing stops at the first error)
+// may claim FieldStages and FieldJobs on the results it finds invalid, while
+// not claiming them on valid ones it cannot compose yet.
+//
+// On a recorded YAML syntax error, errors and yaml_error are compared together
+// (the category policy): they count as compared only when both are claimed.
 type Observed struct {
 	// Implemented lists the fields this engine produces for this case.
 	Implemented Fields
@@ -39,7 +72,7 @@ type Observed struct {
 	Unsupported bool
 
 	Valid     bool
-	Errors    []string
+	Errors    []string // GitLab's messages; Ruby object addresses are normalised before comparing
 	Warnings  []string
 	YAMLError *YAMLError // nil: no syntax error
 	Merged    Value      // Null when loading failed
