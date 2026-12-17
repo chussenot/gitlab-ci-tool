@@ -5,6 +5,8 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 )
 
 func TestRun(t *testing.T) {
@@ -16,6 +18,7 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "version", args: []string{"version"}, wantCode: 0, wantStdout: "gitlab-ci-tool "},
+		{name: "version pin", args: []string{"version"}, wantCode: 0, wantStdout: "\ngitlab " + gitlabversion.Current.String() + "\n"},
 		{name: "--version", args: []string{"--version"}, wantCode: 0, wantStdout: "gitlab-ci-tool "},
 		{name: "help", args: []string{"--help"}, wantCode: 0, wantStdout: "Usage:"},
 		{name: "no arguments", args: nil, wantCode: 2, wantStderr: "Usage:"},
