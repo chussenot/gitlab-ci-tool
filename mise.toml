@@ -87,12 +87,12 @@ run = "go test -race -count=1 ./..."
 
 [tasks.fmt]
 description = "Format the Go code"
-run = "gofmt -w ."
+run = "git ls-files -z --cached --others --exclude-standard -- '*.go' | xargs -0 -r gofmt -w"
 
 [tasks."fmt-check"]
 description = "Fail if any Go file is not gofmt-clean"
 run = """
-out="$(gofmt -l .)"
+out="$(git ls-files -z --cached --others --exclude-standard -- "*.go" | xargs -0 -r gofmt -l)"
 if [ -n "$out" ]; then echo "not gofmt-clean:"; echo "$out"; exit 1; fi
 """
 
