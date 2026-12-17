@@ -53,7 +53,7 @@ package, for a format this small.
 ### D3. The feature catalogue is a data file
 
 The matrix is generated, so its rows cannot come from the page they are written into.
-`testdata/compat/features.yaml` holds, per feature: id, group (the matrix's `###`
+`tools/compatgen/features.txt` holds, per feature: id, group (the matrix's `###`
 headings), description, planned slice. It is seeded from today's hand-written matrix. The
 case loader validates `features:` against it, and `tools/compatgen` renders it with
 statuses. Alternative rejected: parsing the ids out of the generated section itself, which
@@ -114,7 +114,7 @@ If GitLab's Gitaly batching makes it unworkable, the fallback is a fake
 ## Migration Plan
 
 Nothing to migrate: no fixtures exist yet. The hand-written matrix becomes the seed of
-`features.yaml`, then the section between the markers becomes generated.
+`tools/compatgen/features.txt`, then the section between the markers becomes generated.
 
 ## Open Questions
 

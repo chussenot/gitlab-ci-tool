@@ -74,7 +74,7 @@ added in stage 6, so the slice-1 golden for `trace --job build` stops at the key
 
 ### D6. Feature ids follow the generated matrix
 
-Cases declare the ids of `testdata/compat/features.yaml` (seeded from today's matrix:
+Cases declare the ids of `tools/compatgen/features.txt` (seeded from today's matrix:
 `yaml.*`, `include.local`, `include.local.nested`, `include.merge-order`,
 `include.limits`, `include.modes`, `extends`, `reference`, `stages.edge`). Where the beads
 say `extends.*` or `reference.*`, finer ids are added to the catalogue when the first case

@@ -65,7 +65,7 @@ Unquoted, untagged scalars SHALL resolve as Psych's `ScalarScanner` does: boolea
 - **THEN** loading fails with `Tried to load unspecified class: Date`
 
 ### Requirement: Explicit tags follow Psych's restricted loader
-Standard tags SHALL convert as Psych does (`!!str`, `!!int`, `!!float`, `!!bool`, `!!binary`, `!!null`). An unknown local tag SHALL be dropped and its scalar re-resolved, even when quoted. A tag naming a class other than Symbol or Reference SHALL fail with `Tried to load unspecified class: <Class>`.
+Standard tags SHALL convert as Psych does (`!!str`, `!!int`, `!!float`, `!!bool`, `!!binary`, `!!null`); `!!omap` fails with `Invalid YAML syntax`, as in production, where `active_support/ordered_hash` is loaded. An unknown local tag SHALL be dropped and its scalar re-resolved, even when quoted. A tag naming a class other than Symbol or Reference SHALL fail with `Tried to load unspecified class: <Class>`.
 
 #### Scenario: Unknown local tag on a quoted scalar
 - **WHEN** a value is written `!foo "yes"`
@@ -106,7 +106,7 @@ A `<<` key whose key node is not tagged `!!str` SHALL merge in document order an
 
 #### Scenario: Merge of a reference
 - **WHEN** a mapping holds `<<: !reference [.base]`
-- **THEN** loading stops with an internal-error `TOOL` diagnostic and the GitLab view states that GitLab fails with a server error
+- **THEN** loading stops with `YAML010` (not valid UTF-8), without a GitLab message, and the result is incomplete and the GitLab view states that GitLab fails with a server error
 
 ### Requirement: Duplicate keys keep the first position and the last value
 A key repeated in one mapping SHALL keep the position of its first occurrence and the value of its last, without an error in the GitLab view.
@@ -160,7 +160,7 @@ A syntax error SHALL read `(<unknown>): <problem> <context> at line <L> column <
 - **THEN** its content is `{}` and no error is reported
 
 ### Requirement: Encoding is handled as GitLab does
-A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. Invalid UTF-8, on which GitLab fails with an uncaught exception, SHALL produce an internal-error `TOOL` diagnostic.
+A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. Invalid UTF-8, on which GitLab fails with an uncaught exception, SHALL produce the `YAML010` diagnostic, which has no GitLab message and makes the result incomplete.
 
 #### Scenario: Byte-order mark
 - **WHEN** a file starts with a UTF-8 byte-order mark
@@ -168,4 +168,4 @@ A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL beha
 
 #### Scenario: Invalid UTF-8
 - **WHEN** a file contains the byte 0xFF
-- **THEN** loading stops with an internal-error `TOOL` diagnostic
+- **THEN** loading stops with `YAML010` (not valid UTF-8), without a GitLab message, and the result is incomplete

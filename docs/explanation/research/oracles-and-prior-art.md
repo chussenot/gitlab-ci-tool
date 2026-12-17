@@ -127,7 +127,7 @@ The comment at `lib/gitlab/ci/lint.rb:55-56` says `legacy_validate` is scheduled
 | JSON schema validator | `entry/job.rb:37-42` → `app/validators/json_schema_validator.rb` | Load the app file and the `json_schemer` gem. |
 | `ChronicDuration`, RE2, `UntrustedRegexp` | duration and regexp validators | Real gems: `gitlab_chronic_duration`, `re2`. |
 | Rails URL helpers | `entry/reports.rb:88` (one error message) | Stub. |
-| Psych monkey-patch | `config/initializers/psych_parser.rb` → `lib/gitlab/patch/psych_parser.rb` (rejects more than 100 `%TAG` directives) | **Must be loaded for fidelity.** My spike does *not* load it yet. |
+| Psych monkey-patch | none at v19.7.0: `config/initializers/psych_parser.rb` and `lib/gitlab/patch/psych_parser.rb` (the `%TAG` guard) no longer exist | Nothing to load. Older GitLab releases had it. |
 | EE overrides | `prepend_mod_with` in 9 places; `ee/lib/ee/gitlab/ci/config/{entry/job,needs,need,stages,external/...}.rb`, `ee/lib/ee/gitlab/ci/yaml_processor.rb` | Load `config/initializers/0_inject_enterprise_edition_module.rb`, as `spec/rails_autoload.rb` does. My spike no-ops it, i.e. CE. |
 
 #### Spike: what I did and what happened (about 20 minutes, now in `tools/oracle-spike/`)
@@ -272,7 +272,7 @@ Every existing faithful tool needs a GitLab server, a token and a project. Every
 **Hard-coded limits in code** (identical on every instance; the Go tool must replicate them exactly):
 
 - YAML documents: 2 (`yaml/loader.rb:9`).
-- `extends` nesting: 10 (`extendable/entry.rb:14`).
+- `extends` nesting: `MAX_NESTING_LEVEL` 10 in `extendable/entry.rb:14`; the check counts the job's own `extends`, so a chain of 11 `extends` is accepted and 12 rejected.
 - Nesting of `script`, `stages` and `processable` arrays: 10 (`entry/commands.rb:13`, `entry/stages.rb:13`, `entry/processable.rb:20`).
 - `parallel`: 200 (`entry/product/parallel.rb:15`).
 - Matrix duplicate job names: 3 (`entry/product/matrix.rb:16`).

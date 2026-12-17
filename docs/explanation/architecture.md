@@ -6,8 +6,11 @@ audience: contributors
 
 # Architecture
 
-> Status: **design (Phase 0)**. Nothing here is implemented yet. The research behind each
-> choice is in [research/](research/index.md); decisions are in [decisions/](decisions/index.md).
+> Status: **design, partly built**. Stages 1-5 (load, include, extends, reference, edge
+> stages), `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
+> [command line reference](../reference/cli.md) exist; stages 6-8, `simulate`, `diff` and
+> `lock` do not. Where a sketch below differs from the code, the code is right and the
+> section says so. The research behind each choice is in [research/](research/index.md); decisions are in [decisions/](decisions/index.md).
 > The order of work is in [implementation-plan.md](implementation-plan.md).
 
 `gitlab-ci-tool` reproduces how GitLab turns `.gitlab-ci.yml` and everything it includes into
@@ -172,8 +175,11 @@ L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/li
 - `prov` imports nothing from this module. `tree` imports `prov` and `rubycompat/rstr` (Ruby's String and Symbol inspect, which its Ruby `to_s`/`inspect` of keys needs). `diag` imports `prov`.
 - Only `source` performs I/O. A test enforces this by scanning imports for `os`, `net`,
   `os/exec` outside `source` and `cli`.
-- Only `engine` knows the stage order. Stage packages do not import each other, except
-  `include`, which calls `yamlx` and `interp` for each fetched document, as GitLab does.
+- Only `engine` knows the stage order. Stage packages do not import each other. `include`
+  loads each fetched document through a `Loader` interface that `engine` implements with
+  `yamlx` (stage 1 runs inside stage 2's recursion, as in GitLab), so `include` does not
+  import `yamlx`. The layering test allows one L2-to-L2 edge, `include` to `interp`, for
+  interpolating each document once `interp` exists; nothing uses it yet.
 - `entry/keyword` mirrors `lib/gitlab/ci/config/entry/` one file per class, so each Go file
   has an upstream counterpart in `docs/upstream-map.yaml`.
 
@@ -287,6 +293,12 @@ Rules:
   precedence, `merged_yaml`).
 - **Aliases share nodes.** An alias use site produces a thin node pointing at the anchored
   value with an `alias` derivation. Alias bombs stay cheap, as in Ruby.
+- **`default:` inheritance does not use `DeepMerge`.** GitLab's inheritance is shallow and by
+  shared object ([processing-pipeline.md §3.6](research/processing-pipeline.md#36-entry-tree-validation-and-composition-are-one-step-in-gitlab)):
+  a key the job sets replaces the default's whole value. `DeepMerge` serves includes and
+  `extends`; `default:` belongs to stage 6, which is not built yet.
+- **Keys are typed nodes**, not strings plus a position: see the correction in
+  [ADR-0003](decisions/0003-provenance-carrying-value-tree.md#correction-2026-12-17).
 - **`tree.DeepMerge`** reproduces ActiveSupport `deep_merge`: maps merge recursively,
   everything else replaces, a key keeps its first position and takes the last value. The
   merged node's derivation lists both inputs, and the losing value goes into `Shadowed`.
@@ -300,10 +312,10 @@ package prov
 
 type Derivation struct {
     Op       Op            // parse, coerce, alias, yaml-merge, duplicate-key, interpolate, include-merge,
-                           // override, extends, reference, flatten, inject, default, inherit-variables,
+                           // input-default, override, extends, reference, flatten, inject, default, inherit-variables,
                            // normalize, matrix-expand, policy-inject (provenance.md §3)
     Stage    Stage
-    Pos      *Span         // syntactic site, when there is one
+    Pos      *Span         // syntactic site, when there is one (the code stores it by value: Pos() (Span, bool))
     Inputs   []*Derivation // contributing values
     Shadowed []*Derivation // values this one replaced
     Detail   Detail        // op-specific: extends chain, reference path, include index, matrix row…
@@ -322,33 +334,49 @@ uses the GitLab form; our output and queries use the dotted form.
 
 ### 5.5 Engine API
 
+The first sketch of this API had a `Request` and a `Result` with a map of snapshots. What
+was built, in `internal/engine`:
+
 ```go
 package engine
 
-type Request struct {
-    Entry    string               // root file path, or "-" for stdin
-    Mode     Mode                 // ModePipeline (default) or ModeLint
-    Sources  source.Resolver      // the only I/O path
-    Context  *evalctx.Context     // variables, project, ref, SHA, settings, feature flags
-    Profile  gitlabversion.Profile
-    Stop     prov.Stage           // stop after this stage (dump --stage)
-    Keep     []prov.Stage         // snapshots to keep
+type Options struct {
+    Entry    string               // root file, relative to the repository root; "" = .gitlab-ci.yml
+    Mode     Mode                 // ModePipeline (zero value) or ModeLint
+    Resolver source.Resolver      // the only way documents are read; required
+    Context  *evalctx.Context     // nil means evalctx.New()
+    Profile  gitlabversion.Profile // limits and settings; overrides Context.Profile when set
+    Stop     prov.Stage           // last stage to run; StageNone runs every stage implemented
+    Instance include.Instance     // identity written into include metadata
+}
+
+type Snapshot struct {
+    Stage prov.Stage
+    Root  *tree.Node
 }
 
 type Result struct {
-    Graph     *include.Graph
-    Snapshots map[prov.Stage]*tree.Node
-    Config    *keyword.Root       // typed configuration after stage 6; nil after a fatal error
-    Jobs      []*normalize.Job    // after stage 7
-    Diags     []diag.Diagnostic   // in GitLab evaluation order
-    Complete  bool                // false if any unsupported feature or missing source was met
+    Snapshots []Snapshot          // after each stage that ran, in stage order
+    Registry  *source.Registry    // every document read, indexed by DocID
+    Graph     *include.Graph      // nil when Stop is StageLoaded
+    Diags     *diag.List          // in GitLab's evaluation order, with the GitLab-view marks
+    Last      prov.Stage          // the last stage that ran
+    Complete  bool                // false after an unsupported feature, an unreadable source or an internal error
+    ExitCode  int                 // the verdict of the stages that ran
 }
 
-func Run(ctx context.Context, req Request) Result
+func Run(ctx context.Context, opts Options) *Result
+func (r *Result) Snapshot(s prov.Stage) (*tree.Node, bool)
+func (r *Result) Failed() bool    // a stage 1-5 error is in the GitLab view
+func (r *Result) Merged() *tree.Node // GitLab's merged_yaml tree; nil after an error
 ```
 
+`Snapshots` is a slice, not a map, so its order is the stage order and nothing ranges over a
+map. There is no `Keep`: every snapshot is kept, because stages share subtrees. The typed
+`Config` and the normalised `Jobs` of the first sketch arrive with stages 6 and 7.
+
 `Run` reads no clock, no environment and no global state. Everything that GitLab would read
-from the server is in `Request`.
+from the server is in `Options`.
 
 ## 6. Diagnostics
 
@@ -435,16 +463,10 @@ Exit codes for `check`:
 | 2 | Incomplete: no certain error, but an unsupported feature or unavailable source prevented a full analysis |
 | 3 | Usage error or internal error |
 
-Example (illustrative; the format will be settled by the CLI golden tests):
-
-```
-$ gitlab-ci-tool explain build.image
-build.image = "golang:1.25"
-  written at  .gitlab-ci.yml:4:10
-  overrides   "alpine"  from templates/base.yml:2:10
-              via extends: build → .go-template (templates/language.yml:3) → .base-template
-  include     .gitlab-ci.yml → templates/language.yml (include[0]) → templates/base.yml (include[0])
-```
+What the commands print today is in the [command line reference](../reference/cli.md) and
+the [first tutorial](../tutorials/first-provenance.md). `check --format gitlab` and the
+exit code 0 of `check` wait for keyword validation (stage 6); `where-used LOCATION` was
+added in slice 1 and is not in the first sketch above.
 
 ## 8. Cross-cutting concerns
 
@@ -453,7 +475,7 @@ assigned in GitLab's processing order; no timestamps in output; JSON with a fixe
 A test runs every compatibility case twice, with a shuffled `GOMAXPROCS`, and compares bytes.
 
 **Limits.** GitLab's limits are enforced with GitLab's messages: YAML size and depth, total
-included size, 150 includes, 10 levels of `extends`, 10 levels of nested `script` arrays,
+included size, 150 includes, a chain of at most 11 `extends`, 10 levels of nested `script` arrays,
 interpolation blocks and node counts, the 99-token expression limit. Values come from `gitlabversion`, and can be overridden with `--setting`
 where GitLab makes them instance settings.
 

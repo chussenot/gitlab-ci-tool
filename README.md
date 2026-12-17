@@ -17,20 +17,21 @@ differential tests against GitLab's own code, and keep the full derivation of ev
 
 ## Status
 
-**Phase 0 (research and design) is complete, and the development harness is in place.
-The tool itself is not implemented yet: the binary only reports its version, and makes
-no compatibility claim.** What exists:
+**Phase 0 (research and design) is complete, and slice 1 works: local composition with
+provenance.** The tool composes a configuration made of local files (`include:local`,
+`extends`, `!reference`, `.pre`/`.post`) and explains where each value comes from. It does
+not validate keywords yet, so it never says a configuration is valid. What exists:
 
 - a study of GitLab's configuration engine, read from source and checked by running GitLab's
   own code ([Phase 0 study](docs/explanation/research/index.md));
 - the architecture, provenance model, testing strategy and decisions;
-- an implementation plan whose first slice is local composition with provenance, end to end
+- the first slice of the implementation plan
   ([implementation plan](docs/explanation/implementation-plan.md));
 - two reproducible experiments under [`tools/`](tools/);
 - the harness: pinned toolchain, CI, documentation site, releases, and the agent workflow
   (OpenSpec, beads, pact, recount).
 
-## What it will do
+## What works today
 
 Given these three files:
 
@@ -57,37 +58,28 @@ include: templates/base.yml
   script: [make]
 ```
 
-the tool answers "where does each value of `build` come from?" (illustrative output; the
-format will be fixed by golden tests):
+the tool answers "where does `build.image` come from?" (real output):
 
 ```
-$ gitlab-ci-tool trace --job build
-build                                   .gitlab-ci.yml:2:1
-  extends .go-template                  templates/language.yml:2:1   included by .gitlab-ci.yml:1
-    extends .base-template              templates/base.yml:1:1       included by templates/language.yml:1
-
-  image   golang:1.25                   .gitlab-ci.yml:4:10
-          overrides alpine              templates/base.yml:2:10      via extends .go-template → .base-template
-  tags    [docker]                      templates/base.yml:3:9       via extends .go-template → .base-template
-  script  [make]                        templates/base.yml:4:11      via extends .go-template → .base-template
-  stage   test                          GitLab implicit default
+$ gitlab-ci-tool explain build.image
+build.image = "golang:1.25"
+  written at  .gitlab-ci.yml:4:10
+  overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
+    written at  templates/base.yml:2:10
+    include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
+    via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
+    via         extends .go-template → .base-template (templates/language.yml:3:12)
 ```
 
-Planned commands ([architecture.md §7](docs/explanation/architecture.md#7-command-line)):
+The same files give the merged configuration (`dump`), the include graph (`includes`), the
+derivation of a whole job (`trace --job build`) and what a source line reaches
+(`where-used`). `check` composes the configuration and then says that keyword validation is
+not implemented, and exits 2. [Walk through it](docs/tutorials/first-provenance.md).
 
-| Command | Purpose |
-|---|---|
-| `check` | Validate exactly as GitLab would, then report what GitLab would hide |
-| `explain PATH` | Where one value comes from and what it overrode |
-| `trace --job NAME` | Full derivation of one job |
-| `includes` | The include graph, including includes skipped by rules |
-| `dump --stage STAGE` | The configuration after any processing stage, optionally annotated |
-| `diff` | Semantic diff of two configurations or two git revisions, with provenance |
-| `simulate --context FILE` | Later: which jobs a pipeline would contain, and why |
-
-All commands run offline by default, give identical output for identical input, support JSON,
-and use meaningful exit codes. External includes (`project`, `component`, `remote`) are pinned
-in a lockfile. The tool never runs jobs.
+Still to come: keyword validation (`check` reporting a configuration valid, and
+`--format gitlab`), `diff`, `simulate`, and external includes (`project`, `remote`,
+`template`, `component`), which are pinned in a lockfile. All commands run offline, give
+identical output for identical input, and support JSON. The tool never runs jobs.
 
 ## How it works
 
@@ -109,10 +101,10 @@ The documentation is in [`docs/`](docs/index.md), sorted on the four
 
 | Section | Start with |
 |---|---|
-| [How-to guides](docs/how-to/index.md) | [Set up a development environment](docs/how-to/development.md), [Plan and track work](docs/how-to/track-work.md), [Cut a release](docs/how-to/release.md) |
-| [Reference](docs/reference/index.md) | [GitLab compatibility](docs/reference/gitlab-compatibility.md), [Development harness](docs/reference/harness.md) |
+| [How-to guides](docs/how-to/index.md) | [Find where a value comes from](docs/how-to/find-where-a-value-comes-from.md), [Set up a development environment](docs/how-to/development.md), [Cut a release](docs/how-to/release.md) |
+| [Reference](docs/reference/index.md) | [Command line](docs/reference/cli.md), [GitLab compatibility](docs/reference/gitlab-compatibility.md), [Development harness](docs/reference/harness.md) |
 | [Explanation](docs/explanation/index.md) | [Architecture](docs/explanation/architecture.md), [Provenance model](docs/explanation/provenance.md), [Decisions](docs/explanation/decisions/index.md), [Phase 0 study](docs/explanation/research/index.md), [Agent workflow](docs/explanation/agent-workflow.md) |
-| [Tutorials](docs/tutorials/index.md) | None yet: the first comes with the first command |
+| [Tutorials](docs/tutorials/index.md) | [See where every value of a job comes from](docs/tutorials/first-provenance.md) |
 
 ## Contributing
 

@@ -46,7 +46,7 @@ features: [extends.multi-level, merge.deep-hash, merge.array-replace]
 source: hand-written            # or spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1234, corpus:templates/...
 -- case.yaml --
 entry: .gitlab-ci.yml
-mode: lint                       # lint (raw content) | pipeline (synthetic include wrapper) | dry_run
+mode: lint                       # lint (raw content) | pipeline (synthetic include wrapper)
 settings: {}                     # overrides of application settings (defaults: pinned GitLab)
 feature_flags: {}                # overrides (defaults: pinned GitLab default_enabled)
 variables: {}                    # CI/CD variables visible to include expansion / rules
@@ -73,7 +73,8 @@ include: templates/base.yml
   line `source:` records where the input came from (licence tracking, see §6).
 - `mode` matters: GitLab's pipeline creation wraps the root file in a synthetic
   `include: [{local: .gitlab-ci.yml}]`, while CI Lint passes raw content. Error prefixes
-  and include counting differ ([research/includes.md](research/includes.md) §9).
+  and include counting differ ([research/includes.md](research/includes.md) §9). A fixture
+  has no other mode: `dry_run` is not one ([fixture format](../reference/fixture-format.md)).
 - The `stamp` records oracle id, GitLab version, commit, edition, Ruby / Psych / libyaml
   versions, every feature flag and setting value used, and the recording date.
 
@@ -104,6 +105,11 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 
 - **Implemented**: every case for the feature passes, the feature has at least one valid
   and one invalid case, and there are no known differences.
+- **Not implemented** is also what a case reports when it matches on every field the tool
+  computes but the recording holds a field the tool does not compare. A case passes only when
+  every recorded field is compared and equal ([fixture format](../reference/fixture-format.md#comparison)).
+  A valid configuration records `valid`, `stages`, `jobs` and the rest, which need keyword
+  validation, so through slice 1 the valid cases stay not implemented; the error cases can pass.
 - **Partial**: some cases pass, or known differences exist (listed).
 - **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
   the feature (it does not silently approximate).

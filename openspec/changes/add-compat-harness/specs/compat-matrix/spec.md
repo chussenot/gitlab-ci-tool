@@ -43,7 +43,7 @@ Per feature id, the status SHALL be Implemented when every case declaring it pas
 - **THEN** its status is Not implemented, followed by how many cases match so far and which fields they wait for
 
 ### Requirement: The feature catalogue is the source of the rows
-The generated section SHALL list every feature of `testdata/compat/features.yaml` exactly once, with its group, description and planned slice, in catalogue order, including features no case declares yet.
+The generated section SHALL list every feature of `tools/compatgen/features.txt` exactly once, with its group, description and planned slice, in catalogue order, including features no case declares yet.
 
 #### Scenario: Feature with no case
 - **WHEN** no case declares `include.remote`

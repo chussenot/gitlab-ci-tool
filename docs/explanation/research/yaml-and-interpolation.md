@@ -107,7 +107,7 @@ Verified consequences ✅ (corpus 13*):
 | Only a comment, only whitespace, empty, top-level `false`, top-level `{}` | 0 docs → content `{}`, **no error** (`false.blank?` is true) | |
 | Top-level array or scalar | `Invalid configuration format` (NotHashError, `yaml.rb:55`) | |
 
-**⚠️ Invalid UTF-8 crashes the loader.** If the content has the UTF-8 encoding but contains invalid bytes, `String#split` raises `ArgumentError: invalid byte sequence in UTF-8` **inside `MultiDocYaml#documents`**. That is outside the `rescue` in `yaml.rb:36-46`, so it is uncaught in the loader ✅ (checks_misc.rb). Binary-encoded (ASCII-8BIT) content gets through the split and fails in libyaml with `(<unknown>): incomplete UTF-8 octet sequence at line 1 column 1` ✅. I did not trace whether production callers re-encode content beforehand.
+**⚠️ Invalid UTF-8 crashes the loader** (the tool reports it as `YAML010`, without a GitLab message, and marks the result incomplete). If the content has the UTF-8 encoding but contains invalid bytes, `String#split` raises `ArgumentError: invalid byte sequence in UTF-8` **inside `MultiDocYaml#documents`**. That is outside the `rescue` in `yaml.rb:36-46`, so it is uncaught in the loader ✅ (checks_misc.rb). Binary-encoded (ASCII-8BIT) content gets through the split and fails in libyaml with `(<unknown>): incomplete UTF-8 octet sequence at line 1 column 1` ✅. I did not trace whether production callers re-encode content beforehand.
 
 ### A4. Scalar resolution: Psych's YAML 1.1 dialect
 
@@ -186,7 +186,6 @@ The key order of the resulting Ruby Hash is document order. Merged keys keep the
 | Leading-directive preamble bytes | `multi_doc_yaml.rb:66` | same | (falls through to a parse error) |
 | Parsed "deep size" | `yaml.rb:53-54,91-97` → `gems/gitlab-utils/lib/gitlab/utils/deep_size.rb:44-76` | memsize ≤ `max_yaml_size_bytes` | `The parsed YAML is too big` |
 | Depth | same; `with_nesting` counts the **root container as 1** | `max_yaml_depth` 100 (`application_setting_implementation.rb:169`) | `The parsed YAML is too big` |
-| `%TAG` directives | `lib/gitlab/patch/psych_parser.rb:8` (prepended by `config/initializers/psych_parser.rb:3`) — **absent at v19.7.0** (§6) | 100 | `found more than 100 %TAG directives` (raised as a Psych::SyntaxError) |
 | Total of all included content | `lib/gitlab/ci/config/external/mapper/verifier.rb:69-71` | `ci_max_total_yaml_size_bytes` 300 MiB (`application_setting_implementation.rb:60`) | `Total size of combined CI/CD configuration is too big` |
 
 Verified ✅:
@@ -236,7 +235,7 @@ These messages surface through `Gitlab::Ci::Config::RESCUE_ERRORS` (`lib/gitlab/
 
 - **BOM.** Stripped by `EncodingHelper.strip_bom`, but **only if the chunk is valid UTF-8** (`yaml.rb:23-28`). Stripping happens per chunk, so a BOM at the start of the 2nd document is also stripped. libyaml itself also skips a leading BOM.
 - **Windows-1252 / other encodings in the directive preamble.** Handled as described in `multi_doc_yaml_spec.rb:128`.
-- **UTF-16.** Decoded by libyaml itself. The `%TAG` counter handles it (`spec/lib/gitlab/patch/psych_parser_spec.rb:61-99`).
+- **UTF-16.** Decoded by libyaml itself. (Older GitLab counted `%TAG` directives with a patch; it is absent at v19.7.0, §6.)
 
 ---
 
@@ -339,9 +338,7 @@ Under `lib/gitlab/ci/config/header/`:
   - Unknown inputs: `unknown input arguments: a, b` (`interpolation/inputs.rb:41`).
   - Mis-applied keys: `Options can only be used with string, number, and array inputs` and `RegEx validation can only be used with string inputs` (`base_input.rb:210,217`).
 - **Defaults that reference other inputs** (`$[[ inputs.other ]]` inside a `default:`) are interpolated only under FF `ci_inputs_default_interpolation`. That flag is beta, default **false**, and checked against the pipeline project (`interpolator.rb:106-111`). Related limits and errors:
-  - Defaults are capped at 10 KB: `interpolated default value exceeds the maximum size of 10240 bytes` (`default_interpolator.rb:47`).
-  - Interpolation failures: ``unable to interpolate default value `<v>`: <reason>`` (`:52`).
-  - `a referenced input value is nested too deeply` (`:35`).
+  - There is no `default_interpolator.rb` at v19.7.0, hence no 10240-byte cap on interpolated defaults and none of the messages that file carried (checked against the v19.7.0-ee tree).
   - Dependency cycles: `circular dependency detected between inputs` (`builder.rb:8`).
 - **Rules-driven defaults:** the first matching `if:` wins (`rules_evaluator.rb`).
 
@@ -428,7 +425,6 @@ Each entry is a starting line.
 - `spec/lib/gitlab/config/loader/yaml_spec.rb`
   - `:71` unknown alias
   - `:84` tag that triggers ArgumentError (`!!omap` + ordered_hash) → `Invalid YAML syntax`
-  - `:133` %TAG flood
   - `:142`, `:173`, `:186` parsed/raw size and the just-under-limit case
   - `:201` cyclic data
   - `:223` load_raw! keeps String keys
@@ -442,7 +438,7 @@ Each entry is a starting line.
   - `:232` leading whitespace
   - `:266` split stops at the max
   - `:281-300` empty documents / reject_empty
-- `spec/lib/gitlab/patch/psych_parser_spec.rb:13-136` — `%TAG` counting: NEL/LS/PS line breaks `:49`, UTF-16 `:61`, dummy encodings `:85`, `%TAG` mid-line not counted `:109`.
+- `spec/lib/gitlab/patch/psych_parser_spec.rb` — does not exist at v19.7.0 (the `%TAG` patch is gone, §6).
 - `spec/lib/gitlab/ci/config/yaml/result_spec.rb:55-80` — header detection, including a first doc that is undefined.
 - `spec/lib/gitlab/ci/config/yaml/loader_spec.rb`
   - `:108` up to 3 input errors
@@ -666,8 +662,7 @@ Implement a `construct` pass over our own node tree (our own types, not `yaml.No
    - Parse only the first document of each chunk.
 9. **Encoding:**
    - Strip the BOM per chunk, and only for valid UTF-8.
-   - Invalid UTF-8 → emulate the crash as an internal error.
-   - Port the `%TAG` >100 guard (moot after splitting, but cheap).
+   - Invalid UTF-8 → `YAML010`, incomplete, no GitLab message (not a `TOOL` internal error).
 10. **Limits:**
     - Raw size per chunk: exact.
     - Depth: exact, counting the root container as 1 and expanding aliases.

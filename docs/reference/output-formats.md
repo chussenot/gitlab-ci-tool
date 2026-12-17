@@ -1,0 +1,256 @@
+---
+title: Output formats
+description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used and check.
+audience: users
+---
+
+# Output formats
+
+Every command accepts `--format json` and then prints one JSON object, the
+[envelope](#1-the-envelope), indented by two spaces and ending with a newline. Each
+command's result is the `data` member. The same files and arguments always give the same
+bytes: key order is fixed and nothing depends on a clock, the environment or map order.
+The text formats are described with the commands in the [command line](cli.md).
+
+The shapes below are those of the `gitlab-ci-tool/v1` schema. They are documented in the
+code, in `internal/render` (`JSONEnvelope`, `ProvenanceJSON`) and `internal/explain`
+(`doc.go`); the examples are the output of the binary on the
+[three-file project](../tutorials/first-provenance.md#1-create-the-project).
+
+## 1. The envelope
+
+```json
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {},
+  "diagnostics": []
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `schema` | Always `"gitlab-ci-tool/v1"` |
+| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace` or `where-used` |
+| `data` | The command's result, as described in the sections below; `null` when there is none |
+| `diagnostics` | Every diagnostic of the run, in evaluation order: the extended view, which contains the GitLab view. `[]` when there is none |
+
+Unlike the text format, which prints diagnostics on standard error, JSON carries them in
+the envelope, so standard output holds the whole result.
+
+### 1.1 Diagnostic
+
+| Member | Meaning |
+|---|---|
+| `code` | The [diagnostic code](diagnostics.md), for example `SRC001` |
+| `severity` | `error`, `warning` or `info` |
+| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced` or `merged` |
+| `message` | The tool's wording |
+| `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition |
+| `reported` | `true` when it is part of the GitLab view |
+| `certain` | `false` when an unsupported feature or an unreadable source comes before it in GitLab's order, so GitLab might report something else |
+| `path` | The dotted path of the offending value, `""` for the whole document |
+| `span` | `null`, or `{"doc": "<file>", "start": {"line", "col", "offset"}, "end": {…}}` with the document named by its display text |
+| `related` | Other sites: `[{"label", "path", "span"}]` |
+
+Lines and columns are 1-based, columns count code points, offsets are 0-based byte offsets.
+
+## 2. `dump`
+
+Without `--provenance`, `data` is the configuration after `--stage`, with maps as JSON
+objects in document order; keys are strings, as in `merged_yaml` (the typed form is in
+[provenance](#3-dump---provenance)). Before the `referenced` stage, a
+`!reference` appears as `{"$reference": <payload>}` and a `$[[ ]]` string as its source
+text.
+
+```console
+$ gitlab-ci-tool dump --format json
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    ".base-template": {
+      "image": "alpine",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ]
+    },
+    ...
+```
+
+## 3. `dump --provenance`
+
+With `--format json --provenance`, `data` has two members: `tree` and `$prov`. Output size is
+linear in the number of values: each derivation is written once, in a table, and the tree
+refers to it by id.
+
+```json
+{
+  "tree": <node>,
+  "$prov": {
+    "documents": [ <document>, … ],
+    "derivations": { "1": <derivation>, "2": <derivation>, … }
+  }
+}
+```
+
+### 3.1 Node
+
+Every value, map keys included, is an object whose first member is `"$prov"`, the id of its
+derivation (a positive integer), followed by one member that holds the value:
+
+| Form | Value |
+|---|---|
+| `{"$prov": 3, "value": <scalar>}` | A null, boolean, integer, float, string, symbol or binary string |
+| `{"$prov": 3, "items": [<node>, …]}` | A sequence |
+| `{"$prov": 3, "entries": [{"key": <node>, "value": <node>}, …]}` | A map, in order |
+| `{"$prov": 3, "ref": <node>}` | An unresolved `!reference` (its payload) |
+| `{"$prov": 3, "template": "<source text>"}` | A string with `$[[ ]]` blocks |
+
+A scalar is encoded as in the oracle's JSON ([fixture format](fixture-format.md)): JSON
+`null`, `true`, a number or a string, and the tagged objects `{"$sym": "x"}`,
+`{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` and `{"$bigint": "<digits>"}`.
+Keys keep their type: `{"$sym": "image"}` and `"image"` differ. An alias is followed: its
+node is the anchored value, and its `$prov` is the alias's own derivation.
+
+### 3.2 Derivation
+
+```json
+{"stage": "extended", "op": "override", "span": <span>, "detail": "by extends, doc0 over [doc2]",
+ "inputs": [35], "shadowed": [36]}
+```
+
+| Member | Meaning |
+|---|---|
+| `stage` | A stage name: `loaded`, `included`, `extended`, `referenced`, `merged`, … ([provenance model](../explanation/provenance.md#3-operations)) |
+| `op` | An operation: `parse`, `coerce`, `alias`, `yaml-merge`, `duplicate-key`, `include-merge`, `override`, `extends`, `reference`, `inject`, … |
+| `span` | Where the operation happened, `{"doc": <id>, "start": {…}, "end": {…}}`, or `null` for a value the tool or GitLab synthesises. `doc` is an id into `documents` |
+| `detail` | The one-line summary used by `explain`, or `null`. Documents appear as `doc<N>` |
+| `inputs` | Ids of the derivations of the values that contributed |
+| `shadowed` | Ids of the derivations of the values this one replaced |
+
+Ids are assigned by one pre-order traversal of the tree (a map entry's key before its
+value), and the first time a derivation is met, those it was built from. The table lists them
+in ascending order.
+
+### 3.3 Document
+
+```json
+{"id": 2, "kind": "local", "display": "templates/base.yml", "sha256": "cd8c21f5…",
+ "included_by": {"doc": 1, "span": {…}, "index": 0}}
+```
+
+`kind` is `root`, `local`, and later `project`, `remote`, `template`, `component`.
+`included_by` is the include edge that pulled the document in (the including document,
+the `include:` item, its index in the list), `null` for the root.
+
+## 4. `includes`
+
+```json
+{"root": 0, "documents": [ … ], "edges": [ … ]}
+```
+
+| Member | Meaning |
+|---|---|
+| `documents` | `{"id", "kind", "display", "location"}` per document read, by id |
+| `edges` | One per `include:` item, in GitLab's processing order |
+
+An edge has `parent` (document id), `child` (document id, `null` when nothing was loaded),
+`kind`, `location`, `status`, `index` (position in the parent's include list), `path`
+(`include` or `include[1]`), `line`, `col`, and `reason`. `status` is `loaded`, `failed`
+(`reason` is GitLab's message) or `unsupported` (`reason` says why the tool did not follow
+it; the result is incomplete). `reason` is `null` for a loaded edge.
+
+## 5. `explain`
+
+`data` is an Explanation. Fields are always present: an absent position is `null`, an
+absent string `""`, an absent list `[]`.
+
+| Member | Meaning |
+|---|---|
+| `path` | The value's path, dotted: `build.image` |
+| `pointer` | The same as a JSON Pointer: `/build/image` |
+| `kind` | The tree kind: `str`, `int`, `seq`, `map`, … |
+| `value` | The value in Ruby's `inspect` form: `"\"golang:1.25\""` |
+| `enclosing` | Steps applied to a collection around the value that carried it along (a `!reference` or an alias): `{"of": <path>, …<step>}` |
+| `origins` | Where the value was written: `[<origin>]` |
+| `steps` | The operations on its way, outermost first: `[<step>]` |
+| `overrides` | What it replaced: `[<override>]` |
+
+An **origin** is `{"op": "parse" | "inject" | "policy-inject", "pos": <position>, "lexeme", "tag", "style", "reason", "upstream", "includes": [<link>]}`:
+`lexeme`, `tag` and `style` say how it was written (`"golang:1.25"`, `"!!str"`, `"plain"`);
+`reason` and `upstream` describe a value GitLab synthesises. `includes` is the include chain
+from the value's document up to the root.
+
+A **position** is `{"doc": 0, "file": ".gitlab-ci.yml", "line": 4, "col": 10, "offset": 72, "end_line": 4, "end_col": 21, "end_offset": 83}`.
+
+A **chain link** is `{"doc", "file", "kind", "location", "edge", "index", "entry"}`: `edge` is
+the index into the `includes` edges (`-1` for the root), `index` the item's index in its
+include list (`-1` for the root), `entry` the position of the `include:` item or `null`.
+
+A **step** is `{"depth", "op", "stage", "pos", "detail", "cause", "chain", "target", "tag", "anchor", "docs"}`:
+`cause` is set for an `override` (`extends`, `include`, …); `chain` lists
+`{"name", "pos"}` for an `extends`; `target` and `tag` describe a `reference`; `anchor` an
+alias; `docs` the files of an `include-merge`.
+
+An **override** is `{"op", "cause", "at", "value", "lost": <derived>}`, where `lost` holds
+the `origins`, `steps` and `overrides` of the value that was replaced.
+
+## 6. `trace`
+
+`data` is a JobTrace:
+
+| Member | Meaning |
+|---|---|
+| `job`, `path`, `pos` | The job's name, its path and where its key was written |
+| `includes` | The include chain of the job's own document |
+| `groups` | The job's keys, grouped by how they arrived |
+
+A group is `{"source", "file", "doc", "chain", "base", "target", "tag", "entries": [...]}`.
+`source` is `own` (written in the job), `include`, `extends`, `reference` or `injected`;
+`chain` lists the `extends` bases with their positions; `base` and `target` name the base
+job or the `!reference` target. Each entry is `{"path", "key", "kind", "value",
+"enclosing", "origins", "steps", "overrides"}`, the same fields as an Explanation.
+
+## 7. `where-used`
+
+```json
+{"uses": [{"path": "build.image", "kind": "str", "value": "\"alpine\"", "role": "shadowed",
+           "op": "parse", "pos": <position>}]}
+```
+
+`role` is `origin` (the location is where the value was written), `via` (the value reached
+its place through an operation recorded there, such as an `extends` at that line) or
+`shadowed` (the location holds a value that lost to another). `op` is the operation of the
+derivation at that location and `pos` its position.
+
+## 8. `check`
+
+`check --format json` is the one command whose `data` has no tree:
+
+```console
+$ gitlab-ci-tool check --format json
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": {
+    "verdict": "incomplete",
+    "exit_code": 2,
+    "keyword_validation": "not-implemented",
+    "complete": true,
+    "gitlab_view": []
+  },
+  "diagnostics": []
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `verdict` | `invalid` (exit 1), `incomplete` (exit 2) or `error` (exit 3). Never `valid` while keyword validation is not implemented |
+| `exit_code` | The exit code of the process |
+| `keyword_validation` | `not-implemented` |
+| `complete` | `false` when an unsupported feature or an unreadable source was met |
+| `gitlab_view` | What GitLab would report: `[{"severity", "message", "certain"}]` |
