@@ -1,0 +1,208 @@
+{
+  "uses": [
+    {
+      "path": "\".go-template\".image",
+      "kind": "str",
+      "value": "\"alpine\"",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "\".go-template\".tags",
+      "kind": "seq",
+      "value": "[\"docker\"]",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "\".go-template\".tags[0]",
+      "kind": "str",
+      "value": "\"docker\"",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "\".go-template\".script",
+      "kind": "seq",
+      "value": "[\"make\"]",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "\".go-template\".script[0]",
+      "kind": "str",
+      "value": "\"make\"",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "\".go-template\".extends",
+      "kind": "str",
+      "value": "\".base-template\"",
+      "role": "origin",
+      "op": "parse",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.image",
+      "kind": "str",
+      "value": "\"golang:1.25\"",
+      "role": "shadowed",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.tags",
+      "kind": "seq",
+      "value": "[\"docker\"]",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.tags[0]",
+      "kind": "str",
+      "value": "\"docker\"",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.script",
+      "kind": "seq",
+      "value": "[\"make\"]",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.script[0]",
+      "kind": "str",
+      "value": "\"make\"",
+      "role": "via",
+      "op": "extends",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    },
+    {
+      "path": "build.extends",
+      "kind": "str",
+      "value": "\".go-template\"",
+      "role": "shadowed",
+      "op": "parse",
+      "pos": {
+        "doc": 1,
+        "file": "templates/language.yml",
+        "line": 3,
+        "col": 12,
+        "offset": 53,
+        "end_line": 3,
+        "end_col": 26,
+        "end_offset": 67
+      }
+    }
+  ]
+}
