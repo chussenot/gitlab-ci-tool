@@ -104,6 +104,10 @@ run = ["go vet ./...", "golangci-lint run ./..."]
 description = "shellcheck every script in scripts/ and .claude/hooks/, at warning severity"
 run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh"
 
+[tasks."upstream-check"]
+description = "Check docs/upstream-map.yaml; pass --gitlab DIR (a checkout at the pin) to check the upstream files too"
+run = "go run ./tools/upstream check"
+
 [tasks."check-docs"]
 description = "Fail on documentation drift: missing front matter, a page outside the four Diátaxis sections, nav and files disagreeing"
 run = "scripts/check-docs.sh"
