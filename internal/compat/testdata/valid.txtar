@@ -1,0 +1,15 @@
+A valid case with one include.
+area: include
+features: [include.local]
+source: hand-written
+-- case.yaml --
+entry: .gitlab-ci.yml
+mode: lint
+variables: {A: "1"}
+-- .gitlab-ci.yml --
+include: a.yml
+-- a.yml --
+job: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{"stamp": {"gitlab_version": "19.7.0", "edition": "ee"}, "valid": true, "errors": [], "warnings": [],
+ "merged": {"job": {"script": "x"}}, "stages": [".pre", "test"], "jobs": [], "includes": []}

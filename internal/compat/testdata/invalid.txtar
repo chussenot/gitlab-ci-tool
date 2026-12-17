@@ -1,0 +1,10 @@
+An invalid YAML case.
+area: yaml
+features: [yaml.errors]
+source: hand-written
+-- .gitlab-ci.yml --
+a: [1,
+-- expected/gitlab-src@v19.7.0-ee.json --
+{"stamp": {"gitlab_version": "19.7.0", "edition": "ee"}, "valid": false, "errors": ["Invalid configuration format"],
+ "warnings": [], "yaml_error": {"line": 2, "column": 1, "problem": "did not find expected ',' or ']'", "context": "while parsing a flow sequence"},
+ "merged": null, "stages": null, "jobs": null, "includes": null}

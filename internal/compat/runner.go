@@ -1,0 +1,342 @@
+package compat
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// Status is the outcome of one case.
+type Status string
+
+// The statuses of a case in the per-case results file.
+const (
+	StatusPass            Status = "pass"
+	StatusFail            Status = "fail"
+	StatusKnownDifference Status = "known-difference"
+	StatusNotImplemented  Status = "not-implemented"
+	StatusUnrecorded      Status = "unrecorded"
+)
+
+// CaseResult is one line of the results file the matrix generator reads.
+type CaseResult struct {
+	Case     string   `json:"case"`
+	Area     string   `json:"area"`
+	Features []string `json:"features"`
+	// Valid is the recorded validity, null when the case is unrecorded: the
+	// generator needs it to require a valid and an invalid case per feature.
+	Valid  *bool  `json:"valid"`
+	Status Status `json:"status"`
+	// KnownDifference is the id of the known-differences entry, if any.
+	KnownDifference string `json:"known_difference,omitempty"`
+	Detail          string `json:"detail,omitempty"`
+}
+
+// Report is the whole replay: the per-case results plus problems that belong
+// to no single case (a stale known-differences entry).
+type Report struct {
+	Pin      Pin          `json:"pin"`
+	Engine   string       `json:"engine"`
+	Cases    []CaseResult `json:"cases"`
+	Problems []string     `json:"problems,omitempty"`
+}
+
+// KnownDifference is one entry of known-differences.yaml.
+type KnownDifference struct {
+	Case    string // path relative to the cases root
+	ID      string
+	Reason  string
+	Feature string
+}
+
+// Options says where the cases, the pin and the known differences are.
+type Options struct {
+	Root                 string // the cases directory, default <module>/testdata/compat
+	PinFile              string // default <module>/gitlab-pin.yaml
+	KnownDifferencesFile string // default <Root>/known-differences.yaml
+	ResultsFile          string // where to write the per-case results; empty: nowhere
+	RequireRecorded      bool   // an unrecorded case fails
+}
+
+// DefaultOptions finds the module root from the test's working directory and
+// reads COMPAT_RESULTS (the results file, relative to the module root) and
+// COMPAT_REQUIRE_RECORDED=1.
+func DefaultOptions() (Options, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return Options{}, err
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			break
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return Options{}, errors.New("compat: no go.mod above the working directory")
+		}
+		dir = parent
+	}
+	o := Options{
+		Root:                 filepath.Join(dir, "testdata", "compat"),
+		PinFile:              filepath.Join(dir, "gitlab-pin.yaml"),
+		KnownDifferencesFile: filepath.Join(dir, "testdata", "compat", "known-differences.yaml"),
+		RequireRecorded:      os.Getenv("COMPAT_REQUIRE_RECORDED") == "1",
+	}
+	if r := os.Getenv("COMPAT_RESULTS"); r != "" {
+		if !filepath.IsAbs(r) {
+			r = filepath.Join(dir, r)
+		}
+		o.ResultsFile = r
+	}
+	return o, nil
+}
+
+// ParseKnownDifferences reads known-differences.yaml: "[]" or a list of
+// entries with exactly the keys case, id, reason and feature, all required.
+func ParseKnownDifferences(text string) ([]KnownDifference, error) {
+	var out []KnownDifference
+	var cur map[string]string
+	var curLine int
+	done := func() error {
+		if cur == nil {
+			return nil
+		}
+		for _, k := range []string{"case", "id", "reason", "feature"} {
+			if cur[k] == "" {
+				return fmt.Errorf("line %d: entry has no %q", curLine, k)
+			}
+		}
+		out = append(out, KnownDifference{cur["case"], cur["id"], cur["reason"], cur["feature"]})
+		cur = nil
+		return nil
+	}
+	sawEmpty := false
+	for i, raw := range strings.Split(text, "\n") {
+		line := stripComment(strings.TrimRight(raw, "\r"))
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if strings.Contains(raw, "\t") {
+			return nil, fmt.Errorf("line %d: tab", i+1)
+		}
+		if line == "[]" {
+			sawEmpty = true
+			continue
+		}
+		body := strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(body, "- "); ok && !strings.HasPrefix(raw, " ") {
+			if err := done(); err != nil {
+				return nil, err
+			}
+			cur, curLine = map[string]string{}, i+1
+			body = strings.TrimSpace(rest)
+		} else if cur == nil || !strings.HasPrefix(raw, " ") {
+			return nil, fmt.Errorf("line %d: expected \"- case: ...\"", i+1)
+		}
+		k, v, err := splitKey(body)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %v", i+1, err)
+		}
+		switch k {
+		case "case", "id", "reason", "feature":
+		default:
+			return nil, fmt.Errorf("line %d: unknown key %q", i+1, k)
+		}
+		if _, dup := cur[k]; dup {
+			return nil, fmt.Errorf("line %d: duplicate key %q", i+1, k)
+		}
+		if cur[k], err = parseScalar(v); err != nil {
+			return nil, fmt.Errorf("line %d: %v", i+1, err)
+		}
+	}
+	if err := done(); err != nil {
+		return nil, err
+	}
+	if sawEmpty && len(out) > 0 {
+		return nil, errors.New("\"[]\" next to entries")
+	}
+	ids := map[string]bool{}
+	cases := map[string]bool{}
+	for _, k := range out {
+		if ids[k.ID] {
+			return nil, fmt.Errorf("duplicate known difference id %q", k.ID)
+		}
+		if cases[k.Case] {
+			return nil, fmt.Errorf("case %q listed twice", k.Case)
+		}
+		ids[k.ID], cases[k.Case] = true, true
+	}
+	return out, nil
+}
+
+// Run replays every case under opts.Root through the engine. It returns an
+// error only for a problem that stops the replay (unreadable pin); a bad case
+// is a "fail" result.
+func Run(opts Options, engine Engine) (*Report, error) {
+	rep := &Report{Engine: fmt.Sprintf("%T", engine), Cases: []CaseResult{}}
+
+	var files []string
+	err := filepath.WalkDir(opts.Root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) && p == opts.Root {
+				return fs.SkipAll
+			}
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".txtar") {
+			files = append(files, p)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var known []KnownDifference
+	if data, err := os.ReadFile(opts.KnownDifferencesFile); err == nil {
+		if known, err = ParseKnownDifferences(string(data)); err != nil {
+			rep.Problems = append(rep.Problems, "known-differences.yaml: "+err.Error())
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	knownBy := map[string]KnownDifference{}
+	for _, k := range known {
+		knownBy[k.Case] = k
+	}
+
+	if len(files) > 0 {
+		pinData, err := os.ReadFile(opts.PinFile)
+		if err != nil {
+			return nil, err
+		}
+		if rep.Pin, err = ParsePin(string(pinData)); err != nil {
+			return nil, err
+		}
+	}
+	loaded := map[string]bool{}
+	for _, f := range files {
+		rel := strings.TrimLeft(strings.ReplaceAll(strings.TrimPrefix(f, opts.Root), `\`, "/"), "/")
+		loaded[rel] = true
+		c, err := LoadCase(opts.Root, f, rep.Pin)
+		if err != nil {
+			rep.Cases = append(rep.Cases, CaseResult{Case: rel, Features: []string{}, Status: StatusFail, Detail: "invalid case: " + err.Error()})
+			continue
+		}
+		rep.Cases = append(rep.Cases, replay(c, engine, knownBy[c.Path]))
+	}
+	sort.Slice(rep.Cases, func(i, j int) bool { return rep.Cases[i].Case < rep.Cases[j].Case })
+
+	for _, k := range known {
+		if !loaded[path.Clean(k.Case)] {
+			rep.Problems = append(rep.Problems, fmt.Sprintf("known difference %q names case %q, which does not exist", k.ID, k.Case))
+		}
+	}
+	return rep, nil
+}
+
+func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
+	r := CaseResult{Case: c.Path, Area: c.Area, Features: c.Features}
+	if kd.ID != "" {
+		r.KnownDifference = kd.ID
+		listed := false
+		for _, f := range c.Features {
+			listed = listed || f == kd.Feature
+		}
+		if !listed {
+			r.Status, r.Detail = StatusFail, fmt.Sprintf("known difference %q names feature %q, which the case does not declare", kd.ID, kd.Feature)
+			return r
+		}
+	}
+	if c.Expected == nil {
+		r.Status = StatusUnrecorded
+		return r
+	}
+	v := c.Expected.Valid
+	r.Valid = &v
+	obs := engine.Run(c)
+	if obs.Unsupported {
+		r.Status = StatusNotImplemented
+		return r
+	}
+	out := Compare(c.Expected, obs)
+	switch {
+	case out.Compared == 0:
+		r.Status = StatusNotImplemented
+	case len(out.Mismatches) == 0 && kd.ID != "":
+		r.Status = StatusFail
+		r.Detail = fmt.Sprintf("listed as known difference %q but passes: remove the entry", kd.ID)
+	case len(out.Mismatches) == 0:
+		r.Status = StatusPass
+	case kd.ID != "":
+		r.Status, r.Detail = StatusKnownDifference, strings.Join(out.Mismatches, "; ")
+	default:
+		r.Status, r.Detail = StatusFail, strings.Join(out.Mismatches, "\n")
+	}
+	return r
+}
+
+// WriteResults writes the report as JSON to path, creating its directory.
+func (r *Report) WriteResults(file string) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, append(data, '\n'), 0o644)
+}
+
+// RunAll replays every case under testdata/compat through the engine, one
+// subtest per case, and writes the per-case results to $COMPAT_RESULTS when
+// set. Cases without a recording for the pin are "unrecorded" and fail only
+// with COMPAT_REQUIRE_RECORDED=1.
+func RunAll(t *testing.T, engine Engine) {
+	t.Helper()
+	opts, err := DefaultOptions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	RunAllWith(t, engine, opts)
+}
+
+// RunAllWith is RunAll with explicit options.
+func RunAllWith(t *testing.T, engine Engine, opts Options) {
+	t.Helper()
+	rep, err := Run(opts, engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.ResultsFile != "" {
+		if err := rep.WriteResults(opts.ResultsFile); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range rep.Problems {
+		t.Error(p)
+	}
+	for _, c := range rep.Cases {
+		t.Run(strings.TrimSuffix(c.Case, ".txtar"), func(t *testing.T) {
+			switch c.Status {
+			case StatusFail:
+				t.Error(c.Detail)
+			case StatusUnrecorded:
+				if opts.RequireRecorded {
+					t.Error("no recording for the pinned GitLab version (COMPAT_REQUIRE_RECORDED=1)")
+				} else {
+					t.Skip("unrecorded")
+				}
+			case StatusNotImplemented:
+				t.Skip("not implemented")
+			}
+		})
+	}
+}
