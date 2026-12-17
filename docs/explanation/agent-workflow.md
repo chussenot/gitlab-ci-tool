@@ -87,5 +87,6 @@ previous tag afterwards.
 | Source | Sends | Default |
 |---|---|---|
 | bd | Anonymous usage metrics (command names, bd version, OS) to its maintainers | on; `bd metrics off` turns it off for the machine |
+| OpenSpec | Anonymous usage statistics to its maintainers | on; `OPENSPEC_TELEMETRY=0` in the environment, or `openspec config set telemetry.enabled false` for the machine |
 | Ponytail | A per-turn task row to a webhook | off: no webhook is configured; the row is written to a local CSV only |
 | pact | OpenTelemetry export | off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set |
