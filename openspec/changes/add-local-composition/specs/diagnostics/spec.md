@@ -1,0 +1,78 @@
+# Spec Delta
+
+## Purpose
+
+Defines what the tool reports about a configuration: a GitLab view that is exactly what
+GitLab would report and is the only thing compared with GitLab, an extended view with
+everything else the tool can tell, stable codes, honest uncertainty, and explicit reporting
+of features the tool does not implement.
+
+## ADDED Requirements
+
+### Requirement: A diagnostic carries code, severity, messages and location
+Each diagnostic SHALL carry a code, a severity (`error`, `warning`, `info`), the stage that produced it, the tool's message, GitLab's exact message when GitLab reports this condition, whether it is in the GitLab view, whether it is certain, the path, the source span when known, related locations and the derivation of the offending value.
+
+#### Scenario: Unknown extends base
+- **WHEN** `job` extends `.missing`
+- **THEN** the diagnostic has an `EXT` code, severity `error`, GitLab's message ``job: unknown keys in `extends` (.missing)``, the span of `.missing`, and is in the GitLab view
+
+### Requirement: Codes are stable stage mnemonics with three digits
+A code SHALL be a mnemonic (`YAML`, `SRC`, `INC`, `EXT`, `REF`, `LINT`, `TOOL` in this slice) followed by three digits. A code SHALL never be reused or renumbered; a retired code SHALL stay reserved. The reference page of codes SHALL be generated from the registry.
+
+#### Scenario: Duplicate code added
+- **WHEN** a change registers a code already in the registry
+- **THEN** the registry test fails
+
+#### Scenario: Reference page out of date
+- **WHEN** the registry changes and the generated reference page is not regenerated
+- **THEN** CI fails
+
+### Requirement: The GitLab view holds what GitLab would report, in GitLab's order
+The GitLab view SHALL hold exactly the diagnostics GitLab would report, with GitLab's message text, in GitLab's evaluation order. Stages 1 to 4 SHALL contribute at most one error in total: the first fatal error, after which GitLab stops.
+
+#### Scenario: Include error then extends error
+- **WHEN** an include is missing and a job extends an unknown base
+- **THEN** the GitLab view holds only the include error, and the extends error is in the extended view
+
+### Requirement: The extended view adds what GitLab hides
+The extended view SHALL hold every diagnostic, including those found after GitLab would have stopped, with the tool's message, original case, sequence indexes, source positions, the include chain and related definitions, de-duplicated.
+
+#### Scenario: Error in a nested include
+- **WHEN** a syntax error is in `b.yml`, included by `a.yml`, included by the entry
+- **THEN** the extended-view diagnostic shows the position in `b.yml` and the chain entry → `a.yml` → `b.yml`
+
+### Requirement: Recovery continues after a fatal error
+After a fatal error in stages 1 to 4, the tool SHALL apply the narrowest recovery (skip the failing include, drop the broken `extends` edge, replace a failed reference with null), continue, and mark every later diagnostic as not in the GitLab view. A document that fails to load SHALL contribute nothing.
+
+#### Scenario: Error found after recovery
+- **WHEN** a missing include is followed by a circular `extends`
+- **THEN** both are reported, and only the include error is in the GitLab view
+
+### Requirement: Diagnostics after an unsupported point are uncertain
+A diagnostic SHALL be marked not certain when, in GitLab's processing order, an unsupported feature or a missing source precedes it, because GitLab might have stopped there with another error.
+
+#### Scenario: Unsupported include before an extends error
+- **WHEN** the entry includes a `remote:` file and a job extends an unknown base
+- **THEN** the extends error is reported with `Certain` false
+
+#### Scenario: Error before the unsupported point
+- **WHEN** a YAML syntax error in the entry precedes any unsupported feature
+- **THEN** the error is certain
+
+### Requirement: Unsupported features produce TOOL diagnostics and an incomplete result
+When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnostic naming the feature and its position, mark the result incomplete, and never approximate the feature's effect. An internal error SHALL also be a `TOOL` diagnostic.
+
+#### Scenario: Header with inputs
+- **WHEN** an included file has a `spec:` header
+- **THEN** a `TOOL` diagnostic names interpolation and inputs as not implemented and the result is incomplete
+
+#### Scenario: Internal error
+- **WHEN** the tool meets a case GitLab answers with a server error, such as invalid UTF-8
+- **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete
+
+### Requirement: A missing source makes the result incomplete
+A local file that cannot be read for a reason other than its absence (permission, escaping path) SHALL produce a `SRC` diagnostic and make the result incomplete; an absent file SHALL produce GitLab's include error.
+
+#### Scenario: Unreadable file
+- **WHEN** an included file exists but cannot be read
+- **THEN** a `SRC` diagnostic is reported and the result is incomplete

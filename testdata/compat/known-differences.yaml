@@ -1,0 +1,13 @@
+# Known differences between this tool and GitLab, by case (docs/reference/fixture-format.md).
+#
+# Each entry names a case (its path under testdata/compat), an id, the reason
+# and the feature id of the row in docs/reference/gitlab-compatibility.md:
+#
+#   - case: yaml/duplicate-keys.txtar
+#     id: kd-example
+#     reason: why the difference is deliberate
+#     feature: yaml.duplicate-keys
+#
+# The list is strict: a mismatch of a case not listed here fails, and a listed
+# case that passes fails too, so the list cannot rot.
+[]

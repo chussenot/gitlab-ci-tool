@@ -21,6 +21,8 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
 | `docs-build` | Strict MkDocs build into `site/` | `docs` |
+| `compat-matrix` | Replay the compatibility cases, then regenerate the matrix in `gitlab-compatibility.md` (`tools/compatgen`) | `go` (as `compat-matrix-check`) |
+| `compat-matrix-check` | Fail if regenerating the matrix would change the page | `go` |
 | `docs-serve` | Local preview with live reload | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 
@@ -92,6 +94,33 @@ version; before 1.0.0, Cocogitto bumps the minor version instead.
 | Checksums | `SHA256SUMS`, one line per archive |
 | Notes | The tag's section of [`CHANGELOG.md`](../../CHANGELOG.md) |
 
+## Upstream map
+
+Code that ports GitLab logic is traceable to the GitLab files it reproduces
+([architecture.md §10](../explanation/architecture.md#10-upstream-traceability)).
+
+- `gitlab-pin.yaml` holds the pinned GitLab commit, in one place; `tools/upstream` reads its `commit`.
+- `docs/upstream-map.yaml` maps a Go file, or a package directory, to
+  GitLab files, each with an optional `lines: FROM-TO` and a note. It is a strict subset of
+  YAML, parsed by `tools/upstream` itself; the format is documented at the top of the file.
+- **Convention:** a non-test Go file under `internal/` that ports GitLab logic starts, before
+  the `package` clause, with one `// Upstream: <gitlab path>` line per GitLab file (a
+  `:FROM-TO` suffix is allowed). The test in `tools/upstream` fails when such a path is not
+  listed for that file, or for a directory containing it, in the map.
+
+| Command | Does |
+|---|---|
+| `mise run upstream-check` | Checks that every mapped Go path exists and no `// Upstream:` header is unmapped. Upstream files are not checked without a checkout. |
+| `go run ./tools/upstream check --gitlab DIR` | Also checks that the checkout is at the pin, every mapped upstream file exists and every line range fits. |
+| `go run ./tools/upstream diff --gitlab DIR OLD NEW` | Lists the mapped upstream files that changed between two commits (`git diff --name-only`): the review checklist of a re-pin. |
+
+## Architecture test
+
+`internal/archtest` encodes the layer table of architecture.md §4.1 once, and runs in
+`mise run test`. It fails when a package under `internal/` imports a higher layer, is missing
+from the table, or, outside `source` and `cli`, imports `os`, `os/exec`, `net` or `net/*` in a
+non-test file. A new package is added to the table in the same commit that creates it.
+
 ## Repository layout
 
 | Path | Contains |
@@ -104,6 +133,7 @@ version; before 1.0.0, Cocogitto bumps the minor version instead.
 | `.claude/` | Claude Code settings, the session hook, agents and skills |
 | `.agents/skills/` | Agent skills shared by Claude Code and Codex (beads, OpenSpec) |
 | `.codex/` | Codex hooks and configuration written by `bd init` |
-| `tools/` | Phase 0 experiments: the Ruby oracle spike and the YAML divergence experiment |
+| `tools/` | Phase 0 experiments (the Ruby oracle spike, the YAML divergence experiment) and `tools/upstream`, the upstream map check |
+| `gitlab-pin.yaml` | The pinned GitLab commit |
 | `scripts/` | The docs gate, the MkDocs hooks, the release-notes extractor |
 | `AGENTS.md`, `CLAUDE.md` | Agent instructions; the beads and pact blocks are tool-managed |
