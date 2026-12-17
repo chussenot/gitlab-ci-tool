@@ -1,0 +1,3 @@
+job:
+  script: one
+  script: two

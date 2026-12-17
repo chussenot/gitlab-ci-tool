@@ -1,0 +1,8 @@
+# head
+a: 1 # line
+# between
+b:
+  # inside
+  - x # item
+  # foot
+# end

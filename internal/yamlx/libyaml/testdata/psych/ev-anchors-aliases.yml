@@ -1,0 +1,8 @@
+base: &base
+  a: 1
+  b: [x, y]
+other: *base
+list: &l [1, 2]
+ref: *l
+scalar: &s hello
+again: *s

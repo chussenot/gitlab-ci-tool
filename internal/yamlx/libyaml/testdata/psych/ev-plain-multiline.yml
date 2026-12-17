@@ -1,0 +1,6 @@
+a: this is
+  a multi line
+
+  plain scalar
+b: "quoted
+  multi"

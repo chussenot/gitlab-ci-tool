@@ -1,0 +1,8 @@
+- plain
+- 'single'
+- "double"
+- |
+  literal
+- >-
+  folded
+  text

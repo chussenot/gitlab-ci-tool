@@ -1,0 +1,17 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+SEQ","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,2,0,7],"value":"plain","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,2,1,10],"value":"single","anchor":null,"tag":null,"plain":false,"quoted":true,"style":2},
+    {"type":"=VAL","loc":[2,2,2,10],"value":"double","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"=VAL","loc":[3,2,5,0],"value":"literal\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[5,2,8,0],"value":"folded text","anchor":null,"tag":null,"plain":false,"quoted":true,"style":5},
+    {"type":"-SEQ","loc":[8,0,8,0]},
+    {"type":"-DOC","loc":[8,0,8,0],"implicit":true},
+    {"type":"-STR","loc":[8,0,8,0]}
+  ]
+}

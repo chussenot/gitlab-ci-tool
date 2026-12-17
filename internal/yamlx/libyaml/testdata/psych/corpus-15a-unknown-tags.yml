@@ -1,0 +1,14 @@
+a: !foo bar
+b: !foo 123
+c: !foo "123"
+d: !foo [1, 2]
+e: !foo {k: 1}
+f: !!str 123
+g: !!int "5"
+h: !!float 1
+i: !!binary aGVsbG8=
+j: !ruby/sym foo
+k: !!bool yes
+l: !<tag:yaml.org,2002:str> 7
+m: !!timestamp "x"
+n: !!int 0x1F

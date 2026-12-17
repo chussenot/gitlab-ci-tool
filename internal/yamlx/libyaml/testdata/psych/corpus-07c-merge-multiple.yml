@@ -1,0 +1,5 @@
+.a: &a {x: a, y: a}
+.b: &b {x: b, z: b}
+job:
+  <<: [*a, *b]
+  w: own
