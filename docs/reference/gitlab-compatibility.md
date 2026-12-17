@@ -82,7 +82,16 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
 | `extends` | Single and multiple bases, order, nesting limit, error messages | Not implemented | slice 1 |
+| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Not implemented | slice 1 |
+| `extends.multiple` | Several bases, later base wins | Not implemented | slice 1 |
+| `extends.chain` | A base that itself extends another | Not implemented | slice 1 |
+| `extends.nesting` | Nesting limit of 10 | Not implemented | slice 1 |
+| `extends.default` | `extends` and `default:` | Not implemented | slice 1 |
+| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Not implemented | slice 1 |
 | `reference` | `!reference` resolution, circular chains, not found | Not implemented | slice 1 |
+| `reference.nested` | A referenced value that itself holds `!reference` | Not implemented | slice 1 |
+| `reference.errors` | Missing, circular and malformed references | Not implemented | slice 1 |
+| `reference.extends-order` | `!reference` resolved after `extends` | Not implemented | slice 1 |
 | `stages.edge` | `.pre` / `.post` | Not implemented | slice 1 |
 
 ### Entry tree (stage 6)
