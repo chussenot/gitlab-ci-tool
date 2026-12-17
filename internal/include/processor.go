@@ -56,6 +56,11 @@ type level struct {
 	sizeReported bool
 	// merged is set once at least one file was merged into this level.
 	merged bool
+	// parent is the location of the local file whose include: this is
+	// (Context#parent_file); hasParent is false for the entry content of
+	// lint mode and the top level of pipeline mode.
+	parent    string
+	hasParent bool
 }
 
 // link is one step of an include chain.
@@ -177,7 +182,7 @@ func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
 	}
 	locs := p.normalize(items, lvl)
 	locs = p.filter(locs)
-	locs = p.expandLocations(locs)
+	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs)
 	files := p.match(locs, lvl)
 	if len(files) == 0 && len(locs) == len(items) {
@@ -459,7 +464,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		return 0, false
 	}
 
-	child := &level{doc: doc.ID, edge: f.edge}
+	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true}
 	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
 		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
 	res := p.expand(node, child)

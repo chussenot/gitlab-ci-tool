@@ -207,9 +207,12 @@ func (p *processor) filter(locs []*location) []*location {
 }
 
 // expandLocations is the LocationExpander: one location per file: of a
-// project include (none when file: is missing), and wildcard matching of a
-// local path containing "*", which is not supported yet.
-func (p *processor) expandLocations(locs []*location) []*location {
+// project include (none when file: is missing), and one per file a local
+// path containing "*" matches, in byte order, without the file whose include:
+// this is (a wildcard never includes its own file). Zero matches is valid
+// and includes nothing. A Resolver that cannot list its files
+// (source.Lister) leaves wildcards unsupported.
+func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 	var out []*location
 	for _, l := range locs {
 		switch {
@@ -218,14 +221,41 @@ func (p *processor) expandLocations(locs []*location) []*location {
 				out = append(out, l.with("file", f))
 			}
 		case truthy(l.get("local")):
-			if s, ok := rubyString(l.get("local")); ok && strings.Contains(s, "*") {
-				p.unsupported("include.local.wildcard", l, "wildcards in local include paths are not expanded yet")
+			s, ok := rubyString(l.get("local"))
+			if !ok || !strings.Contains(s, "*") {
+				out = append(out, l)
 				continue
 			}
-			out = append(out, l)
+			out = append(out, p.expandWildcard(l, removeLeadingSlashesString(s), lvl)...)
 		default:
 			out = append(out, l)
 		}
+	}
+	return out
+}
+
+// expandWildcard is LocationExpander#expand_wildcard_paths for one location.
+func (p *processor) expandWildcard(l *location, pattern string, lvl *level) []*location {
+	lister, ok := p.opts.Resolver.(source.Lister)
+	if !ok {
+		p.unsupported("include.local.wildcard", l, "this source cannot list its files, so wildcards in local include paths are not expanded")
+		return nil
+	}
+	files, err := lister.ListLocal(p.ctx)
+	if err == nil {
+		files, err = matchWildcard(pattern, files)
+	}
+	if err != nil {
+		p.unsupported("include.local.wildcard", l, "the wildcard could not be expanded: "+err.Error())
+		return nil
+	}
+	orig := l.get("local")
+	var out []*location
+	for _, f := range files {
+		if lvl.hasParent && lvl.parent == f {
+			continue
+		}
+		out = append(out, l.with("local", tree.NewStr(f, tree.Meta{Span: orig.Span(), Deriv: orig.Derivation()})))
 	}
 	return out
 }

@@ -333,20 +333,24 @@ var variablesRE = regexp.MustCompile(`\$[a-zA-Z_][a-zA-Z0-9_]*|\$\{[a-zA-Z_][a-z
 // hasVariables reports whether ExpandVariables.expand would change s.
 func hasVariables(s string) bool { return variablesRE.MatchString(s) }
 
-// rubyStringMemsize approximates ObjectSpace.memsize_of for a String of n
-// bytes on Ruby 3.4 (64-bit, variable-width allocation): a string that fits
-// an embedded slot (24 bytes of header, the content and a terminator, up to
-// the largest 640-byte pool) costs the smallest pool slot that holds it;
-// a longer one costs a 40-byte slot plus its heap buffer. GitLab sums this for
-// ci_max_total_yaml_size_bytes. The real value depends on how the String was
-// built (its capacity), so this is an approximation, documented as such in
-// the package documentation.
+// rubyStringMemsize is ObjectSpace.memsize_of of the String GitLab builds
+// for a file of n bytes on Ruby 3.4.13 (64-bit, variable-width allocation),
+// as recorded: an embedded string costs its slot (0-15 bytes: 40, 16-55: 80,
+// 56-135: 160, 136-295: 320, 296-614: 640); a longer one shares its buffer
+// and costs the 40-byte object alone. GitLab sums this, per include list, for
+// ci_max_total_yaml_size_bytes.
 func rubyStringMemsize(n int) int64 {
-	need := 24 + n + 1
-	for _, slot := range []int{40, 80, 160, 320, 640} {
-		if need <= slot {
-			return int64(slot)
-		}
+	switch {
+	case n <= 15:
+		return 40
+	case n <= 55:
+		return 80
+	case n <= 135:
+		return 160
+	case n <= 295:
+		return 320
+	case n <= 614:
+		return 640
 	}
-	return int64(40 + n + 1)
+	return 40
 }
