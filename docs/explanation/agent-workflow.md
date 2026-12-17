@@ -41,9 +41,10 @@ beads stores issues in a local Dolt database. Its own sync pushes that database 
 set up to push its working branch, and a ref outside the branches neither travels
 with a pull request nor gets reviewed in one.
 
-So `.beads/config.yaml` turns on `export.auto` and `export.git-add`: every write
-rewrites `.beads/issues.jsonl` and stages it, and the issues reach `main` in the
-same pull request as the work they describe. The session hook rebuilds the
+So `.beads/config.yaml` turns on `export.auto` and `export.git-add`: a write
+rewrites `.beads/issues.jsonl` and stages it, bd's pre-commit hook does it again
+before every commit, and the issues reach `main` in the same pull request as the
+work they describe. The session hook rebuilds the
 database from that file in every new container (`bd bootstrap`). The cost is that
 two branches editing the same issue conflict in the JSONL file like any other file.
 The `pact` repository uses the same arrangement.

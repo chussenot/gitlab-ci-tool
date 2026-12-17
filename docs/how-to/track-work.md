@@ -44,9 +44,10 @@ bd update <id> --claim      # take it
 bd close <id>               # done
 ```
 
-Every `bd` write exports `.beads/issues.jsonl` and stages it (`export.auto` and
-`export.git-add` in `.beads/config.yaml`). Commit it with your work: it is how the
-issues reach a fresh clone and the next cloud session.
+`bd` re-exports `.beads/issues.jsonl` after a write, at most once a second, and
+stages it; bd's pre-commit hook exports it again, so a commit always carries the
+current issues (`export.*` in `.beads/config.yaml`). Commit it with your work: it is
+how the issues reach a fresh clone and the next cloud session.
 
 ## 3. Implement with OpenSpec
 
