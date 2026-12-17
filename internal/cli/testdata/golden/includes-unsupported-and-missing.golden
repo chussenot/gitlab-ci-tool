@@ -1,0 +1,8 @@
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → remote: https://example.com/ci.yml (include[0], line 2) not followed: include:remote is not resolved yet: https://example.com/ci.yml was skipped
+  → local: missing.yml (include[1], line 3) failed: Local file `missing.yml` does not exist!
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: include:remote is not resolved yet: https://example.com/ci.yml was skipped
+.gitlab-ci.yml:3:5: error SRC001: missing.yml: source: local "missing.yml": not found (include chain: .gitlab-ci.yml → missing.yml)

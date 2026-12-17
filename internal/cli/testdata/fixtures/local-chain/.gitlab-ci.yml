@@ -1,0 +1,7 @@
+include:
+  - local: ci/a.yml
+  - local: ci/b.yml
+stages: [build, test]
+job:
+  stage: build
+  script: echo

@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+---
+".setup":
+  script:
+  - echo setup # .gitlab-ci.yml:3
+test:
+  script:
+  - - echo setup # .gitlab-ci.yml:3
+  - echo test # .gitlab-ci.yml:7
+--- stderr ---

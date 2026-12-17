@@ -1,0 +1,34 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": {
+    "verdict": "invalid",
+    "exit_code": 1,
+    "keyword_validation": "not-implemented",
+    "complete": true,
+    "gitlab_view": [
+      {
+        "severity": "error",
+        "message": "Local file `x.yml` does not exist!",
+        "certain": true
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "SRC001",
+      "severity": "error",
+      "stage": "included",
+      "message": "x.yml: source: local \"x.yml\": not found (include chain: .gitlab-ci.yml → x.yml)",
+      "gitlab_message": "Local file `x.yml` does not exist!",
+      "reported": true,
+      "certain": true,
+      "path": "include",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 3, "offset": 11}, "end": {"line": 3, "col": 1, "offset": 24}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

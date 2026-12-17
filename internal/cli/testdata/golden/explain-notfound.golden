@@ -1,0 +1,4 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: path "build.imag" does not exist; nearest existing path: build.image (has image, tags, script, extends)

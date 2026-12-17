@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: Local file `x.yml` does not exist!
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:3: error SRC001: x.yml: source: local "x.yml": not found (include chain: .gitlab-ci.yml → x.yml)
+
+Keyword validation is not implemented in this slice: this configuration is not reported as valid.
+--- stderr ---

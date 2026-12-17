@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+digraph includes {
+  rankdir=LR;
+  d0 [label=".gitlab-ci.yml"];
+  d1 [label="ci/a.yml"];
+  d2 [label="ci/c.yml"];
+  d3 [label="ci/b.yml"];
+  d0 -> d1 [label="include[0], line 2"];
+  d0 -> d3 [label="include[1], line 3"];
+  d1 -> d2 [label="include[0], line 1"];
+}
+--- stderr ---

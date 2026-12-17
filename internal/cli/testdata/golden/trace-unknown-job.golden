@@ -1,0 +1,4 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: no such job: nope; top-level entries include build, .go-template, .base-template

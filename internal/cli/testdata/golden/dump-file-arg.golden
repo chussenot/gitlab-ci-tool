@@ -1,0 +1,8 @@
+exit: 0
+--- stdout ---
+---
+from-c:
+  script: echo c
+from-a:
+  script: echo a
+--- stderr ---

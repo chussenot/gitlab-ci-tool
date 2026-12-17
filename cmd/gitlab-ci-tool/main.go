@@ -1,18 +1,16 @@
 // Command gitlab-ci-tool parses, validates and explains GitLab CI
 // configuration offline, without running a pipeline.
 //
-// This is the harness skeleton: it only reports its version and the GitLab version it targets. The commands
-// (check, explain, trace, includes, dump, diff) are specified under
-// openspec/ and implemented per docs/explanation/implementation-plan.md.
+// This file is only the process: the commands (check, dump, includes, explain,
+// trace, where-used, version) live in internal/cli.
 package main
 
 import (
-	"fmt"
 	"io"
 	"os"
 	"runtime/debug"
 
-	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/cli"
 )
 
 // version is set at link time by the build and release tasks:
@@ -24,38 +22,13 @@ import (
 // records in the binary.
 var version string
 
-const usage = `gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
-
-Usage:
-  gitlab-ci-tool version    Print the tool and pinned GitLab versions
-  gitlab-ci-tool --version  Same as version
-  gitlab-ci-tool --help     Print this help
-`
-
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-// run is main without the process: it takes the arguments after the program
-// name and returns the exit code, so tests drive it directly.
-// Exit codes: 0 success, 2 usage error.
-func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 1 {
-		fmt.Fprint(stderr, usage)
-		return 2
-	}
-	switch args[0] {
-	case "version", "--version", "-v":
-		fmt.Fprintf(stdout, "gitlab-ci-tool %s\ngitlab %s\n",
-			resolveVersion(version, debug.ReadBuildInfo), gitlabversion.Current)
-		return 0
-	case "help", "--help", "-h":
-		fmt.Fprint(stdout, usage)
-		return 0
-	default:
-		fmt.Fprintf(stderr, "gitlab-ci-tool: unknown command %q\n\n%s", args[0], usage)
-		return 2
-	}
+// run is main without the process: it returns the exit code.
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	return cli.Main(args, stdin, stdout, stderr, cli.Env{Version: resolveVersion(version, debug.ReadBuildInfo)})
 }
 
 // resolveVersion prefers the link-time version, then the module version of a

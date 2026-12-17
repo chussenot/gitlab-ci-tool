@@ -1,0 +1,64 @@
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "local",
+        "display": "ci/lint.yml",
+        "location": "ci/lint.yml"
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "template",
+        "location": "Auto-DevOps.gitlab-ci.yml",
+        "status": "unsupported",
+        "index": 0,
+        "path": "include[0]",
+        "line": 2,
+        "col": 5,
+        "reason": "include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped"
+      },
+      {
+        "parent": 0,
+        "child": 1,
+        "kind": "local",
+        "location": "ci/lint.yml",
+        "status": "loaded",
+        "index": 1,
+        "path": "include[1]",
+        "line": 3,
+        "col": 5,
+        "reason": null
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[0]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 5, "offset": 13}, "end": {"line": 3, "col": 3, "offset": 51}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---
