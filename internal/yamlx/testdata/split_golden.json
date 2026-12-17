@@ -1,0 +1,5469 @@
+{
+  "stamp": {
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "input": "",
+      "raw": [],
+      "pieces": [],
+      "facts": [],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "only-divider-eof",
+      "input": "---",
+      "raw": [
+        "---"
+      ],
+      "pieces": [
+        "---"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "only-divider-space",
+      "input": "--- ",
+      "raw": [
+        "",
+        ""
+      ],
+      "pieces": [
+        "",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "only-divider-newline",
+      "input": "---\n",
+      "raw": [
+        "",
+        ""
+      ],
+      "pieces": [
+        "",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "single-doc",
+      "input": "a: 1\n",
+      "raw": [
+        "a: 1\n"
+      ],
+      "pieces": [
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "leading-divider",
+      "input": "---\na: 1\n",
+      "raw": [
+        "",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "two-docs",
+      "input": "a: 1\n---\nb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "three-docs",
+      "input": "a: 1\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 3,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "four-docs",
+      "input": "a: 1\n---\nb: 2\n---\nc: 3\n---\nd: 4\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: 4\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: 4\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 3,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "four-docs-error-in-fourth",
+      "input": "a: 1\n---\nb: 2\n---\nc: 3\n---\nd: [x\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: [x\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: [x\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 3,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "leading-divider-three-docs",
+      "input": "---\na: 1\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "",
+        "a: 1\n",
+        "b: 2\n---\nc: 3\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n",
+        "b: 2\n---\nc: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-eof-no-newline",
+      "input": "a: 1\n---",
+      "raw": [
+        "a: 1\n---"
+      ],
+      "pieces": [
+        "a: 1\n---"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-dashes-no-space",
+      "input": "a: 1\n---b: 2\n",
+      "raw": [
+        "a: 1\n---b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n---b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1, \"---b\": 2}"
+      }
+    },
+    {
+      "name": "divider-four-dashes",
+      "input": "a: 1\n----\nb: 2\n",
+      "raw": [
+        "a: 1\n----\nb: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n----\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): could not find expected ':' while scanning a simple key at line 2 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): could not find expected ':' while scanning a simple key at line 2 column 1"
+      }
+    },
+    {
+      "name": "divider-indented",
+      "input": "a: 1\n ---\nb: 2\n",
+      "raw": [
+        "a: 1\n ---\nb: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n ---\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"1 ---\", b: 2}"
+      }
+    },
+    {
+      "name": "divider-inline-docs",
+      "input": "--- a: 1\n--- b: 2\n",
+      "raw": [
+        "",
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-eats-indentation",
+      "input": "---\n  a: 1\n  b: 2\n",
+      "raw": [
+        "",
+        "a: 1\n  b: 2\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n  b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4"
+      }
+    },
+    {
+      "name": "divider-eats-blank-lines",
+      "input": "a: 1\n---  \n\n\n   b: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-tab",
+      "input": "a: 1\n---\tb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-vt",
+      "input": "a: 1\n---\u000bb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-ff",
+      "input": "a: 1\n---\fb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-cr",
+      "input": "a: 1\n---\rb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "divider-nbsp-not-space",
+      "input": "a: 1\n--- b: 2\n",
+      "raw": [
+        "a: 1\n--- b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n--- b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1, \"---\\u00A0b\": 2}"
+      }
+    },
+    {
+      "name": "divider-after-cr-not-line-start",
+      "input": "a: 1\r---\nb: 2\n",
+      "raw": [
+        "a: 1\r---\nb: 2\n"
+      ],
+      "pieces": [
+        "a: 1\r---\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "crlf",
+      "input": "a: 1\r\n---\r\nb: 2\r\n",
+      "raw": [
+        "a: 1\r\n",
+        "b: 2\r\n"
+      ],
+      "pieces": [
+        "a: 1\r\n",
+        "b: 2\r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "crlf-leading",
+      "input": "---\r\na: 1\r\n",
+      "raw": [
+        "",
+        "a: 1\r\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "consecutive-dividers",
+      "input": "---\n---\n",
+      "raw": [
+        "",
+        "",
+        ""
+      ],
+      "pieces": [
+        "",
+        "",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "many-dividers",
+      "input": "---\n---\n---\n---\n",
+      "raw": [
+        "",
+        "",
+        "---\n---\n"
+      ],
+      "pieces": [
+        "",
+        "",
+        "---\n---\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "divider-then-indented-divider",
+      "input": "---\n  ---\na: 1\n",
+      "raw": [
+        "",
+        "---\na: 1\n"
+      ],
+      "pieces": [
+        "",
+        "---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "doc-end-marker",
+      "input": "a: 1\n...\nb: 2\n",
+      "raw": [
+        "a: 1\n...\nb: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n...\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "doc-start-end",
+      "input": "--- \na: 1\n...\n",
+      "raw": [
+        "",
+        "a: 1\n...\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n...\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "empty-second-doc",
+      "input": "a: 1\n---\n",
+      "raw": [
+        "a: 1\n",
+        ""
+      ],
+      "pieces": [
+        "a: 1\n",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "header-and-content",
+      "input": "spec:\n  inputs:\n    x:\n---\njob:\n  script: echo\n",
+      "raw": [
+        "spec:\n  inputs:\n    x:\n",
+        "job:\n  script: echo\n"
+      ],
+      "pieces": [
+        "spec:\n  inputs:\n    x:\n",
+        "job:\n  script: echo\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{job: {script: \"echo\"}}"
+      }
+    },
+    {
+      "name": "header-empty-content",
+      "input": "spec:\n  inputs:\n---\n",
+      "raw": [
+        "spec:\n  inputs:\n",
+        ""
+      ],
+      "pieces": [
+        "spec:\n  inputs:\n",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{spec: {inputs: nil}}"
+      }
+    },
+    {
+      "name": "header-two-content-docs",
+      "input": "spec:\n  inputs:\n    x:\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "spec:\n  inputs:\n    x:\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "pieces": [
+        "spec:\n  inputs:\n    x:\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 3,
+        "content": "{c: 3}"
+      }
+    },
+    {
+      "name": "header-string-key",
+      "input": "\"spec\": {}\n---\nb: 2\n",
+      "raw": [
+        "\"spec\": {}\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "\"spec\": {}\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{b: 2}"
+      }
+    },
+    {
+      "name": "header-symbol-key",
+      "input": ":spec: {}\n---\nb: 2\n",
+      "raw": [
+        ":spec: {}\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        ":spec: {}\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{b: 2}"
+      }
+    },
+    {
+      "name": "header-not-first",
+      "input": "a: 1\n---\nspec: {}\n",
+      "raw": [
+        "a: 1\n",
+        "spec: {}\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "spec: {}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "header-only",
+      "input": "spec: {}\n",
+      "raw": [
+        "spec: {}\n"
+      ],
+      "pieces": [
+        "spec: {}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{spec: {}}"
+      }
+    },
+    {
+      "name": "header-blank-first",
+      "input": "---\nspec: {}\n---\nb: 2\n",
+      "raw": [
+        "",
+        "spec: {}\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "",
+        "spec: {}\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{b: 2}"
+      }
+    },
+    {
+      "name": "header-marker-tag",
+      "input": "spec: {}\n--- !test/content\njob: {script: x}\n",
+      "raw": [
+        "spec: {}\n",
+        "!test/content\njob: {script: x}\n"
+      ],
+      "pieces": [
+        "spec: {}\n",
+        "!test/content\njob: {script: x}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{job: {script: \"x\"}}"
+      }
+    },
+    {
+      "name": "header-content-is-sequence",
+      "input": "spec: {}\n---\n- a\n",
+      "raw": [
+        "spec: {}\n",
+        "- a\n"
+      ],
+      "pieces": [
+        "spec: {}\n",
+        "- a\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "blank-first-doc-comment",
+      "input": "# c\n---\na: 1\n",
+      "raw": [
+        "# c\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "# c\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "blank-false-first",
+      "input": "false\n---\nb: 1\n",
+      "raw": [
+        "false\n",
+        "b: 1\n"
+      ],
+      "pieces": [
+        "false\n",
+        "b: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{b: 1}"
+      }
+    },
+    {
+      "name": "blank-empty-string-first",
+      "input": "\"\"\n---\nb: 1\n",
+      "raw": [
+        "\"\"\n",
+        "b: 1\n"
+      ],
+      "pieces": [
+        "\"\"\n",
+        "b: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{b: 1}"
+      }
+    },
+    {
+      "name": "blank-whitespace-string",
+      "input": "\"  \"\n",
+      "raw": [
+        "\"  \"\n"
+      ],
+      "pieces": [
+        "\"  \"\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "blank-empty-map-first",
+      "input": "{}\n---\nb: 1\n",
+      "raw": [
+        "{}\n",
+        "b: 1\n"
+      ],
+      "pieces": [
+        "{}\n",
+        "b: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{b: 1}"
+      }
+    },
+    {
+      "name": "blank-empty-seq-first",
+      "input": "[]\n---\nb: 1\n",
+      "raw": [
+        "[]\n",
+        "b: 1\n"
+      ],
+      "pieces": [
+        "[]\n",
+        "b: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{b: 1}"
+      }
+    },
+    {
+      "name": "blank-tilde",
+      "input": "~\n",
+      "raw": [
+        "~\n"
+      ],
+      "pieces": [
+        "~\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "only-comment",
+      "input": "# nothing\n",
+      "raw": [
+        "# nothing\n"
+      ],
+      "pieces": [
+        "# nothing\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "only-whitespace",
+      "input": "  \n\n",
+      "raw": [
+        "  \n\n"
+      ],
+      "pieces": [
+        "  \n\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "top-level-false",
+      "input": "false\n",
+      "raw": [
+        "false\n"
+      ],
+      "pieces": [
+        "false\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "top-level-true",
+      "input": "true\n",
+      "raw": [
+        "true\n"
+      ],
+      "pieces": [
+        "true\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "top-level-sequence",
+      "input": "- a\n- b\n",
+      "raw": [
+        "- a\n- b\n"
+      ],
+      "pieces": [
+        "- a\n- b\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "top-level-scalar",
+      "input": "hello\n",
+      "raw": [
+        "hello\n"
+      ],
+      "pieces": [
+        "hello\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "top-level-reference",
+      "input": "--- !reference [a]\n",
+      "raw": [
+        "",
+        "!reference [a]\n"
+      ],
+      "pieces": [
+        "",
+        "!reference [a]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "second-doc-sequence",
+      "input": "a: 1\n---\n- x\n",
+      "raw": [
+        "a: 1\n",
+        "- x\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "- x\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "third-doc-sequence",
+      "input": "a: 1\n---\nb: 2\n---\n- x\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "- x\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "- x\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "first-doc-sequence",
+      "input": "- x\n---\na: 1\n",
+      "raw": [
+        "- x\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "- x\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "yaml11-directive",
+      "input": "%YAML 1.1\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-comments",
+      "input": "# top\n\n%YAML 1.1\n  # more\n---\na: 1\n",
+      "raw": [
+        "# top\n\n%YAML 1.1\n  # more\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "# top\n\n%YAML 1.1\n  # more\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-padded",
+      "input": "  %YAML 1.1  \n---\na: 1\n",
+      "raw": [
+        "  %YAML 1.1  \n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "  %YAML 1.1  \n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 3",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 3"
+      }
+    },
+    {
+      "name": "yaml11-directive-bom",
+      "input": "﻿%YAML 1.1\n---\na: 1\n",
+      "raw": [
+        "﻿%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "﻿%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-crlf",
+      "input": "%YAML 1.1\r\n---\r\na: 1\r\n",
+      "raw": [
+        "%YAML 1.1\r\n",
+        "a: 1\r\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\r\n---\na: 1\r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-three",
+      "input": "%YAML 1.1\n---\na: 1\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n",
+        "b: 2\n---\nc: 3\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n",
+        "b: 2\n---\nc: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-header",
+      "input": "%YAML 1.1\n---\nspec: {}\n---\nj: 1\n",
+      "raw": [
+        "%YAML 1.1\n",
+        "spec: {}\n",
+        "j: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\nspec: {}\n",
+        "j: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{j: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-long-divider",
+      "input": "%YAML 1.1\n---   \n\n  a: 1\n",
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "yaml11-directive-twice",
+      "input": "%YAML 1.1\n%YAML 1.1\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.1\n%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): found duplicate %YAML directive at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): found duplicate %YAML directive at line 1 column 1"
+      }
+    },
+    {
+      "name": "yaml11-directive-alone",
+      "input": "%YAML 1.1\n",
+      "raw": [
+        "%YAML 1.1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "yaml11-directive-second-piece",
+      "input": "a: 1\n---\n%YAML 1.1\n---\nb: 2\n",
+      "raw": [
+        "a: 1\n",
+        "%YAML 1.1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "%YAML 1.1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "yaml12-directive",
+      "input": "%YAML 1.2\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.2\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.2\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "tag-directive",
+      "input": "%TAG ! tag:x,2000:\n---\na: 1\n",
+      "raw": [
+        "%TAG ! tag:x,2000:\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%TAG ! tag:x,2000:\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "comment-only-first-piece",
+      "input": "# only\n---\na: 1\n",
+      "raw": [
+        "# only\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "# only\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "directive-and-text",
+      "input": "%YAML 1.1\nx\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.1\nx\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\nx\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "directive-double-space",
+      "input": "%YAML  1.1\n---\na: 1\n",
+      "raw": [
+        "%YAML  1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML  1.1\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "block-scalar-indented-dashes",
+      "input": "a: |\n  x\n  --- y\nb: 2\n",
+      "raw": [
+        "a: |\n  x\n  --- y\nb: 2\n"
+      ],
+      "pieces": [
+        "a: |\n  x\n  --- y\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"x\\n--- y\\n\", b: 2}"
+      }
+    },
+    {
+      "name": "block-scalar-col0-dashes",
+      "input": "a: |\n  x\n--- y\nb: 2\n",
+      "raw": [
+        "a: |\n  x\n",
+        "y\nb: 2\n"
+      ],
+      "pieces": [
+        "a: |\n  x\n",
+        "y\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 2",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 2"
+      }
+    },
+    {
+      "name": "quoted-scalar-col0-dashes",
+      "input": "a: \"x\n--- y\"\n",
+      "raw": [
+        "a: \"x\n",
+        "y\"\n"
+      ],
+      "pieces": [
+        "a: \"x\n",
+        "y\"\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): found unexpected end of stream while scanning a quoted scalar at line 1 column 4"
+      }
+    },
+    {
+      "name": "bom",
+      "input": "﻿a: 1\n",
+      "raw": [
+        "﻿a: 1\n"
+      ],
+      "pieces": [
+        "﻿a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "bom-second-piece",
+      "input": "a: 1\n---\n﻿b: 2\n",
+      "raw": [
+        "a: 1\n",
+        "﻿b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "﻿b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "bom-second-piece-error",
+      "input": "a: 1\n---\n﻿  b: [\n",
+      "raw": [
+        "a: 1\n",
+        "﻿  b: [\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "﻿  b: [\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1"
+      }
+    },
+    {
+      "name": "bom-only",
+      "input": "﻿",
+      "raw": [
+        "﻿"
+      ],
+      "pieces": [
+        "﻿"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "multibyte",
+      "input": "é: ü\n---\nb: ✓\n",
+      "raw": [
+        "é: ü\n",
+        "b: ✓\n"
+      ],
+      "pieces": [
+        "é: ü\n",
+        "b: ✓\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{\"\\u00E9\": \"\\u00FC\"}"
+      }
+    },
+    {
+      "name": "invalid-utf8",
+      "input_b64": "YTogY2Fm6Qo=",
+      "split_error": "ArgumentError: invalid byte sequence in UTF-8",
+      "result": {
+        "uncaught": "ArgumentError: invalid byte sequence in UTF-8"
+      }
+    },
+    {
+      "name": "invalid-utf8-second-piece",
+      "input_b64": "YTogMQotLS0KYjogY2Fm6Qo=",
+      "split_error": "ArgumentError: invalid byte sequence in UTF-8",
+      "result": {
+        "uncaught": "ArgumentError: invalid byte sequence in UTF-8"
+      }
+    },
+    {
+      "name": "html",
+      "input": "<!DOCTYPE html>\n<html>: :\n",
+      "raw": [
+        "<!DOCTYPE html>\n<html>: :\n"
+      ],
+      "pieces": [
+        "<!DOCTYPE html>\n<html>: :\n"
+      ],
+      "facts": [
+        {
+          "error": "Invalid configuration format",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "error-second-doc",
+      "input": "spec: {}\n---\njob:\n  script: [a\n",
+      "raw": [
+        "spec: {}\n",
+        "job:\n  script: [a\n"
+      ],
+      "pieces": [
+        "spec: {}\n",
+        "job:\n  script: [a\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+      }
+    },
+    {
+      "name": "error-first-doc-of-three",
+      "input": "a: [\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "a: [\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "pieces": [
+        "a: [\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1"
+      }
+    },
+    {
+      "name": "error-third-doc",
+      "input": "a: 1\n---\nb: 2\n---\nc: [\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: [\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: [\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected node content while parsing a flow node at line 2 column 1"
+      }
+    },
+    {
+      "name": "size-first-piece",
+      "input": "a: 1234567890\n---\nb: 2\n",
+      "max_yaml_size_bytes": 12,
+      "raw": [
+        "a: 1234567890\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "a: 1234567890\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": "The provided YAML is too big",
+          "error_cause": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The provided YAML is too big"
+      }
+    },
+    {
+      "name": "size-second-piece",
+      "input": "a: 1\n---\nb: 1234567890\n",
+      "max_yaml_size_bytes": 12,
+      "raw": [
+        "a: 1\n",
+        "b: 1234567890\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 1234567890\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        },
+        {
+          "error": "The provided YAML is too big",
+          "error_cause": null
+        }
+      ],
+      "result": {
+        "error": "The provided YAML is too big"
+      }
+    },
+    {
+      "name": "size-exact",
+      "input": "a: 1234567\n",
+      "max_yaml_size_bytes": 11,
+      "raw": [
+        "a: 1234567\n"
+      ],
+      "pieces": [
+        "a: 1234567\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The parsed YAML is too big"
+      }
+    },
+    {
+      "name": "size-directive-too-big",
+      "input": "%YAML 1.1\n---\na: 1\n",
+      "max_yaml_size_bytes": 9,
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "The provided YAML is too big",
+          "error_cause": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The provided YAML is too big"
+      }
+    },
+    {
+      "name": "size-directive-fits",
+      "input": "%YAML 1.1\n---\na: 1\n",
+      "max_yaml_size_bytes": 10,
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "The provided YAML is too big",
+          "error_cause": null
+        }
+      ],
+      "result": {
+        "error": "The provided YAML is too big"
+      }
+    },
+    {
+      "name": "size-glued-piece",
+      "input": "%YAML 1.1\n---\na: 1\n",
+      "max_yaml_size_bytes": 18,
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "The provided YAML is too big",
+          "error_cause": null
+        }
+      ],
+      "result": {
+        "error": "The provided YAML is too big"
+      }
+    },
+    {
+      "name": "corpus/01-bool-yaml11",
+      "input": "a_yes: yes\nb_no: no\nc_on: on\nd_off: off\ne_y: y\nf_n: n\ng_True: True\nh_TRUE: TRUE\ni_tRUE: tRUE\nj_Yes: Yes\nk_YES: YES\nl_yES: yES\nm_true: true\nn_Off: Off\no_quoted_yes: \"yes\"\np_Y: Y\n",
+      "raw": [
+        "a_yes: yes\nb_no: no\nc_on: on\nd_off: off\ne_y: y\nf_n: n\ng_True: True\nh_TRUE: TRUE\ni_tRUE: tRUE\nj_Yes: Yes\nk_YES: YES\nl_yES: yES\nm_true: true\nn_Off: Off\no_quoted_yes: \"yes\"\np_Y: Y\n"
+      ],
+      "pieces": [
+        "a_yes: yes\nb_no: no\nc_on: on\nd_off: off\ne_y: y\nf_n: n\ng_True: True\nh_TRUE: TRUE\ni_tRUE: tRUE\nj_Yes: Yes\nk_YES: YES\nl_yES: yES\nm_true: true\nn_Off: Off\no_quoted_yes: \"yes\"\np_Y: Y\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a_yes: true, b_no: false, c_on: true, d_off: false, e_y: \"y\", f_n: \"n\", g_True: true, h_TRUE: true, i_tRUE: true, j_Yes: true, k_YES: true, l_yES: true, m_true: true, n_Off: false, o_quoted_yes: \"yes\", p_Y: \"Y\"}"
+      }
+    },
+    {
+      "name": "corpus/02-int-octal-hex",
+      "input": "a: 010\nb: 0o10\nc: 0x1F\nd: 0b101\ne: 08\nf: 09\ng: 0_7\nh: -010\ni: +010\nj: 1_000\nk: 1,000\nl: 1,2,3\nm: 12345678901234567890\nn: -0\no: +12\n",
+      "raw": [
+        "a: 010\nb: 0o10\nc: 0x1F\nd: 0b101\ne: 08\nf: 09\ng: 0_7\nh: -010\ni: +010\nj: 1_000\nk: 1,000\nl: 1,2,3\nm: 12345678901234567890\nn: -0\no: +12\n"
+      ],
+      "pieces": [
+        "a: 010\nb: 0o10\nc: 0x1F\nd: 0b101\ne: 08\nf: 09\ng: 0_7\nh: -010\ni: +010\nj: 1_000\nk: 1,000\nl: 1,2,3\nm: 12345678901234567890\nn: -0\no: +12\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 8, b: \"0o10\", c: 31, d: 5, e: \"08\", f: \"09\", g: 7, h: -8, i: 8, j: 1000, k: 1000, l: 123, m: 12345678901234567890, n: 0, o: 12}"
+      }
+    },
+    {
+      "name": "corpus/02b-int-0x-underscore",
+      "input": "p: 0x_\nq: 0b_\nr: 0_\n",
+      "raw": [
+        "p: 0x_\nq: 0b_\nr: 0_\n"
+      ],
+      "pieces": [
+        "p: 0x_\nq: 0b_\nr: 0_\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{p: \"0x_\", q: \"0b_\", r: \"0_\"}"
+      }
+    },
+    {
+      "name": "corpus/03-sexagesimal",
+      "input": "a: 1:20\nb: 1:20:30\nc: 190:20:30.15\nd: 1:60\ne: \"1:20\"\nf: 12:30:00\ng: -1:30\nh: 1:2:3:4\n",
+      "raw": [
+        "a: 1:20\nb: 1:20:30\nc: 190:20:30.15\nd: 1:60\ne: \"1:20\"\nf: 12:30:00\ng: -1:30\nh: 1:2:3:4\n"
+      ],
+      "pieces": [
+        "a: 1:20\nb: 1:20:30\nc: 190:20:30.15\nd: 1:60\ne: \"1:20\"\nf: 12:30:00\ng: -1:30\nh: 1:2:3:4\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 4800, b: 4830, c: 685230.15, d: \"1:60\", e: \"1:20\", f: 45000, g: -1800, h: \"1:2:3:4\"}"
+      }
+    },
+    {
+      "name": "corpus/04-floats",
+      "input": "a: .inf\nb: -.inf\nc: .NaN\nd: 1e3\ne: 1.0e+3\nf: 1.5e3\ng: 1.5e-3\nh: 1.5\ni: .5\nj: 5.\nk: +.5\nl: 6.8523015e+5\nm: 1_000.5\nn: 1,000.5\no: .\np: 1E3\nq: 0.1\nr: -.INF\ns: .Inf\n",
+      "raw": [
+        "a: .inf\nb: -.inf\nc: .NaN\nd: 1e3\ne: 1.0e+3\nf: 1.5e3\ng: 1.5e-3\nh: 1.5\ni: .5\nj: 5.\nk: +.5\nl: 6.8523015e+5\nm: 1_000.5\nn: 1,000.5\no: .\np: 1E3\nq: 0.1\nr: -.INF\ns: .Inf\n"
+      ],
+      "pieces": [
+        "a: .inf\nb: -.inf\nc: .NaN\nd: 1e3\ne: 1.0e+3\nf: 1.5e3\ng: 1.5e-3\nh: 1.5\ni: .5\nj: 5.\nk: +.5\nl: 6.8523015e+5\nm: 1_000.5\nn: 1,000.5\no: .\np: 1E3\nq: 0.1\nr: -.INF\ns: .Inf\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: Infinity, b: -Infinity, c: NaN, d: \"1e3\", e: 1000.0, f: \"1.5e3\", g: 0.0015, h: 1.5, i: 0.5, j: 5.0, k: 0.5, l: 685230.15, m: 1000.5, n: 1000.5, o: \".\", p: \"1E3\", q: 0.1, r: -Infinity, s: Infinity}"
+      }
+    },
+    {
+      "name": "corpus/05-nulls",
+      "input": "a: ~\nb: null\nc:\nd: Null\ne: NULL\nf: nUll\ng: \"\"\nh: '~'\ni: !!null ''\n",
+      "raw": [
+        "a: ~\nb: null\nc:\nd: Null\ne: NULL\nf: nUll\ng: \"\"\nh: '~'\ni: !!null ''\n"
+      ],
+      "pieces": [
+        "a: ~\nb: null\nc:\nd: Null\ne: NULL\nf: nUll\ng: \"\"\nh: '~'\ni: !!null ''\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: nil, b: nil, c: nil, d: nil, e: nil, f: nil, g: \"\", h: \"~\", i: nil}"
+      }
+    },
+    {
+      "name": "corpus/06a-date",
+      "input": "a: 2024-01-01\n",
+      "raw": [
+        "a: 2024-01-01\n"
+      ],
+      "pieces": [
+        "a: 2024-01-01\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Date",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Date"
+      }
+    },
+    {
+      "name": "corpus/06b-timestamp-z",
+      "input": "a: 2024-01-01T10:00:00Z\n",
+      "raw": [
+        "a: 2024-01-01T10:00:00Z\n"
+      ],
+      "pieces": [
+        "a: 2024-01-01T10:00:00Z\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Time",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Time"
+      }
+    },
+    {
+      "name": "corpus/06c-timestamp-space",
+      "input": "a: 2024-01-01 10:00:00\n",
+      "raw": [
+        "a: 2024-01-01 10:00:00\n"
+      ],
+      "pieces": [
+        "a: 2024-01-01 10:00:00\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Time",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Time"
+      }
+    },
+    {
+      "name": "corpus/06d-date-short",
+      "input": "a: 2024-1-1\n",
+      "raw": [
+        "a: 2024-1-1\n"
+      ],
+      "pieces": [
+        "a: 2024-1-1\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Date",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Date"
+      }
+    },
+    {
+      "name": "corpus/06e-date-invalid-month",
+      "input": "a: 2024-13-01\n",
+      "raw": [
+        "a: 2024-13-01\n"
+      ],
+      "pieces": [
+        "a: 2024-13-01\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"2024-13-01\"}"
+      }
+    },
+    {
+      "name": "corpus/06f-date-quoted",
+      "input": "a: \"2024-01-01\"\nb: '2024-01-01T10:00:00Z'\n",
+      "raw": [
+        "a: \"2024-01-01\"\nb: '2024-01-01T10:00:00Z'\n"
+      ],
+      "pieces": [
+        "a: \"2024-01-01\"\nb: '2024-01-01T10:00:00Z'\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"2024-01-01\", b: \"2024-01-01T10:00:00Z\"}"
+      }
+    },
+    {
+      "name": "corpus/06g-date-invalid-day",
+      "input": "a: 2024-02-30\n",
+      "raw": [
+        "a: 2024-02-30\n"
+      ],
+      "pieces": [
+        "a: 2024-02-30\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Date",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Date"
+      }
+    },
+    {
+      "name": "corpus/07a-merge-basic",
+      "input": ".base: &base\n  a: 1\n  b: 1\njob:\n  <<: *base\n  b: 2\n",
+      "raw": [
+        ".base: &base\n  a: 1\n  b: 1\njob:\n  <<: *base\n  b: 2\n"
+      ],
+      "pieces": [
+        ".base: &base\n  a: 1\n  b: 1\njob:\n  <<: *base\n  b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".base\": {a: 1, b: 1}, job: {a: 1, b: 2}}"
+      }
+    },
+    {
+      "name": "corpus/07b-merge-key-before",
+      "input": ".base: &base\n  a: 1\n  b: 1\njob:\n  b: 2\n  <<: *base\n  c: 3\n",
+      "raw": [
+        ".base: &base\n  a: 1\n  b: 1\njob:\n  b: 2\n  <<: *base\n  c: 3\n"
+      ],
+      "pieces": [
+        ".base: &base\n  a: 1\n  b: 1\njob:\n  b: 2\n  <<: *base\n  c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".base\": {a: 1, b: 1}, job: {b: 1, a: 1, c: 3}}"
+      }
+    },
+    {
+      "name": "corpus/07c-merge-multiple",
+      "input": ".a: &a {x: a, y: a}\n.b: &b {x: b, z: b}\njob:\n  <<: [*a, *b]\n  w: own\n",
+      "raw": [
+        ".a: &a {x: a, y: a}\n.b: &b {x: b, z: b}\njob:\n  <<: [*a, *b]\n  w: own\n"
+      ],
+      "pieces": [
+        ".a: &a {x: a, y: a}\n.b: &b {x: b, z: b}\njob:\n  <<: [*a, *b]\n  w: own\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: \"a\", y: \"a\"}, \".b\": {x: \"b\", z: \"b\"}, job: {x: \"a\", z: \"b\", y: \"a\", w: \"own\"}}"
+      }
+    },
+    {
+      "name": "corpus/07d-merge-repeated-key",
+      "input": ".a: &a {x: a}\n.b: &b {x: b, y: b}\njob:\n  <<: *a\n  <<: *b\n",
+      "raw": [
+        ".a: &a {x: a}\n.b: &b {x: b, y: b}\njob:\n  <<: *a\n  <<: *b\n"
+      ],
+      "pieces": [
+        ".a: &a {x: a}\n.b: &b {x: b, y: b}\njob:\n  <<: *a\n  <<: *b\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: \"a\"}, \".b\": {x: \"b\", y: \"b\"}, job: {x: \"b\", y: \"b\"}}"
+      }
+    },
+    {
+      "name": "corpus/07e-merge-scalar-alias",
+      "input": ".s: &s scalar\njob:\n  <<: *s\n  k: v\n",
+      "raw": [
+        ".s: &s scalar\njob:\n  <<: *s\n  k: v\n"
+      ],
+      "pieces": [
+        ".s: &s scalar\njob:\n  <<: *s\n  k: v\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".s\": \"scalar\", job: {\"<<\": \"scalar\", k: \"v\"}}"
+      }
+    },
+    {
+      "name": "corpus/07f-merge-quoted-key",
+      "input": ".a: &a {x: a}\njob:\n  \"<<\": *a\n  y: 1\n",
+      "raw": [
+        ".a: &a {x: a}\njob:\n  \"<<\": *a\n  y: 1\n"
+      ],
+      "pieces": [
+        ".a: &a {x: a}\njob:\n  \"<<\": *a\n  y: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: \"a\"}, job: {x: \"a\", y: 1}}"
+      }
+    },
+    {
+      "name": "corpus/07g-merge-str-tag",
+      "input": ".a: &a {x: a}\njob:\n  !!str <<: *a\n  y: 1\n",
+      "raw": [
+        ".a: &a {x: a}\njob:\n  !!str <<: *a\n  y: 1\n"
+      ],
+      "pieces": [
+        ".a: &a {x: a}\njob:\n  !!str <<: *a\n  y: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: \"a\"}, job: {\"<<\": {x: \"a\"}, y: 1}}"
+      }
+    },
+    {
+      "name": "corpus/07h-merge-inline-map",
+      "input": "job:\n  <<: {x: 1, y: 1}\n  y: 2\n",
+      "raw": [
+        "job:\n  <<: {x: 1, y: 1}\n  y: 2\n"
+      ],
+      "pieces": [
+        "job:\n  <<: {x: 1, y: 1}\n  y: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{job: {x: 1, y: 2}}"
+      }
+    },
+    {
+      "name": "corpus/07i-merge-nested-deep",
+      "input": ".a: &a\n  vars: {A: 1, B: 1}\njob:\n  <<: *a\n  vars: {B: 2}\n",
+      "raw": [
+        ".a: &a\n  vars: {A: 1, B: 1}\njob:\n  <<: *a\n  vars: {B: 2}\n"
+      ],
+      "pieces": [
+        ".a: &a\n  vars: {A: 1, B: 1}\njob:\n  <<: *a\n  vars: {B: 2}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {vars: {A: 1, B: 1}}, job: {vars: {B: 2}}}"
+      }
+    },
+    {
+      "name": "corpus/07j-merge-seq-with-scalar",
+      "input": ".a: &a {x: 1}\n.s: &s str\njob:\n  <<: [*a, *s]\n  y: 2\n",
+      "raw": [
+        ".a: &a {x: 1}\n.s: &s str\njob:\n  <<: [*a, *s]\n  y: 2\n"
+      ],
+      "pieces": [
+        ".a: &a {x: 1}\n.s: &s str\njob:\n  <<: [*a, *s]\n  y: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: 1}, \".s\": \"str\", job: {\"<<\": [{x: 1}, \"str\"], y: 2}}"
+      }
+    },
+    {
+      "name": "corpus/08-anchors",
+      "input": "scalar: &s hello\ns_alias: *s\nseq: &q [1, 2]\nq_alias: *q\nredefine1: &r first\nredefine2: &r second\nr_alias: *r\n*s : key_from_alias\nmap: &m {k: v}\nnested: {a: *m, b: *q}\n",
+      "raw": [
+        "scalar: &s hello\ns_alias: *s\nseq: &q [1, 2]\nq_alias: *q\nredefine1: &r first\nredefine2: &r second\nr_alias: *r\n*s : key_from_alias\nmap: &m {k: v}\nnested: {a: *m, b: *q}\n"
+      ],
+      "pieces": [
+        "scalar: &s hello\ns_alias: *s\nseq: &q [1, 2]\nq_alias: *q\nredefine1: &r first\nredefine2: &r second\nr_alias: *r\n*s : key_from_alias\nmap: &m {k: v}\nnested: {a: *m, b: *q}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{scalar: \"hello\", s_alias: \"hello\", seq: [1, 2], q_alias: [1, 2], redefine1: \"first\", redefine2: \"second\", r_alias: \"second\", hello: \"key_from_alias\", map: {k: \"v\"}, nested: {a: {k: \"v\"}, b: [1, 2]}}"
+      }
+    },
+    {
+      "name": "corpus/09a-duplicate-keys",
+      "input": "a: 1\nb: x\na: 2\n",
+      "raw": [
+        "a: 1\nb: x\na: 2\n"
+      ],
+      "pieces": [
+        "a: 1\nb: x\na: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 2, b: \"x\"}"
+      }
+    },
+    {
+      "name": "corpus/09b-duplicate-nested",
+      "input": "job:\n  script: one\n  script: two\n",
+      "raw": [
+        "job:\n  script: one\n  script: two\n"
+      ],
+      "pieces": [
+        "job:\n  script: one\n  script: two\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{job: {script: \"two\"}}"
+      }
+    },
+    {
+      "name": "corpus/10a-alias-bomb",
+      "input": "a: &a [\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\"]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: &g [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nh: &h [*g,*g,*g,*g,*g,*g,*g,*g,*g]\ni: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]\n",
+      "raw": [
+        "a: &a [\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\"]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: &g [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nh: &h [*g,*g,*g,*g,*g,*g,*g,*g,*g]\ni: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]\n"
+      ],
+      "pieces": [
+        "a: &a [\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\"]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: &g [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nh: &h [*g,*g,*g,*g,*g,*g,*g,*g,*g]\ni: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The parsed YAML is too big"
+      }
+    },
+    {
+      "name": "corpus/10b-alias-small-fanout",
+      "input": "a: &a [x, x, x]\nb: &b [*a, *a, *a]\nc: [*b, *b, *b]\n",
+      "raw": [
+        "a: &a [x, x, x]\nb: &b [*a, *a, *a]\nc: [*b, *b, *b]\n"
+      ],
+      "pieces": [
+        "a: &a [x, x, x]\nb: &b [*a, *a, *a]\nc: [*b, *b, *b]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: [\"x\", \"x\", \"x\"], b: [[\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"]], c: [[[\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"]], [[\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"]], [[\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"], [\"x\", \"x\", \"x\"]]]}"
+      }
+    },
+    {
+      "name": "corpus/10c-cyclic",
+      "input": "--- &1\n- hi\n- *1\n",
+      "raw": [
+        "",
+        "&1\n- hi\n- *1\n"
+      ],
+      "pieces": [
+        "",
+        "&1\n- hi\n- *1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The parsed YAML is too big"
+      }
+    },
+    {
+      "name": "corpus/11-nonstring-keys",
+      "input": "1: int\ntrue: bool\non: on_key\noff: off_key\nyes: yes_key\n~: nullkey\n1.5: float\n010: octal\n:sym: symbol\ny: y_key\n? [a, b]\n: seq_key\n? {x: 1}\n: map_key\n",
+      "raw": [
+        "1: int\ntrue: bool\non: on_key\noff: off_key\nyes: yes_key\n~: nullkey\n1.5: float\n010: octal\n:sym: symbol\ny: y_key\n? [a, b]\n: seq_key\n? {x: 1}\n: map_key\n"
+      ],
+      "pieces": [
+        "1: int\ntrue: bool\non: on_key\noff: off_key\nyes: yes_key\n~: nullkey\n1.5: float\n010: octal\n:sym: symbol\ny: y_key\n? [a, b]\n: seq_key\n? {x: 1}\n: map_key\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{1 => \"int\", true => \"yes_key\", false => \"off_key\", nil => \"nullkey\", 1.5 => \"float\", 8 => \"octal\", sym: \"symbol\", y: \"y_key\", [\"a\", \"b\"] => \"seq_key\", {\"x\" => 1} => \"map_key\"}"
+      }
+    },
+    {
+      "name": "corpus/11b-nonstring-key-date",
+      "input": "2024-01-01: d\n",
+      "raw": [
+        "2024-01-01: d\n"
+      ],
+      "pieces": [
+        "2024-01-01: d\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Date",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Date"
+      }
+    },
+    {
+      "name": "corpus/12a-tab-indent",
+      "input": "a:\n\tb: 1\n",
+      "raw": [
+        "a:\n\tb: 1\n"
+      ],
+      "pieces": [
+        "a:\n\tb: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 1"
+      }
+    },
+    {
+      "name": "corpus/12b-tab-after-colon",
+      "input": "a:\tb\nc: \"x\\ty\"\nd: x\ty\n",
+      "raw": [
+        "a:\tb\nc: \"x\\ty\"\nd: x\ty\n"
+      ],
+      "pieces": [
+        "a:\tb\nc: \"x\\ty\"\nd: x\ty\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"b\", c: \"x\\ty\", d: \"x\\ty\"}"
+      }
+    },
+    {
+      "name": "corpus/12c-tab-in-seq",
+      "input": "a:\n  -\tb\n",
+      "raw": [
+        "a:\n  -\tb\n"
+      ],
+      "pieces": [
+        "a:\n  -\tb\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 4",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 4"
+      }
+    },
+    {
+      "name": "corpus/13a-doc-start-end",
+      "input": "--- \na: 1\n...\n",
+      "raw": [
+        "",
+        "a: 1\n...\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n...\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13b-two-docs-inline",
+      "input": "--- a: 1\n--- b: 2\n",
+      "raw": [
+        "",
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n",
+        "b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13c-three-docs",
+      "input": "a: 1\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 3,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13d-header-and-two-docs",
+      "input": "spec:\n  inputs:\n    x:\n---\nb: 2\n---\nc: 3\n",
+      "raw": [
+        "spec:\n  inputs:\n    x:\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "pieces": [
+        "spec:\n  inputs:\n    x:\n",
+        "b: 2\n",
+        "c: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 3,
+        "content": "{c: 3}"
+      }
+    },
+    {
+      "name": "corpus/13e-yaml-directive-11",
+      "input": "%YAML 1.1\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.1\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.1\n---\na: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13f-yaml-directive-12",
+      "input": "%YAML 1.2\n---\na: 1\n",
+      "raw": [
+        "%YAML 1.2\n",
+        "a: 1\n"
+      ],
+      "pieces": [
+        "%YAML 1.2\n",
+        "a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "corpus/13g-doc-marker-indented-content",
+      "input": "---\n  a: 1\n  b: 2\n",
+      "raw": [
+        "",
+        "a: 1\n  b: 2\n"
+      ],
+      "pieces": [
+        "",
+        "a: 1\n  b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        },
+        {
+          "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4"
+      }
+    },
+    {
+      "name": "corpus/13h-doc-end-then-doc",
+      "input": "a: 1\n...\nb: 2\n",
+      "raw": [
+        "a: 1\n...\nb: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n...\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13i-dashes-no-space",
+      "input": "a: 1\n---b: 2\n",
+      "raw": [
+        "a: 1\n---b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n---b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1, \"---b\": 2}"
+      }
+    },
+    {
+      "name": "corpus/13j-trailing-marker-no-newline",
+      "input": "a: 1\n---",
+      "raw": [
+        "a: 1\n---"
+      ],
+      "pieces": [
+        "a: 1\n---"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13k-empty-second-doc",
+      "input": "a: 1\n---\n",
+      "raw": [
+        "a: 1\n",
+        ""
+      ],
+      "pieces": [
+        "a: 1\n",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/13l-header-empty-content",
+      "input": "spec:\n  inputs:\n---\n",
+      "raw": [
+        "spec:\n  inputs:\n",
+        ""
+      ],
+      "pieces": [
+        "spec:\n  inputs:\n",
+        ""
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{spec: {inputs: nil}}"
+      }
+    },
+    {
+      "name": "corpus/13m-dashes-in-block-scalar",
+      "input": "a: |\n  x\n  --- y\nb: 2\n",
+      "raw": [
+        "a: |\n  x\n  --- y\nb: 2\n"
+      ],
+      "pieces": [
+        "a: |\n  x\n  --- y\nb: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"x\\n--- y\\n\", b: 2}"
+      }
+    },
+    {
+      "name": "corpus/13n-marker-tag-content",
+      "input": "spec: {}\n--- !test/content\njob: {script: x}\n",
+      "raw": [
+        "spec: {}\n",
+        "!test/content\njob: {script: x}\n"
+      ],
+      "pieces": [
+        "spec: {}\n",
+        "!test/content\njob: {script: x}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": true,
+        "docs": 2,
+        "content": "{job: {script: \"x\"}}"
+      }
+    },
+    {
+      "name": "corpus/14a-reference",
+      "input": ".base:\n  script: [echo a]\njob:\n  script:\n    - !reference [.base, script]\n    - echo b\n  vars: !reference [.base]\n",
+      "raw": [
+        ".base:\n  script: [echo a]\njob:\n  script:\n    - !reference [.base, script]\n    - echo b\n  vars: !reference [.base]\n"
+      ],
+      "pieces": [
+        ".base:\n  script: [echo a]\njob:\n  script:\n    - !reference [.base, script]\n    - echo b\n  vars: !reference [.base]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".base\": {script: [\"echo a\"]}, job: {script: [#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d0511128 @data={tag: \"!reference\", style: 1, seq: [\".base\", \"script\"], scalar: nil, map: {}}>, \"echo b\"], vars: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d0511088 @data={tag: \"!reference\", style: 1, seq: [\".base\"], scalar: nil, map: {}}>}}"
+      }
+    },
+    {
+      "name": "corpus/14b-reference-scalar",
+      "input": "a: !reference str\n",
+      "raw": [
+        "a: !reference str\n"
+      ],
+      "pieces": [
+        "a: !reference str\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03afbb8 @data={tag: \"!reference\", style: 1, seq: [], scalar: \"str\", map: {}}>}"
+      }
+    },
+    {
+      "name": "corpus/14c-reference-map",
+      "input": "a: !reference {b: c}\n",
+      "raw": [
+        "a: !reference {b: c}\n"
+      ],
+      "pieces": [
+        "a: !reference {b: c}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03ae9c0 @data={tag: \"!reference\", style: 1, seq: [], scalar: nil, map: {\"b\" => \"c\"}}>}"
+      }
+    },
+    {
+      "name": "corpus/14d-reference-empty",
+      "input": "a: !reference\n",
+      "raw": [
+        "a: !reference\n"
+      ],
+      "pieces": [
+        "a: !reference\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03ad818 @data={tag: \"!reference\", style: 1, seq: [], scalar: \"\", map: {}}>}"
+      }
+    },
+    {
+      "name": "corpus/14e-reference-int",
+      "input": "a: !reference [1]\n",
+      "raw": [
+        "a: !reference [1]\n"
+      ],
+      "pieces": [
+        "a: !reference [1]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03ac828 @data={tag: \"!reference\", style: 1, seq: [1], scalar: nil, map: {}}>}"
+      }
+    },
+    {
+      "name": "corpus/14f-reference-anchor",
+      "input": ".x: {k: v}\na: &r !reference [.x]\nb: *r\n",
+      "raw": [
+        ".x: {k: v}\na: &r !reference [.x]\nb: *r\n"
+      ],
+      "pieces": [
+        ".x: {k: v}\na: &r !reference [.x]\nb: *r\n"
+      ],
+      "facts": [
+        {
+          "error": "An alias referenced an unknown anchor: r",
+          "error_cause": "Psych::AnchorNotDefined"
+        }
+      ],
+      "result": {
+        "error": "An alias referenced an unknown anchor: r"
+      }
+    },
+    {
+      "name": "corpus/14g-reference-scalar-anchor",
+      "input": "a: &r !reference str\nb: *r\n",
+      "raw": [
+        "a: &r !reference str\nb: *r\n"
+      ],
+      "pieces": [
+        "a: &r !reference str\nb: *r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03aa3e8 @data={tag: \"!reference\", style: 1, seq: [], scalar: \"str\", map: {}}>, b: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03aa3e8 @data={tag: \"!reference\", style: 1, seq: [], scalar: \"str\", map: {}}>}"
+      }
+    },
+    {
+      "name": "corpus/14h-reference-map-anchor",
+      "input": "a: &r !reference {x: y}\nb: *r\n",
+      "raw": [
+        "a: &r !reference {x: y}\nb: *r\n"
+      ],
+      "pieces": [
+        "a: &r !reference {x: y}\nb: *r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03a90b0 @data={tag: \"!reference\", style: 1, seq: [], scalar: nil, map: {\"x\" => \"y\"}}>, b: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d03a90b0 @data={tag: \"!reference\", style: 1, seq: [], scalar: nil, map: {\"x\" => \"y\"}}>}"
+      }
+    },
+    {
+      "name": "corpus/15a-unknown-tags",
+      "input": "a: !foo bar\nb: !foo 123\nc: !foo \"123\"\nd: !foo [1, 2]\ne: !foo {k: 1}\nf: !!str 123\ng: !!int \"5\"\nh: !!float 1\ni: !!binary aGVsbG8=\nj: !ruby/sym foo\nk: !!bool yes\nl: !<tag:yaml.org,2002:str> 7\nm: !!timestamp \"x\"\nn: !!int 0x1F\n",
+      "raw": [
+        "a: !foo bar\nb: !foo 123\nc: !foo \"123\"\nd: !foo [1, 2]\ne: !foo {k: 1}\nf: !!str 123\ng: !!int \"5\"\nh: !!float 1\ni: !!binary aGVsbG8=\nj: !ruby/sym foo\nk: !!bool yes\nl: !<tag:yaml.org,2002:str> 7\nm: !!timestamp \"x\"\nn: !!int 0x1F\n"
+      ],
+      "pieces": [
+        "a: !foo bar\nb: !foo 123\nc: !foo \"123\"\nd: !foo [1, 2]\ne: !foo {k: 1}\nf: !!str 123\ng: !!int \"5\"\nh: !!float 1\ni: !!binary aGVsbG8=\nj: !ruby/sym foo\nk: !!bool yes\nl: !<tag:yaml.org,2002:str> 7\nm: !!timestamp \"x\"\nn: !!int 0x1F\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"bar\", b: 123, c: 123, d: [1, 2], e: {k: 1}, f: \"123\", g: 5, h: 1.0, i: \"hello\", j: :foo, k: true, l: \"7\", m: \"x\", n: 31}"
+      }
+    },
+    {
+      "name": "corpus/15b-ruby-regexp-tag",
+      "input": "a: !ruby/regexp /a/\n",
+      "raw": [
+        "a: !ruby/regexp /a/\n"
+      ],
+      "pieces": [
+        "a: !ruby/regexp /a/\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Regexp",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Regexp"
+      }
+    },
+    {
+      "name": "corpus/15c-ruby-object-tag",
+      "input": "a: !ruby/object:OpenStruct {x: 1}\n",
+      "raw": [
+        "a: !ruby/object:OpenStruct {x: 1}\n"
+      ],
+      "pieces": [
+        "a: !ruby/object:OpenStruct {x: 1}\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: OpenStruct",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: OpenStruct"
+      }
+    },
+    {
+      "name": "corpus/15d-omap",
+      "input": "a: !!omap\n  - x: 1\n  - y: 2\n",
+      "raw": [
+        "a: !!omap\n  - x: 1\n  - y: 2\n"
+      ],
+      "pieces": [
+        "a: !!omap\n  - x: 1\n  - y: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: {x: 1, y: 2}}"
+      }
+    },
+    {
+      "name": "corpus/15e-set",
+      "input": "a: !!set {x, y}\n",
+      "raw": [
+        "a: !!set {x, y}\n"
+      ],
+      "pieces": [
+        "a: !!set {x, y}\n"
+      ],
+      "facts": [
+        {
+          "error": "Tried to load unspecified class: Psych::Set",
+          "error_cause": "Psych::DisallowedClass"
+        }
+      ],
+      "result": {
+        "error": "Tried to load unspecified class: Psych::Set"
+      }
+    },
+    {
+      "name": "corpus/16-block-scalars",
+      "input": "lit: |\n  line1\n    indented\n  line3\n\nlit_strip: |-\n  a\n  b\n\nlit_keep: |+\n  a\n\nfold: >\n  a\n  b\n\n  c\n    more\n  d\nfold_keep: >+\n  a\n\nlit_indent: |2\n    two-extra\nplain_multi: a\n  b\n  c\ndq_multi: \"a\n  b\\\n  c\"\n",
+      "raw": [
+        "lit: |\n  line1\n    indented\n  line3\n\nlit_strip: |-\n  a\n  b\n\nlit_keep: |+\n  a\n\nfold: >\n  a\n  b\n\n  c\n    more\n  d\nfold_keep: >+\n  a\n\nlit_indent: |2\n    two-extra\nplain_multi: a\n  b\n  c\ndq_multi: \"a\n  b\\\n  c\"\n"
+      ],
+      "pieces": [
+        "lit: |\n  line1\n    indented\n  line3\n\nlit_strip: |-\n  a\n  b\n\nlit_keep: |+\n  a\n\nfold: >\n  a\n  b\n\n  c\n    more\n  d\nfold_keep: >+\n  a\n\nlit_indent: |2\n    two-extra\nplain_multi: a\n  b\n  c\ndq_multi: \"a\n  b\\\n  c\"\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{lit: \"line1\\n  indented\\nline3\\n\", lit_strip: \"a\\nb\", lit_keep: \"a\\n\\n\", fold: \"a b\\nc\\n  more\\nd\\n\", fold_keep: \"a\\n\\n\", lit_indent: \"  two-extra\\n\", plain_multi: \"a b c\", dq_multi: \"a bc\"}"
+      }
+    },
+    {
+      "name": "corpus/18a-bom",
+      "input": "﻿a: 1\n",
+      "raw": [
+        "﻿a: 1\n"
+      ],
+      "pieces": [
+        "﻿a: 1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus/18b-unicode",
+      "input": "é: \"caf\\u00e9 \\x41 \\N \\_ \\L \\P \\e\"\n日本: 語\nemoji: \"\\U0001F600\"\n",
+      "raw": [
+        "é: \"caf\\u00e9 \\x41 \\N \\_ \\L \\P \\e\"\n日本: 語\nemoji: \"\\U0001F600\"\n"
+      ],
+      "pieces": [
+        "é: \"caf\\u00e9 \\x41 \\N \\_ \\L \\P \\e\"\n日本: 語\nemoji: \"\\U0001F600\"\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\"\\u00E9\": \"caf\\u00E9 A \\u0085 \\u00A0 \\u2028 \\u2029 \\e\", \"\\u65E5\\u672C\": \"\\u8A9E\", emoji: \"\\u{1F600}\"}"
+      }
+    },
+    {
+      "name": "corpus/18c-bom-mid",
+      "input": "a: \"x﻿y\"\n",
+      "raw": [
+        "a: \"x﻿y\"\n"
+      ],
+      "pieces": [
+        "a: \"x﻿y\"\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"x\\uFEFFy\"}"
+      }
+    },
+    {
+      "name": "corpus/19a-empty",
+      "input": "",
+      "raw": [],
+      "pieces": [],
+      "facts": [],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "corpus/19b-comment-only",
+      "input": "# just a comment\n",
+      "raw": [
+        "# just a comment\n"
+      ],
+      "pieces": [
+        "# just a comment\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "corpus/19c-whitespace-only",
+      "input": "   \n\n",
+      "raw": [
+        "   \n\n"
+      ],
+      "pieces": [
+        "   \n\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "corpus/20a-top-array",
+      "input": "- a\n- b\n",
+      "raw": [
+        "- a\n- b\n"
+      ],
+      "pieces": [
+        "- a\n- b\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "corpus/20b-top-scalar",
+      "input": "hello\n",
+      "raw": [
+        "hello\n"
+      ],
+      "pieces": [
+        "hello\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "corpus/20c-top-false",
+      "input": "false\n",
+      "raw": [
+        "false\n"
+      ],
+      "pieces": [
+        "false\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": false,
+          "too_big": false,
+          "spec": false,
+          "load_error": "Invalid configuration format"
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "corpus/20d-top-empty-map",
+      "input": "{}\n",
+      "raw": [
+        "{}\n"
+      ],
+      "pieces": [
+        "{}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": true,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 0,
+        "content": "{}"
+      }
+    },
+    {
+      "name": "corpus/21-symbols",
+      "input": ":sym_value_key: :sym_value\nb: :\"quoted sym\"\nc: ':not_sym'\ne: ::double\nf: !ruby/sym bar\ng: :1\n",
+      "raw": [
+        ":sym_value_key: :sym_value\nb: :\"quoted sym\"\nc: ':not_sym'\ne: ::double\nf: !ruby/sym bar\ng: :1\n"
+      ],
+      "pieces": [
+        ":sym_value_key: :sym_value\nb: :\"quoted sym\"\nc: ':not_sym'\ne: ::double\nf: !ruby/sym bar\ng: :1\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{sym_value_key: :sym_value, b: :\"quoted sym\", c: \":not_sym\", e: :\":double\", f: :bar, g: :\"1\"}"
+      }
+    },
+    {
+      "name": "corpus/22-misc-scalars",
+      "input": "eq: =\ndot: .\ntilde_str: ~x\ncolon_end: 'a:'\nhash_in: a#b\nsp_hash: a #comment\namp: a&b\nbackslash: a\\b\npercent: '%x'\nversion: 1.10\nver2: 1.2.3\nsemver: v1.0\nyesno: yes/no\nsix: noway!\nnine: 1_2_3\n",
+      "raw": [
+        "eq: =\ndot: .\ntilde_str: ~x\ncolon_end: 'a:'\nhash_in: a#b\nsp_hash: a #comment\namp: a&b\nbackslash: a\\b\npercent: '%x'\nversion: 1.10\nver2: 1.2.3\nsemver: v1.0\nyesno: yes/no\nsix: noway!\nnine: 1_2_3\n"
+      ],
+      "pieces": [
+        "eq: =\ndot: .\ntilde_str: ~x\ncolon_end: 'a:'\nhash_in: a#b\nsp_hash: a #comment\namp: a&b\nbackslash: a\\b\npercent: '%x'\nversion: 1.10\nver2: 1.2.3\nsemver: v1.0\nyesno: yes/no\nsix: noway!\nnine: 1_2_3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{eq: \"=\", dot: \".\", tilde_str: \"~x\", colon_end: \"a:\", hash_in: \"a#b\", sp_hash: \"a\", amp: \"a&b\", backslash: \"a\\\\b\", percent: \"%x\", version: 1.1, ver2: \"1.2.3\", semver: \"v1.0\", yesno: \"yes/no\", six: \"noway!\", nine: 123}"
+      }
+    },
+    {
+      "name": "corpus/23-flow-edge",
+      "input": "a: [a, b, ]\nb: {x: 1, }\nc: [ {k: v}, [1, [2]] ]\nd: {? q}\n",
+      "raw": [
+        "a: [a, b, ]\nb: {x: 1, }\nc: [ {k: v}, [1, [2]] ]\nd: {? q}\n"
+      ],
+      "pieces": [
+        "a: [a, b, ]\nb: {x: 1, }\nc: [ {k: v}, [1, [2]] ]\nd: {? q}\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: [\"a\", \"b\"], b: {x: 1}, c: [{k: \"v\"}, [1, [2]]], d: {q: nil}}"
+      }
+    },
+    {
+      "name": "corpus/24-syntax-error",
+      "input": "a: b: c\n",
+      "raw": [
+        "a: b: c\n"
+      ],
+      "pieces": [
+        "a: b: c\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): mapping values are not allowed in this context at line 1 column 5",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): mapping values are not allowed in this context at line 1 column 5"
+      }
+    },
+    {
+      "name": "corpus/24b-syntax-error-2nd-doc",
+      "input": "spec: {}\n---\njob:\n  script: [a\n",
+      "raw": [
+        "spec: {}\n",
+        "job:\n  script: [a\n"
+      ],
+      "pieces": [
+        "spec: {}\n",
+        "job:\n  script: [a\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": true,
+          "load_error": null
+        },
+        {
+          "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+      }
+    },
+    {
+      "name": "corpus/25-deep-nesting",
+      "input": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n",
+      "raw": [
+        "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "pieces": [
+        "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": false,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The parsed YAML is too big"
+      }
+    },
+    {
+      "name": "corpus/25b-deep-nesting-map",
+      "input": "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n",
+      "raw": [
+        "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "pieces": [
+        "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+      }
+    },
+    {
+      "name": "corpus/25c-deep-nesting-boundary",
+      "input": "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n",
+      "raw": [
+        "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "pieces": [
+        "a: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": true,
+          "spec": false,
+          "load_error": "The parsed YAML is too big"
+        }
+      ],
+      "result": {
+        "error": "The parsed YAML is too big"
+      }
+    },
+    {
+      "name": "corpus/26-html",
+      "input": "<!DOCTYPE html>\n<html><body>: x</body></html>\n",
+      "raw": [
+        "<!DOCTYPE html>\n<html><body>: x</body></html>\n"
+      ],
+      "pieces": [
+        "<!DOCTYPE html>\n<html><body>: x</body></html>\n"
+      ],
+      "facts": [
+        {
+          "error": "Invalid configuration format",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "Invalid configuration format"
+      }
+    },
+    {
+      "name": "corpus/27-big-int-key",
+      "input": "12345678901234567890: big\n",
+      "raw": [
+        "12345678901234567890: big\n"
+      ],
+      "pieces": [
+        "12345678901234567890: big\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{12345678901234567890 => \"big\"}"
+      }
+    },
+    {
+      "name": "corpus/28-key-collision-symbol",
+      "input": "a: str_key\n:a: sym_key\n",
+      "raw": [
+        "a: str_key\n:a: sym_key\n"
+      ],
+      "pieces": [
+        "a: str_key\n:a: sym_key\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"sym_key\"}"
+      }
+    },
+    {
+      "name": "corpus/29-merge-into-reference",
+      "input": ".a: &a {s: !reference [.b]}\n.b: [x]\njob:\n  <<: *a\n",
+      "raw": [
+        ".a: &a {s: !reference [.b]}\n.b: [x]\njob:\n  <<: *a\n"
+      ],
+      "pieces": [
+        ".a: &a {s: !reference [.b]}\n.b: [x]\njob:\n  <<: *a\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {s: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d0536978 @data={tag: \"!reference\", style: 1, seq: [\".b\"], scalar: nil, map: {}}>}, \".b\": [\"x\"], job: {s: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d0536978 @data={tag: \"!reference\", style: 1, seq: [\".b\"], scalar: nil, map: {}}>}}"
+      }
+    },
+    {
+      "name": "corpus/30-crlf",
+      "input": "a: 1\r\nb: |\r\n  x\r\n  y\r\n",
+      "raw": [
+        "a: 1\r\nb: |\r\n  x\r\n  y\r\n"
+      ],
+      "pieces": [
+        "a: 1\r\nb: |\r\n  x\r\n  y\r\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: 1, b: \"x\\ny\\n\"}"
+      }
+    },
+    {
+      "name": "corpus/31-merge-in-seq-item",
+      "input": ".a: &a {x: 1}\nlist:\n  - <<: *a\n    y: 2\n",
+      "raw": [
+        ".a: &a {x: 1}\nlist:\n  - <<: *a\n    y: 2\n"
+      ],
+      "pieces": [
+        ".a: &a {x: 1}\nlist:\n  - <<: *a\n    y: 2\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: 1}, list: [{x: 1, y: 2}]}"
+      }
+    },
+    {
+      "name": "corpus/32-merge-chain",
+      "input": ".a: &a {x: 1}\n.b: &b\n  <<: *a\n  y: 2\njob:\n  <<: *b\n  z: 3\n",
+      "raw": [
+        ".a: &a {x: 1}\n.b: &b\n  <<: *a\n  y: 2\njob:\n  <<: *b\n  z: 3\n"
+      ],
+      "pieces": [
+        ".a: &a {x: 1}\n.b: &b\n  <<: *a\n  y: 2\njob:\n  <<: *b\n  z: 3\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{\".a\": {x: 1}, \".b\": {x: 1, y: 2}, job: {x: 1, y: 2, z: 3}}"
+      }
+    },
+    {
+      "name": "corpus/33-anchor-forward-ref",
+      "input": "a: *later\nb: &later 1\n",
+      "raw": [
+        "a: *later\nb: &later 1\n"
+      ],
+      "pieces": [
+        "a: *later\nb: &later 1\n"
+      ],
+      "facts": [
+        {
+          "error": "An alias referenced an unknown anchor: later",
+          "error_cause": "Psych::AnchorNotDefined"
+        }
+      ],
+      "result": {
+        "error": "An alias referenced an unknown anchor: later"
+      }
+    },
+    {
+      "name": "corpus/34-reference-key",
+      "input": "? !reference [a]\n: v\n",
+      "raw": [
+        "? !reference [a]\n: v\n"
+      ],
+      "pieces": [
+        "? !reference [a]\n: v\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d103c0e8 @data={tag: \"!reference\", style: 1, seq: [\"a\"], scalar: nil, map: {}}> => \"v\"}"
+      }
+    },
+    {
+      "name": "corpus-pos/blockint",
+      "input": "a: |-\n  123\nb: >-\n  true\nc: !!str yes\nd: ! 123\ne: !reference [x]\nf: a\n",
+      "raw": [
+        "a: |-\n  123\nb: >-\n  true\nc: !!str yes\nd: ! 123\ne: !reference [x]\nf: a\n"
+      ],
+      "pieces": [
+        "a: |-\n  123\nb: >-\n  true\nc: !!str yes\nd: ! 123\ne: !reference [x]\nf: a\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 1,
+        "content": "{a: \"123\", b: \"true\", c: \"yes\", d: 123, e: #<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007fd9d10ad018 @data={tag: \"!reference\", style: 1, seq: [\"x\"], scalar: nil, map: {}}>, f: \"a\"}"
+      }
+    },
+    {
+      "name": "corpus-pos/bom",
+      "input": "﻿a: 1\nb: [x, *a]\n",
+      "raw": [
+        "﻿a: 1\nb: [x, *a]\n"
+      ],
+      "pieces": [
+        "﻿a: 1\nb: [x, *a]\n"
+      ],
+      "facts": [
+        {
+          "error": "An alias referenced an unknown anchor: a",
+          "error_cause": "Psych::AnchorNotDefined"
+        }
+      ],
+      "result": {
+        "error": "An alias referenced an unknown anchor: a"
+      }
+    },
+    {
+      "name": "corpus-pos/chunk13f",
+      "input": "%YAML 1.2\n",
+      "raw": [
+        "%YAML 1.2\n"
+      ],
+      "pieces": [
+        "%YAML 1.2\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected <document start> at line 1 column 1",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected <document start> at line 1 column 1"
+      }
+    },
+    {
+      "name": "corpus-pos/chunk13g",
+      "input": "a: 1\n  b: 2\n",
+      "raw": [
+        "a: 1\n  b: 2\n"
+      ],
+      "pieces": [
+        "a: 1\n  b: 2\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): mapping values are not allowed in this context at line 2 column 4"
+      }
+    },
+    {
+      "name": "corpus-pos/chunk24b",
+      "input": "job:\n  script: [a\n",
+      "raw": [
+        "job:\n  script: [a\n"
+      ],
+      "pieces": [
+        "job:\n  script: [a\n"
+      ],
+      "facts": [
+        {
+          "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11",
+          "error_cause": "Psych::SyntaxError"
+        }
+      ],
+      "result": {
+        "error": "(<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11"
+      }
+    },
+    {
+      "name": "corpus-pos/fourdocs",
+      "input": "a: 1\n---\nb: 2\n---\nc: 3\n---\nd: [x\n",
+      "raw": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: [x\n"
+      ],
+      "pieces": [
+        "a: 1\n",
+        "b: 2\n",
+        "c: 3\n---\nd: [x\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 3,
+        "content": "{a: 1}"
+      }
+    },
+    {
+      "name": "corpus-pos/pos",
+      "input": ".base: &base\n  image: ruby:3.3\n  variables:\n    A: \"1\"\njob:\n  <<: *base\n  script:\n    - é: x\n    - \"日本\" \n  after: *base\n  tabbed:\tv\n---\nsecond: doc\n",
+      "raw": [
+        ".base: &base\n  image: ruby:3.3\n  variables:\n    A: \"1\"\njob:\n  <<: *base\n  script:\n    - é: x\n    - \"日本\" \n  after: *base\n  tabbed:\tv\n",
+        "second: doc\n"
+      ],
+      "pieces": [
+        ".base: &base\n  image: ruby:3.3\n  variables:\n    A: \"1\"\njob:\n  <<: *base\n  script:\n    - é: x\n    - \"日本\" \n  after: *base\n  tabbed:\tv\n",
+        "second: doc\n"
+      ],
+      "facts": [
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        },
+        {
+          "error": null,
+          "blank": false,
+          "hash": true,
+          "too_big": false,
+          "spec": false,
+          "load_error": null
+        }
+      ],
+      "result": {
+        "error": null,
+        "has_header": false,
+        "docs": 2,
+        "content": "{\".base\": {image: \"ruby:3.3\", variables: {A: \"1\"}}, job: {image: \"ruby:3.3\", variables: {A: \"1\"}, script: [{\"\\u00E9\": \"x\"}, \"\\u65E5\\u672C\"], after: {image: \"ruby:3.3\", variables: {A: \"1\"}}, tabbed: \"v\"}}"
+      }
+    }
+  ]
+}

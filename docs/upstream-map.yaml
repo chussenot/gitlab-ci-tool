@@ -35,3 +35,17 @@ entries:
       - path: lib/gitlab/ci/config/yaml/tags/base.rb
       - path: lib/gitlab/ci/config.rb
         lines: 241-247
+  - go: internal/yamlx/split.go
+    note: the regex split, leading-directive join, blank-document drop and header rule; parsing is the constructor's
+    upstream:
+      - path: lib/gitlab/config/loader/multi_doc_yaml.rb
+      - path: lib/gitlab/ci/config/yaml/loader.rb
+      - path: lib/gitlab/ci/config/yaml/result.rb
+        lines: 25-41
+  - go: internal/yamlx/psycherr.go
+    note: Psych::SyntaxError text (psych 5.2.2), the loader's rescue table and the include error prefix
+    upstream:
+      - path: lib/gitlab/config/loader/yaml.rb
+        lines: 18-89
+      - path: lib/gitlab/ci/config/external/file/base.rb
+        lines: 110-110
