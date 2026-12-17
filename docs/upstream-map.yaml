@@ -13,4 +13,9 @@
 #           lines: 10-48                        # optional, 1-based, inclusive
 #
 version: 1
-entries: []
+entries:
+  - go: internal/extends/extends.go
+    note: recovery after the first error and provenance are the tool's own; Ruby inspect only for names it renders exactly
+    upstream:
+      - path: lib/gitlab/ci/config/extendable.rb
+      - path: lib/gitlab/ci/config/extendable/entry.rb
