@@ -78,6 +78,7 @@ type caseResult struct {
 	Valid           *bool    `json:"valid"`
 	Status          string   `json:"status"`
 	KnownDifference string   `json:"known_difference"`
+	NotCompared     []string `json:"not_compared"`
 }
 
 type results struct {
@@ -106,8 +107,16 @@ func status(cases []caseResult) string {
 	total, pass := len(cases), 0
 	var kds []string
 	hasValid, hasInvalid := false, false
+	waiting, pending := 0, map[string]bool{}
 	for _, c := range cases {
 		switch c.Status {
+		case "not-implemented":
+			if len(c.NotCompared) > 0 {
+				waiting++
+				for _, f := range c.NotCompared {
+					pending[f] = true
+				}
+			}
 		case "pass":
 			pass++
 			if c.Valid != nil {
@@ -122,9 +131,22 @@ func status(cases []caseResult) string {
 		}
 	}
 	sort.Strings(kds)
+	// A not-implemented case whose compared fields all match is progress the
+	// status cannot show: say how many, and which fields they still wait for.
+	var waitNote string
+	if waiting > 0 {
+		names := make([]string, 0, len(pending))
+		for f := range pending {
+			names = append(names, f)
+		}
+		sort.Strings(names)
+		waitNote = fmt.Sprintf("%d of %d cases match so far, %s not compared yet", waiting, total, strings.Join(names, ", "))
+	}
 	switch {
-	case pass == 0 && len(kds) == 0:
+	case pass == 0 && len(kds) == 0 && waitNote == "":
 		return "Not implemented"
+	case pass == 0 && len(kds) == 0:
+		return "Not implemented (" + waitNote + ")"
 	case pass == total && hasValid && hasInvalid:
 		return "Implemented"
 	}
@@ -135,6 +157,9 @@ func status(cases []caseResult) string {
 	}
 	if pass == total && (!hasValid || !hasInvalid) {
 		notes = append(notes, "needs a valid and an invalid case")
+	}
+	if waitNote != "" {
+		notes = append(notes, waitNote)
 	}
 	return "Partial (" + strings.Join(notes, "; ") + ")"
 }

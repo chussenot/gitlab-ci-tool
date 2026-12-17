@@ -1,7 +1,7 @@
 An included file with a YAML syntax error.
 area: include
 features: [include.local]
-source: spec-mined:spec/lib/gitlab/ci/config/external/file/local_spec.rb:169
+source: hand-written
 -- case.yaml --
 mode: pipeline
 -- .gitlab-ci.yml --

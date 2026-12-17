@@ -25,6 +25,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `compat-matrix-check` | Fail if regenerating the matrix would change the page | `go` |
 | `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
 | `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
+| `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped (`tools/upstream`, [§ below](#upstream-map)) | `go` |
 | `docs-serve` | Local preview with live reload | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 

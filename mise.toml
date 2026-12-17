@@ -160,6 +160,7 @@ run = [
   "mise run test",
   "mise run compat-matrix-check",
   "mise run diag-docs-check",
+  "mise run upstream-check",
   "mise run build",
   "mise run check-docs",
   "mise run docs-build",

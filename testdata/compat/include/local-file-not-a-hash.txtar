@@ -1,7 +1,7 @@
 An included file whose root is a list.
 area: include
 features: [include.local]
-source: spec-mined:spec/lib/gitlab/ci/config/external/file/local_spec.rb:169
+source: hand-written
 -- case.yaml --
 mode: pipeline
 -- .gitlab-ci.yml --

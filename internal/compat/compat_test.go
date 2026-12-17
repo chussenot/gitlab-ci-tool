@@ -180,7 +180,13 @@ func TestDiff(t *testing.T) {
 	}
 	cases := []struct{ want, got, msg string }{
 		{`{"a":[1,{"b":"x"}]}`, `{"a":[1,{"b":"x"}]}`, ""},
-		{`1`, `1.0`, ""},
+		// Integer 1 and Float 1.0 are different Ruby values (M1).
+		{`1`, `1.0`, `$: want 1, got 1.0`},
+		{`[100]`, `[1e2]`, `$[0]: want 100, got 1e2`},
+		{`1.0`, `1.00`, ""},
+		{`1.0e+20`, `1e20`, ""},
+		{`1.5`, `1.25`, `want 1.5, got 1.25`},
+		{`12345678901234567890`, `12345678901234567891`, `want 12345678901234567890`},
 		{`{"a":[1,{"b":"x"}]}`, `{"a":[1,{"b":"y"}]}`, `$.a[1].b: want "x", got "y"`},
 		{`{"a":1,"b":2}`, `{"b":2,"a":1}`, `key order differs at position 0: want "a", got "b"`},
 		{`{"a":1}`, `{}`, `missing key "a"`},
@@ -217,7 +223,8 @@ func TestParseCaseOK(t *testing.T) {
 	if d, ok := c.File("sub/a.yml"); !ok || d != "y: 2\n" {
 		t.Fatal("file lost")
 	}
-	if c.Expected == nil || c.Expected.Valid || c.Expected.Errors[0] != "e1" || c.Expected.Stages != nil || c.Expected.Merged.Kind != Null {
+	if c.Expected == nil || c.Expected.Valid || c.Expected.Errors[0] != "e1" || c.Expected.Stages != nil || c.Expected.Merged.Kind != Null ||
+		strings.Join(c.Expected.Recorded.Names(), ",") != "valid,errors,warnings,yaml_error,merged,stages,jobs,includes" {
 		t.Fatalf("%+v", c.Expected)
 	}
 	d, err := ParseCase(archive(""), testPin)
@@ -251,6 +258,10 @@ func TestParseCaseErrors(t *testing.T) {
 		"yaml_error line":   archive(rec(`{"stamp":{},"valid":true,"errors":[],"warnings":[],"yaml_error":{"column":1}}`)),
 		"yaml_error key":    archive(rec(`{"stamp":{},"valid":true,"errors":[],"warnings":[],"yaml_error":{"line":1,"x":1}}`)),
 		"jobs type":         archive(rec(`{"stamp":{},"valid":true,"errors":[],"warnings":[],"jobs":{}}`)),
+		"yaml_error column": archive(rec(`{"stamp":{},"valid":true,"errors":[],"warnings":[],"yaml_error":{"line":1}}`)),
+		// M4: the entry file must be in the archive.
+		"no entry file":   header + "-- other.yml --\na: 1\n",
+		"no custom entry": archive("-- case.yaml --\nentry: root.yml\n"),
 	}
 	for name, arc := range cases {
 		if _, err := ParseCase(arc, testPin); err == nil {
@@ -324,21 +335,71 @@ func TestCompare(t *testing.T) {
 }
 
 func TestCompareYAMLError(t *testing.T) {
-	exp := &Expected{Errors: []string{"libyaml wording"}, YAMLError: &YAMLError{Line: 2}}
-	ok := Observed{Implemented: FieldErrors | FieldYAMLError, Errors: []string{"other wording"}, YAMLError: &YAMLError{Line: 2, Problem: "x"}}
-	if o := Compare(exp, ok); len(o.Mismatches) != 0 || o.Compared != FieldYAMLError {
-		t.Fatalf("wording must not matter: %+v", o)
+	exp := &Expected{Errors: []string{"libyaml wording"}, YAMLError: &YAMLError{Line: 2, Column: 4}}
+	both := FieldErrors | FieldYAMLError
+	ok := Observed{Implemented: both, Errors: []string{"other wording"}, YAMLError: &YAMLError{Line: 2, Column: 4, Problem: "x"}}
+	if o := Compare(exp, ok); len(o.Mismatches) != 0 || o.Compared != both {
+		t.Fatalf("wording must not matter, and both fields count as compared: %+v", o)
 	}
-	for name, y := range map[string]*YAMLError{"line 5": {Line: 5}, "got none": nil} {
+	// M2: exactly one error, of the syntax-error category, at the recorded
+	// line and column.
+	muts := map[string]func(*Observed){
+		"want line 2 column 4, got line 5 column 4": func(o *Observed) { o.YAMLError = &YAMLError{Line: 5, Column: 4} },
+		"want line 2 column 4, got line 2 column 1": func(o *Observed) { o.YAMLError = &YAMLError{Line: 2, Column: 1} },
+		"got another kind of error: \"Local file":   func(o *Observed) { o.YAMLError, o.Errors = nil, []string{"Local file `x` does not exist!"} },
+		"got no error": func(o *Observed) { o.YAMLError, o.Errors = nil, nil },
+		"want exactly one error": func(o *Observed) {
+			o.Errors = []string{"syntax", "jobs config should contain at least one visible job"}
+		},
+		"want exactly one error, the syn": func(o *Observed) { o.Errors = nil },
+	}
+	for want, f := range muts {
 		o := ok
-		o.YAMLError = y
-		if out := Compare(exp, o); len(out.Mismatches) != 1 || !strings.Contains(out.Mismatches[0], name) {
-			t.Errorf("%s: %v", name, out.Mismatches)
+		f(&o)
+		if out := Compare(exp, o); len(out.Mismatches) != 1 || !strings.Contains(out.Mismatches[0], want) {
+			t.Errorf("%s: %v", want, out.Mismatches)
 		}
 	}
-	// Errors alone, with a recorded syntax error, compares nothing.
-	if o := Compare(exp, Observed{Implemented: FieldErrors, Errors: []string{"x"}}); o.Compared != 0 {
+	// The policy reads both fields: either alone compares nothing.
+	for _, f := range []Fields{FieldErrors, FieldYAMLError} {
+		if o := Compare(exp, Observed{Implemented: f, Errors: []string{"x"}}); o.Compared != 0 || len(o.Mismatches) != 0 {
+			t.Fatalf("%v alone: %+v", f.Names(), o)
+		}
+	}
+	// No recorded syntax error: one reported is a mismatch.
+	none := &Expected{Errors: []string{"e"}}
+	if o := Compare(none, Observed{Implemented: both, Errors: []string{"e"}, YAMLError: &YAMLError{Line: 3}}); len(o.Mismatches) != 1 || !strings.Contains(o.Mismatches[0], "want none") {
 		t.Fatalf("%+v", o)
+	}
+}
+
+// M3: the engine's own output goes through the oracle's address
+// normalisation before it is compared.
+func TestCompareNormalisesAddresses(t *testing.T) {
+	const rec = "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>"
+	const raw = "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f66d6274a68>"
+	low := "jobs #<gitlab::ci::config::yaml::tags::reference:0xXXXXXXXX> config contains unknown keys"
+	exp := &Expected{Valid: false, Errors: []string{low}, Warnings: []string{rec},
+		Merged: NewObject(Member{rec, NewArray(NewString("x " + rec))}), Stages: []string{rec},
+		Jobs: NewArray(NewString(rec)), Includes: NewArray(NewObject(Member{"raw", NewString(rec)}))}
+	obs := Observed{Implemented: FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes,
+		Errors:   []string{strings.ReplaceAll(low, "0xXXXXXXXX", "0x00007f66d6274a68")},
+		Warnings: []string{raw}, Merged: NewObject(Member{raw, NewArray(NewString("x " + raw))}), Stages: []string{raw},
+		Jobs: NewArray(NewString(raw)), Includes: NewArray(NewObject(Member{"raw", NewString(raw)}))}
+	if o := Compare(exp, obs); len(o.Mismatches) != 0 {
+		t.Fatalf("%v", o.Mismatches)
+	}
+	if obs.Warnings[0] != raw || obs.Merged.Members[0].Key != raw {
+		t.Fatal("the engine's values must not be modified")
+	}
+	for in, want := range map[string]string{
+		"0x00007f66d6274a68 #<x":    "0x00007f66d6274a68 #<x",
+		"#<A::B:0x1> and #<C:0xff>": "#<A::B:0xXXXXXXXX> and #<C:0xXXXXXXXX>",
+		"#<1A:0x1>":                 "#<1A:0x1>",
+	} {
+		if got := normalizeAddresses(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
 	}
 }
 
@@ -381,8 +442,11 @@ func statusOf(t *testing.T, o Options, e Engine) (*Report, map[string]CaseResult
 }
 
 var (
-	passEngine = fnEngine(func(*Case) Observed { return Observed{Implemented: FieldValid, Valid: true} })
-	failEngine = fnEngine(func(*Case) Observed { return Observed{Implemented: FieldValid, Valid: false} })
+	// okRec records valid, errors and warnings: an engine must claim all
+	// three to pass it.
+	okFields   = FieldValid | FieldErrors | FieldWarnings
+	passEngine = fnEngine(func(*Case) Observed { return Observed{Implemented: okFields, Valid: true} })
+	failEngine = fnEngine(func(*Case) Observed { return Observed{Implemented: okFields, Valid: false} })
 )
 
 func TestRunStatuses(t *testing.T) {
@@ -412,8 +476,41 @@ func TestRunStatuses(t *testing.T) {
 	}
 	// Implementing nothing comparable is not-implemented too.
 	_, m = statusOf(t, o, fnEngine(func(*Case) Observed { return Observed{} }))
-	if m["a.txtar"].Status != StatusNotImplemented {
+	if m["a.txtar"].Status != StatusNotImplemented || m["a.txtar"].NotCompared != nil {
 		t.Fatalf("%+v", m["a.txtar"])
+	}
+}
+
+// H1: matching compared fields are not a pass while the recording holds a
+// field the engine does not implement, a recorded null included.
+func TestRunPartialIsNotImplemented(t *testing.T) {
+	full := `{"stamp":{},"valid":false,"errors":["e"],"warnings":[],"yaml_error":null,"merged":{"a":1},"merged_yaml":"a: 1\n","stages":null,"jobs":null,"includes":[]}`
+	o := writeTree(t, map[string]string{"cases/a.txtar": archive(rec(full))})
+	slice1 := FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldIncludes
+	engine := func(f Fields, valid bool) Engine {
+		return fnEngine(func(*Case) Observed {
+			return Observed{Implemented: f, Valid: valid, Errors: []string{"e"}, Warnings: []string{},
+				Merged: NewObject(Member{"a", NewNumber("1")}), Includes: NewArray()}
+		})
+	}
+	_, m := statusOf(t, o, engine(slice1, false))
+	if r := m["a.txtar"]; r.Status != StatusNotImplemented || strings.Join(r.NotCompared, ",") != "stages,jobs" {
+		t.Fatalf("recorded null stages and jobs, not claimed: %+v", r)
+	}
+	// Claiming them (the null for an invalid result) completes the case.
+	_, m = statusOf(t, o, engine(slice1|FieldStages|FieldJobs, false))
+	if r := m["a.txtar"]; r.Status != StatusPass || r.NotCompared != nil {
+		t.Fatalf("%+v", r)
+	}
+	// A compared mismatch fails, whatever is left uncompared.
+	_, m = statusOf(t, o, engine(FieldValid, true))
+	if r := m["a.txtar"]; r.Status != StatusFail || r.NotCompared != nil {
+		t.Fatalf("%+v", r)
+	}
+	// One recorded field short is enough.
+	_, m = statusOf(t, o, engine((slice1|FieldStages|FieldJobs)&^FieldWarnings, false))
+	if r := m["a.txtar"]; r.Status != StatusNotImplemented {
+		t.Fatalf("%+v", r)
 	}
 }
 
@@ -431,10 +528,19 @@ func TestRunKnownDifferences(t *testing.T) {
 	if m["a.txtar"].Status != StatusFail || !strings.Contains(m["a.txtar"].Detail, "passes") {
 		t.Fatalf("%+v", m["a.txtar"])
 	}
-	// Listed but not implemented: nothing to judge.
-	_, m = statusOf(t, tree(kdEntry), StubEngine{})
-	if m["a.txtar"].Status != StatusNotImplemented {
-		t.Fatalf("%+v", m["a.txtar"])
+	// L4: listed but not implemented (unsupported, nothing claimed, or a
+	// recorded field not claimed): nothing to tolerate, the entry fails.
+	partial := fnEngine(func(*Case) Observed { return Observed{Implemented: FieldValid, Valid: true} })
+	for name, e := range map[string]Engine{"stub": StubEngine{}, "nothing claimed": fnEngine(func(*Case) Observed { return Observed{} }), "partial": partial} {
+		_, m = statusOf(t, tree(kdEntry), e)
+		if m["a.txtar"].Status != StatusFail || !strings.Contains(m["a.txtar"].Detail, "remove the entry") {
+			t.Errorf("%s: %+v", name, m["a.txtar"])
+		}
+	}
+	// Listed but unrecorded: fails too.
+	o := writeTree(t, map[string]string{"cases/a.txtar": archive(""), "cases/known-differences.yaml": kdEntry})
+	if _, m = statusOf(t, o, failEngine); m["a.txtar"].Status != StatusFail {
+		t.Errorf("unrecorded: %+v", m["a.txtar"])
 	}
 	// Unlisted mismatch fails (covered above). A feature the case lacks fails.
 	_, m = statusOf(t, tree(strings.Replace(kdEntry, "include.local", "extends.x", 1)), failEngine)

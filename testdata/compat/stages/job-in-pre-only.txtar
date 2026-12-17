@@ -1,7 +1,7 @@
 A pipeline whose only job is in .pre has no stages to run in.
 area: stages
 features: [stages.edge]
-source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1
+source: hand-written
 -- case.yaml --
 mode: pipeline
 -- .gitlab-ci.yml --

@@ -18,6 +18,8 @@ type Expected struct {
 	Stages    []string // nil when null
 	Jobs      Value
 	Includes  Value
+	// Recorded lists the comparable fields the recording holds, null or not.
+	Recorded Fields
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
 }
 
@@ -33,6 +35,11 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 	have := map[string]bool{}
 	for _, m := range root.Members {
 		have[m.Key] = true
+		for _, n := range fieldNames {
+			if n.name == m.Key {
+				e.Recorded |= n.f
+			}
+		}
 		v := m.Value
 		switch m.Key {
 		case "stamp":
@@ -134,7 +141,7 @@ func yamlError(v Value) (*YAMLError, error) {
 		return nil, errors.New("yaml_error must be an object or null")
 	}
 	ye := &YAMLError{}
-	hasLine := false
+	hasLine, hasColumn := false, false
 	for _, m := range v.Members {
 		switch m.Key {
 		case "line", "column":
@@ -145,7 +152,7 @@ func yamlError(v Value) (*YAMLError, error) {
 			if m.Key == "line" {
 				ye.Line, hasLine = int(n), true
 			} else {
-				ye.Column = int(n)
+				ye.Column, hasColumn = int(n), true
 			}
 		case "problem", "context":
 			if m.Value.Kind != String && m.Value.Kind != Null {
@@ -160,8 +167,8 @@ func yamlError(v Value) (*YAMLError, error) {
 			return nil, fmt.Errorf("yaml_error: unknown field %q", m.Key)
 		}
 	}
-	if !hasLine {
-		return nil, errors.New("yaml_error.line is required")
+	if !hasLine || !hasColumn {
+		return nil, errors.New("yaml_error.line and yaml_error.column are required")
 	}
 	return ye, nil
 }
