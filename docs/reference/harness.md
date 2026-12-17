@@ -21,6 +21,8 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
 | `docs-build` | Strict MkDocs build into `site/` | `docs` |
+| `compat-matrix` | Replay the compatibility cases, then regenerate the matrix in `gitlab-compatibility.md` (`tools/compatgen`) | `go` (as `compat-matrix-check`) |
+| `compat-matrix-check` | Fail if regenerating the matrix would change the page | `go` |
 | `docs-serve` | Local preview with live reload | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 

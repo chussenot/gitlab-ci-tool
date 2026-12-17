@@ -42,11 +42,11 @@ func (c *Case) File(name string) (string, bool) {
 
 // Pin is the GitLab version the recordings are relative to (gitlab-pin.yaml).
 type Pin struct {
-	Version string // 19.7.0
-	Tag     string // v19.7.0-ee
-	Commit  string
-	Edition string // ce or ee
-	Ruby    string
+	Version string `json:"version"` // 19.7.0
+	Tag     string `json:"tag"`     // v19.7.0-ee
+	Commit  string `json:"commit"`
+	Edition string `json:"edition"` // ce or ee
+	Ruby    string `json:"ruby"`
 }
 
 // ExpectedName is the archive path of the recording for the pin.

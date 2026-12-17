@@ -77,16 +77,3 @@ rules.regexp | `changes:regexp`, `exists:regexp` (Onigmo) | slice 5 (subset)
 workflow.rules | `workflow:rules` | slice 5
 only-except | `only` / `except` policies | slice 5
 variables.precedence | Variable sources, precedence, expansion order | slice 5
-on`, `yes`, `off`, `no` are booleans in any case, including as keys: `ON: x` under `variables:` is a validation error.  | [yaml-and-interpolation.md §A4](../explanation/research/yaml-and-interpolation.md), [oracle spike](../how-to/run-the-oracle-spike.md) | 
-1.10` is the float 1.1, so a variable written `V: 1.10` has the value `"1.1"`. `010` is 8, `1:20` is 4800.  | [yaml-and-interpolation.md §A4](../explanation/research/yaml-and-interpolation.md) | 
-<<: *base` overwrites keys written *above* it in the same mapping.  | [yaml-and-interpolation.md §A5](../explanation/research/yaml-and-interpolation.md) | 
-extends:` stays in the merged YAML; bases are deep-merged in order; nesting is limited to 10.  | [processing-pipeline.md §3.3](../explanation/research/processing-pipeline.md) | 
-!reference` resolves values only, never keys; it cannot index arrays; it does not flatten (flattening happens per keyword later).  | [yaml-and-interpolation.md §B3](../explanation/research/yaml-and-interpolation.md) | 
-only: {refs: [branches, tags]}` is added to every job unless the job has `rules` or the configuration has `workflow:rules`.  | [processing-pipeline.md §3.6](../explanation/research/processing-pipeline.md) | 
-default:timeout` is ignored unless the feature flag `ci_default_timeout_inheritance` is enabled.  | [entries.md](../explanation/research/entries.md) | 
-image:ports` and `services:ports` are always rejected.  | [entries.md](../explanation/research/entries.md) | 
-rules:if` reads variable values unexpanded. `=~` with a pattern that does not compile silently becomes a substring test.  | [rules-expressions-variables.md §2.4](../explanation/research/rules-expressions-variables.md) | 
-changes` is true when there is no diff (tags, schedules, new branches); `changes` and `exists` return true above 50,000 comparisons.  | [rules-expressions-variables.md §3.3](../explanation/research/rules-expressions-variables.md) | 
-The parsed YAML is too big | Depends on Ruby's `ObjectSpace.memsize_of`, which varies by Ruby version and object layout | 
-<<: !reference [...] | GitLab raises an uncaught `NoMethodError` (a 500) | 
-changes:regexp`, `exists:regexp | GitLab uses Onigmo (Ruby regexps); Go has RE2 only | 

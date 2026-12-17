@@ -142,7 +142,7 @@ func ParseKnownDifferences(text string) ([]KnownDifference, error) {
 		}
 		k, v, err := splitKey(body)
 		if err != nil {
-			return nil, fmt.Errorf("line %d: %v", i+1, err)
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
 		switch k {
 		case "case", "id", "reason", "feature":
@@ -153,7 +153,7 @@ func ParseKnownDifferences(text string) ([]KnownDifference, error) {
 			return nil, fmt.Errorf("line %d: duplicate key %q", i+1, k)
 		}
 		if cur[k], err = parseScalar(v); err != nil {
-			return nil, fmt.Errorf("line %d: %v", i+1, err)
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
 	}
 	if err := done(); err != nil {

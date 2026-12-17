@@ -124,6 +124,22 @@ run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs serve"
 description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
 run = "cog check --ignore-merge-commits \"$(git merge-base origin/main HEAD)..HEAD\""
 
+[tasks."compat-matrix"]
+description = "Replay the compatibility cases and regenerate the matrix in docs/reference/gitlab-compatibility.md"
+env = { COMPAT_RESULTS = "dist/compat-results.json" }
+run = [
+  "go test -count=1 -run TestCompatReplay ./internal/compat",
+  "go run ./tools/compatgen",
+]
+
+[tasks."compat-matrix-check"]
+description = "Fail if regenerating the compatibility matrix would change docs/reference/gitlab-compatibility.md"
+env = { COMPAT_RESULTS = "dist/compat-results.json" }
+run = [
+  "go test -count=1 -run TestCompatReplay ./internal/compat",
+  "go run ./tools/compatgen -check",
+]
+
 [tasks.check]
 description = "Run the full CI gate locally, serially, as CI does"
 run = [
@@ -131,6 +147,7 @@ run = [
   "mise run lint",
   "mise run lint-scripts",
   "mise run test",
+  "mise run compat-matrix-check",
   "mise run build",
   "mise run check-docs",
   "mise run docs-build",
