@@ -1,7 +1,7 @@
 A .pre job alongside a normal job is valid.
 area: stages
 features: [stages.edge]
-source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1
+source: hand-written
 -- case.yaml --
 mode: pipeline
 -- .gitlab-ci.yml --
