@@ -285,8 +285,6 @@ func TestUnsupported(t *testing.T) {
 		{"{template: Auto-DevOps.gitlab-ci.yml}", "include.template"},
 		{"{component: 'gitlab.com/g/p/c@1'}", "include.component"},
 		{"{artifact: a.yml, job: build}", "include.artifact"},
-		{"ci/*.yml", "include.local.wildcard"},
-		{"{local: 'ci/**.yml'}", "include.local.wildcard"},
 		{"$DIR/a.yml", "include.variables"},
 		{"{local: '${DIR}/a.yml'}", "include.variables"},
 		{"{local: a.yml, rules: [{if: '$X'}]}", "include.rules"},
@@ -580,5 +578,48 @@ func TestDiagnosticsAreRegistered(t *testing.T) {
 	}
 	if n := len(gitlabErrors(res.Diags)); n != 1 {
 		t.Errorf("%d GitLab-view errors, want 1", n)
+	}
+}
+
+// fetchOnly hides the listing capability of the resolver it wraps.
+type fetchOnly struct{ r source.Resolver }
+
+func (f fetchOnly) Fetch(ctx context.Context, req source.Request) (*source.Fetched, error) {
+	return f.r.Fetch(ctx, req)
+}
+
+// TestWildcardWithoutLister: a resolver that cannot list leaves a wildcard
+// unsupported (TOOL001) and skips it.
+func TestWildcardWithoutLister(t *testing.T) {
+	res := run(t, map[string]string{
+		".gitlab-ci.yml": "include: 'ci/*.yml'\njob: {script: x}\n",
+		"ci/a.yml":       "a: {script: x}\n",
+	}, func(o *include.Options) { o.Resolver = fetchOnly{o.Resolver} })
+	var feats []string
+	for _, d := range res.Diags.All() {
+		if d.Code == diag.TOOLUnsupported {
+			feats = append(feats, d.Feature)
+		}
+	}
+	if len(feats) != 1 || feats[0] != "include.local.wildcard" || res.Complete {
+		t.Fatalf("features %v, complete %v", feats, res.Complete)
+	}
+}
+
+// TestWildcardProvenance: an expanded wildcard's files are separate edges,
+// in byte order, whose entry is the wildcard as written.
+func TestWildcardProvenance(t *testing.T) {
+	res := run(t, map[string]string{
+		".gitlab-ci.yml": "include: '/ci/**/*.yml'\njob: {script: x}\n",
+		"ci/b.yml":       "b: {script: x}\n",
+		"ci/a/x.yml":     "x: {script: x}\n",
+		"ci/B.yml":       "B: {script: x}\n",
+	})
+	var locs []string
+	for _, e := range res.Graph.Edges {
+		locs = append(locs, e.Location)
+	}
+	if got := strings.Join(locs, " "); got != "ci/B.yml ci/a/x.yml ci/b.yml" {
+		t.Fatalf("edges %q\n%s", got, dumpDiags(res.Diags))
 	}
 }

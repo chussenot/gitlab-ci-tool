@@ -107,3 +107,8 @@ entries:
         lines: 67-79
       - path: lib/expand_variables.rb
         lines: 6-6
+  - go: internal/include/wildcard.go
+    note: Wildcard local include matching (RE2 pattern from the glob), as Gitaly applies it to the commit's tree in byte order.
+    upstream:
+      - path: app/models/repository.rb
+        lines: 1256-1269

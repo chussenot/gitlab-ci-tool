@@ -17,8 +17,10 @@
 //     UrlSanitizer.valid? says so; a hash is kept; anything else fails with
 //     "Each include must be a hash or a string"; include: null and [] are
 //     no includes at all;
-//   - the Filter (include:rules), the LocationExpander (project file arrays,
-//     wildcards) and the VariablesExpander;
+//   - the Filter (include:rules), the LocationExpander (project file arrays;
+//     local wildcards matched like Repository#search_files_by_wildcard_path
+//     against the files a source.Lister lists, without the including file
+//     itself) and the VariablesExpander;
 //   - the Matcher: exactly one of local, project, remote, template, artifact,
 //     component, with GitLab's two messages (the location printed with
 //     to_json);
@@ -60,7 +62,7 @@
 // (a symbolic link), which GitLab does not report.
 //
 // Include forms the tool does not resolve yet — project, remote, template,
-// component, artifact, local wildcards, variables in locations, include:rules
+// component, artifact, variables in locations, include:rules
 // and include:inputs — each produce a TOOL001 diagnostic with their feature
 // id, and the include is skipped: the result is then incomplete.
 //
@@ -72,8 +74,10 @@
 // names the include that supplied the winner) and an include-merge derivation
 // for each map merged from several documents, the root included.
 //
-// # Known approximation
+// # Total size
 //
-// GitLab sums ObjectSpace.memsize_of of each file's content for the total size
-// limit; the tool estimates it from the byte size (rubyStringMemsize).
+// GitLab sums ObjectSpace.memsize_of of each file's content string, per include
+// list, for ci_max_total_yaml_size_bytes; rubyStringMemsize reproduces the
+// recorded Ruby 3.4.13 values from the byte size. A wildcard against a
+// Resolver that is not a source.Lister is reported as TOOL001.
 package include

@@ -1,6 +1,7 @@
 package include
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -89,7 +90,7 @@ func TestYAMLExtension(t *testing.T) {
 }
 
 func TestMemsize(t *testing.T) {
-	for n, want := range map[int]int64{0: 40, 15: 40, 16: 80, 615: 640, 616: 657, 1000: 1041} {
+	for n, want := range map[int]int64{0: 40, 15: 40, 16: 80, 55: 80, 56: 160, 135: 160, 136: 320, 295: 320, 296: 640, 614: 640, 615: 40, 1000: 40} {
 		if got := rubyStringMemsize(n); got != want {
 			t.Errorf("memsize(%d) = %d, want %d", n, got, want)
 		}
@@ -126,5 +127,26 @@ func TestBlobURL(t *testing.T) {
 	want := "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/a%20b%23.yml"
 	if got != want {
 		t.Errorf("got %s", got)
+	}
+}
+
+func TestWildcardRegexp(t *testing.T) {
+	files := []string{"a.yml", "ci/a.yml", "ci/b/c.yml", "ci/x.yaml", "cia.yml", "d/ci/a.yml"}
+	for pattern, want := range map[string]string{
+		"ci/*.yml":    "ci/a.yml",
+		"ci/**.yml":   "ci/a.yml ci/b/c.yml",
+		"**/a.yml":    "a.yml ci/a.yml d/ci/a.yml",
+		"ci/**/*.yml": "ci/a.yml ci/b/c.yml",
+		"ci*.yml":     "cia.yml",
+		"c?/*.yml":    "",
+		"*":           "a.yml cia.yml",
+	} {
+		got, err := matchWildcard(pattern, files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s matched %q, want %q", pattern, got, want)
+		}
 	}
 }
