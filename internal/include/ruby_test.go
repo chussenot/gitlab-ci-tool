@@ -1,0 +1,130 @@
+package include
+
+import (
+	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+var meta = tree.Meta{Deriv: prov.Parse(prov.PointSpan(prov.Pos{Line: 1, Col: 1}), prov.ParseDetail{})}
+
+func str(s string) *tree.Node { return tree.NewStr(s, meta) }
+func sym(s string) *tree.Node { return tree.NewSym(s, meta) }
+
+func mapOf(kv ...*tree.Node) *tree.Node {
+	b := tree.NewMapBuilder(len(kv) / 2)
+	for i := 0; i < len(kv); i += 2 {
+		b.Set(kv[i], kv[i+1])
+	}
+	return b.Node(meta)
+}
+
+func TestRubyInspect(t *testing.T) {
+	tests := []struct {
+		n    *tree.Node
+		want string
+	}{
+		{str("a\"b\n#{x}"), `"a\"b\n\#{x}"`},
+		{sym("a"), ":a"},
+		{sym("a b"), `:"a b"`},
+		{tree.NewSeq([]*tree.Node{str("a.yml"), tree.NewNull(meta), tree.NewInt(1, meta)}, meta), `["a.yml", nil, 1]`},
+		{mapOf(sym("a"), tree.NewInt(1, meta), sym("b c"), str("x"), str("k"), tree.NewNull(meta)), `{a: 1, "b c": "x", "k" => nil}`},
+		{mapOf(), "{}"},
+	}
+	for _, tt := range tests {
+		if got := rubyInspect(tt.n); got != tt.want {
+			t.Errorf("inspect %v = %s, want %s", tt.n, got, tt.want)
+		}
+	}
+	if got := rubyToS(tree.NewNull(meta)); got != "" {
+		t.Errorf("nil.to_s = %q", got)
+	}
+	if got := rubyToS(tree.NewFloat(1, meta)); got != "1.0" {
+		t.Errorf("1.0.to_s = %q", got)
+	}
+}
+
+func TestRubyToJSON(t *testing.T) {
+	n := mapOf(sym("foo"), str("b\"a\\r\n\x01/é"), sym("n"), tree.NewNull(meta), sym("l"),
+		tree.NewSeq([]*tree.Node{tree.NewBool(true, meta), tree.NewInt(2, meta)}, meta))
+	want := `{"foo":"b\"a\\r\n\u0001/é","n":null,"l":[true,2]}`
+	if got := rubyToJSON(n); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+func TestRemoveLeadingSlashes(t *testing.T) {
+	for in, want := range map[string]string{
+		"/a.yml": "a.yml", "///a.yml": "a.yml", "a.yml": "a.yml", "a/b": "a/b",
+		"": "", "a\n/b": "a\nb", "./a": "./a",
+	} {
+		if got := removeLeadingSlashesString(in); got != want {
+			t.Errorf("%q -> %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestValidURL(t *testing.T) {
+	for in, want := range map[string]bool{
+		"https://x/ci.yml": true, " http://x ": true, //nolint:gocritic // the padding is the point: validURL strips it "git://x": true, "ssh://x": true,
+		"HTTPS://x": false, "ftp://x": false, "ci.yml": false, "c:/x.yml": false,
+		"a/b:c": false, "": false, "https:x": true,
+	} {
+		if got := validURL(in); got != want {
+			t.Errorf("validURL(%q) = %v", in, got)
+		}
+	}
+}
+
+func TestYAMLExtension(t *testing.T) {
+	for in, want := range map[string]bool{
+		"a.yml": true, "ci/a.YAML": true, "ci/.yml": false, "ci": false, "a.yml/": true,
+		"a.txt": false, "a.yml.txt": false, "x.yml\nb": true, ".yml": false, "a.ymlx": false,
+	} {
+		if got := yamlExtension.MatchString(rubyBasename(in)); got != want {
+			t.Errorf("%q: %v, want %v", in, got, want)
+		}
+	}
+}
+
+func TestMemsize(t *testing.T) {
+	for n, want := range map[int]int64{0: 40, 15: 40, 16: 80, 615: 640, 616: 657, 1000: 1041} {
+		if got := rubyStringMemsize(n); got != want {
+			t.Errorf("memsize(%d) = %d, want %d", n, got, want)
+		}
+	}
+}
+
+func TestBlank(t *testing.T) {
+	for _, tt := range []struct {
+		n    *tree.Node
+		want bool
+	}{
+		{nil, true}, {tree.NewNull(meta), true}, {tree.NewBool(false, meta), true},
+		{tree.NewBool(true, meta), false}, {str(" \t\n"), true}, {str("x"), false},
+		{mapOf(), true}, {tree.NewSeq(nil, meta), true}, {tree.NewInt(0, meta), false},
+	} {
+		if got := rubyBlank(tt.n); got != tt.want {
+			t.Errorf("blank(%v) = %v", tt.n, got)
+		}
+	}
+}
+
+func TestVariables(t *testing.T) {
+	for in, want := range map[string]bool{
+		"$A/x": true, "${A}": true, "%A%": true, "a$": false, "50%": false, "$1": false, "a.yml": false,
+	} {
+		if got := hasVariables(in); got != want {
+			t.Errorf("%q: %v", in, got)
+		}
+	}
+}
+
+func TestBlobURL(t *testing.T) {
+	got := CompatInstance.BlobURL("ci/a b#.yml")
+	want := "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/a%20b%23.yml"
+	if got != want {
+		t.Errorf("got %s", got)
+	}
+}
