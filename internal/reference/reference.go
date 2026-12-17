@@ -75,11 +75,15 @@ const tag = "!reference"
 
 // Resolve returns a copy of root with every Ref value replaced, and the
 // diagnostics in GitLab's order (the first is the one GitLab raises).
-// Unchanged subtrees are shared with root. Resolve does not modify root.
+// root is first passed through tree.DeepDup, as Resolver#initialize deep_dups
+// it (keys that are neither Strings nor Symbols move to the end of their
+// hash). Unchanged subtrees are shared with root. Resolve does not modify root.
 func Resolve(root *tree.Node) (*tree.Node, []diag.Diagnostic) {
 	if root == nil {
 		return nil, nil
 	}
+	// Resolver#initialize: @config = config.deep_dup.
+	root = tree.DeepDup(root)
 	r := &resolver{root: root, sites: map[string]*site{}}
 	out, _ := r.deep(root, loc{})
 	return out, r.diags
