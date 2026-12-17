@@ -1,0 +1,342 @@
+GitLab's own template Terraform-Module.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Terraform-Module.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Terraform-Module.gitlab-ci.yml
+
+include:
+  - template: Terraform/Module-Base.gitlab-ci.yml  # https://gitlab.com/gitlab-org/gitlab/blob/master/lib/gitlab/ci/templates/Terraform/Module-Base.gitlab-ci.yml
+  - template: Jobs/SAST-IaC.gitlab-ci.yml          # https://gitlab.com/gitlab-org/gitlab/blob/master/lib/gitlab/ci/templates/Jobs/SAST-IaC.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - deploy
+
+# See the included job template at `Terraform/Module-Base.gitlab-ci.yml` to learn about supported variables.
+deploy:
+  extends: .terraform-module:deploy
+  rules:
+    - if: $CI_COMMIT_TAG
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "TERRAFORM_MODULE_DIR": "${CI_PROJECT_DIR}",
+      "TERRAFORM_MODULE_NAME": "${CI_PROJECT_NAME}",
+      "TERRAFORM_MODULE_SYSTEM": "local",
+      "TERRAFORM_MODULE_VERSION": "${CI_COMMIT_TAG}",
+      "SECURE_ANALYZERS_PREFIX": "$CI_TEMPLATE_REGISTRY_HOST/security-products",
+      "SAST_IMAGE_SUFFIX": "",
+      "SAST_EXCLUDED_PATHS": "spec, test, tests, tmp"
+    },
+    ".terraform-module:deploy": {
+      "stage": "deploy",
+      "image": "curlimages/curl:8.10.1",
+      "script": [
+        "TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)",
+        "TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"",
+        "UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"",
+        "tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .",
+        "curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file \"${TAR_FILENAME}\" \"${UPLOAD_URL}\""
+      ]
+    },
+    "iac-sast": {
+      "stage": "test",
+      "artifacts": {
+        "access": "developer",
+        "reports": {
+          "sast": [
+            "gl-sast-report.json"
+          ]
+        },
+        "paths": [
+          "gl-sast-report.json"
+        ]
+      },
+      "rules": [
+        {
+          "when": "never"
+        }
+      ],
+      "variables": {
+        "SEARCH_MAX_DEPTH": 4
+      },
+      "allow_failure": true,
+      "script": [
+        "/analyzer run"
+      ]
+    },
+    "kics-iac-sast": {
+      "stage": "test",
+      "artifacts": {
+        "access": "developer",
+        "reports": {
+          "sast": [
+            "gl-sast-report.json"
+          ]
+        },
+        "paths": [
+          "gl-sast-report.json"
+        ]
+      },
+      "rules": [
+        {
+          "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$SAST_EXCLUDED_ANALYZERS =~ /kics/",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "variables": {
+        "SEARCH_MAX_DEPTH": 4,
+        "SAST_ANALYZER_IMAGE_TAG": 6,
+        "SAST_ANALYZER_IMAGE": "$SECURE_ANALYZERS_PREFIX/kics:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+      },
+      "allow_failure": true,
+      "script": [
+        "/analyzer run"
+      ],
+      "extends": "iac-sast",
+      "image": {
+        "name": "$SAST_ANALYZER_IMAGE"
+      }
+    },
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "deploy": {
+      "stage": "deploy",
+      "image": "curlimages/curl:8.10.1",
+      "script": [
+        "TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)",
+        "TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"",
+        "UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"",
+        "tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .",
+        "curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file \"${TAR_FILENAME}\" \"${UPLOAD_URL}\""
+      ],
+      "extends": ".terraform-module:deploy",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  TERRAFORM_MODULE_DIR: \"${CI_PROJECT_DIR}\"\n  TERRAFORM_MODULE_NAME: \"${CI_PROJECT_NAME}\"\n  TERRAFORM_MODULE_SYSTEM: local\n  TERRAFORM_MODULE_VERSION: \"${CI_COMMIT_TAG}\"\n  SECURE_ANALYZERS_PREFIX: \"$CI_TEMPLATE_REGISTRY_HOST/security-products\"\n  SAST_IMAGE_SUFFIX: ''\n  SAST_EXCLUDED_PATHS: spec, test, tests, tmp\n\".terraform-module:deploy\":\n  stage: deploy\n  image: curlimages/curl:8.10.1\n  script:\n  - TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)\n  - TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"\n  - UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"\n  - tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .\n  - 'curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file\n    \"${TAR_FILENAME}\" \"${UPLOAD_URL}\"'\niac-sast:\n  stage: test\n  artifacts:\n    access: developer\n    reports:\n      sast:\n      - gl-sast-report.json\n    paths:\n    - gl-sast-report.json\n  rules:\n  - when: never\n  variables:\n    SEARCH_MAX_DEPTH: 4\n  allow_failure: true\n  script:\n  - \"/analyzer run\"\nkics-iac-sast:\n  stage: test\n  artifacts:\n    access: developer\n    reports:\n      sast:\n      - gl-sast-report.json\n    paths:\n    - gl-sast-report.json\n  rules:\n  - if: \"$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'\"\n    when: never\n  - if: \"$SAST_EXCLUDED_ANALYZERS =~ /kics/\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  variables:\n    SEARCH_MAX_DEPTH: 4\n    SAST_ANALYZER_IMAGE_TAG: 6\n    SAST_ANALYZER_IMAGE: \"$SECURE_ANALYZERS_PREFIX/kics:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX\"\n  allow_failure: true\n  script:\n  - \"/analyzer run\"\n  extends: iac-sast\n  image:\n    name: \"$SAST_ANALYZER_IMAGE\"\nstages:\n- \".pre\"\n- build\n- test\n- deploy\n- \".post\"\ndeploy:\n  stage: deploy\n  image: curlimages/curl:8.10.1\n  script:\n  - TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)\n  - TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"\n  - UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"\n  - tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .\n  - 'curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file\n    \"${TAR_FILENAME}\" \"${UPLOAD_URL}\"'\n  extends: \".terraform-module:deploy\"\n  rules:\n  - if: \"$CI_COMMIT_TAG\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "iac-sast",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "SEARCH_MAX_DEPTH",
+          "value": "4"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "never"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "script": [
+          "/analyzer run"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "kics-iac-sast",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "SEARCH_MAX_DEPTH",
+          "value": "4"
+        },
+        {
+          "key": "SAST_ANALYZER_IMAGE_TAG",
+          "value": "6"
+        },
+        {
+          "key": "SAST_ANALYZER_IMAGE",
+          "value": "$SECURE_ANALYZERS_PREFIX/kics:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$SAST_EXCLUDED_ANALYZERS =~ /kics/",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "script": [
+          "/analyzer run"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "curlimages/curl:8.10.1"
+        },
+        "script": [
+          "TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)",
+          "TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"",
+          "UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"",
+          "tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .",
+          "curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file \"${TAR_FILENAME}\" \"${UPLOAD_URL}\""
+        ]
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Terraform/Module-Base.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Terraform/Module-Base.gitlab-ci.yml",
+      "extra": {}
+    },
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Jobs/SAST-IaC.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Jobs/SAST-IaC.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}

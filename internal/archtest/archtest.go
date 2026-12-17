@@ -37,8 +37,9 @@ var layers = map[string]int{
 
 // Unchecked are packages outside the layer table. They may import any table
 // package, but no table package may import them: archtest is this test, and
-// compat is the fixture runner, which drives the whole engine.
-var Unchecked = []string{"archtest", "compat"}
+// compat is the fixture runner, which drives the whole engine, and
+// bench the benchmarks, which do too.
+var Unchecked = []string{"archtest", "bench", "compat"}
 
 // ioAllowed may import os, net and os/exec in non-test files: the one source
 // of I/O, and the CLI. Unchecked packages are exempt too.

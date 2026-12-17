@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("variables:\n  A: first\n  B: b\n  A: second\njob:\n  image: alpine\n  script: echo first\n  stage: test\n  script: echo second\n")
+int64(2097152)

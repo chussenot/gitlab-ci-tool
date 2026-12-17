@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".l1:\n  extends: .l2\n.l2:\n  extends: .l3\n.l3:\n  extends: .l4\n.l4:\n  extends: .l5\n.l5:\n  extends: .l6\n.l6:\n  extends: .l7\n.l7:\n  extends: .l8\n.l8:\n  extends: .l9\n.l9:\n  extends: .l10\n.l10:\n  extends: .l11\n.l11:\n  extends: .l12\n.l12:\n  script: echo\n  image: deep\njob:\n  extends: .l1\n")

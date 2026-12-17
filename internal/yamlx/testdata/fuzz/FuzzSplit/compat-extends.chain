@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte(".root:\n  image: root\n  script: [root]\n  variables: { R: r, LVL: root }\n.mid:\n  extends: .root\n  variables: { M: m, LVL: mid }\njob:\n  extends: .mid\n  variables: { LVL: job }\n")
+int64(2097152)

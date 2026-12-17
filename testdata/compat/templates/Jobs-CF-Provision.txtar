@@ -1,0 +1,121 @@
+GitLab's own template Jobs/CF-Provision.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Jobs/CF-Provision.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+stages:
+  - provision
+
+cloud_formation:
+  image: '${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest'
+  stage: provision
+  script:
+    - gl-cloudformation create-stack
+  rules:
+    - if: '($AUTO_DEVOPS_PLATFORM_TARGET != "EC2") && ($AUTO_DEVOPS_PLATFORM_TARGET != "ECS")'
+      when: never
+    - if: '$CI_KUBERNETES_ACTIVE || $KUBECONFIG'
+      when: never
+    - if: '$CI_COMMIT_TAG || $CI_COMMIT_BRANCH'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "provision",
+      ".post"
+    ],
+    "cloud_formation": {
+      "image": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest",
+      "stage": "provision",
+      "script": [
+        "gl-cloudformation create-stack"
+      ],
+      "rules": [
+        {
+          "if": "($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\")",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- provision\n- \".post\"\ncloud_formation:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest\"\n  stage: provision\n  script:\n  - gl-cloudformation create-stack\n  rules:\n  - if: ($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET !=\n      \"ECS\")\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
+  "stages": [
+    ".pre",
+    "provision",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "provision",
+      "name": "cloud_formation",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\")",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest"
+        },
+        "script": [
+          "gl-cloudformation create-stack"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

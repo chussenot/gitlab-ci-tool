@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("variables:\r\n  A: one\r\njob:\r\n  script:\r\n    - |\r\n      echo one\r\n      echo two\r\n    - >\r\n      folded\r\n      line\r\n")
+int64(2097152)

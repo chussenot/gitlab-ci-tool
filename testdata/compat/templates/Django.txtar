@@ -1,0 +1,331 @@
+GitLab's own template Django.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Django.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This example is for testing Django with MySQL.
+#
+# The test CI/CD variables MYSQL_DB, MYSQL_USER and MYSQL_PASS can be set in the project settings at:
+#     Settings --> CI/CD --> Variables
+#
+# The Django settings in settings.py, used in tests, might look similar to:
+#
+#  DATABASES = {
+#      'default': {
+#         'ENGINE': 'django.db.backends.mysql',
+#         'NAME': os.environ.get('MYSQL_DATABASE'),
+#        	'USER':  os.environ.get('MYSQL_USER'),
+#        	'PASSWORD': os.environ.get('MYSQL_PASSWORD'),
+#       	'HOST': 'mysql',
+#     	  'PORT': '3306',
+#         'CONN_MAX_AGE':60,
+#      },
+#  }
+#
+# It is possible to use '--settings' to specify a custom settings file on the command line below or use an environment
+# variable to trigger an include on the bottom of your settings.py:
+#   if os.environ.get('DJANGO_CONFIG')=='test':
+#       from .settings_test import *
+#
+# It is also possible to hardcode the database name and credentials in the settings.py file and in the .gitlab-ci.yml file.
+#
+# The mysql service needs some variables too. See https://hub.docker.com/_/mysql for possible mysql env variables
+# Note that when using a service in GitLab CI/CD that needs environment variables to run, only variables defined in
+# .gitlab-ci.yml are passed to the service and variables defined in the GitLab UI are not.
+# https://gitlab.com/gitlab-org/gitlab/-/issues/30178
+
+variables:
+  # DJANGO_CONFIG: "test"
+  MYSQL_DATABASE: $MYSQL_DB
+  MYSQL_ROOT_PASSWORD: $MYSQL_PASS
+  MYSQL_USER: $MYSQL_USER
+  MYSQL_PASSWORD: $MYSQL_PASS
+
+default:
+  image: ubuntu:20.04
+  #
+  # Pick zero or more services to be used on all builds.
+  # Only needed when using a docker container to run your tests in.
+  # Check out: https://docs.gitlab.com/ee/ci/services/
+  services:
+    - mysql:8.0
+  #
+  # This folder is cached between builds
+  # http://docs.gitlab.com/ee/ci/yaml/README.html#cache
+  cache:
+    paths:
+      - ~/.cache/pip/
+  before_script:
+    - apt -y update
+    - apt -y install apt-utils
+    - apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev
+    - apt -y upgrade
+    - pip3 install -r requirements.txt
+
+
+migrations:
+  stage: build
+  script:
+    - python3 manage.py migrate
+    - python3 manage.py check
+
+
+django-tests:
+  stage: test
+  script:
+    # The MYSQL user only gets permissions for MYSQL_DB, so Django can't create a test database.
+    - echo "GRANT ALL on *.* to '${MYSQL_USER}';"| mysql -u root --password="${MYSQL_ROOT_PASSWORD}" -h mysql
+    # use python3 explicitly. see https://wiki.ubuntu.com/Python/3
+    - python3 manage.py test
+
+deploy:
+  stage: deploy
+  script: echo "Define your deployment script!"
+  environment: production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "MYSQL_DATABASE": "$MYSQL_DB",
+      "MYSQL_ROOT_PASSWORD": "$MYSQL_PASS",
+      "MYSQL_USER": "$MYSQL_USER",
+      "MYSQL_PASSWORD": "$MYSQL_PASS"
+    },
+    "default": {
+      "image": "ubuntu:20.04",
+      "services": [
+        "mysql:8.0"
+      ],
+      "cache": {
+        "paths": [
+          "~/.cache/pip/"
+        ]
+      },
+      "before_script": [
+        "apt -y update",
+        "apt -y install apt-utils",
+        "apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev",
+        "apt -y upgrade",
+        "pip3 install -r requirements.txt"
+      ]
+    },
+    "migrations": {
+      "stage": "build",
+      "script": [
+        "python3 manage.py migrate",
+        "python3 manage.py check"
+      ]
+    },
+    "django-tests": {
+      "stage": "test",
+      "script": [
+        "echo \"GRANT ALL on *.* to '${MYSQL_USER}';\"| mysql -u root --password=\"${MYSQL_ROOT_PASSWORD}\" -h mysql",
+        "python3 manage.py test"
+      ]
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "echo \"Define your deployment script!\"",
+      "environment": "production"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  MYSQL_DATABASE: \"$MYSQL_DB\"\n  MYSQL_ROOT_PASSWORD: \"$MYSQL_PASS\"\n  MYSQL_USER: \"$MYSQL_USER\"\n  MYSQL_PASSWORD: \"$MYSQL_PASS\"\ndefault:\n  image: ubuntu:20.04\n  services:\n  - mysql:8.0\n  cache:\n    paths:\n    - \"~/.cache/pip/\"\n  before_script:\n  - apt -y update\n  - apt -y install apt-utils\n  - apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev\n  - apt -y upgrade\n  - pip3 install -r requirements.txt\nmigrations:\n  stage: build\n  script:\n  - python3 manage.py migrate\n  - python3 manage.py check\ndjango-tests:\n  stage: test\n  script:\n  - echo \"GRANT ALL on *.* to '${MYSQL_USER}';\"| mysql -u root --password=\"${MYSQL_ROOT_PASSWORD}\"\n    -h mysql\n  - python3 manage.py test\ndeploy:\n  stage: deploy\n  script: echo \"Define your deployment script!\"\n  environment: production\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "migrations",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "paths": [
+            "~/.cache/pip/"
+          ],
+          "key": "default",
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ubuntu:20.04"
+        },
+        "services": [
+          {
+            "name": "mysql:8.0"
+          }
+        ],
+        "before_script": [
+          "apt -y update",
+          "apt -y install apt-utils",
+          "apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev",
+          "apt -y upgrade",
+          "pip3 install -r requirements.txt"
+        ],
+        "script": [
+          "python3 manage.py migrate",
+          "python3 manage.py check"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "django-tests",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "paths": [
+            "~/.cache/pip/"
+          ],
+          "key": "default",
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ubuntu:20.04"
+        },
+        "services": [
+          {
+            "name": "mysql:8.0"
+          }
+        ],
+        "before_script": [
+          "apt -y update",
+          "apt -y install apt-utils",
+          "apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev",
+          "apt -y upgrade",
+          "pip3 install -r requirements.txt"
+        ],
+        "script": [
+          "echo \"GRANT ALL on *.* to '${MYSQL_USER}';\"| mysql -u root --password=\"${MYSQL_ROOT_PASSWORD}\" -h mysql",
+          "python3 manage.py test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "paths": [
+            "~/.cache/pip/"
+          ],
+          "key": "default",
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ubuntu:20.04"
+        },
+        "services": [
+          {
+            "name": "mysql:8.0"
+          }
+        ],
+        "before_script": [
+          "apt -y update",
+          "apt -y install apt-utils",
+          "apt -y install net-tools python3.8 python3-pip mysql-client libmysqlclient-dev",
+          "apt -y upgrade",
+          "pip3 install -r requirements.txt"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

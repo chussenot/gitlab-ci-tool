@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("include:\n  - ci/a.yml\n  - ci/b.yml\n  - ci/c.yml\njob:\n  script: echo\n")

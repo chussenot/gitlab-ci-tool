@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".a:\n  script: [a]\n  image: a\n  variables: { A: a, SHARED: a }\n.b:\n  script: [b]\n  variables: { B: b, SHARED: b }\njob:\n  extends: [.a, .b]\n")

@@ -99,6 +99,10 @@ func (LocalEngine) Run(c *Case) Observed {
 	if !ok {
 		return unsupported
 	}
+	claimed := FieldYAMLError | FieldMerged | FieldIncludes
+	if typedStageMayRewrite(mv) {
+		claimed = FieldYAMLError | FieldIncludes
+	}
 	incs := res.Graph.Includes()
 	items := make([]Value, len(incs))
 	str := func(s string) Value {
@@ -125,10 +129,48 @@ func (LocalEngine) Run(c *Case) Observed {
 		)
 	}
 	return Observed{
-		Implemented: FieldYAMLError | FieldMerged | FieldIncludes,
+		Implemented: claimed,
 		Merged:      mv,
 		Includes:    NewArray(items...),
 	}
+}
+
+// typedStageMayRewrite reports whether typed composition (stage 6, not
+// implemented yet) would rewrite part of merged in place. GitLab's
+// Config#to_hash is the very hash the typed entries keep as their own config,
+// and a few entries normalise it when their value is read: artifacts:reports
+// (each report path becomes an array), retry (when and exit_codes become
+// arrays, a null exit_codes is deleted), allow_failure:exit_codes (an array),
+// release:assets (its links). Which jobs are rewritten depends on the entry
+// being valid, so until stage 6 exists merged is not claimed for a
+// configuration holding any of these.
+//
+// The rewriting entries are lib/gitlab/ci/config/entry/{artifacts,retry,
+// allow_failure,release}.rb and release/assets.rb, each in #value.
+func typedStageMayRewrite(merged Value) bool {
+	for _, job := range merged.Members {
+		if job.Value.Kind != Object {
+			continue
+		}
+		has := func(path ...string) bool {
+			v := job.Value
+			for _, k := range path {
+				if v.Kind != Object {
+					return false
+				}
+				var ok bool
+				if v, ok = v.Get(k); !ok {
+					return false
+				}
+			}
+			return true
+		}
+		if has("artifacts", "reports") || has("allow_failure", "exit_codes") ||
+			has("retry", "when") || has("retry", "exit_codes") || has("release", "assets") {
+			return true
+		}
+	}
+	return false
 }
 
 // treeValue renders n as the oracle writes values (render.MergedJSON), false

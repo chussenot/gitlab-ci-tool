@@ -1,0 +1,172 @@
+GitLab's own template Verify/Load-Performance-Testing.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Verify/Load-Performance-Testing.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Verify/Load-Performance-Testing.gitlab-ci.yml
+
+# Read more about the feature here: https://docs.gitlab.com/ci/testing/code_quality/
+
+stages:
+  - build
+  - test
+  - deploy
+  - performance
+
+load_performance:
+  stage: performance
+  image: docker:27.3
+  variables:
+    K6_IMAGE: grafana/k6
+    K6_VERSION: 0.54.0
+    K6_TEST_FILE: https://raw.githubusercontent.com/grafana/k6/master/examples/http_get.js
+    K6_OPTIONS: ''
+    K6_DOCKER_OPTIONS: ''
+  services:
+    - docker:27.3-dind
+  script:
+    - docker run --rm -v "$(pwd)":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS
+  artifacts:
+    reports:
+      load_performance: load-performance.json
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "performance",
+      ".post"
+    ],
+    "load_performance": {
+      "stage": "performance",
+      "image": "docker:27.3",
+      "variables": {
+        "K6_IMAGE": "grafana/k6",
+        "K6_VERSION": "0.54.0",
+        "K6_TEST_FILE": "https://raw.githubusercontent.com/grafana/k6/master/examples/http_get.js",
+        "K6_OPTIONS": "",
+        "K6_DOCKER_OPTIONS": ""
+      },
+      "services": [
+        "docker:27.3-dind"
+      ],
+      "script": [
+        "docker run --rm -v \"$(pwd)\":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS"
+      ],
+      "artifacts": {
+        "reports": {
+          "load_performance": [
+            "load-performance.json"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- deploy\n- performance\n- \".post\"\nload_performance:\n  stage: performance\n  image: docker:27.3\n  variables:\n    K6_IMAGE: grafana/k6\n    K6_VERSION: 0.54.0\n    K6_TEST_FILE: https://raw.githubusercontent.com/grafana/k6/master/examples/http_get.js\n    K6_OPTIONS: ''\n    K6_DOCKER_OPTIONS: ''\n  services:\n  - docker:27.3-dind\n  script:\n  - docker run --rm -v \"$(pwd)\":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION\n    run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS\n  artifacts:\n    reports:\n      load_performance:\n      - load-performance.json\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    "performance",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 4,
+      "stage": "performance",
+      "name": "load_performance",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "K6_IMAGE",
+          "value": "grafana/k6"
+        },
+        {
+          "key": "K6_VERSION",
+          "value": "0.54.0"
+        },
+        {
+          "key": "K6_TEST_FILE",
+          "value": "https://raw.githubusercontent.com/grafana/k6/master/examples/http_get.js"
+        },
+        {
+          "key": "K6_OPTIONS",
+          "value": ""
+        },
+        {
+          "key": "K6_DOCKER_OPTIONS",
+          "value": ""
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind"
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "load_performance": [
+              "load-performance.json"
+            ]
+          }
+        },
+        "script": [
+          "docker run --rm -v \"$(pwd)\":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

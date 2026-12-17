@@ -1,0 +1,217 @@
+GitLab's own template Pages/Jekyll.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Pages/Jekyll.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Pages/Jekyll.gitlab-ci.yml
+
+default:
+  # Template project: https://gitlab.com/pages/jekyll
+  # Docs: https://docs.gitlab.com/ee/pages/
+  image: ruby:3.1.2
+  before_script:
+    - gem install bundler:2.2.22
+    - bundle install
+
+variables:
+  JEKYLL_ENV: production
+  LC_ALL: C.UTF-8
+
+test:
+  stage: test
+  script:
+    - bundle exec jekyll build -d test
+  artifacts:
+    paths:
+      - test
+  except:
+    variables:
+      - $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+pages:
+  stage: deploy
+  script:
+    - bundle exec jekyll build -d public
+  artifacts:
+    paths:
+      - public
+  only:
+    variables:
+      - $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  environment: production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "default": {
+      "image": "ruby:3.1.2",
+      "before_script": [
+        "gem install bundler:2.2.22",
+        "bundle install"
+      ]
+    },
+    "variables": {
+      "JEKYLL_ENV": "production",
+      "LC_ALL": "C.UTF-8"
+    },
+    "test": {
+      "stage": "test",
+      "script": [
+        "bundle exec jekyll build -d test"
+      ],
+      "artifacts": {
+        "paths": [
+          "test"
+        ]
+      },
+      "except": {
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      }
+    },
+    "pages": {
+      "stage": "deploy",
+      "script": [
+        "bundle exec jekyll build -d public"
+      ],
+      "artifacts": {
+        "paths": [
+          "public"
+        ]
+      },
+      "only": {
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      },
+      "environment": "production"
+    }
+  },
+  "merged_yaml": "---\ndefault:\n  image: ruby:3.1.2\n  before_script:\n  - gem install bundler:2.2.22\n  - bundle install\nvariables:\n  JEKYLL_ENV: production\n  LC_ALL: C.UTF-8\ntest:\n  stage: test\n  script:\n  - bundle exec jekyll build -d test\n  artifacts:\n    paths:\n    - test\n  except:\n    variables:\n    - \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\npages:\n  stage: deploy\n  script:\n  - bundle exec jekyll build -d public\n  artifacts:\n    paths:\n    - public\n  only:\n    variables:\n    - \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n  environment: production\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:3.1.2"
+        },
+        "artifacts": {
+          "paths": [
+            "test"
+          ]
+        },
+        "before_script": [
+          "gem install bundler:2.2.22",
+          "bundle install"
+        ],
+        "script": [
+          "bundle exec jekyll build -d test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "pages",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ],
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:3.1.2"
+        },
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "before_script": [
+          "gem install bundler:2.2.22",
+          "bundle install"
+        ],
+        "script": [
+          "bundle exec jekyll build -d public"
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

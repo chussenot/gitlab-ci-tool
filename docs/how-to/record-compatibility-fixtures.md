@@ -83,9 +83,12 @@ job:
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
 
-Do not put GitLab `doc/` or `ee/` content, or anything copied from GitLab's templates, in a
-case. A case that includes a GitLab template records the template's content in `merged`,
-so it is a copy too.
+Do not put GitLab `doc/` or `ee/` content in a case. The one exception is
+`testdata/compat/templates/`: verbatim copies of GitLab's MIT-licensed
+`lib/gitlab/ci/templates/**` files (`source: template:<path>`, notice in `NOTICE`), each
+the entry file of a `mode: lint` case. A hand-written case that uses
+`include: template:` records the template's content in `merged`, so it is a copy too:
+avoid it.
 
 ## 3. Record
 

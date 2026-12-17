@@ -1,0 +1,147 @@
+GitLab's own template Pages/Zola.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Pages/Zola.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Pages/Zola.gitlab-ci.yml
+
+# Prefer to copy-paste this template instead of include it to ensure forward compatibility
+
+---
+# From: https://www.getzola.org/documentation/deployment/gitlab-pages/
+# Source template is slightly modified to be self-contained
+
+pages:
+  image: alpine:latest
+  variables:
+    # This variable will ensure that the CI runner pulls in your theme from the submodule
+    GIT_SUBMODULE_STRATEGY: recursive
+  before_script:
+    # Install the zola package from the alpine community repositories
+    - apk add --update-cache --repository http://dl-cdn.alpinelinux.org/alpine/edge/community/ zola
+  script:
+    # Execute zola build
+    - zola build --base-url "$CI_PAGES_URL"
+  artifacts:
+    paths:
+      # Path of our artifacts
+      - public
+  # This config will only publish changes that are pushed on the default branch
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  environment: production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "pages": {
+      "image": "alpine:latest",
+      "variables": {
+        "GIT_SUBMODULE_STRATEGY": "recursive"
+      },
+      "before_script": [
+        "apk add --update-cache --repository http://dl-cdn.alpinelinux.org/alpine/edge/community/ zola"
+      ],
+      "script": [
+        "zola build --base-url \"$CI_PAGES_URL\""
+      ],
+      "artifacts": {
+        "paths": [
+          "public"
+        ]
+      },
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        }
+      ],
+      "environment": "production"
+    }
+  },
+  "merged_yaml": "---\npages:\n  image: alpine:latest\n  variables:\n    GIT_SUBMODULE_STRATEGY: recursive\n  before_script:\n  - apk add --update-cache --repository http://dl-cdn.alpinelinux.org/alpine/edge/community/\n    zola\n  script:\n  - zola build --base-url \"$CI_PAGES_URL\"\n  artifacts:\n    paths:\n    - public\n  rules:\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n  environment: production\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pages",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [
+        {
+          "key": "GIT_SUBMODULE_STRATEGY",
+          "value": "recursive"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "before_script": [
+          "apk add --update-cache --repository http://dl-cdn.alpinelinux.org/alpine/edge/community/ zola"
+        ],
+        "script": [
+          "zola build --base-url \"$CI_PAGES_URL\""
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

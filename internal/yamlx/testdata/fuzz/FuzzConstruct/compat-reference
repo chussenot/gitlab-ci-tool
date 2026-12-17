@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".setup:\n  script:\n    - echo setup\n    - echo more\n.vars:\n  variables:\n    A: \"1\"\n    B: \"2\"\njob:\n  variables:\n    A: !reference [.vars, variables, A]\n    C: \"3\"\n  script:\n    - !reference [.setup, script]\n    - make\n")

@@ -176,3 +176,52 @@ templates (Auto-DevOps), a synthetic 1,000-job configuration with 3-level `exten
 200-instance `parallel:matrix`. Budgets are set in Phase 5 after a baseline. The design
 target is that full provenance costs under 2× the time of a provenance-free run of the same
 engine (measured with a build tag that stubs derivations, used only for this benchmark).
+
+### 7.1 Baseline (slice 1)
+
+The benchmarks are in [`internal/bench`](https://github.com/chussenot/gitlab-ci-tool/tree/main/internal/bench);
+`mise run bench` runs them (five runs each, for `benchstat`) and
+`mise run bench-overhead` the with/without-derivations pair. The raw numbers are
+committed in `internal/bench/baseline.txt`; the table is the median of five runs on a 4-vCPU
+Xeon 2.1 GHz container (Go 1.27.5). The slice-1 engine covers stages 1–5, so these are the
+costs of loading, includes, `extends`, `!reference` and the edge stages, plus rendering.
+
+| Benchmark | ns/op | B/op | allocs/op |
+|---|---:|---:|---:|
+| `engine.Run`, small config (3 jobs, 1 include) | 220 µs | 228 KiB | 1,571 |
+| `engine.Run`, `Jobs/SAST` template (21 KB, the largest that loads) | 2.77 ms | 1.44 MiB | 19,943 |
+| `engine.Run`, synthetic 500 jobs | 34.0 ms | 19.6 MiB | 263,834 |
+| `engine.Run`, synthetic 1,000 jobs | 63.1 ms | 37.1 MiB | 518,862 |
+| `engine.Run`, synthetic 2,000 jobs | 123.9 ms | 72.2 MiB | 1,037,837 |
+| stage `yamlx.LoadFile`, 2,000 jobs (21 files) | 55.7 ms | 31.3 MiB | 526,208 |
+| stage `include` (loads every file), 2,000 jobs | 57.6 ms | 34.0 MiB | 526,956 |
+| stage `extends`, 2,000 jobs | 27.9 ms | 26.5 MiB | 368,422 |
+| stage `reference`, 2,000 jobs | 15.1 ms | 8.3 MiB | 134,084 |
+| stage `render.MergedYAML`, 2,000 jobs | 36.0 ms | 15.8 MiB | 144,782 |
+
+The synthetic configuration has 20 local include files, ten hidden `.mid-k` jobs extending
+one `.base` (so every job is a three-level chain), and a `!reference` in every fourth job.
+`Jobs/Dependency-Scanning.v2` is larger (29 KB) but starts with a `spec:` header, which the
+engine does not implement yet, so `Jobs/SAST` stands for "the largest template". Per-stage
+numbers for 500 and 1,000 jobs are in the baseline file. No budget is set yet (Phase 5).
+
+**Scaling.** Time and allocations grow linearly with the job count: 34 → 63 → 124 ms for
+500 → 1,000 → 2,000 jobs (×1.9, ×2.0), allocations ×1.97 and ×2.00, and every stage
+scales the same way. No quadratic behaviour was found. Loading the YAML is the largest
+single cost (about 45 % of a run); about 62 µs and 520 allocations per job in total.
+
+**Provenance overhead.** `-tags provstub` replaces `prov.New` with a function returning one
+shared derivation (`internal/prov/new_stub.go`; the build is wrong on purpose). Medians of five runs:
+
+| Benchmark | with derivations | stub | ratio | allocs with / stub |
+|---|---:|---:|---:|---:|
+| `Jobs/SAST` template | 2.77 ms | 2.76 ms | 1.00 | 19,943 / 14,523 |
+| synthetic 500 jobs | 34.0 ms | 31.5 ms | 1.08 | 263,834 / 180,048 |
+| synthetic 1,000 jobs | 63.1 ms | 54.7 ms | 1.16 | 518,862 / 352,957 |
+| synthetic 2,000 jobs | 123.9 ms | 108.9 ms | 1.14 | 1,037,837 / 707,690 |
+
+Derivations cost about 14 % time and 33 % allocations on the large inputs, well inside the 2×
+target, which is reported here and not yet enforced. The stub removes the derivation objects
+only, not the spans and metadata nodes keep, so it is a lower bound of the cost of
+provenance; the small configuration (0.2 ms) is too short to measure a difference above the noise.
+

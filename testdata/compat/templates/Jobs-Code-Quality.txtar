@@ -1,0 +1,258 @@
+GitLab's own template Jobs/Code-Quality.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Jobs/Code-Quality.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+code_quality:
+  stage: test
+  image: docker:29.1.4
+  allow_failure: true
+  services:
+    - name: 'docker:29.1.4-dind'
+      command: ['--tls=false', '--host=tcp://0.0.0.0:2375']
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_CERT_PATH: ""
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_VERIFY: ""
+    CODE_QUALITY_IMAGE_TAG: "0.96.0-gitlab.5"
+    CODE_QUALITY_IMAGE: "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/codequality:$CODE_QUALITY_IMAGE_TAG"
+    DOCKER_SOCKET_PATH: /var/run/docker.sock
+  needs: []
+  script:
+    - export SOURCE_CODE=${SOURCE_CODE:-$PWD}
+    - |
+      if ! docker info &>/dev/null; then
+        if [ -z "$DOCKER_HOST" ] && [ -n "$KUBERNETES_PORT" ]; then
+          export DOCKER_HOST='tcp://localhost:2375'
+        fi
+      fi
+    - | # this is required to avoid undesirable reset of Docker image ENV variables being set on build stage
+      function propagate_env_vars() {
+        CURRENT_ENV=$(printenv)
+
+        for VAR_NAME; do
+          echo $CURRENT_ENV | grep "${VAR_NAME}=" > /dev/null && echo "--env $VAR_NAME "
+        done
+      }
+    - |
+      if [ -n "$CODECLIMATE_REGISTRY_USERNAME" ] && [ -n "$CODECLIMATE_REGISTRY_PASSWORD" ] && [ -n "$CODECLIMATE_PREFIX" ]; then
+        CODECLIMATE_REGISTRY=${CODECLIMATE_PREFIX%%/*}
+        docker login "$CODECLIMATE_REGISTRY" --username "$CODECLIMATE_REGISTRY_USERNAME" --password "$CODECLIMATE_REGISTRY_PASSWORD"
+      fi
+    - docker pull --quiet "$CODE_QUALITY_IMAGE"
+    - |
+      docker run --rm \
+        $(propagate_env_vars \
+          SOURCE_CODE \
+          TIMEOUT_SECONDS \
+          CODECLIMATE_DEBUG \
+          CODECLIMATE_DEV \
+          REPORT_STDOUT \
+          REPORT_FORMAT \
+          ENGINE_MEMORY_LIMIT_BYTES \
+          CODECLIMATE_PREFIX \
+          CODECLIMATE_REGISTRY_USERNAME \
+          CODECLIMATE_REGISTRY_PASSWORD \
+          DOCKER_SOCKET_PATH \
+        ) \
+        --volume "$PWD":/code \
+        --volume "$DOCKER_SOCKET_PATH":/var/run/docker.sock \
+        "$CODE_QUALITY_IMAGE" /code
+  artifacts:
+    access: 'developer'
+    reports:
+      codequality: gl-code-quality-report.json
+    paths: [gl-code-quality-report.json]
+    expire_in: 1 week
+  dependencies: []
+  rules:
+    - if: '$CODE_QUALITY_DISABLED'
+      when: never
+    - if: '$CI_COMMIT_TAG || $CI_COMMIT_BRANCH'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "code_quality": {
+      "stage": "test",
+      "image": "docker:29.1.4",
+      "allow_failure": true,
+      "services": [
+        {
+          "name": "docker:29.1.4-dind",
+          "command": [
+            "--tls=false",
+            "--host=tcp://0.0.0.0:2375"
+          ]
+        }
+      ],
+      "variables": {
+        "DOCKER_DRIVER": "overlay2",
+        "DOCKER_CERT_PATH": "",
+        "DOCKER_TLS_CERTDIR": "",
+        "DOCKER_TLS_VERIFY": "",
+        "CODE_QUALITY_IMAGE_TAG": "0.96.0-gitlab.5",
+        "CODE_QUALITY_IMAGE": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/codequality:$CODE_QUALITY_IMAGE_TAG",
+        "DOCKER_SOCKET_PATH": "/var/run/docker.sock"
+      },
+      "needs": [],
+      "script": [
+        "export SOURCE_CODE=${SOURCE_CODE:-$PWD}",
+        "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+        "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+        "if [ -n \"$CODECLIMATE_REGISTRY_USERNAME\" ] && [ -n \"$CODECLIMATE_REGISTRY_PASSWORD\" ] && [ -n \"$CODECLIMATE_PREFIX\" ]; then\n  CODECLIMATE_REGISTRY=${CODECLIMATE_PREFIX%%/*}\n  docker login \"$CODECLIMATE_REGISTRY\" --username \"$CODECLIMATE_REGISTRY_USERNAME\" --password \"$CODECLIMATE_REGISTRY_PASSWORD\"\nfi\n",
+        "docker pull --quiet \"$CODE_QUALITY_IMAGE\"",
+        "docker run --rm \\\n  $(propagate_env_vars \\\n    SOURCE_CODE \\\n    TIMEOUT_SECONDS \\\n    CODECLIMATE_DEBUG \\\n    CODECLIMATE_DEV \\\n    REPORT_STDOUT \\\n    REPORT_FORMAT \\\n    ENGINE_MEMORY_LIMIT_BYTES \\\n    CODECLIMATE_PREFIX \\\n    CODECLIMATE_REGISTRY_USERNAME \\\n    CODECLIMATE_REGISTRY_PASSWORD \\\n    DOCKER_SOCKET_PATH \\\n  ) \\\n  --volume \"$PWD\":/code \\\n  --volume \"$DOCKER_SOCKET_PATH\":/var/run/docker.sock \\\n  \"$CODE_QUALITY_IMAGE\" /code\n"
+      ],
+      "artifacts": {
+        "access": "developer",
+        "reports": {
+          "codequality": [
+            "gl-code-quality-report.json"
+          ]
+        },
+        "paths": [
+          "gl-code-quality-report.json"
+        ],
+        "expire_in": "1 week"
+      },
+      "dependencies": [],
+      "rules": [
+        {
+          "if": "$CODE_QUALITY_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\ncode_quality:\n  stage: test\n  image: docker:29.1.4\n  allow_failure: true\n  services:\n  - name: docker:29.1.4-dind\n    command:\n    - \"--tls=false\"\n    - \"--host=tcp://0.0.0.0:2375\"\n  variables:\n    DOCKER_DRIVER: overlay2\n    DOCKER_CERT_PATH: ''\n    DOCKER_TLS_CERTDIR: ''\n    DOCKER_TLS_VERIFY: ''\n    CODE_QUALITY_IMAGE_TAG: 0.96.0-gitlab.5\n    CODE_QUALITY_IMAGE: \"$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/codequality:$CODE_QUALITY_IMAGE_TAG\"\n    DOCKER_SOCKET_PATH: \"/var/run/docker.sock\"\n  needs: []\n  script:\n  - export SOURCE_CODE=${SOURCE_CODE:-$PWD}\n  - |\n    if ! docker info &>/dev/null; then\n      if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n        export DOCKER_HOST='tcp://localhost:2375'\n      fi\n    fi\n  - |\n    function propagate_env_vars() {\n      CURRENT_ENV=$(printenv)\n\n      for VAR_NAME; do\n        echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n      done\n    }\n  - |\n    if [ -n \"$CODECLIMATE_REGISTRY_USERNAME\" ] && [ -n \"$CODECLIMATE_REGISTRY_PASSWORD\" ] && [ -n \"$CODECLIMATE_PREFIX\" ]; then\n      CODECLIMATE_REGISTRY=${CODECLIMATE_PREFIX%%/*}\n      docker login \"$CODECLIMATE_REGISTRY\" --username \"$CODECLIMATE_REGISTRY_USERNAME\" --password \"$CODECLIMATE_REGISTRY_PASSWORD\"\n    fi\n  - docker pull --quiet \"$CODE_QUALITY_IMAGE\"\n  - |\n    docker run --rm \\\n      $(propagate_env_vars \\\n        SOURCE_CODE \\\n        TIMEOUT_SECONDS \\\n        CODECLIMATE_DEBUG \\\n        CODECLIMATE_DEV \\\n        REPORT_STDOUT \\\n        REPORT_FORMAT \\\n        ENGINE_MEMORY_LIMIT_BYTES \\\n        CODECLIMATE_PREFIX \\\n        CODECLIMATE_REGISTRY_USERNAME \\\n        CODECLIMATE_REGISTRY_PASSWORD \\\n        DOCKER_SOCKET_PATH \\\n      ) \\\n      --volume \"$PWD\":/code \\\n      --volume \"$DOCKER_SOCKET_PATH\":/var/run/docker.sock \\\n      \"$CODE_QUALITY_IMAGE\" /code\n  artifacts:\n    access: developer\n    reports:\n      codequality:\n      - gl-code-quality-report.json\n    paths:\n    - gl-code-quality-report.json\n    expire_in: 1 week\n  dependencies: []\n  rules:\n  - if: \"$CODE_QUALITY_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "code_quality",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "DOCKER_DRIVER",
+          "value": "overlay2"
+        },
+        {
+          "key": "DOCKER_CERT_PATH",
+          "value": ""
+        },
+        {
+          "key": "DOCKER_TLS_CERTDIR",
+          "value": ""
+        },
+        {
+          "key": "DOCKER_TLS_VERIFY",
+          "value": ""
+        },
+        {
+          "key": "CODE_QUALITY_IMAGE_TAG",
+          "value": "0.96.0-gitlab.5"
+        },
+        {
+          "key": "CODE_QUALITY_IMAGE",
+          "value": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/codequality:$CODE_QUALITY_IMAGE_TAG"
+        },
+        {
+          "key": "DOCKER_SOCKET_PATH",
+          "value": "/var/run/docker.sock"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CODE_QUALITY_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "codequality": [
+              "gl-code-quality-report.json"
+            ]
+          },
+          "paths": [
+            "gl-code-quality-report.json"
+          ],
+          "expire_in": "1 week"
+        },
+        "dependencies": [],
+        "script": [
+          "export SOURCE_CODE=${SOURCE_CODE:-$PWD}",
+          "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "if [ -n \"$CODECLIMATE_REGISTRY_USERNAME\" ] && [ -n \"$CODECLIMATE_REGISTRY_PASSWORD\" ] && [ -n \"$CODECLIMATE_PREFIX\" ]; then\n  CODECLIMATE_REGISTRY=${CODECLIMATE_PREFIX%%/*}\n  docker login \"$CODECLIMATE_REGISTRY\" --username \"$CODECLIMATE_REGISTRY_USERNAME\" --password \"$CODECLIMATE_REGISTRY_PASSWORD\"\nfi\n",
+          "docker pull --quiet \"$CODE_QUALITY_IMAGE\"",
+          "docker run --rm \\\n  $(propagate_env_vars \\\n    SOURCE_CODE \\\n    TIMEOUT_SECONDS \\\n    CODECLIMATE_DEBUG \\\n    CODECLIMATE_DEV \\\n    REPORT_STDOUT \\\n    REPORT_FORMAT \\\n    ENGINE_MEMORY_LIMIT_BYTES \\\n    CODECLIMATE_PREFIX \\\n    CODECLIMATE_REGISTRY_USERNAME \\\n    CODECLIMATE_REGISTRY_PASSWORD \\\n    DOCKER_SOCKET_PATH \\\n  ) \\\n  --volume \"$PWD\":/code \\\n  --volume \"$DOCKER_SOCKET_PATH\":/var/run/docker.sock \\\n  \"$CODE_QUALITY_IMAGE\" /code\n"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

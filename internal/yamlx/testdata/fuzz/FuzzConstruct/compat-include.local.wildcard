@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("shared:\n  script: echo from-underscore\n  when: manual\n")

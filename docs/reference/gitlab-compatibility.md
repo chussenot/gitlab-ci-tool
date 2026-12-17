@@ -98,7 +98,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Not implemented | slice 2 |
+| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Not implemented (1 of 1 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Not implemented | slice 2 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Not implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Not implemented | slice 2 |
@@ -128,6 +128,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
+
+### Real-world corpus
+
+| Feature id | Feature | Status | Planned |
+|---|---|---|---|
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file and compared on `merged` | Not implemented (116 of 134 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 
