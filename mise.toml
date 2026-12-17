@@ -101,8 +101,8 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/ and .claude/hooks/, at warning severity"
-run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
+run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
 
 [tasks."check-docs"]
 description = "Fail on documentation drift: missing front matter, a page outside the four Diátaxis sections, nav and files disagreeing"
