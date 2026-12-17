@@ -58,7 +58,7 @@ func rubyFloat(f float64) string {
 	x, _ := strconv.Atoi(exp)
 	decpt := x + 1 // value = 0.digits × 10^decpt
 	switch {
-	case decpt > 0 && decpt <= 16:
+	case decpt > 0 && decpt < 16: // Ruby writes 1e15 as 1.0e+15
 		if len(digits) <= decpt {
 			return sign + digits + strings.Repeat("0", decpt-len(digits)) + ".0"
 		}

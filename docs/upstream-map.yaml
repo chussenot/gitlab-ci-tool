@@ -27,3 +27,11 @@ entries:
     note: merged_yaml is Psych's to_yaml; the Psych and libyaml ports in internal/render are not GitLab code
     upstream:
       - path: lib/gitlab/ci/config.rb
+  - go: internal/reference
+    note: "Resolver, Reference and Base as one stage; recovery after the first error is the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/yaml/tags/resolver.rb
+      - path: lib/gitlab/ci/config/yaml/tags/reference.rb
+      - path: lib/gitlab/ci/config/yaml/tags/base.rb
+      - path: lib/gitlab/ci/config.rb
+        lines: 241-247
