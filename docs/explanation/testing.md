@@ -143,10 +143,34 @@ and goldens instead.
 5. **Trace goldens**: `trace` output for curated cases (the brief's three-file example
    among them) is golden-tested in human and JSON form.
 
+`internal/invariants` runs 1–4 on every snapshot of every compatibility case and of
+generated multi-file configurations (`invariants.Generate`: includes, `extends` chains,
+`!reference`, anchors, merge keys, duplicate and typed keys), together with stage legality
+of every derivation, stage monotonicity (a value a stage did not touch keeps the very same
+derivation) and the diagnostics' marking rules. A position is "the same" when the origins
+are: the sites of the operations on the way (an `extends` name, a `<<` key) are not where a
+value was written. A test per invariant breaks it on purpose and checks that it is caught.
+
+Two invariants are broken by the engine today. They are not weakened: each is reported as a
+skipped `known-gap/<name>` sub-test with its reason, until its owner decides.
+
+- `monotonic-key`: a key present on both sides of a deep merge keeps the receiver's key
+  node, as Ruby's `Hash#merge!` keeps the existing key object, so after includes and
+  `extends` a job's own key can carry the position of the same key in a base or another file.
+- `override-same-source`: one written value reaches a key by two routes (a merge key or an
+  alias, and `extends` or an include) and the merge records the second as overriding the
+  first, so winner and shadowed value were written at the same place.
+
 ## 5. Determinism
 
 - Run each compat case twice in one process and once with `GOMAXPROCS=1`; outputs must be
-  byte-identical.
+  byte-identical. `internal/invariants` also runs every case and generated input
+  concurrently with a raised `GOMAXPROCS`, each run on a fresh in-memory file system, and
+  compares every rendered snapshot, the merged YAML and JSON, the provenance JSON, the
+  include metadata and the diagnostics with their marks.
+- `FuzzEngine` (`internal/invariants`) feeds an entry file and one included file to the
+  engine: it must never panic, every node must keep a valid derivation, and two runs must
+  give the same bytes. `FUZZ_ALL_INVARIANTS=1` checks every invariant, to explore.
 - No Go map iteration reaches output: enforced with a lint rule (forbid `range` over maps in
   `internal/render`) and by the byte-identity test.
 - No wall-clock, environment or network data in output unless the user asks for it
