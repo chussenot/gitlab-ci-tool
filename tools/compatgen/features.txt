@@ -49,7 +49,16 @@ include.artifact | `artifact:` + `job:` (child pipelines) | slice 4 (recorded ar
 
 ## Composition before validation (stages 3–5)
 extends | Single and multiple bases, order, nesting limit, error messages | slice 1
+extends.merge | Deep merge of hashes, replacement of arrays and scalars | slice 1
+extends.multiple | Several bases, later base wins | slice 1
+extends.chain | A base that itself extends another | slice 1
+extends.nesting | Nesting limit of 10 | slice 1
+extends.default | `extends` and `default:` | slice 1
+extends.errors | Unknown, circular, invalid base; extends on non-jobs | slice 1
 reference | `!reference` resolution, circular chains, not found | slice 1
+reference.nested | A referenced value that itself holds `!reference` | slice 1
+reference.errors | Missing, circular and malformed references | slice 1
+reference.extends-order | `!reference` resolved after `extends` | slice 1
 stages.edge | `.pre` / `.post` | slice 1
 
 ## Entry tree (stage 6)
