@@ -152,9 +152,8 @@ are the definitions that lost.
 `flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
 builds its value (`Array(cfg).flatten` in `Commands`, `Rules`, `Stages`). It therefore
-belongs to the entry stage, `composed`. `internal/prov` still lists `flatten` under the
-`referenced` stage (`opStages` in `op.go`) and no code emits it yet; that table is to be
-corrected when stage 6 lands.
+belongs to the entry stage, `composed` (`opStages` in `internal/prov/op.go` agrees). No code
+emits it yet: it arrives with stage 6.
 
 `override` is the operation that answers "which definition overrides this value?". It is
 emitted by every merge-like operation, so the same query works whether the override came from

@@ -66,6 +66,11 @@ func TestOpNames(t *testing.T) {
 	if !slices.Equal(got, goldenOps) {
 		t.Errorf("op names changed:\n got  %q\n want %q", got, goldenOps)
 	}
+	// GitLab flattens per keyword when the entry builds its value, not while
+	// resolving !reference.
+	if !OpFlatten.AllowedIn(StageComposed) || OpFlatten.AllowedIn(StageReferenced) || OpFlatten.Stage() != StageComposed {
+		t.Errorf("flatten is an entry-stage (composed) op, not a referenced one")
+	}
 	if OpNone.IsValid() || OpNone.Stage() != StageNone || OpNone.AllowedIn(StageLoaded) || Op(99).String() != "op(99)" {
 		t.Error("OpNone / unknown op")
 	}
