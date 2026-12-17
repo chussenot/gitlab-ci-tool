@@ -1,0 +1,7 @@
+.base: &base
+  a: 1
+  b: 1
+job:
+  b: 2
+  <<: *base
+  c: 3

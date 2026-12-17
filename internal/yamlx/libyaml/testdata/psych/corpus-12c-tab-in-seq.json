@@ -1,0 +1,12 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":2,"column":4,"offset":0,"problem":"found character that cannot start any token","context":"while scanning for the next token","message":"(<unknown>): found character that cannot start any token while scanning for the next token at line 2 column 4"},
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"+SEQ","loc":[1,2,1,2],"anchor":null,"tag":null,"implicit":true,"style":1}
+  ]
+}

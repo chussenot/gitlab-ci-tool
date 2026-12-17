@@ -1,0 +1,30 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,3,0,4],"value":"~","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,0,1,1],"value":"b","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[1,3,1,7],"value":"null","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,0,2,1],"value":"c","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[2,2,2,2],"value":"","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[3,0,3,1],"value":"d","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[3,3,3,7],"value":"Null","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,0,4,1],"value":"e","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[4,3,4,7],"value":"NULL","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[5,0,5,1],"value":"f","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[5,3,5,7],"value":"nUll","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[6,0,6,1],"value":"g","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[6,3,6,5],"value":"","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"=VAL","loc":[7,0,7,1],"value":"h","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[7,3,7,6],"value":"~","anchor":null,"tag":null,"plain":false,"quoted":true,"style":2},
+    {"type":"=VAL","loc":[8,0,8,1],"value":"i","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[8,3,8,12],"value":"","anchor":null,"tag":"tag:yaml.org,2002:null","plain":false,"quoted":false,"style":2},
+    {"type":"-MAP","loc":[9,0,9,0]},
+    {"type":"-DOC","loc":[9,0,9,0],"implicit":true},
+    {"type":"-STR","loc":[9,0,9,0]}
+  ]
+}

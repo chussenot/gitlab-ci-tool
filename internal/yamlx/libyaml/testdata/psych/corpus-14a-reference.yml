@@ -1,0 +1,7 @@
+.base:
+  script: [echo a]
+job:
+  script:
+    - !reference [.base, script]
+    - echo b
+  vars: !reference [.base]

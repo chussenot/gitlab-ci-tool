@@ -1,0 +1,28 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,3],"value":"lit","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[0,5,5,0],"value":"line1\n  indented\nline3\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[5,0,5,9],"value":"lit_strip","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[5,11,9,0],"value":"a\nb","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[9,0,9,8],"value":"lit_keep","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[9,10,12,0],"value":"a\n\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[12,0,12,4],"value":"fold","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[12,6,19,0],"value":"a b\nc\n  more\nd\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":5},
+    {"type":"=VAL","loc":[19,0,19,9],"value":"fold_keep","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[19,11,22,0],"value":"a\n\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":5},
+    {"type":"=VAL","loc":[22,0,22,10],"value":"lit_indent","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[22,12,24,0],"value":"  two-extra\n","anchor":null,"tag":null,"plain":false,"quoted":true,"style":4},
+    {"type":"=VAL","loc":[24,0,24,11],"value":"plain_multi","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[24,13,26,3],"value":"a b c","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[27,0,27,8],"value":"dq_multi","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1},
+    {"type":"=VAL","loc":[27,10,29,4],"value":"a bc","anchor":null,"tag":null,"plain":false,"quoted":true,"style":3},
+    {"type":"-MAP","loc":[30,0,30,0]},
+    {"type":"-DOC","loc":[30,0,30,0],"implicit":true},
+    {"type":"-STR","loc":[30,0,30,0]}
+  ]
+}

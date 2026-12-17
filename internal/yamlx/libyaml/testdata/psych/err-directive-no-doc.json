@@ -1,0 +1,8 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":1,"column":1,"offset":0,"problem":"did not find expected <document start>","context":null,"message":"(<unknown>): did not find expected <document start> at line 1 column 1"},
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1}
+  ]
+}

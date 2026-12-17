@@ -1,0 +1,19 @@
+plain: v
+single: 'it''s'
+double: "a\tb\u00e9\x41\
+  c"
+literal: |
+  line1
+  line2
+folded: >-
+  folded
+  text
+
+  para
+keep: |+
+  k
+
+strip: |-
+  s
+indent: |2
+   two

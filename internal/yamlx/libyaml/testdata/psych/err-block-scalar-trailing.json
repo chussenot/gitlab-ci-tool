@@ -1,0 +1,11 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "error": {"line":1,"column":4,"offset":0,"problem":"did not find expected comment or line break","context":"while scanning a block scalar","message":"(<unknown>): did not find expected comment or line break while scanning a block scalar at line 1 column 4"},
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"+DOC","loc":[0,0,0,0],"version":[],"tags":[],"implicit":true},
+    {"type":"+MAP","loc":[0,0,0,0],"anchor":null,"tag":null,"implicit":true,"style":1},
+    {"type":"=VAL","loc":[0,0,0,1],"value":"a","anchor":null,"tag":null,"plain":true,"quoted":false,"style":1}
+  ]
+}

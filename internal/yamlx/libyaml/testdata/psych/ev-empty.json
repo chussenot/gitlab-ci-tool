@@ -1,0 +1,8 @@
+{
+  "psych": "5.2.2",
+  "libyaml": "0.2.5",
+  "events": [
+    {"type":"+STR","loc":[0,0,0,0],"encoding":1},
+    {"type":"-STR","loc":[0,0,0,0]}
+  ]
+}
