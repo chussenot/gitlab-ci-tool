@@ -70,13 +70,10 @@ use.
 
 ## 2. See the include graph
 
+Run the command. You should see the three files, each indented under the file that includes it:
+
 ```console
 $ gitlab-ci-tool includes
-```
-
-You should see the three files, each indented under the file that includes it:
-
-```text
 .gitlab-ci.yml
   → templates/language.yml (include[0], line 1)
     → templates/base.yml (include[0], line 1)
@@ -87,14 +84,11 @@ the order GitLab processes the files in.
 
 ## 3. See the merged configuration
 
-```console
-$ gitlab-ci-tool dump
-```
-
-You should see GitLab's `merged_yaml`: the configuration after includes, `extends` and
+Run the command. You should see GitLab's `merged_yaml`: the configuration after includes, `extends` and
 `!reference`, key order included.
 
-```yaml
+```console
+$ gitlab-ci-tool dump
 ---
 ".base-template":
   image: alpine
@@ -124,14 +118,11 @@ as in GitLab.
 
 ## 4. Ask where each value was written
 
-```console
-$ gitlab-ci-tool dump --provenance
-```
-
-You should see the same configuration, with the position where each value was written
+Run the command with `--provenance`. You should see the same configuration, with the position where each value was written
 appended as a comment:
 
-```yaml
+```console
+$ gitlab-ci-tool dump --provenance
 ---
 ".base-template":
   image: alpine # templates/base.yml:2
@@ -160,13 +151,10 @@ job never mentions them. `build.image` comes from `.gitlab-ci.yml`, line 4.
 
 ## 5. Explain one value
 
+Run the command. You should see:
+
 ```console
 $ gitlab-ci-tool explain build.image
-```
-
-You should see:
-
-```text
 build.image = "golang:1.25"
   written at  .gitlab-ci.yml:4:10
   overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
@@ -192,14 +180,11 @@ configuration. Below `derivation`, the same story as a tree of operations, down 
 
 ## 6. Trace a whole job
 
-```console
-$ gitlab-ci-tool trace --job build
-```
-
-You should see every key of `build`, grouped by how it arrived: the keys the job wrote
+Run the command. You should see every key of `build`, grouped by how it arrived: the keys the job wrote
 itself, then the keys that came through its `extends` chain.
 
-```text
+```console
+$ gitlab-ci-tool trace --job build
 job build at .gitlab-ci.yml:2:1
 own file .gitlab-ci.yml
   image = "golang:1.25"
@@ -234,13 +219,10 @@ column.
 
 ## 7. Ask what `check` says
 
+Run the command. You should see:
+
 ```console
 $ gitlab-ci-tool check
-```
-
-You should see:
-
-```text
 GitLab view
 -----------
   nothing reported
