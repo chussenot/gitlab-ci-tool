@@ -55,9 +55,20 @@ Exit codes: 0 valid, 1 invalid, 2 incomplete, 3 usage or internal error.
 type usageError struct {
 	msg string
 	cmd string // the command whose usage to print; "" for the general usage
+	// brief prints usageHint after the message instead of the whole usage:
+	// the mistake is a value, not the shape of the command line.
+	brief bool
 }
 
+// usageHint is what a brief usage error points to.
+const usageHint = "Run 'gitlab-ci-tool help' for the usage."
+
 func (e *usageError) Error() string { return e.msg }
+
+// briefUsagef is a usage error that prints its message and usageHint only.
+func briefUsagef(cmd, format string, args ...any) error {
+	return &usageError{msg: fmt.Sprintf(format, args...), cmd: cmd, brief: true}
+}
 
 func usagef(cmd, format string, args ...any) error {
 	return &usageError{msg: fmt.Sprintf(format, args...), cmd: cmd}
@@ -112,6 +123,10 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer, env Env) int
 	case err == nil:
 		return code
 	case errors.As(err, &ue):
+		if ue.brief {
+			fmt.Fprintf(stderr, "gitlab-ci-tool: %s\n%s\n", ue.msg, usageHint)
+			return ExitUsage
+		}
 		fmt.Fprintf(stderr, "gitlab-ci-tool: %s\n\n", ue.msg)
 		fmt.Fprint(stderr, usageFor(ue.cmd))
 		return ExitUsage

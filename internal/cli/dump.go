@@ -71,14 +71,14 @@ func parseDumpStage(name string) (prov.Stage, error) {
 		names[i] = d.String()
 	}
 	if err != nil {
-		return 0, usagef("dump", "--stage %q: want %s", name, strings.Join(names, ", "))
+		return 0, briefUsagef("dump", "--stage %q is not a stage; valid stages: %s", name, strings.Join(names, ", "))
 	}
 	for _, d := range dumpStages {
 		if d == st {
 			return st, nil
 		}
 	}
-	return 0, failf("stage %s is not implemented in this slice (%s are)", st, strings.Join(names, ", "))
+	return 0, briefUsagef("dump", "--stage %q is not implemented in this slice; valid stages: %s", name, strings.Join(names, ", "))
 }
 
 // renderDump renders one stage's tree; nil root is handled by the caller.
