@@ -92,7 +92,16 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 }
 
 func checkStamp(stamp Value, pin Pin) error {
-	for k, want := range map[string]string{"gitlab_version": pin.Version, "edition": pin.Edition} {
+	// The commit and the Ruby are checked when the pin names them: a recording
+	// made with --allow-unpinned, or on another Ruby, is not one for this pin.
+	for _, f := range []struct{ key, want string }{
+		{"gitlab_version", pin.Version}, {"edition", pin.Edition},
+		{"gitlab_commit", pin.Commit}, {"ruby", pin.Ruby},
+	} {
+		k, want := f.key, f.want
+		if want == "" {
+			continue
+		}
 		if v, ok := stamp.Get(k); ok && (v.Kind != String || v.Str != want) {
 			return fmt.Errorf("stamp.%s is %s, the pin is %q", k, v.describe(), want)
 		}

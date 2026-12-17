@@ -259,6 +259,25 @@ func TestParseCaseErrors(t *testing.T) {
 	}
 }
 
+// A recording stamped with another commit or another Ruby than the pin's is
+// refused, like one for another version.
+func TestParseCaseStampCommitAndRuby(t *testing.T) {
+	pin := testPin
+	pin.Commit, pin.Ruby = "abc123", "3.4.13"
+	stamped := func(commit, ruby string) string {
+		return archive(rec(`{"stamp":{"gitlab_version":"19.7.0","edition":"ee","gitlab_commit":"` + commit + `","ruby":"` + ruby + `"},"valid":true,"errors":[],"warnings":[]}`))
+	}
+	if _, err := ParseCase(stamped("abc123", "3.4.13"), pin); err != nil {
+		t.Errorf("matching stamp: %v", err)
+	}
+	if _, err := ParseCase(stamped("def456", "3.4.13"), pin); err == nil || !strings.Contains(err.Error(), "stamp.gitlab_commit") {
+		t.Errorf("other commit: err = %v", err)
+	}
+	if _, err := ParseCase(stamped("abc123", "3.3.6"), pin); err == nil || !strings.Contains(err.Error(), "stamp.ruby") {
+		t.Errorf("other ruby: err = %v", err)
+	}
+}
+
 func obsFull(e *Expected) Observed {
 	return Observed{
 		Implemented: FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes,
