@@ -140,7 +140,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
 | `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
-| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`; blobs cut at 10 MiB like `Repository#blobs_at` |
+| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
 
 The repository stand-in is the lowest level that keeps GitLab's include path real:
 `External::File::Local#fetch_local_content` calls `project.repository.blobs_at` inside its
@@ -148,6 +148,13 @@ own `BatchLoader` batch, so the Mapper, Verifier, `File::Local`, its errors and 
 metadata all run unchanged. `Gitlab::Git::Blob` is not used: it needs the
 `charlock_holmes` native gem, so the stand-in returns plain blobs with the attributes
 include code reads.
+
+One part of the repository stand-in decides results, so it follows production closely:
+
+- **Wildcard includes.** `search_files_by_wildcard_path` is `Repository`'s own code (the
+  glob turned into an RE2 pattern with `RE2::Regexp.escape`); Gitaly's
+  `SearchFilesByName` is replaced by matching that pattern, with the `re2` gem, against
+  every path of the case, sorted by bytes as `git ls-tree -r` lists them.
 
 ### Where a recording can differ from a real GitLab 19.7.0-ee
 
@@ -166,6 +173,8 @@ include code reads.
 - **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
   validates through pipeline creation instead (`Gitlab::Ci::Lint#validate`), which is not
   modelled.
+- **Gitaly limits.** Gitaly refuses a wildcard pattern longer than 1000 characters
+  (after RE2 escaping); the stand-in does not.
 - **Not reachable** without the network or the database: `include:project`,
   `include:remote`, `include:component`, `include:template` content beyond what the
   checkout holds, `rules:exists` against a real tree, dry runs. Those are tier-2 (Docker)

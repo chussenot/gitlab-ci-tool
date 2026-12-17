@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 're2'
 
 # The case's repository, served to GitLab's real include code.
 #
@@ -54,7 +55,33 @@ module OracleFake
 
     def ls_files(_ref) = @files.keys.sort
 
+    # Repository#search_files_by_wildcard_path (app/models/repository.rb), verbatim: the
+    # glob becomes an RE2 pattern. Gitaly's SearchFilesByName (query '.', with a filter)
+    # then lists the commit's tree (`git ls-tree -r --full-tree`, so blobs only, in
+    # git's path order, which is byte order of the full paths) and keeps the paths the
+    # pattern matches, with Go's regexp, the same RE2 syntax and semantics.
+    def search_files_by_wildcard_path(path, ref = 'HEAD')
+      regexp_string = RE2::Regexp.escape(path)
+
+      any_directories_or_root = '(.*?\/)?'
+      any_characters = '.*?'
+      any_characters_except_slash = '([^\/])*?'
+
+      regexp_string.gsub!('\*\*\/', any_directories_or_root)
+      regexp_string.gsub!('\*\*', any_characters)
+      regexp_string.gsub!('\*', any_characters_except_slash)
+
+      search_files_by_regexp("^#{regexp_string}$", ref)
+    end
+
     private
+
+    def search_files_by_regexp(filter, ref)
+      return [] unless [SHA, DEFAULT_BRANCH, 'HEAD'].include?(ref)
+
+      re = RE2::Regexp.new(filter)
+      @files.keys.sort_by(&:b).select { |p| re.partial_match?(p) }
+    end
 
     def blob(sha, path, limit)
       return unless sha == SHA
