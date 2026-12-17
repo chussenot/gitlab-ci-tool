@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Prepare the tier-1 oracle: check the Ruby, fetch the pinned GitLab checkout if it is
+# missing, and install the oracle's gems (GitLab's own locked versions) into a private
+# bundle path. Idempotent. Usage and variables: docs/how-to/record-compatibility-fixtures.md.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+pin="$root/gitlab-pin.yaml"
+
+pin_value() { sed -n "s/^$1: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *\$/\1/p" "$pin"; }
+
+want_ruby="$(pin_value ruby)"
+commit="$(pin_value commit)"
+: "${GITLAB_DIR:?set GITLAB_DIR to where the pinned GitLab checkout is (or should be cloned)}"
+: "${ORACLE_BUNDLE_PATH:=${XDG_CACHE_HOME:-$HOME/.cache}/gitlab-ci-tool/oracle/bundle}"
+: "${GITLAB_REPO:=https://gitlab.com/gitlab-org/gitlab.git}"
+
+have_ruby="$(ruby -e 'print RUBY_VERSION')"
+if [ "$have_ruby" != "$want_ruby" ]; then
+  echo "setup: ruby on PATH is $have_ruby; the pin requires $want_ruby" >&2
+  exit 1
+fi
+
+# The directories the oracle reads. Files outside them (a few service constants) are
+# read with `git show`, so a blobless clone fetches them on demand.
+sparse=(lib ee/lib gems app/models app/validators config/feature_flags ee/config/feature_flags
+  config/initializers config/initializers_before_autoloader spec/lib/gitlab/ci)
+
+if [ ! -d "$GITLAB_DIR/.git" ]; then
+  git clone --filter=blob:none --no-checkout "$GITLAB_REPO" "$GITLAB_DIR"
+  git -C "$GITLAB_DIR" sparse-checkout set --cone "${sparse[@]}"
+  git -C "$GITLAB_DIR" checkout --detach "$commit"
+fi
+head="$(git -C "$GITLAB_DIR" rev-parse HEAD)"
+if [ "$head" != "$commit" ]; then
+  echo "setup: $GITLAB_DIR is at $head, not the pinned $commit" >&2
+  exit 1
+fi
+
+export GITLAB_DIR
+export BUNDLE_GEMFILE="$here/Gemfile"
+export BUNDLE_PATH="$ORACLE_BUNDLE_PATH"
+export BUNDLE_FROZEN=true
+bundle install --quiet
+echo "setup: oracle ready (Ruby $have_ruby, GitLab $commit, gems in $ORACLE_BUNDLE_PATH)"

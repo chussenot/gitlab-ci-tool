@@ -1,0 +1,128 @@
+!reference pulls values from other jobs, including one level of nesting inside a script list.
+area: reference
+features: [reference, yaml.reference-tag]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+.setup:
+  script:
+    - echo setup
+    - echo more
+.vars:
+  variables:
+    A: "1"
+    B: "2"
+job:
+  variables:
+    A: !reference [.vars, variables, A]
+    C: "3"
+  script:
+    - !reference [.setup, script]
+    - make
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T19:00:03Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".setup": {
+      "script": [
+        "echo setup",
+        "echo more"
+      ]
+    },
+    ".vars": {
+      "variables": {
+        "A": "1",
+        "B": "2"
+      }
+    },
+    "job": {
+      "variables": {
+        "A": "1",
+        "C": "3"
+      },
+      "script": [
+        [
+          "echo setup",
+          "echo more"
+        ],
+        "make"
+      ]
+    }
+  },
+  "merged_yaml": "---\n\".setup\":\n  script:\n  - echo setup\n  - echo more\n\".vars\":\n  variables:\n    A: '1'\n    B: '2'\njob:\n  variables:\n    A: '1'\n    C: '3'\n  script:\n  - - echo setup\n    - echo more\n  - make\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "A",
+          "value": "1"
+        },
+        {
+          "key": "C",
+          "value": "3"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo setup",
+          "echo more",
+          "make"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

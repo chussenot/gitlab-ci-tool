@@ -27,7 +27,7 @@ audience: contributors
   - `go.yaml.in/yaml/v4` v4.0.0
   - `github.com/goccy/go-yaml` v1.19.2
 
-**⚠️ Ruby and Psych versions in production.** GitLab pins Ruby **3.4.13** (`.ruby-version`). `psych` is not in `Gemfile.lock`, so the version bundled with Ruby is used. Ruby 3.4.0 shipped Psych 5.2.2; I did not verify which Psych ships with 3.4.13. Across 90 corpus files the only difference between Psych 5.1.2 and 5.2.2 is the `0x_`/`0b_`/`0_` case (see §A4). Ruby 3.4 also changed `Hash#inspect` from `{"a"=>1}` / `{:a=>1}` to `{"a" => 1}` / `{a: 1}`. I took that from the Ruby 3.4 release notes and did not check it locally. It changes some error messages (§B2) and in-string interpolation of hashes (§C4).
+**Ruby and Psych versions in production.** GitLab pins Ruby **3.4.13** (`.ruby-version`). `psych` is not in `Gemfile.lock`, so the version bundled with Ruby is used: Psych 5.2.2 with libyaml 0.2.5, verified in Slice 0 (§6). Across 90 corpus files the only difference between Psych 5.1.2 and 5.2.2 is the `0x_`/`0b_`/`0_` case (see §A4). Ruby 3.4 also changed `Hash#inspect` from `{"a"=>1}` / `{:a=>1}` to `{"a" => 1}` / `{a: 1}`. Measured on 3.3.6 and 3.4.13 (§6), it changes some error messages (§B2) and in-string interpolation of hashes (§C4).
 
 ---
 
@@ -186,7 +186,7 @@ The key order of the resulting Ruby Hash is document order. Merged keys keep the
 | Leading-directive preamble bytes | `multi_doc_yaml.rb:66` | same | (falls through to a parse error) |
 | Parsed "deep size" | `yaml.rb:53-54,91-97` → `gems/gitlab-utils/lib/gitlab/utils/deep_size.rb:44-76` | memsize ≤ `max_yaml_size_bytes` | `The parsed YAML is too big` |
 | Depth | same; `with_nesting` counts the **root container as 1** | `max_yaml_depth` 100 (`application_setting_implementation.rb:169`) | `The parsed YAML is too big` |
-| `%TAG` directives | `lib/gitlab/patch/psych_parser.rb:8` (prepended by `config/initializers/psych_parser.rb:3`) | 100 | `found more than 100 %TAG directives` (raised as a Psych::SyntaxError) |
+| `%TAG` directives | `lib/gitlab/patch/psych_parser.rb:8` (prepended by `config/initializers/psych_parser.rb:3`) — **absent at v19.7.0** (§6) | 100 | `found more than 100 %TAG directives` (raised as a Psych::SyntaxError) |
 | Total of all included content | `lib/gitlab/ci/config/external/mapper/verifier.rb:69-71` | `ci_max_total_yaml_size_bytes` 300 MiB (`application_setting_implementation.rb:60`) | `Total size of combined CI/CD configuration is too big` |
 
 Verified ✅:
@@ -730,11 +730,41 @@ Also:
 ### 5. Testing strategy
 
 - **Differential oracle.** Reuse `tools/yaml-divergence/ruby/gitlab_shim.rb`, which loads GitLab's real loader, Resolver and interpolation code with minimal stubs, as a JSON-producing oracle. Run it against the Go implementation over the corpus, the upstream spec cases (§D), and fuzzed YAML.
-- **Version matrix.** Cover Psych 5.1.2 vs 5.2.2, and Ruby 3.3 vs 3.4 for the `inspect` strings. Pin the target to production (Ruby 3.4.13): obtain a Ruby 3.4 runtime in Phase 1 ⚠️.
+- **Version matrix.** The target is production: Ruby 3.4.13, Psych 5.2.2, libyaml 0.2.5 (§6). Psych 5.1.2 and Ruby 3.3 results are evidence of what changed, not targets.
 
 ### 6. Open uncertainties to resolve in Phase 1
 
-- The exact Psych version bundled with Ruby 3.4.13, and Ruby 3.4's `Hash#inspect` / `memsize_of` numbers.
-- Whether production callers ever pass invalid-UTF-8 content to MultiDocYaml. If they do, GitLab crashes; we would emit an internal error.
-- Whether the v3 port's error texts and marks match libyaml 0.2.5 on all error paths. Fuzz this.
-- The full mapping from Psych tag to class for every `!ruby/*` / `!!` tag. Only the ones listed in §A4 were tested.
+Settled in Slice 0 by running the oracle ([`tools/oracle`](../../../tools/oracle/)) on
+Ruby 3.4.13 against the GitLab v19.7.0-ee checkout (`gitlab-pin.yaml`), and the Phase 0
+spike on both Ruby 3.3.6 and 3.4.13 over the same inputs.
+
+- ✅ **Psych and libyaml in production.** Ruby 3.4.13 ships **Psych 5.2.2** with
+  **libyaml 0.2.5** (`Psych::VERSION`, `Psych::LIBYAML_VERSION`). GitLab's `Gemfile.lock`
+  does not lock `psych`, so this is what GitLab runs. The Phase 0 spike ran Psych 5.1.2;
+  the one corpus difference between the two (§A4, `0x_`) now resolves to Psych 5.2.2's
+  behaviour: strings.
+- ✅ **`Hash#inspect`.** Ruby 3.4 changes GitLab's messages wherever a hash is
+  interpolated. Measured with the same inputs on both Rubies, the only message that
+  changed is the `!reference` "not valid" error for a mapping operand:
+  `!reference {"a"=>1} is not valid` (3.3.6) became `!reference {"a" => 1} is not valid`
+  (3.4.13). Array operands (`!reference [".a", "s"] could not be found`, `... is part of a
+  circular chain`), scalar operands (`!reference "foo" is not valid`), Psych syntax errors,
+  alias errors, `Tried to load unspecified class`, and the entry validation messages tried
+  were identical. Interpolation of hashes into strings (§C4) follows the same 3.4 format.
+- ✅ **`ObjectSpace.memsize_of`.** Identical on 3.3.6 and 3.4.13 for the shapes the
+  parsed-size limit sums (strings of 0–100 bytes, arrays of 0–20 elements, hashes of 0, 1,
+  8, 9 and 100 entries: 40, 80, 160, 40, 200, 160, 544, 3488 bytes). The 8 → 9 entry step
+  (160 → 544) is the hash's switch from the inline to the table representation.
+- ✅ **The `%TAG` patch (§A7) is gone.** v19.7.0 has neither
+  `config/initializers/psych_parser.rb` nor `lib/gitlab/patch/psych_parser.rb`: more than
+  100 `%TAG` directives is no longer a GitLab error at the pinned version. The §A7 row
+  describes an older GitLab.
+- Open: whether production callers ever pass invalid-UTF-8 content to MultiDocYaml. If
+  they do, GitLab crashes; we would emit an internal error. Gitaly blobs go through
+  `Gitlab::EncodingHelper#encode!` (charlock_holmes detection) first, which the oracle does
+  not reproduce.
+- Open: whether the v3 port's error texts and marks match libyaml 0.2.5 on all error paths.
+  Fuzz this. Until then syntax errors are compared by category and line
+  ([fixture format](../../reference/fixture-format.md)).
+- Open: the full mapping from Psych tag to class for every `!ruby/*` / `!!` tag. Only the
+  ones listed in §A4 were tested.

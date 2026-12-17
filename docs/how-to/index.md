@@ -21,6 +21,9 @@ Working on the project:
   matter, navigation, the docs gates.
 - **[Cut a release](release.md)**: version and changelog with Cocogitto, then the
   release workflow.
+- **[Record compatibility fixtures](record-compatibility-fixtures.md)**: set up the
+  tier-1 oracle (GitLab's own Ruby code) and record the expected results of
+  `testdata/compat/` cases.
 
 Reproducing the Phase 0 evidence:
 
