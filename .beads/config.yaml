@@ -78,4 +78,4 @@ audit:
 export:
     auto: true
     git-add: true
-    interval: 0s
+    interval: 1s
