@@ -21,3 +21,6 @@ __pycache__/
 
 # Machine-local environment, loaded by mise (`_.file` in mise.toml).
 .env
+
+# Worker worktrees of a multi-agent run
+/.claude/worktrees/
