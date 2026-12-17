@@ -1,0 +1,158 @@
+GitLab's own template Pages/JBake.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Pages/JBake.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Pages/JBake.gitlab-ci.yml
+
+# This template uses the java:8 docker image because there isn't any
+# official JBake image at this moment
+#
+# JBake https://jbake.org/ is a Java based, open source, static site/blog generator for developers & designers
+#
+# This yml works with jBake 2.5.1
+# Feel free to change JBAKE_VERSION version
+#
+# HowTo at: https://jorge.aguilera.gitlab.io/howtojbake/
+
+default:
+  image: openjdk:8
+
+  # We use SDKMan as tool for managing versions
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip zip
+    - curl -sSL https://get.sdkman.io | bash
+    - echo sdkman_auto_answer=true > /root/.sdkman/etc/config
+    - source /root/.sdkman/bin/sdkman-init.sh
+    - sdk install jbake $JBAKE_VERSION < /dev/null
+    - sdk use jbake $JBAKE_VERSION
+
+variables:
+  JBAKE_VERSION: 2.5.1
+
+# This build job produced the output directory of your site
+pages:
+  environment: production
+  script:
+    - jbake . public
+  artifacts:
+    paths:
+      - public
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "default": {
+      "image": "openjdk:8",
+      "before_script": [
+        "apt-get update -qq && apt-get install -y -qq unzip zip",
+        "curl -sSL https://get.sdkman.io | bash",
+        "echo sdkman_auto_answer=true > /root/.sdkman/etc/config",
+        "source /root/.sdkman/bin/sdkman-init.sh",
+        "sdk install jbake $JBAKE_VERSION < /dev/null",
+        "sdk use jbake $JBAKE_VERSION"
+      ]
+    },
+    "variables": {
+      "JBAKE_VERSION": "2.5.1"
+    },
+    "pages": {
+      "environment": "production",
+      "script": [
+        "jbake . public"
+      ],
+      "artifacts": {
+        "paths": [
+          "public"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\ndefault:\n  image: openjdk:8\n  before_script:\n  - apt-get update -qq && apt-get install -y -qq unzip zip\n  - curl -sSL https://get.sdkman.io | bash\n  - echo sdkman_auto_answer=true > /root/.sdkman/etc/config\n  - source /root/.sdkman/bin/sdkman-init.sh\n  - sdk install jbake $JBAKE_VERSION < /dev/null\n  - sdk use jbake $JBAKE_VERSION\nvariables:\n  JBAKE_VERSION: 2.5.1\npages:\n  environment: production\n  script:\n  - jbake . public\n  artifacts:\n    paths:\n    - public\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pages",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "openjdk:8"
+        },
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "before_script": [
+          "apt-get update -qq && apt-get install -y -qq unzip zip",
+          "curl -sSL https://get.sdkman.io | bash",
+          "echo sdkman_auto_answer=true > /root/.sdkman/etc/config",
+          "source /root/.sdkman/bin/sdkman-init.sh",
+          "sdk install jbake $JBAKE_VERSION < /dev/null",
+          "sdk use jbake $JBAKE_VERSION"
+        ],
+        "script": [
+          "jbake . public"
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

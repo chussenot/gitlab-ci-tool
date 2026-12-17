@@ -1,0 +1,731 @@
+GitLab's own template Android-Fastlane.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Android-Fastlane.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Android-Fastlane.gitlab-ci.yml
+
+# Read more about how to use this script on this blog post https://about.gitlab.com/2019/01/28/android-publishing-with-gitlab-and-fastlane/
+# If you are looking for a simpler template that does not publish, see the Android template.
+# You will also need to configure your build.gradle, Dockerfile, and fastlane configuration to make this work.
+
+# The following environment variables also need to be defined via the CI/CD settings:
+#
+# - $signing_jks_file_hex: A hex-encoded Java keystore file containing your signing keys.
+#   To encode this file, use `xxd -p <your-keystore-file>.jks` and save the output as `$signing_jks_file_hex`
+# - $google_play_service_account_api_key_json: Your Google Play service account credentials - https://docs.fastlane.tools/getting-started/android/setup/#collect-your-google-credentials
+
+stages:
+  - environment
+  - build
+  - test
+  - deploy
+  - internal
+  - alpha
+  - beta
+  - production
+
+
+.updateContainerJob:
+  image: docker:stable
+  stage: environment
+  services:
+    - docker:dind
+  script:
+    - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
+    - docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true
+    - docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+updateContainer:
+  extends: .updateContainerJob
+  only:
+    changes:
+      - Dockerfile
+
+ensureContainer:
+  extends: .updateContainerJob
+  allow_failure: true
+  before_script:
+    - "mkdir -p ~/.docker && echo '{\"experimental\": \"enabled\"}' > ~/.docker/config.json"
+    - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY
+    - |
+      if docker manifest inspect $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG > /dev/null; then
+        echo 'Skipping job since there is already an image with this tag'
+        exit 0
+      fi
+
+.build_job:
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  stage: build
+  before_script:
+    # We store this binary file in a project variable as hex with this command: `xxd -p android-app.jks`
+    # Then we convert the hex back to a binary file
+    - echo "$signing_jks_file_hex" | xxd -r -p - > android-signing-keystore.jks
+    - export VERSION_CODE="$CI_PIPELINE_IID" && echo "$VERSION_CODE"
+    - export VERSION_SHA="${CI_COMMIT_SHA:0:8}" && echo "$VERSION_SHA"
+  after_script:
+    - rm -f android-signing-keystore.jks || true
+  artifacts:
+    paths:
+      - app/build/outputs
+
+buildDebug:
+  extends: .build_job
+  script:
+    - bundle exec fastlane buildDebug
+
+buildRelease:
+  extends: .build_job
+  script:
+    - bundle exec fastlane buildRelease
+  environment:
+    name: production
+
+testDebug:
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  stage: test
+  dependencies:
+    - buildDebug
+  script:
+    - bundle exec fastlane test
+
+publishInternal:
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  stage: internal
+  dependencies:
+    - buildRelease
+  when: manual
+  before_script:
+    - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json
+  after_script:
+    - rm ~/google_play_api_key.json
+  script:
+    - bundle exec fastlane internal
+
+.promote_job:
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  when: manual
+  dependencies: []
+  before_script:
+    - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json
+  after_script:
+    - rm ~/google_play_api_key.json
+
+promoteAlpha:
+  extends: .promote_job
+  stage: alpha
+  script:
+    - bundle exec fastlane promote_internal_to_alpha
+
+promoteBeta:
+  extends: .promote_job
+  stage: beta
+  script:
+    - bundle exec fastlane promote_alpha_to_beta
+
+promoteProduction:
+  extends: .promote_job
+  stage: production
+  # We only allow production promotion on the default branch because
+  # it has its own production scoped secret variables.
+  only:
+    variables:
+      - $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - bundle exec fastlane promote_beta_to_production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "environment",
+      "build",
+      "test",
+      "deploy",
+      "internal",
+      "alpha",
+      "beta",
+      "production",
+      ".post"
+    ],
+    ".updateContainerJob": {
+      "image": "docker:stable",
+      "stage": "environment",
+      "services": [
+        "docker:dind"
+      ],
+      "script": [
+        "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+        "docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true",
+        "docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .",
+        "docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+      ]
+    },
+    "updateContainer": {
+      "image": "docker:stable",
+      "stage": "environment",
+      "services": [
+        "docker:dind"
+      ],
+      "script": [
+        "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+        "docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true",
+        "docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .",
+        "docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+      ],
+      "extends": ".updateContainerJob",
+      "only": {
+        "changes": [
+          "Dockerfile"
+        ]
+      }
+    },
+    "ensureContainer": {
+      "image": "docker:stable",
+      "stage": "environment",
+      "services": [
+        "docker:dind"
+      ],
+      "script": [
+        "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+        "docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true",
+        "docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .",
+        "docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+      ],
+      "extends": ".updateContainerJob",
+      "allow_failure": true,
+      "before_script": [
+        "mkdir -p ~/.docker && echo '{\"experimental\": \"enabled\"}' > ~/.docker/config.json",
+        "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+        "if docker manifest inspect $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG > /dev/null; then\n  echo 'Skipping job since there is already an image with this tag'\n  exit 0\nfi\n"
+      ]
+    },
+    ".build_job": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "stage": "build",
+      "before_script": [
+        "echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks",
+        "export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"",
+        "export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\""
+      ],
+      "after_script": [
+        "rm -f android-signing-keystore.jks || true"
+      ],
+      "artifacts": {
+        "paths": [
+          "app/build/outputs"
+        ]
+      }
+    },
+    "buildDebug": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "stage": "build",
+      "before_script": [
+        "echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks",
+        "export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"",
+        "export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\""
+      ],
+      "after_script": [
+        "rm -f android-signing-keystore.jks || true"
+      ],
+      "artifacts": {
+        "paths": [
+          "app/build/outputs"
+        ]
+      },
+      "extends": ".build_job",
+      "script": [
+        "bundle exec fastlane buildDebug"
+      ]
+    },
+    "buildRelease": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "stage": "build",
+      "before_script": [
+        "echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks",
+        "export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"",
+        "export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\""
+      ],
+      "after_script": [
+        "rm -f android-signing-keystore.jks || true"
+      ],
+      "artifacts": {
+        "paths": [
+          "app/build/outputs"
+        ]
+      },
+      "extends": ".build_job",
+      "script": [
+        "bundle exec fastlane buildRelease"
+      ],
+      "environment": {
+        "name": "production"
+      }
+    },
+    "testDebug": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "stage": "test",
+      "dependencies": [
+        "buildDebug"
+      ],
+      "script": [
+        "bundle exec fastlane test"
+      ]
+    },
+    "publishInternal": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "stage": "internal",
+      "dependencies": [
+        "buildRelease"
+      ],
+      "when": "manual",
+      "before_script": [
+        "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+      ],
+      "after_script": [
+        "rm ~/google_play_api_key.json"
+      ],
+      "script": [
+        "bundle exec fastlane internal"
+      ]
+    },
+    ".promote_job": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "when": "manual",
+      "dependencies": [],
+      "before_script": [
+        "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+      ],
+      "after_script": [
+        "rm ~/google_play_api_key.json"
+      ]
+    },
+    "promoteAlpha": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "when": "manual",
+      "dependencies": [],
+      "before_script": [
+        "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+      ],
+      "after_script": [
+        "rm ~/google_play_api_key.json"
+      ],
+      "extends": ".promote_job",
+      "stage": "alpha",
+      "script": [
+        "bundle exec fastlane promote_internal_to_alpha"
+      ]
+    },
+    "promoteBeta": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "when": "manual",
+      "dependencies": [],
+      "before_script": [
+        "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+      ],
+      "after_script": [
+        "rm ~/google_play_api_key.json"
+      ],
+      "extends": ".promote_job",
+      "stage": "beta",
+      "script": [
+        "bundle exec fastlane promote_alpha_to_beta"
+      ]
+    },
+    "promoteProduction": {
+      "image": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG",
+      "when": "manual",
+      "dependencies": [],
+      "before_script": [
+        "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+      ],
+      "after_script": [
+        "rm ~/google_play_api_key.json"
+      ],
+      "extends": ".promote_job",
+      "stage": "production",
+      "only": {
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      },
+      "script": [
+        "bundle exec fastlane promote_beta_to_production"
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- environment\n- build\n- test\n- deploy\n- internal\n- alpha\n- beta\n- production\n- \".post\"\n\".updateContainerJob\":\n  image: docker:stable\n  stage: environment\n  services:\n  - docker:dind\n  script:\n  - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  - docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true\n  - docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\n    .\n  - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\nupdateContainer:\n  image: docker:stable\n  stage: environment\n  services:\n  - docker:dind\n  script:\n  - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  - docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true\n  - docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\n    .\n  - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\n  extends: \".updateContainerJob\"\n  only:\n    changes:\n    - Dockerfile\nensureContainer:\n  image: docker:stable\n  stage: environment\n  services:\n  - docker:dind\n  script:\n  - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  - docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true\n  - docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\n    .\n  - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\n  extends: \".updateContainerJob\"\n  allow_failure: true\n  before_script:\n  - 'mkdir -p ~/.docker && echo ''{\"experimental\": \"enabled\"}'' > ~/.docker/config.json'\n  - docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  - |\n    if docker manifest inspect $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG > /dev/null; then\n      echo 'Skipping job since there is already an image with this tag'\n      exit 0\n    fi\n\".build_job\":\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  stage: build\n  before_script:\n  - echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks\n  - export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"\n  - export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\"\n  after_script:\n  - rm -f android-signing-keystore.jks || true\n  artifacts:\n    paths:\n    - app/build/outputs\nbuildDebug:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  stage: build\n  before_script:\n  - echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks\n  - export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"\n  - export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\"\n  after_script:\n  - rm -f android-signing-keystore.jks || true\n  artifacts:\n    paths:\n    - app/build/outputs\n  extends: \".build_job\"\n  script:\n  - bundle exec fastlane buildDebug\nbuildRelease:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  stage: build\n  before_script:\n  - echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks\n  - export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"\n  - export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\"\n  after_script:\n  - rm -f android-signing-keystore.jks || true\n  artifacts:\n    paths:\n    - app/build/outputs\n  extends: \".build_job\"\n  script:\n  - bundle exec fastlane buildRelease\n  environment:\n    name: production\ntestDebug:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  stage: test\n  dependencies:\n  - buildDebug\n  script:\n  - bundle exec fastlane test\npublishInternal:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  stage: internal\n  dependencies:\n  - buildRelease\n  when: manual\n  before_script:\n  - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json\n  after_script:\n  - rm ~/google_play_api_key.json\n  script:\n  - bundle exec fastlane internal\n\".promote_job\":\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  when: manual\n  dependencies: []\n  before_script:\n  - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json\n  after_script:\n  - rm ~/google_play_api_key.json\npromoteAlpha:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  when: manual\n  dependencies: []\n  before_script:\n  - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json\n  after_script:\n  - rm ~/google_play_api_key.json\n  extends: \".promote_job\"\n  stage: alpha\n  script:\n  - bundle exec fastlane promote_internal_to_alpha\npromoteBeta:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  when: manual\n  dependencies: []\n  before_script:\n  - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json\n  after_script:\n  - rm ~/google_play_api_key.json\n  extends: \".promote_job\"\n  stage: beta\n  script:\n  - bundle exec fastlane promote_alpha_to_beta\npromoteProduction:\n  image: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  when: manual\n  dependencies: []\n  before_script:\n  - echo $google_play_service_account_api_key_json > ~/google_play_api_key.json\n  after_script:\n  - rm ~/google_play_api_key.json\n  extends: \".promote_job\"\n  stage: production\n  only:\n    variables:\n    - \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n  script:\n  - bundle exec fastlane promote_beta_to_production\n",
+  "stages": [
+    ".pre",
+    "environment",
+    "build",
+    "test",
+    "deploy",
+    "internal",
+    "alpha",
+    "beta",
+    "production",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "environment",
+      "name": "updateContainer",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ],
+        "changes": [
+          "Dockerfile"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "docker:stable"
+        },
+        "services": [
+          {
+            "name": "docker:dind"
+          }
+        ],
+        "script": [
+          "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+          "docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true",
+          "docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .",
+          "docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "environment",
+      "name": "ensureContainer",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "docker:stable"
+        },
+        "services": [
+          {
+            "name": "docker:dind"
+          }
+        ],
+        "before_script": [
+          "mkdir -p ~/.docker && echo '{\"experimental\": \"enabled\"}' > ~/.docker/config.json",
+          "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+          "if docker manifest inspect $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG > /dev/null; then\n  echo 'Skipping job since there is already an image with this tag'\n  exit 0\nfi\n"
+        ],
+        "script": [
+          "docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY",
+          "docker pull --quiet $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG || true",
+          "docker build --cache-from $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .",
+          "docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "build",
+      "name": "buildDebug",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "artifacts": {
+          "paths": [
+            "app/build/outputs"
+          ]
+        },
+        "before_script": [
+          "echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks",
+          "export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"",
+          "export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\""
+        ],
+        "script": [
+          "bundle exec fastlane buildDebug"
+        ],
+        "after_script": [
+          "rm -f android-signing-keystore.jks || true"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "build",
+      "name": "buildRelease",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "artifacts": {
+          "paths": [
+            "app/build/outputs"
+          ]
+        },
+        "before_script": [
+          "echo \"$signing_jks_file_hex\" | xxd -r -p - > android-signing-keystore.jks",
+          "export VERSION_CODE=\"$CI_PIPELINE_IID\" && echo \"$VERSION_CODE\"",
+          "export VERSION_SHA=\"${CI_COMMIT_SHA:0:8}\" && echo \"$VERSION_SHA\""
+        ],
+        "script": [
+          "bundle exec fastlane buildRelease"
+        ],
+        "after_script": [
+          "rm -f android-signing-keystore.jks || true"
+        ],
+        "environment": {
+          "name": "production"
+        }
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "test",
+      "name": "testDebug",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "dependencies": [
+          "buildDebug"
+        ],
+        "script": [
+          "bundle exec fastlane test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 5,
+      "stage": "internal",
+      "name": "publishInternal",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "dependencies": [
+          "buildRelease"
+        ],
+        "before_script": [
+          "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+        ],
+        "script": [
+          "bundle exec fastlane internal"
+        ],
+        "after_script": [
+          "rm ~/google_play_api_key.json"
+        ]
+      }
+    },
+    {
+      "stage_idx": 6,
+      "stage": "alpha",
+      "name": "promoteAlpha",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "dependencies": [],
+        "before_script": [
+          "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+        ],
+        "script": [
+          "bundle exec fastlane promote_internal_to_alpha"
+        ],
+        "after_script": [
+          "rm ~/google_play_api_key.json"
+        ]
+      }
+    },
+    {
+      "stage_idx": 7,
+      "stage": "beta",
+      "name": "promoteBeta",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "dependencies": [],
+        "before_script": [
+          "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+        ],
+        "script": [
+          "bundle exec fastlane promote_alpha_to_beta"
+        ],
+        "after_script": [
+          "rm ~/google_play_api_key.json"
+        ]
+      }
+    },
+    {
+      "stage_idx": 8,
+      "stage": "production",
+      "name": "promoteProduction",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ],
+        "variables": [
+          "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        },
+        "dependencies": [],
+        "before_script": [
+          "echo $google_play_service_account_api_key_json > ~/google_play_api_key.json"
+        ],
+        "script": [
+          "bundle exec fastlane promote_beta_to_production"
+        ],
+        "after_script": [
+          "rm ~/google_play_api_key.json"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

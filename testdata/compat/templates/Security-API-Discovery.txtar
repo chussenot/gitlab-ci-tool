@@ -1,0 +1,177 @@
+GitLab's own template Security/API-Discovery.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Security/API-Discovery.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Security/API-Discovery.gitlab-ci.yml
+
+# Read more about this feature here: https://docs.gitlab.com/ee/user/application_security/api_discovery/
+#
+# Configure API Discovery with CI/CD variables (https://docs.gitlab.com/ee/ci/variables/).
+# List of available variables: https://docs.gitlab.com/ee/user/application_security/api_discovery/#available-cicd-variables
+
+variables:
+  API_DISCOVERY_PACKAGES: "$CI_API_V4_URL/projects/42503323/packages"
+  API_DISCOVERY_VERSION: "1"
+
+.api_discovery_java_spring_boot:
+  stage: test
+  allow_failure: true
+  script:
+    #
+    # Check configuration
+    - if [[ -z "$API_DISCOVERY_VERSION" ]]; then echo "Error, API_DISCOVERY_VERSION not provided. Please set this variable and re-run the pipeline."; exit 1; fi
+    #
+    # Check for required commands
+    - requires() { command -v "$1" >/dev/null 2>&1 || { echo "'$1' is required but it's not installed. Add the needed command to the job image and retry." >&2; exit 1; } }
+    - requires 'curl'
+    - requires 'java'
+    #
+    # Set JAVA_HOME if API_DISCOVERY_JAVA_HOME provided
+    - if [[ -n "$API_DISCOVERY_JAVA_HOME" ]]; then export JAVA_HOME="$API_DISCOVERY_JAVA_HOME"; export PATH="$JAVA_HOME/bin:$PATH"; fi
+    #
+    # Download jar file
+    - if [[ -n "$API_DISCOVERY_PACKAGE_TOKEN" ]]; then echo "Using API_DISCOVERY_PACKAGE_TOKEN"; export CURL_AUTH="-H PRIVATE-TOKEN:$API_DISCOVERY_PACKAGE_TOKEN"; else export CURL_AUTH=""; fi
+    - DL_URL="$API_DISCOVERY_PACKAGES/maven/com/gitlab/analyzers/api-discovery/api-discovery_spring-boot/$API_DISCOVERY_VERSION/api-discovery_spring-boot-$API_DISCOVERY_VERSION.jar"
+    - echo "Downloading Discovery jar from '${DL_URL}'"
+    - CURL_CMD="curl -L ${CURL_AUTH} --write-out "%{http_code}" --output api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar ${DL_URL}"
+    - STATUS_CODE=$(${CURL_CMD})
+    - RC=$?
+    - if [[ $RC -ne 0 ]]; then echo "Error connecting to GitLab API, curl exit code was $RC."; echo "To diagnose, see the curl documentation- https://everything.curl.dev/usingcurl/returns"; exit 1; fi
+    - if [[ "$STATUS_CODE" != "200" ]]; then echo "Error, Unable to download api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar"; echo "Error, Status Code was $STATUS_CODE, but wanted 200"; exit 1; fi
+    #
+    # Run API Discovery
+    - java -jar "api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar"
+    #
+    # Check for expected output file
+    - if [[ ! -e "gl-api-discovery-openapi.json" ]]; then echo "Error, Unable to find gl-api-discovery-openapi.json"; exit 1; fi
+    #
+  artifacts:
+    access: 'developer'
+    when: always
+    paths:
+      - gl-api-discovery-openapi.json
+      - gl-*.log
+  rules:
+    - if: $API_DISCOVERY_DISABLED == 'true' || $API_DISCOVERY_DISABLED == '1'
+      when: never
+    - if: $API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == 'true' &&
+          $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME
+      when: never
+    - if: $API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == '1' &&
+          $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME
+      when: never
+
+    # The following 3 blocks of rules define whether the job runs in a an *MR pipeline* or a *branch pipeline*
+    # when an MR exists. If the job has additional rules to observe they should be added in the blocks 1 and 3
+    # to cover both the *MR pipeline* and the *branch pipeline* workflows.
+
+    # 1. Run the job in an *MR* pipeline if MR pipelines for AST are enabled and there's an open merge request.
+    - if: $AST_ENABLE_MR_PIPELINES == "true" &&
+          $CI_PIPELINE_SOURCE == "merge_request_event"
+    # 2. Don't run the job in a *branch pipeline* if *MR pipelines* for AST are enabled and there's an open merge request.
+    - if: $AST_ENABLE_MR_PIPELINES == "true" &&
+          $CI_OPEN_MERGE_REQUESTS
+      when: never
+    # 3. Finally, run the job in a *branch pipeline* (When MR pipelines are disabled for AST, or it is enabled but no open MRs exist for the branch).
+    - if: $CI_COMMIT_BRANCH
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "API_DISCOVERY_PACKAGES": "$CI_API_V4_URL/projects/42503323/packages",
+      "API_DISCOVERY_VERSION": "1"
+    },
+    ".api_discovery_java_spring_boot": {
+      "stage": "test",
+      "allow_failure": true,
+      "script": [
+        "if [[ -z \"$API_DISCOVERY_VERSION\" ]]; then echo \"Error, API_DISCOVERY_VERSION not provided. Please set this variable and re-run the pipeline.\"; exit 1; fi",
+        "requires() { command -v \"$1\" >/dev/null 2>&1 || { echo \"'$1' is required but it's not installed. Add the needed command to the job image and retry.\" >&2; exit 1; } }",
+        "requires 'curl'",
+        "requires 'java'",
+        "if [[ -n \"$API_DISCOVERY_JAVA_HOME\" ]]; then export JAVA_HOME=\"$API_DISCOVERY_JAVA_HOME\"; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi",
+        "if [[ -n \"$API_DISCOVERY_PACKAGE_TOKEN\" ]]; then echo \"Using API_DISCOVERY_PACKAGE_TOKEN\"; export CURL_AUTH=\"-H PRIVATE-TOKEN:$API_DISCOVERY_PACKAGE_TOKEN\"; else export CURL_AUTH=\"\"; fi",
+        "DL_URL=\"$API_DISCOVERY_PACKAGES/maven/com/gitlab/analyzers/api-discovery/api-discovery_spring-boot/$API_DISCOVERY_VERSION/api-discovery_spring-boot-$API_DISCOVERY_VERSION.jar\"",
+        "echo \"Downloading Discovery jar from '${DL_URL}'\"",
+        "CURL_CMD=\"curl -L ${CURL_AUTH} --write-out \"%{http_code}\" --output api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar ${DL_URL}\"",
+        "STATUS_CODE=$(${CURL_CMD})",
+        "RC=$?",
+        "if [[ $RC -ne 0 ]]; then echo \"Error connecting to GitLab API, curl exit code was $RC.\"; echo \"To diagnose, see the curl documentation- https://everything.curl.dev/usingcurl/returns\"; exit 1; fi",
+        "if [[ \"$STATUS_CODE\" != \"200\" ]]; then echo \"Error, Unable to download api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar\"; echo \"Error, Status Code was $STATUS_CODE, but wanted 200\"; exit 1; fi",
+        "java -jar \"api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar\"",
+        "if [[ ! -e \"gl-api-discovery-openapi.json\" ]]; then echo \"Error, Unable to find gl-api-discovery-openapi.json\"; exit 1; fi"
+      ],
+      "artifacts": {
+        "access": "developer",
+        "when": "always",
+        "paths": [
+          "gl-api-discovery-openapi.json",
+          "gl-*.log"
+        ]
+      },
+      "rules": [
+        {
+          "if": "$API_DISCOVERY_DISABLED == 'true' || $API_DISCOVERY_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+          "when": "never"
+        },
+        {
+          "if": "$API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  API_DISCOVERY_PACKAGES: \"$CI_API_V4_URL/projects/42503323/packages\"\n  API_DISCOVERY_VERSION: '1'\n\".api_discovery_java_spring_boot\":\n  stage: test\n  allow_failure: true\n  script:\n  - if [[ -z \"$API_DISCOVERY_VERSION\" ]]; then echo \"Error, API_DISCOVERY_VERSION\n    not provided. Please set this variable and re-run the pipeline.\"; exit 1; fi\n  - requires() { command -v \"$1\" >/dev/null 2>&1 || { echo \"'$1' is required but it's\n    not installed. Add the needed command to the job image and retry.\" >&2; exit 1;\n    } }\n  - requires 'curl'\n  - requires 'java'\n  - if [[ -n \"$API_DISCOVERY_JAVA_HOME\" ]]; then export JAVA_HOME=\"$API_DISCOVERY_JAVA_HOME\";\n    export PATH=\"$JAVA_HOME/bin:$PATH\"; fi\n  - if [[ -n \"$API_DISCOVERY_PACKAGE_TOKEN\" ]]; then echo \"Using API_DISCOVERY_PACKAGE_TOKEN\";\n    export CURL_AUTH=\"-H PRIVATE-TOKEN:$API_DISCOVERY_PACKAGE_TOKEN\"; else export\n    CURL_AUTH=\"\"; fi\n  - DL_URL=\"$API_DISCOVERY_PACKAGES/maven/com/gitlab/analyzers/api-discovery/api-discovery_spring-boot/$API_DISCOVERY_VERSION/api-discovery_spring-boot-$API_DISCOVERY_VERSION.jar\"\n  - echo \"Downloading Discovery jar from '${DL_URL}'\"\n  - CURL_CMD=\"curl -L ${CURL_AUTH} --write-out \"%{http_code}\" --output api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar\n    ${DL_URL}\"\n  - STATUS_CODE=$(${CURL_CMD})\n  - RC=$?\n  - if [[ $RC -ne 0 ]]; then echo \"Error connecting to GitLab API, curl exit code\n    was $RC.\"; echo \"To diagnose, see the curl documentation- https://everything.curl.dev/usingcurl/returns\";\n    exit 1; fi\n  - if [[ \"$STATUS_CODE\" != \"200\" ]]; then echo \"Error, Unable to download api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar\";\n    echo \"Error, Status Code was $STATUS_CODE, but wanted 200\"; exit 1; fi\n  - java -jar \"api_discovery_java_spring_boot_${API_DISCOVERY_VERSION}.jar\"\n  - if [[ ! -e \"gl-api-discovery-openapi.json\" ]]; then echo \"Error, Unable to find\n    gl-api-discovery-openapi.json\"; exit 1; fi\n  artifacts:\n    access: developer\n    when: always\n    paths:\n    - gl-api-discovery-openapi.json\n    - gl-*.log\n  rules:\n  - if: \"$API_DISCOVERY_DISABLED == 'true' || $API_DISCOVERY_DISABLED == '1'\"\n    when: never\n  - if: \"$API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH\n      == $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: \"$API_DISCOVERY_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH ==\n      $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

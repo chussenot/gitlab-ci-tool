@@ -1,0 +1,123 @@
+GitLab's own template Verify/FailFast.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Verify/FailFast.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Verify/FailFast.gitlab-ci.yml
+
+rspec-rails-modified-path-specs:
+  image: ruby:2.6
+  stage: .pre
+  rules:
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merged_result" || $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      changes: ["**/*.rb"]
+  script:
+    - gem install test_file_finder
+    - spec_files=$(tff $(git diff --name-only "$CI_MERGE_REQUEST_TARGET_BRANCH_SHA..$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA"))
+    - |
+        if [ -n "$spec_files" ]
+        then
+          bundle install
+          bundle exec rspec -- $spec_files
+        else
+          echo "No relevant spec files found by tff"
+          exit 0
+        fi
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "rspec-rails-modified-path-specs": {
+      "image": "ruby:2.6",
+      "stage": ".pre",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"merged_result\" || $CI_MERGE_REQUEST_EVENT_TYPE == \"merge_train\"",
+          "changes": [
+            "**/*.rb"
+          ]
+        }
+      ],
+      "script": [
+        "gem install test_file_finder",
+        "spec_files=$(tff $(git diff --name-only \"$CI_MERGE_REQUEST_TARGET_BRANCH_SHA..$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA\"))",
+        "if [ -n \"$spec_files\" ]\nthen\n  bundle install\n  bundle exec rspec -- $spec_files\nelse\n  echo \"No relevant spec files found by tff\"\n  exit 0\nfi\n"
+      ]
+    }
+  },
+  "merged_yaml": "---\nrspec-rails-modified-path-specs:\n  image: ruby:2.6\n  stage: \".pre\"\n  rules:\n  - if: $CI_MERGE_REQUEST_EVENT_TYPE == \"merged_result\" || $CI_MERGE_REQUEST_EVENT_TYPE\n      == \"merge_train\"\n    changes:\n    - \"**/*.rb\"\n  script:\n  - gem install test_file_finder\n  - spec_files=$(tff $(git diff --name-only \"$CI_MERGE_REQUEST_TARGET_BRANCH_SHA..$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA\"))\n  - |\n    if [ -n \"$spec_files\" ]\n    then\n      bundle install\n      bundle exec rspec -- $spec_files\n    else\n      echo \"No relevant spec files found by tff\"\n      exit 0\n    fi\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 0,
+      "stage": ".pre",
+      "name": "rspec-rails-modified-path-specs",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"merged_result\" || $CI_MERGE_REQUEST_EVENT_TYPE == \"merge_train\"",
+          "changes": {
+            "paths": [
+              "**/*.rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:2.6"
+        },
+        "script": [
+          "gem install test_file_finder",
+          "spec_files=$(tff $(git diff --name-only \"$CI_MERGE_REQUEST_TARGET_BRANCH_SHA..$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA\"))",
+          "if [ -n \"$spec_files\" ]\nthen\n  bundle install\n  bundle exec rspec -- $spec_files\nelse\n  echo \"No relevant spec files found by tff\"\n  exit 0\nfi\n"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

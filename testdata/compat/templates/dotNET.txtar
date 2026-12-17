@@ -1,0 +1,313 @@
+GitLab's own template dotNET.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:dotNET.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/dotNET.gitlab-ci.yml
+
+# The following script will work for any project that can be built from command line by msbuild
+# It uses powershell shell executor, so you need to add the following line to your config.toml file
+# (located in gitlab-runner.exe directory):
+#   shell = "powershell"
+#
+# The script is composed of 3 stages: build, test and deploy.
+#
+# The build stage restores NuGet packages and uses msbuild to build the exe and msi
+# One major issue you'll find is that you can't build msi projects from command line
+# if you use vdproj.  There are workarounds building msi via devenv, but they rarely work
+# The best solution is migrating your vdproj projects to WiX, as it can be build directly
+# by msbuild.
+#
+# The test stage runs nunit from command line against Test project inside your solution
+# It also saves the resulting TestResult.xml file
+#
+# The deploy stage copies the exe and msi from build stage to a network drive
+# You need to have the network drive mapped as Local System user for gitlab-runner service to see it
+# The best way to persist the mapping is via a scheduled task
+# running the following batch command: net use P: \\x.x.x.x\Projects /u:your_user your_pass /persistent:yes
+#
+# You can copy and paste this template into a new `.gitlab-ci.yml` file.
+# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
+
+# place project specific paths in variables to make the rest of the script more generic
+variables:
+  EXE_RELEASE_FOLDER: 'YourApp\bin\Release'
+  MSI_RELEASE_FOLDER: 'Setup\bin\Release'
+  TEST_FOLDER: 'Tests\bin\Release'
+  DEPLOY_FOLDER: 'P:\Projects\YourApp\Builds'
+  NUGET_PATH: 'C:\NuGet\nuget.exe'
+  MSBUILD_PATH: 'C:\Program Files (x86)\MSBuild\14.0\Bin\msbuild.exe'
+  NUNIT_PATH: 'C:\Program Files (x86)\NUnit.org\nunit-console\nunit3-console.exe'
+
+stages:
+  - build
+  - test
+  - deploy
+
+build_job:
+  stage: build
+  only:
+    - tags  # the build process will only be started by git tag commits
+  script:
+    - '& "$env:NUGET_PATH" restore'  # restore Nuget dependencies
+    - '& "$env:MSBUILD_PATH" /p:Configuration=Release'  # build the project
+  artifacts:
+    expire_in: 1 week  # save gitlab server space, we copy the files we need to deploy folder later on
+    paths:
+      - '$env:EXE_RELEASE_FOLDER\YourApp.exe'  # saving exe to copy to deploy folder
+      - '$env:MSI_RELEASE_FOLDER\YourApp Setup.msi'  # saving msi to copy to deploy folder
+      - '$env:TEST_FOLDER\'  # saving entire Test project so NUnit can run tests
+
+test_job:
+  stage: test
+  only:
+    - tags
+  script:
+    - '& "$env:NUNIT_PATH" ".\$env:TEST_FOLDER\Tests.dll"'  # running NUnit tests
+  artifacts:
+    when: always  # save test results even when the task fails
+    expire_in: 1 week  # save gitlab server space, we copy the files we need to deploy folder later on
+    paths:
+      - '.\TestResult.xml'  # saving NUnit results to copy to deploy folder
+  dependencies:
+    - build_job
+
+deploy_job:
+  stage: deploy
+  only:
+    - tags
+  script:
+    # Compose a folder for each release based on commit tag.
+    # Assuming your tag is Rev1.0.0.1, and your last commit message is 'First commit'
+    # the artifact files will be copied to:
+    # P:\Projects\YourApp\Builds\Rev1.0.0.1 - First commit\
+    - '$commitSubject = git log -1 --pretty=%s'
+    - '$deployFolder = $($env:DEPLOY_FOLDER) + "\" + $($env:CI_COMMIT_TAG) + " - " + $commitSubject + "\"'
+
+    # xcopy takes care of recursively creating required folders
+    - 'xcopy /y ".\$env:EXE_RELEASE_FOLDER\YourApp.exe" "$deployFolder"'
+    - 'xcopy /y ".\$env:MSI_RELEASE_FOLDER\YourApp Setup.msi" "$deployFolder"'
+    - 'xcopy /y ".\TestResult.xml" "$deployFolder"'
+  dependencies:
+    - build_job
+    - test_job
+  environment: production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "EXE_RELEASE_FOLDER": "YourApp\\bin\\Release",
+      "MSI_RELEASE_FOLDER": "Setup\\bin\\Release",
+      "TEST_FOLDER": "Tests\\bin\\Release",
+      "DEPLOY_FOLDER": "P:\\Projects\\YourApp\\Builds",
+      "NUGET_PATH": "C:\\NuGet\\nuget.exe",
+      "MSBUILD_PATH": "C:\\Program Files (x86)\\MSBuild\\14.0\\Bin\\msbuild.exe",
+      "NUNIT_PATH": "C:\\Program Files (x86)\\NUnit.org\\nunit-console\\nunit3-console.exe"
+    },
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "build_job": {
+      "stage": "build",
+      "only": [
+        "tags"
+      ],
+      "script": [
+        "& \"$env:NUGET_PATH\" restore",
+        "& \"$env:MSBUILD_PATH\" /p:Configuration=Release"
+      ],
+      "artifacts": {
+        "expire_in": "1 week",
+        "paths": [
+          "$env:EXE_RELEASE_FOLDER\\YourApp.exe",
+          "$env:MSI_RELEASE_FOLDER\\YourApp Setup.msi",
+          "$env:TEST_FOLDER\\"
+        ]
+      }
+    },
+    "test_job": {
+      "stage": "test",
+      "only": [
+        "tags"
+      ],
+      "script": [
+        "& \"$env:NUNIT_PATH\" \".\\$env:TEST_FOLDER\\Tests.dll\""
+      ],
+      "artifacts": {
+        "when": "always",
+        "expire_in": "1 week",
+        "paths": [
+          ".\\TestResult.xml"
+        ]
+      },
+      "dependencies": [
+        "build_job"
+      ]
+    },
+    "deploy_job": {
+      "stage": "deploy",
+      "only": [
+        "tags"
+      ],
+      "script": [
+        "$commitSubject = git log -1 --pretty=%s",
+        "$deployFolder = $($env:DEPLOY_FOLDER) + \"\\\" + $($env:CI_COMMIT_TAG) + \" - \" + $commitSubject + \"\\\"",
+        "xcopy /y \".\\$env:EXE_RELEASE_FOLDER\\YourApp.exe\" \"$deployFolder\"",
+        "xcopy /y \".\\$env:MSI_RELEASE_FOLDER\\YourApp Setup.msi\" \"$deployFolder\"",
+        "xcopy /y \".\\TestResult.xml\" \"$deployFolder\""
+      ],
+      "dependencies": [
+        "build_job",
+        "test_job"
+      ],
+      "environment": "production"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  EXE_RELEASE_FOLDER: YourApp\\bin\\Release\n  MSI_RELEASE_FOLDER: Setup\\bin\\Release\n  TEST_FOLDER: Tests\\bin\\Release\n  DEPLOY_FOLDER: P:\\Projects\\YourApp\\Builds\n  NUGET_PATH: C:\\NuGet\\nuget.exe\n  MSBUILD_PATH: C:\\Program Files (x86)\\MSBuild\\14.0\\Bin\\msbuild.exe\n  NUNIT_PATH: C:\\Program Files (x86)\\NUnit.org\\nunit-console\\nunit3-console.exe\nstages:\n- \".pre\"\n- build\n- test\n- deploy\n- \".post\"\nbuild_job:\n  stage: build\n  only:\n  - tags\n  script:\n  - '& \"$env:NUGET_PATH\" restore'\n  - '& \"$env:MSBUILD_PATH\" /p:Configuration=Release'\n  artifacts:\n    expire_in: 1 week\n    paths:\n    - \"$env:EXE_RELEASE_FOLDER\\\\YourApp.exe\"\n    - \"$env:MSI_RELEASE_FOLDER\\\\YourApp Setup.msi\"\n    - \"$env:TEST_FOLDER\\\\\"\ntest_job:\n  stage: test\n  only:\n  - tags\n  script:\n  - '& \"$env:NUNIT_PATH\" \".\\$env:TEST_FOLDER\\Tests.dll\"'\n  artifacts:\n    when: always\n    expire_in: 1 week\n    paths:\n    - \".\\\\TestResult.xml\"\n  dependencies:\n  - build_job\ndeploy_job:\n  stage: deploy\n  only:\n  - tags\n  script:\n  - \"$commitSubject = git log -1 --pretty=%s\"\n  - $deployFolder = $($env:DEPLOY_FOLDER) + \"\\\" + $($env:CI_COMMIT_TAG) + \" - \" +\n    $commitSubject + \"\\\"\n  - xcopy /y \".\\$env:EXE_RELEASE_FOLDER\\YourApp.exe\" \"$deployFolder\"\n  - xcopy /y \".\\$env:MSI_RELEASE_FOLDER\\YourApp Setup.msi\" \"$deployFolder\"\n  - xcopy /y \".\\TestResult.xml\" \"$deployFolder\"\n  dependencies:\n  - build_job\n  - test_job\n  environment: production\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build_job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "artifacts": {
+          "expire_in": "1 week",
+          "paths": [
+            "$env:EXE_RELEASE_FOLDER\\YourApp.exe",
+            "$env:MSI_RELEASE_FOLDER\\YourApp Setup.msi",
+            "$env:TEST_FOLDER\\"
+          ]
+        },
+        "script": [
+          "& \"$env:NUGET_PATH\" restore",
+          "& \"$env:MSBUILD_PATH\" /p:Configuration=Release"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test_job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            ".\\TestResult.xml"
+          ]
+        },
+        "dependencies": [
+          "build_job"
+        ],
+        "script": [
+          "& \"$env:NUNIT_PATH\" \".\\$env:TEST_FOLDER\\Tests.dll\""
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy_job",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "dependencies": [
+          "build_job",
+          "test_job"
+        ],
+        "script": [
+          "$commitSubject = git log -1 --pretty=%s",
+          "$deployFolder = $($env:DEPLOY_FOLDER) + \"\\\" + $($env:CI_COMMIT_TAG) + \" - \" + $commitSubject + \"\\\"",
+          "xcopy /y \".\\$env:EXE_RELEASE_FOLDER\\YourApp.exe\" \"$deployFolder\"",
+          "xcopy /y \".\\$env:MSI_RELEASE_FOLDER\\YourApp Setup.msi\" \"$deployFolder\"",
+          "xcopy /y \".\\TestResult.xml\" \"$deployFolder\""
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

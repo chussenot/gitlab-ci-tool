@@ -1,0 +1,158 @@
+GitLab's own template Docker.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Docker.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Docker.gitlab-ci.yml
+
+# Build a Docker image with CI/CD and push to the GitLab registry.
+# Docker-in-Docker documentation: https://docs.gitlab.com/ci/docker/using_docker_build/
+#
+# This template uses one generic job with conditional builds
+# for the default branch and all other (MR) branches.
+
+docker-build:
+  # Use the official docker image.
+  image: docker:cli
+  stage: build
+  services:
+    - docker:dind
+  variables:
+    DOCKER_IMAGE_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  # All branches are tagged with $DOCKER_IMAGE_NAME (defaults to commit ref slug)
+  # Default branch is also tagged with `latest`
+  script:
+    - docker build --pull -t "$DOCKER_IMAGE_NAME" .
+    - docker push "$DOCKER_IMAGE_NAME"
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
+        docker tag "$DOCKER_IMAGE_NAME" "$CI_REGISTRY_IMAGE:latest"
+        docker push "$CI_REGISTRY_IMAGE:latest"
+      fi
+  # Run this job in a branch where a Dockerfile exists
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      exists:
+        - Dockerfile
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "docker-build": {
+      "image": "docker:cli",
+      "stage": "build",
+      "services": [
+        "docker:dind"
+      ],
+      "variables": {
+        "DOCKER_IMAGE_NAME": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+      },
+      "before_script": [
+        "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" $CI_REGISTRY"
+      ],
+      "script": [
+        "docker build --pull -t \"$DOCKER_IMAGE_NAME\" .",
+        "docker push \"$DOCKER_IMAGE_NAME\"",
+        "if [[ \"$CI_COMMIT_BRANCH\" == \"$CI_DEFAULT_BRANCH\" ]]; then\n  docker tag \"$DOCKER_IMAGE_NAME\" \"$CI_REGISTRY_IMAGE:latest\"\n  docker push \"$CI_REGISTRY_IMAGE:latest\"\nfi\n"
+      ],
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "exists": [
+            "Dockerfile"
+          ]
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\ndocker-build:\n  image: docker:cli\n  stage: build\n  services:\n  - docker:dind\n  variables:\n    DOCKER_IMAGE_NAME: \"$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG\"\n  before_script:\n  - docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" $CI_REGISTRY\n  script:\n  - docker build --pull -t \"$DOCKER_IMAGE_NAME\" .\n  - docker push \"$DOCKER_IMAGE_NAME\"\n  - |\n    if [[ \"$CI_COMMIT_BRANCH\" == \"$CI_DEFAULT_BRANCH\" ]]; then\n      docker tag \"$DOCKER_IMAGE_NAME\" \"$CI_REGISTRY_IMAGE:latest\"\n      docker push \"$CI_REGISTRY_IMAGE:latest\"\n    fi\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    exists:\n    - Dockerfile\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "docker-build",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "DOCKER_IMAGE_NAME",
+          "value": "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "exists": {
+            "paths": [
+              "Dockerfile"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "docker:cli"
+        },
+        "services": [
+          {
+            "name": "docker:dind"
+          }
+        ],
+        "before_script": [
+          "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" $CI_REGISTRY"
+        ],
+        "script": [
+          "docker build --pull -t \"$DOCKER_IMAGE_NAME\" .",
+          "docker push \"$DOCKER_IMAGE_NAME\"",
+          "if [[ \"$CI_COMMIT_BRANCH\" == \"$CI_DEFAULT_BRANCH\" ]]; then\n  docker tag \"$DOCKER_IMAGE_NAME\" \"$CI_REGISTRY_IMAGE:latest\"\n  docker push \"$CI_REGISTRY_IMAGE:latest\"\nfi\n"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

@@ -1,0 +1,281 @@
+GitLab's own template Security/BAS.latest.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Security/BAS.latest.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Security/BAS.latest.gitlab-ci.yml
+
+# To use this template, add the following to your .gitlab-ci.yml file:
+#
+# include:
+#   template: BAS.latest.gitlab-ci.yml
+#
+# You also need to add a `dast` stage to your `stages:` configuration. A sample configuration for DAST:
+#
+# stages:
+#   - build
+#   - test
+#   - deploy
+#   - dast
+#
+# This feature has been deprecated. Read more here: https://docs.gitlab.com/update/deprecations/#proxy-based-dast-deprecated
+
+include:
+  - template: Security/DAST.latest.gitlab-ci.yml
+
+variables:
+  BAS_CALLBACK_IMAGE_TAG: "latest"
+  BAS_DAST_IMAGE_TAG: "latest"
+  # Setting this variable will affect all Security templates
+  # (SAST, Dependency Scanning, ...)
+  SECURE_ANALYZERS_PREFIX: "$CI_TEMPLATE_REGISTRY_HOST/security-products"
+
+dast_with_bas:
+  extends:
+    - dast
+    - .dast_with_bas
+  rules:
+    # Don't add if the DAST+BAS job is disabled.
+    - if: $DAST_BAS_DISABLED == 'true' || $DAST_BAS_DISABLED == '1'
+      when: never
+    # Add the job to merge request pipelines if there's an open merge request.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Don't add it to a *branch* pipeline if it's already in a merge request pipeline.
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+    # If there's no open merge request, add it to a *branch* pipeline instead.
+    - if: $CI_COMMIT_BRANCH
+
+.dast_with_bas:
+  image:
+    name: "$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG"
+  variables:
+    DAST_BROWSER_SCAN: "true"
+    DAST_FF_ENABLE_BAS: "true"
+    DAST_FULL_SCAN_ENABLED: "true"
+
+.dast_with_bas_using_services:
+  extends: .dast_with_bas
+  services:
+    - name: "$SECURE_ANALYZERS_PREFIX/callback:$BAS_CALLBACK_IMAGE_TAG"
+      alias: callback
+  variables:
+    DAST_BROWSER_CALLBACK: "Address:http://callback"
+    FF_NETWORK_PER_BUILD: "true"
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": false,
+  "errors": [
+    "dast job: chosen stage dast does not exist; available stages are .pre, build, test, deploy, .post"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "DAST_VERSION": 6,
+      "SECURE_ANALYZERS_PREFIX": "$CI_TEMPLATE_REGISTRY_HOST/security-products",
+      "AST_ENABLE_MR_PIPELINES": "true",
+      "DAST_IMAGE_SUFFIX": "",
+      "BAS_CALLBACK_IMAGE_TAG": "latest",
+      "BAS_DAST_IMAGE_TAG": "latest"
+    },
+    "dast": {
+      "stage": "dast",
+      "image": {
+        "name": "$SECURE_ANALYZERS_PREFIX/dast:$DAST_VERSION$DAST_IMAGE_SUFFIX"
+      },
+      "allow_failure": true,
+      "script": [
+        "if [[ -f \"environment_url.txt\" ]]; then DAST_WEBSITE=\"${DAST_WEBSITE:-$(cat environment_url.txt)}\"; export DAST_WEBSITE; fi",
+        "/analyze"
+      ],
+      "artifacts": {
+        "access": "developer",
+        "when": "always",
+        "reports": {
+          "dast": [
+            "gl-dast-report.json"
+          ]
+        },
+        "paths": [
+          "gl-dast-*.*"
+        ]
+      },
+      "rules": [
+        {
+          "if": "$DAST_DISABLED == 'true' || $DAST_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$DAST_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+          "when": "never"
+        },
+        {
+          "if": "$DAST_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+          "when": "never"
+        },
+        {
+          "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == 'true'",
+          "when": "never"
+        },
+        {
+          "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~ /\\bdast\\b/",
+          "variables": {
+            "DAST_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdast\\b/"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~ /\\bdast\\b/",
+          "variables": {
+            "DAST_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/"
+        }
+      ],
+      "after_script": [
+        "rm -f /zap/wrk/**/debug.log",
+        "cp -r /zap/wrk dast_artifacts"
+      ]
+    },
+    "dast_with_bas": {
+      "stage": "dast",
+      "image": {
+        "name": "$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG"
+      },
+      "allow_failure": true,
+      "script": [
+        "if [[ -f \"environment_url.txt\" ]]; then DAST_WEBSITE=\"${DAST_WEBSITE:-$(cat environment_url.txt)}\"; export DAST_WEBSITE; fi",
+        "/analyze"
+      ],
+      "artifacts": {
+        "access": "developer",
+        "when": "always",
+        "reports": {
+          "dast": [
+            "gl-dast-report.json"
+          ]
+        },
+        "paths": [
+          "gl-dast-*.*"
+        ]
+      },
+      "rules": [
+        {
+          "if": "$DAST_BAS_DISABLED == 'true' || $DAST_BAS_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "after_script": [
+        "rm -f /zap/wrk/**/debug.log",
+        "cp -r /zap/wrk dast_artifacts"
+      ],
+      "variables": {
+        "DAST_BROWSER_SCAN": "true",
+        "DAST_FF_ENABLE_BAS": "true",
+        "DAST_FULL_SCAN_ENABLED": "true"
+      },
+      "extends": [
+        "dast",
+        ".dast_with_bas"
+      ]
+    },
+    ".dast_with_bas": {
+      "image": {
+        "name": "$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG"
+      },
+      "variables": {
+        "DAST_BROWSER_SCAN": "true",
+        "DAST_FF_ENABLE_BAS": "true",
+        "DAST_FULL_SCAN_ENABLED": "true"
+      }
+    },
+    ".dast_with_bas_using_services": {
+      "image": {
+        "name": "$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG"
+      },
+      "variables": {
+        "DAST_BROWSER_SCAN": "true",
+        "DAST_FF_ENABLE_BAS": "true",
+        "DAST_FULL_SCAN_ENABLED": "true",
+        "DAST_BROWSER_CALLBACK": "Address:http://callback",
+        "FF_NETWORK_PER_BUILD": "true"
+      },
+      "extends": ".dast_with_bas",
+      "services": [
+        {
+          "name": "$SECURE_ANALYZERS_PREFIX/callback:$BAS_CALLBACK_IMAGE_TAG",
+          "alias": "callback"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  DAST_VERSION: 6\n  SECURE_ANALYZERS_PREFIX: \"$CI_TEMPLATE_REGISTRY_HOST/security-products\"\n  AST_ENABLE_MR_PIPELINES: 'true'\n  DAST_IMAGE_SUFFIX: ''\n  BAS_CALLBACK_IMAGE_TAG: latest\n  BAS_DAST_IMAGE_TAG: latest\ndast:\n  stage: dast\n  image:\n    name: \"$SECURE_ANALYZERS_PREFIX/dast:$DAST_VERSION$DAST_IMAGE_SUFFIX\"\n  allow_failure: true\n  script:\n  - if [[ -f \"environment_url.txt\" ]]; then DAST_WEBSITE=\"${DAST_WEBSITE:-$(cat environment_url.txt)}\";\n    export DAST_WEBSITE; fi\n  - \"/analyze\"\n  artifacts:\n    access: developer\n    when: always\n    reports:\n      dast:\n      - gl-dast-report.json\n    paths:\n    - gl-dast-*.*\n  rules:\n  - if: \"$DAST_DISABLED == 'true' || $DAST_DISABLED == '1'\"\n    when: never\n  - if: \"$DAST_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: \"$DAST_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == 'true'\"\n    when: never\n  - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == '1'\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~ /\\bdast\\b/\n    variables:\n      DAST_IMAGE_SUFFIX: \"-fips\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $GITLAB_FEATURES =~ /\\bdast\\b/\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: $CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~\n      /\\bdast\\b/\n    variables:\n      DAST_IMAGE_SUFFIX: \"-fips\"\n  - if: \"$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\\\bdast\\\\b/\"\n  after_script:\n  - rm -f /zap/wrk/**/debug.log\n  - cp -r /zap/wrk dast_artifacts\ndast_with_bas:\n  stage: dast\n  image:\n    name: \"$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG\"\n  allow_failure: true\n  script:\n  - if [[ -f \"environment_url.txt\" ]]; then DAST_WEBSITE=\"${DAST_WEBSITE:-$(cat environment_url.txt)}\";\n    export DAST_WEBSITE; fi\n  - \"/analyze\"\n  artifacts:\n    access: developer\n    when: always\n    reports:\n      dast:\n      - gl-dast-report.json\n    paths:\n    - gl-dast-*.*\n  rules:\n  - if: \"$DAST_BAS_DISABLED == 'true' || $DAST_BAS_DISABLED == '1'\"\n    when: never\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  after_script:\n  - rm -f /zap/wrk/**/debug.log\n  - cp -r /zap/wrk dast_artifacts\n  variables:\n    DAST_BROWSER_SCAN: 'true'\n    DAST_FF_ENABLE_BAS: 'true'\n    DAST_FULL_SCAN_ENABLED: 'true'\n  extends:\n  - dast\n  - \".dast_with_bas\"\n\".dast_with_bas\":\n  image:\n    name: \"$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG\"\n  variables:\n    DAST_BROWSER_SCAN: 'true'\n    DAST_FF_ENABLE_BAS: 'true'\n    DAST_FULL_SCAN_ENABLED: 'true'\n\".dast_with_bas_using_services\":\n  image:\n    name: \"$SECURE_ANALYZERS_PREFIX/dast/breach-and-attack-simulation:$BAS_DAST_IMAGE_TAG\"\n  variables:\n    DAST_BROWSER_SCAN: 'true'\n    DAST_FF_ENABLE_BAS: 'true'\n    DAST_FULL_SCAN_ENABLED: 'true'\n    DAST_BROWSER_CALLBACK: Address:http://callback\n    FF_NETWORK_PER_BUILD: 'true'\n  extends: \".dast_with_bas\"\n  services:\n  - name: \"$SECURE_ANALYZERS_PREFIX/callback:$BAS_CALLBACK_IMAGE_TAG\"\n    alias: callback\n",
+  "stages": null,
+  "jobs": null,
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Security/DAST.latest.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Security/DAST.latest.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}

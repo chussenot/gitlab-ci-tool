@@ -1,0 +1,152 @@
+GitLab's own template Pages/Hexo.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Pages/Hexo.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Pages/Hexo.gitlab-ci.yml
+
+default:
+  # Full project: https://gitlab.com/pages/hexo
+  image: node:10.15.3
+
+pages:
+  script:
+    - npm install hexo-cli@4.3.1 -g
+    - test -e package.json && npm install
+    - hexo generate
+  environment: production
+  artifacts:
+    paths:
+      - public
+  cache:
+    paths:
+      - node_modules
+    key: project
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "default": {
+      "image": "node:10.15.3"
+    },
+    "pages": {
+      "script": [
+        "npm install hexo-cli@4.3.1 -g",
+        "test -e package.json && npm install",
+        "hexo generate"
+      ],
+      "environment": "production",
+      "artifacts": {
+        "paths": [
+          "public"
+        ]
+      },
+      "cache": {
+        "paths": [
+          "node_modules"
+        ],
+        "key": "project"
+      },
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\ndefault:\n  image: node:10.15.3\npages:\n  script:\n  - npm install hexo-cli@4.3.1 -g\n  - test -e package.json && npm install\n  - hexo generate\n  environment: production\n  artifacts:\n    paths:\n    - public\n  cache:\n    paths:\n    - node_modules\n    key: project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pages",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        }
+      ],
+      "cache": [
+        {
+          "key": "project",
+          "paths": [
+            "node_modules"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "node:10.15.3"
+        },
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "script": [
+          "npm install hexo-cli@4.3.1 -g",
+          "test -e package.json && npm install",
+          "hexo generate"
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

@@ -1,0 +1,212 @@
+GitLab's own template Grails.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Grails.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This template uses the java:8 docker image because there isn't any
+# official Grails image at this moment
+#
+# Grails Framework https://grails.org/ is a powerful Groovy-based web application framework for the JVM
+#
+# This yml works with Grails 3.x only
+# Feel free to change GRAILS_VERSION version with your project version (3.0.1, 3.1.1,...)
+# Feel free to change GRADLE_VERSION version with your gradle project version (2.13, 2.14,...)
+# If you use Angular profile, this yml it's prepared to work with it
+#
+# You can copy and paste this template into a new `.gitlab-ci.yml` file.
+# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
+#
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Grails.gitlab-ci.yml
+
+image: java:8
+
+variables:
+  GRAILS_VERSION: "3.1.9"
+  GRADLE_VERSION: "2.13"
+
+# We use SDKMan as tool for managing versions
+before_script:
+  - apt-get update -qq && apt-get install -y -qq unzip
+  - curl -sSL https://get.sdkman.io | bash
+  - echo sdkman_auto_answer=true >> ~/.sdkman/etc/config
+  - source ~/.sdkman/bin/sdkman-init.sh
+  - sdk install gradle $GRADLE_VERSION < /dev/null
+  - sdk use gradle $GRADLE_VERSION
+  # As it's not a good idea to version gradle.properties feel free to add your
+  # environments variable here
+  - echo grailsVersion=$GRAILS_VERSION > gradle.properties
+  - echo gradleWrapperVersion=2.14 >> gradle.properties
+  # refresh dependencies from your project
+  - ./gradlew --refresh-dependencies
+  # Be aware that if you are using Angular profile,
+  # Bower cannot be run as root if you don't allow it before.
+  # Feel free to remove next line if you are not using Bower
+  - echo '{"allow_root":true}' > ~/.bowerrc
+
+# This build job does the full grails pipeline
+# (compile, test, integrationTest, war, assemble).
+build:
+  script:
+    - ./gradlew build
+
+deploy:
+  stage: deploy
+  script: echo "Define your deployment script!"
+  environment: production
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "java:8",
+    "variables": {
+      "GRAILS_VERSION": "3.1.9",
+      "GRADLE_VERSION": "2.13"
+    },
+    "before_script": [
+      "apt-get update -qq && apt-get install -y -qq unzip",
+      "curl -sSL https://get.sdkman.io | bash",
+      "echo sdkman_auto_answer=true >> ~/.sdkman/etc/config",
+      "source ~/.sdkman/bin/sdkman-init.sh",
+      "sdk install gradle $GRADLE_VERSION < /dev/null",
+      "sdk use gradle $GRADLE_VERSION",
+      "echo grailsVersion=$GRAILS_VERSION > gradle.properties",
+      "echo gradleWrapperVersion=2.14 >> gradle.properties",
+      "./gradlew --refresh-dependencies",
+      "echo '{\"allow_root\":true}' > ~/.bowerrc"
+    ],
+    "build": {
+      "script": [
+        "./gradlew build"
+      ]
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "echo \"Define your deployment script!\"",
+      "environment": "production"
+    }
+  },
+  "merged_yaml": "---\nimage: java:8\nvariables:\n  GRAILS_VERSION: 3.1.9\n  GRADLE_VERSION: '2.13'\nbefore_script:\n- apt-get update -qq && apt-get install -y -qq unzip\n- curl -sSL https://get.sdkman.io | bash\n- echo sdkman_auto_answer=true >> ~/.sdkman/etc/config\n- source ~/.sdkman/bin/sdkman-init.sh\n- sdk install gradle $GRADLE_VERSION < /dev/null\n- sdk use gradle $GRADLE_VERSION\n- echo grailsVersion=$GRAILS_VERSION > gradle.properties\n- echo gradleWrapperVersion=2.14 >> gradle.properties\n- \"./gradlew --refresh-dependencies\"\n- echo '{\"allow_root\":true}' > ~/.bowerrc\nbuild:\n  script:\n  - \"./gradlew build\"\ndeploy:\n  stage: deploy\n  script: echo \"Define your deployment script!\"\n  environment: production\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "build",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "java:8"
+        },
+        "before_script": [
+          "apt-get update -qq && apt-get install -y -qq unzip",
+          "curl -sSL https://get.sdkman.io | bash",
+          "echo sdkman_auto_answer=true >> ~/.sdkman/etc/config",
+          "source ~/.sdkman/bin/sdkman-init.sh",
+          "sdk install gradle $GRADLE_VERSION < /dev/null",
+          "sdk use gradle $GRADLE_VERSION",
+          "echo grailsVersion=$GRAILS_VERSION > gradle.properties",
+          "echo gradleWrapperVersion=2.14 >> gradle.properties",
+          "./gradlew --refresh-dependencies",
+          "echo '{\"allow_root\":true}' > ~/.bowerrc"
+        ],
+        "script": [
+          "./gradlew build"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "java:8"
+        },
+        "before_script": [
+          "apt-get update -qq && apt-get install -y -qq unzip",
+          "curl -sSL https://get.sdkman.io | bash",
+          "echo sdkman_auto_answer=true >> ~/.sdkman/etc/config",
+          "source ~/.sdkman/bin/sdkman-init.sh",
+          "sdk install gradle $GRADLE_VERSION < /dev/null",
+          "sdk use gradle $GRADLE_VERSION",
+          "echo grailsVersion=$GRAILS_VERSION > gradle.properties",
+          "echo gradleWrapperVersion=2.14 >> gradle.properties",
+          "./gradlew --refresh-dependencies",
+          "echo '{\"allow_root\":true}' > ~/.bowerrc"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

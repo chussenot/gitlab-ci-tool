@@ -1,0 +1,171 @@
+GitLab's own template Qualys-IaC-Security.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Qualys-IaC-Security.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This template is provided and maintained by Qualys Inc., an official Technology Partner with GitLab.
+# See https://about.gitlab.com/partners/technology-partners/#security for more information.
+#
+# This template shows how to use Qualys IaC Scan with a GitLab CI/CD pipeline.
+# Qualys and GitLab users can use this to scan their IaC templates for misconfigurations.
+# The IaC templates are uploaded to Qualys Platform for scanning, which returns the results to GitLab for reporting.
+# Documentation about this integration: https://www.qualys.com/docs/qualys-iac-security-integration-gitlab.pdf
+#
+# This template should not need editing to work in your project.
+# It is not designed to be included in an existing CI/CD configuration with the "include:" keyword.
+#
+# The `qualys_iac_sast` job runs for branch (push) pipelines, including scheduled
+# and manually run branch pipelines.
+#
+# The sast-report output complies with GitLab's format. This report displays Qualys IaC Scan's
+# results in the Security tab in the pipeline view, if you have that feature enabled (GitLab Ultimate only).
+# The Qualys IaC Scan output is available in the Jobs tab in the pipeline view.
+#
+# Requirements:
+# Before you can use this template, add the following CI/CD variables to your
+# project CI/CD settings:
+#
+# - QUALYS_URL: The Qualys guard URL.
+# - QUALYS_USERNAME: The Qualys username.
+# - QUALYS_PASSWORD: The Qualys password. Make this variable masked.
+# - BREAK_ON_ERROR: (optional) If you don't want the pipeline to fail on an error,
+#                   then add this variable and set it to "false". Otherwise set it
+#                   to "true", or omit the variable.
+
+stages:
+  - build
+  - test
+  - qualys_iac_scan
+  - deploy
+
+qualys_iac_sast:
+  stage: qualys_iac_scan
+  image:
+    name: qualys/qiac_security_cli:latest
+    entrypoint: [""]
+  script:
+    - sh /home/qiac/gitlab.sh
+  artifacts:
+    name: "qualys-iac-sast-artifacts"
+    paths:
+      - qualys_iac_ci_result.json
+    reports:
+      sast: gl-sast-qualys-iac-ci-report.json
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "qualys_iac_scan",
+      "deploy",
+      ".post"
+    ],
+    "qualys_iac_sast": {
+      "stage": "qualys_iac_scan",
+      "image": {
+        "name": "qualys/qiac_security_cli:latest",
+        "entrypoint": [
+          ""
+        ]
+      },
+      "script": [
+        "sh /home/qiac/gitlab.sh"
+      ],
+      "artifacts": {
+        "name": "qualys-iac-sast-artifacts",
+        "paths": [
+          "qualys_iac_ci_result.json"
+        ],
+        "reports": {
+          "sast": [
+            "gl-sast-qualys-iac-ci-report.json"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- qualys_iac_scan\n- deploy\n- \".post\"\nqualys_iac_sast:\n  stage: qualys_iac_scan\n  image:\n    name: qualys/qiac_security_cli:latest\n    entrypoint:\n    - ''\n  script:\n  - sh /home/qiac/gitlab.sh\n  artifacts:\n    name: qualys-iac-sast-artifacts\n    paths:\n    - qualys_iac_ci_result.json\n    reports:\n      sast:\n      - gl-sast-qualys-iac-ci-report.json\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "qualys_iac_scan",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 3,
+      "stage": "qualys_iac_scan",
+      "name": "qualys_iac_sast",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "qualys/qiac_security_cli:latest",
+          "entrypoint": [
+            ""
+          ]
+        },
+        "artifacts": {
+          "name": "qualys-iac-sast-artifacts",
+          "paths": [
+            "qualys_iac_ci_result.json"
+          ],
+          "reports": {
+            "sast": [
+              "gl-sast-qualys-iac-ci-report.json"
+            ]
+          }
+        },
+        "script": [
+          "sh /home/qiac/gitlab.sh"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

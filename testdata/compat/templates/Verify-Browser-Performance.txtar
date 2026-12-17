@@ -1,0 +1,217 @@
+GitLab's own template Verify/Browser-Performance.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Verify/Browser-Performance.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Verify/Browser-Performance.gitlab-ci.yml
+
+# Read more about the feature here: https://docs.gitlab.com/ci/testing/browser_performance_testing/
+
+stages:
+  - build
+  - test
+  - deploy
+  - performance
+
+browser_performance:
+  stage: performance
+  image: docker:27.3
+  variables:
+    URL: ''
+    SITESPEED_IMAGE: sitespeedio/sitespeed.io
+    SITESPEED_VERSION: 35.0.0
+    SITESPEED_OPTIONS: ''
+    SITESPEED_DOCKER_OPTIONS: ''
+  services:
+    - docker:27.3-dind
+  script:
+    - git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter
+    - apk --no-cache add npm
+    - npm install --prefix gitlab-exporter/
+    - mkdir sitespeed-results
+    - |
+      function propagate_env_vars() {
+        CURRENT_ENV=$(printenv)
+
+        for VAR_NAME; do
+          echo $CURRENT_ENV | grep "${VAR_NAME}=" > /dev/null && echo "--env $VAR_NAME "
+        done
+      }
+    - |
+      docker run \
+        $(propagate_env_vars \
+          auto_proxy \
+          https_proxy \
+          http_proxy \
+          no_proxy \
+          AUTO_PROXY \
+          HTTPS_PROXY \
+          HTTP_PROXY \
+          NO_PROXY \
+        ) \
+        $SITESPEED_DOCKER_OPTIONS --shm-size=1g --rm -v "$(pwd)":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results $URL $SITESPEED_OPTIONS
+    - mv sitespeed-results/data/performance.json browser-performance.json
+  artifacts:
+    paths:
+      - sitespeed-results/
+    reports:
+      browser_performance: browser-performance.json
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "performance",
+      ".post"
+    ],
+    "browser_performance": {
+      "stage": "performance",
+      "image": "docker:27.3",
+      "variables": {
+        "URL": "",
+        "SITESPEED_IMAGE": "sitespeedio/sitespeed.io",
+        "SITESPEED_VERSION": "35.0.0",
+        "SITESPEED_OPTIONS": "",
+        "SITESPEED_DOCKER_OPTIONS": ""
+      },
+      "services": [
+        "docker:27.3-dind"
+      ],
+      "script": [
+        "git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter",
+        "apk --no-cache add npm",
+        "npm install --prefix gitlab-exporter/",
+        "mkdir sitespeed-results",
+        "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+        "docker run \\\n  $(propagate_env_vars \\\n    auto_proxy \\\n    https_proxy \\\n    http_proxy \\\n    no_proxy \\\n    AUTO_PROXY \\\n    HTTPS_PROXY \\\n    HTTP_PROXY \\\n    NO_PROXY \\\n  ) \\\n  $SITESPEED_DOCKER_OPTIONS --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results $URL $SITESPEED_OPTIONS\n",
+        "mv sitespeed-results/data/performance.json browser-performance.json"
+      ],
+      "artifacts": {
+        "paths": [
+          "sitespeed-results/"
+        ],
+        "reports": {
+          "browser_performance": [
+            "browser-performance.json"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- deploy\n- performance\n- \".post\"\nbrowser_performance:\n  stage: performance\n  image: docker:27.3\n  variables:\n    URL: ''\n    SITESPEED_IMAGE: sitespeedio/sitespeed.io\n    SITESPEED_VERSION: 35.0.0\n    SITESPEED_OPTIONS: ''\n    SITESPEED_DOCKER_OPTIONS: ''\n  services:\n  - docker:27.3-dind\n  script:\n  - git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter\n  - apk --no-cache add npm\n  - npm install --prefix gitlab-exporter/\n  - mkdir sitespeed-results\n  - |\n    function propagate_env_vars() {\n      CURRENT_ENV=$(printenv)\n\n      for VAR_NAME; do\n        echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n      done\n    }\n  - |\n    docker run \\\n      $(propagate_env_vars \\\n        auto_proxy \\\n        https_proxy \\\n        http_proxy \\\n        no_proxy \\\n        AUTO_PROXY \\\n        HTTPS_PROXY \\\n        HTTP_PROXY \\\n        NO_PROXY \\\n      ) \\\n      $SITESPEED_DOCKER_OPTIONS --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results $URL $SITESPEED_OPTIONS\n  - mv sitespeed-results/data/performance.json browser-performance.json\n  artifacts:\n    paths:\n    - sitespeed-results/\n    reports:\n      browser_performance:\n      - browser-performance.json\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    "performance",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 4,
+      "stage": "performance",
+      "name": "browser_performance",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "URL",
+          "value": ""
+        },
+        {
+          "key": "SITESPEED_IMAGE",
+          "value": "sitespeedio/sitespeed.io"
+        },
+        {
+          "key": "SITESPEED_VERSION",
+          "value": "35.0.0"
+        },
+        {
+          "key": "SITESPEED_OPTIONS",
+          "value": ""
+        },
+        {
+          "key": "SITESPEED_DOCKER_OPTIONS",
+          "value": ""
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "sitespeed-results/"
+          ],
+          "reports": {
+            "browser_performance": [
+              "browser-performance.json"
+            ]
+          }
+        },
+        "script": [
+          "git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter",
+          "apk --no-cache add npm",
+          "npm install --prefix gitlab-exporter/",
+          "mkdir sitespeed-results",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "docker run \\\n  $(propagate_env_vars \\\n    auto_proxy \\\n    https_proxy \\\n    http_proxy \\\n    no_proxy \\\n    AUTO_PROXY \\\n    HTTPS_PROXY \\\n    HTTP_PROXY \\\n    NO_PROXY \\\n  ) \\\n  $SITESPEED_DOCKER_OPTIONS --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results $URL $SITESPEED_OPTIONS\n",
+          "mv sitespeed-results/data/performance.json browser-performance.json"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

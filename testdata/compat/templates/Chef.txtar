@@ -1,0 +1,200 @@
+GitLab's own template Chef.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Chef.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This template uses Test Kitchen with the kitchen-dokken driver to
+# perform functional testing. Doing so requires that your runner be a
+# Docker runner configured for privileged mode. Please see
+# https://docs.gitlab.com/runner/executors/docker.html#use-docker-in-docker-with-privileged-mode
+# for help configuring your runner properly, or, if you want to switch
+# to a different driver, see http://kitchen.ci/docs/drivers
+#
+# You can copy and paste this template into a new `.gitlab-ci.yml` file.
+# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
+#
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Chef.gitlab-ci.yml
+
+image: "chef/chefdk"
+services:
+  - docker:dind
+
+variables:
+  DOCKER_HOST: "tcp://docker:2375"
+  KITCHEN_LOCAL_YAML: ".kitchen.dokken.yml"
+
+stages:
+  - build
+  - lint
+  - test
+  - functional
+  - deploy
+
+cookstyle:
+  stage: lint
+  script:
+    - chef exec cookstyle .
+
+chefspec:
+  stage: test
+  script:
+    - chef exec rspec spec
+
+# Set up your test matrix here. Example:
+# verify-centos-6:
+#   stage: functional
+#   before_script:
+#     - apt-get update
+#     - apt-get -y install rsync
+#   script:
+#     - kitchen verify default-centos-6 --destroy=always
+#
+# verify-centos-7:
+#   stage: functional
+#   before_script:
+#     - apt-get update
+#     - apt-get -y install rsync
+#   script:
+#     - kitchen verify default-centos-7 --destroy=always
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "chef/chefdk",
+    "services": [
+      "docker:dind"
+    ],
+    "variables": {
+      "DOCKER_HOST": "tcp://docker:2375",
+      "KITCHEN_LOCAL_YAML": ".kitchen.dokken.yml"
+    },
+    "stages": [
+      ".pre",
+      "build",
+      "lint",
+      "test",
+      "functional",
+      "deploy",
+      ".post"
+    ],
+    "cookstyle": {
+      "stage": "lint",
+      "script": [
+        "chef exec cookstyle ."
+      ]
+    },
+    "chefspec": {
+      "stage": "test",
+      "script": [
+        "chef exec rspec spec"
+      ]
+    }
+  },
+  "merged_yaml": "---\nimage: chef/chefdk\nservices:\n- docker:dind\nvariables:\n  DOCKER_HOST: tcp://docker:2375\n  KITCHEN_LOCAL_YAML: \".kitchen.dokken.yml\"\nstages:\n- \".pre\"\n- build\n- lint\n- test\n- functional\n- deploy\n- \".post\"\ncookstyle:\n  stage: lint\n  script:\n  - chef exec cookstyle .\nchefspec:\n  stage: test\n  script:\n  - chef exec rspec spec\n",
+  "stages": [
+    ".pre",
+    "build",
+    "lint",
+    "test",
+    "functional",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "lint",
+      "name": "cookstyle",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "chef/chefdk"
+        },
+        "services": [
+          {
+            "name": "docker:dind"
+          }
+        ],
+        "script": [
+          "chef exec cookstyle ."
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "test",
+      "name": "chefspec",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "chef/chefdk"
+        },
+        "services": [
+          {
+            "name": "docker:dind"
+          }
+        ],
+        "script": [
+          "chef exec rspec spec"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

@@ -1,0 +1,350 @@
+GitLab's own template Android.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Android.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Android.gitlab-ci.yml
+
+# Read more about this script on this blog post https://about.gitlab.com/2018/10/24/setting-up-gitlab-ci-for-android-projects/, by Jason Lenny
+# If you are interested in using Android with FastLane for publishing take a look at the Android-Fastlane template.
+
+image: eclipse-temurin:17-jdk-jammy
+
+variables:
+
+  # ANDROID_COMPILE_SDK is the version of Android you're compiling with.
+  # It should match compileSdkVersion.
+  ANDROID_COMPILE_SDK: "33"
+
+  # ANDROID_BUILD_TOOLS is the version of the Android build tools you are using.
+  # It should match buildToolsVersion.
+  ANDROID_BUILD_TOOLS: "33.0.2"
+
+  # It's what version of the command line tools we're going to download from the official site.
+  # Official Site-> https://developer.android.com/studio/index.html
+  # There, look down below at the cli tools only, sdk tools package is of format:
+  #        commandlinetools-os_type-ANDROID_SDK_TOOLS_latest.zip
+  # when the script was last modified for latest compileSdkVersion, it was which is written down below
+  ANDROID_SDK_TOOLS: "9477386"
+
+# Packages installation before running script
+before_script:
+  - apt-get --quiet update --yes
+  - apt-get --quiet install --yes wget unzip
+
+  # Setup path as android_home for moving/exporting the downloaded sdk into it
+  - export ANDROID_HOME="${PWD}/android-sdk-root"
+  # Create a new directory at specified location
+  - install -d $ANDROID_HOME
+  # Here we are installing androidSDK tools from official source,
+  # (the key thing here is the url from where you are downloading these sdk tool for command line, so please do note this url pattern there and here as well)
+  # after that unzipping those tools and
+  # then running a series of SDK manager commands to install necessary android SDK packages that'll allow the app to build
+  - wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip
+  - unzip -q -d "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/cmdline-tools.zip"
+  - mv -T "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/tools"
+  - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin
+
+  # Nothing fancy here, just checking sdkManager version
+  - sdkmanager --version
+
+  # use yes to accept all licenses
+  - yes | sdkmanager --licenses > /dev/null || true
+  - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
+  - sdkmanager "platform-tools"
+  - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
+
+  # Not necessary, but just for surity
+  - chmod +x ./gradlew
+
+# Basic android and gradle stuff
+# Check linting
+lintDebug:
+  interruptible: true
+  stage: build
+  script:
+    - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
+  artifacts:
+    paths:
+      - app/lint/reports/lint-results-debug.html
+    expose_as: "lint-report"
+    when: always
+
+# Make Project
+assembleDebug:
+  interruptible: true
+  stage: build
+  script:
+    - ./gradlew assembleDebug
+  artifacts:
+    paths:
+      - app/build/outputs/
+
+# Run all tests, if any fails, interrupt the pipeline(fail it)
+debugTests:
+  needs: [lintDebug, assembleDebug]
+  interruptible: true
+  stage: test
+  script:
+    - ./gradlew -Pci --console=plain :app:testDebug
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "eclipse-temurin:17-jdk-jammy",
+    "variables": {
+      "ANDROID_COMPILE_SDK": "33",
+      "ANDROID_BUILD_TOOLS": "33.0.2",
+      "ANDROID_SDK_TOOLS": "9477386"
+    },
+    "before_script": [
+      "apt-get --quiet update --yes",
+      "apt-get --quiet install --yes wget unzip",
+      "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+      "install -d $ANDROID_HOME",
+      "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+      "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+      "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+      "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+      "sdkmanager --version",
+      "yes | sdkmanager --licenses > /dev/null || true",
+      "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+      "sdkmanager \"platform-tools\"",
+      "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+      "chmod +x ./gradlew"
+    ],
+    "lintDebug": {
+      "interruptible": true,
+      "stage": "build",
+      "script": [
+        "./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint"
+      ],
+      "artifacts": {
+        "paths": [
+          "app/lint/reports/lint-results-debug.html"
+        ],
+        "expose_as": "lint-report",
+        "when": "always"
+      }
+    },
+    "assembleDebug": {
+      "interruptible": true,
+      "stage": "build",
+      "script": [
+        "./gradlew assembleDebug"
+      ],
+      "artifacts": {
+        "paths": [
+          "app/build/outputs/"
+        ]
+      }
+    },
+    "debugTests": {
+      "needs": [
+        "lintDebug",
+        "assembleDebug"
+      ],
+      "interruptible": true,
+      "stage": "test",
+      "script": [
+        "./gradlew -Pci --console=plain :app:testDebug"
+      ]
+    }
+  },
+  "merged_yaml": "---\nimage: eclipse-temurin:17-jdk-jammy\nvariables:\n  ANDROID_COMPILE_SDK: '33'\n  ANDROID_BUILD_TOOLS: 33.0.2\n  ANDROID_SDK_TOOLS: '9477386'\nbefore_script:\n- apt-get --quiet update --yes\n- apt-get --quiet install --yes wget unzip\n- export ANDROID_HOME=\"${PWD}/android-sdk-root\"\n- install -d $ANDROID_HOME\n- wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip\n- unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"\n- mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"\n- export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin\n- sdkmanager --version\n- yes | sdkmanager --licenses > /dev/null || true\n- sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"\n- sdkmanager \"platform-tools\"\n- sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"\n- chmod +x ./gradlew\nlintDebug:\n  interruptible: true\n  stage: build\n  script:\n  - \"./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint\"\n  artifacts:\n    paths:\n    - app/lint/reports/lint-results-debug.html\n    expose_as: lint-report\n    when: always\nassembleDebug:\n  interruptible: true\n  stage: build\n  script:\n  - \"./gradlew assembleDebug\"\n  artifacts:\n    paths:\n    - app/build/outputs/\ndebugTests:\n  needs:\n  - lintDebug\n  - assembleDebug\n  interruptible: true\n  stage: test\n  script:\n  - \"./gradlew -Pci --console=plain :app:testDebug\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "lintDebug",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "interruptible": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "artifacts": {
+          "paths": [
+            "app/lint/reports/lint-results-debug.html"
+          ],
+          "expose_as": "lint-report",
+          "when": "always"
+        },
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "assembleDebug",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "interruptible": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "artifacts": {
+          "paths": [
+            "app/build/outputs/"
+          ]
+        },
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew assembleDebug"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "debugTests",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "lintDebug",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "assembleDebug",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "interruptible": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew -Pci --console=plain :app:testDebug"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

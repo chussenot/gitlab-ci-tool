@@ -1,0 +1,311 @@
+GitLab's own template AWS/CF-Provision-and-Deploy-EC2.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:AWS/CF-Provision-and-Deploy-EC2.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/AWS/CF-Provision-and-Deploy-EC2.gitlab-ci.yml
+
+stages:
+  - provision
+  - review
+  - production
+
+variables:
+  AUTO_DEVOPS_PLATFORM_TARGET: EC2
+
+include:
+  - template: Jobs/CF-Provision.gitlab-ci.yml
+  - template: Jobs/Deploy/EC2.gitlab-ci.yml
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "provision",
+      "review",
+      "production",
+      ".post"
+    ],
+    "cloud_formation": {
+      "image": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest",
+      "stage": "provision",
+      "script": [
+        "gl-cloudformation create-stack"
+      ],
+      "rules": [
+        {
+          "if": "($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\")",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    },
+    ".push-and-deploy": {
+      "image": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest",
+      "script": [
+        "gl-ec2 push-to-s3",
+        "gl-ec2 deploy-to-ec2"
+      ]
+    },
+    "review_ec2": {
+      "image": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest",
+      "script": [
+        "gl-ec2 push-to-s3",
+        "gl-ec2 deploy-to-ec2"
+      ],
+      "extends": ".push-and-deploy",
+      "stage": "review",
+      "environment": {
+        "name": "review/$CI_COMMIT_REF_NAME"
+      },
+      "rules": [
+        {
+          "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$REVIEW_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    },
+    "production_ec2": {
+      "image": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest",
+      "script": [
+        "gl-ec2 push-to-s3",
+        "gl-ec2 deploy-to-ec2"
+      ],
+      "extends": ".push-and-deploy",
+      "stage": "production",
+      "environment": {
+        "name": "production"
+      },
+      "rules": [
+        {
+          "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    },
+    "variables": {
+      "AUTO_DEVOPS_PLATFORM_TARGET": "EC2"
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- provision\n- review\n- production\n- \".post\"\ncloud_formation:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest\"\n  stage: provision\n  script:\n  - gl-cloudformation create-stack\n  rules:\n  - if: ($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET !=\n      \"ECS\")\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n\".push-and-deploy\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest\"\n  script:\n  - gl-ec2 push-to-s3\n  - gl-ec2 deploy-to-ec2\nreview_ec2:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest\"\n  script:\n  - gl-ec2 push-to-s3\n  - gl-ec2 deploy-to-ec2\n  extends: \".push-and-deploy\"\n  stage: review\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\nproduction_ec2:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest\"\n  script:\n  - gl-ec2 push-to-s3\n  - gl-ec2 deploy-to-ec2\n  extends: \".push-and-deploy\"\n  stage: production\n  environment:\n    name: production\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\nvariables:\n  AUTO_DEVOPS_PLATFORM_TARGET: EC2\n",
+  "stages": [
+    ".pre",
+    "provision",
+    "review",
+    "production",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "provision",
+      "name": "cloud_formation",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\")",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest"
+        },
+        "script": [
+          "gl-cloudformation create-stack"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "review",
+      "name": "review_ec2",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "review/$CI_COMMIT_REF_NAME",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$REVIEW_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest"
+        },
+        "script": [
+          "gl-ec2 push-to-s3",
+          "gl-ec2 deploy-to-ec2"
+        ],
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME"
+        }
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "production",
+      "name": "production_ec2",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+          "when": "never"
+        },
+        {
+          "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest"
+        },
+        "script": [
+          "gl-ec2 push-to-s3",
+          "gl-ec2 deploy-to-ec2"
+        ],
+        "environment": {
+          "name": "production"
+        }
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Jobs/CF-Provision.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Jobs/CF-Provision.gitlab-ci.yml",
+      "extra": {}
+    },
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Jobs/Deploy/EC2.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Jobs/Deploy/EC2.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}

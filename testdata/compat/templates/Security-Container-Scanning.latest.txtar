@@ -1,0 +1,247 @@
+GitLab's own template Security/Container-Scanning.latest.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Security/Container-Scanning.latest.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This template moved to Jobs/Container-Scanning.latest.gitlab-ci.yml in GitLab 15.6
+# Issue: https://gitlab.com/gitlab-org/gitlab/-/issues/381665
+
+include:
+  - template: Jobs/Container-Scanning.latest.gitlab-ci.yml
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "AST_ENABLE_MR_PIPELINES": "true",
+      "CS_ANALYZER_IMAGE": "$CI_TEMPLATE_REGISTRY_HOST/security-products/container-scanning:8",
+      "CS_SCHEMA_MODEL": 15
+    },
+    ".container_scanning": {
+      "image": "$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX",
+      "stage": "test",
+      "variables": {
+        "GIT_STRATEGY": "none"
+      },
+      "allow_failure": true,
+      "artifacts": {
+        "access": "developer",
+        "reports": {
+          "container_scanning": "gl-container-scanning-report.json",
+          "cyclonedx": "**/gl-sbom-*.cdx.json"
+        },
+        "paths": [
+          "gl-container-scanning-report.json",
+          "**/gl-sbom-*.cdx.json"
+        ]
+      },
+      "script": [
+        "gtcs scan"
+      ],
+      "rules": [
+        {
+          "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ]
+    },
+    "container_scanning": {
+      "image": "$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX",
+      "stage": "test",
+      "variables": {
+        "GIT_STRATEGY": "none"
+      },
+      "allow_failure": true,
+      "artifacts": {
+        "access": "developer",
+        "reports": {
+          "container_scanning": [
+            "gl-container-scanning-report.json"
+          ],
+          "cyclonedx": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "paths": [
+          "gl-container-scanning-report.json",
+          "**/gl-sbom-*.cdx.json"
+        ]
+      },
+      "script": [
+        "gtcs scan"
+      ],
+      "rules": [
+        {
+          "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "extends": ".container_scanning"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  AST_ENABLE_MR_PIPELINES: 'true'\n  CS_ANALYZER_IMAGE: \"$CI_TEMPLATE_REGISTRY_HOST/security-products/container-scanning:8\"\n  CS_SCHEMA_MODEL: 15\n\".container_scanning\":\n  image: \"$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX\"\n  stage: test\n  variables:\n    GIT_STRATEGY: none\n  allow_failure: true\n  artifacts:\n    access: developer\n    reports:\n      container_scanning: gl-container-scanning-report.json\n      cyclonedx: \"**/gl-sbom-*.cdx.json\"\n    paths:\n    - gl-container-scanning-report.json\n    - \"**/gl-sbom-*.cdx.json\"\n  script:\n  - gtcs scan\n  rules:\n  - if: \"$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED ==\n      '1'\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/\n    variables:\n      CS_IMAGE_SUFFIX: \"-fips\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: $CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE\n      !~ /-(fips|ubi)\\z/\n    variables:\n      CS_IMAGE_SUFFIX: \"-fips\"\n  - if: \"$CI_COMMIT_BRANCH\"\ncontainer_scanning:\n  image: \"$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX\"\n  stage: test\n  variables:\n    GIT_STRATEGY: none\n  allow_failure: true\n  artifacts:\n    access: developer\n    reports:\n      container_scanning:\n      - gl-container-scanning-report.json\n      cyclonedx:\n      - \"**/gl-sbom-*.cdx.json\"\n    paths:\n    - gl-container-scanning-report.json\n    - \"**/gl-sbom-*.cdx.json\"\n  script:\n  - gtcs scan\n  rules:\n  - if: \"$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED ==\n      '1'\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/\n    variables:\n      CS_IMAGE_SUFFIX: \"-fips\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: $CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE\n      !~ /-(fips|ubi)\\z/\n    variables:\n      CS_IMAGE_SUFFIX: \"-fips\"\n  - if: \"$CI_COMMIT_BRANCH\"\n  extends: \".container_scanning\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "container_scanning",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "GIT_STRATEGY",
+          "value": "none"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+          "variables": {
+            "CS_IMAGE_SUFFIX": "-fips"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "container_scanning": [
+              "gl-container-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "gl-container-scanning-report.json",
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "script": [
+          "gtcs scan"
+        ]
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Jobs/Container-Scanning.latest.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Jobs/Container-Scanning.latest.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}
