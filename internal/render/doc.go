@@ -9,6 +9,15 @@
 //     (docs/reference/fixture-format.md).
 //   - Derivation renders a derivation DAG as indented text for explain and
 //     trace.
+//   - StageYAML renders the tree of a stage before reference resolution:
+//     !reference tags and $[[ ]] source text kept, typed keys shown
+//     losslessly, never an error.
+//   - ProvenanceYAML and StageYAMLProvenance append a `# doc:line` comment
+//     to the end of every leaf's line, changing no other byte.
+//   - ProvenanceJSON renders the tree with a "$prov" id per value and the
+//     table of derivations and documents; JSONEnvelope wraps any JSON output
+//     with "schema": "gitlab-ci-tool/v1" and the diagnostics; Diagnostics is
+//     their plain-text form. Each shape is described on its function.
 //
 // # How MergedYAML matches Psych
 //
@@ -29,13 +38,16 @@
 //
 //   - A tree that still holds !reference or $[[ ]] nodes, a Seq or Map used
 //     as a map key, and strings or symbols that are not valid UTF-8, have no
-//     merged_yaml.
+//     merged_yaml (StageYAML renders them).
 //   - [[:word:]] and [[:alpha:]] come from Ruby's Unicode 15.0 tables
 //     (unicode_tables.go, generated); Ruby upgrading Unicode needs a
 //     regeneration.
 //   - The Time and Date branches of the scalar scanner (strings such as
 //     "2001-01-01 12:00:00 +05:30" that Ruby would read as a Time) are
 //     emulated by range checks, verified on random samples, not proved.
-//   - dump of the earlier stages (!reference tags kept) has no Ruby
-//     counterpart and is not implemented here.
+//   - StageYAML has no Ruby counterpart: GitLab never dumps the earlier
+//     stages. It reuses the scalar rules above and libyaml's flow-collection
+//     emitter, and is checked by reading its output back with the libyaml
+//     parser, not against Ruby.
+//   - The CI Lint JSON (`check --format gitlab`) is not implemented.
 package render
