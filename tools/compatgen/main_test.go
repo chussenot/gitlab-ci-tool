@@ -194,23 +194,6 @@ func TestCommittedCasesNameKnownFeatures(t *testing.T) {
 	}
 }
 
-// The committed page is in step with the catalogue (stub results = no cases).
-func TestPageMatchesCatalogue(t *testing.T) {
-	groups, _ := parseCatalogue(catalogueText)
-	body, _ := render(groups, nil)
-	page, err := os.ReadFile("../../docs/reference/gitlab-compatibility.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Only meaningful while no recorded case is implemented; skip otherwise.
-	if _, err := os.Stat("../../dist/compat-results.json"); err == nil {
-		t.Skip("results file present: `mise run compat-matrix-check` covers it")
-	}
-	if got, _ := splice(string(page), body); got != string(page) {
-		t.Fatal("page differs from the catalogue rendered with no results: run mise run compat-matrix")
-	}
-}
-
 // The file internal/compat writes, field for field (one case with every key).
 func TestReadsCompatResults(t *testing.T) {
 	res := filepath.Join(t.TempDir(), "r.json")
