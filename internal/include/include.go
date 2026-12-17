@@ -220,10 +220,12 @@ func (p *processor) lintRoot() *tree.Node {
 		return nil
 	}
 	switch {
+	case node != nil && node.Kind() == tree.KindMap && node.Len() == 0:
+		// Already the empty Hash: kept, with its own provenance.
 	case rubyBlank(node):
 		// Yaml::Result#content: `@config.first || {}`.
-		start := prov.Pos{Doc: doc.ID, Line: 1, Col: 1}
-		node = tree.NewMap(nil, tree.Meta{Deriv: prov.Parse(prov.PointSpan(start), prov.ParseDetail{Tag: "!!map"})})
+		start := prov.PointSpan(prov.Pos{Doc: doc.ID, Line: 1, Col: 1})
+		node = tree.NewMap(nil, tree.Meta{Span: start, Deriv: prov.Parse(start, prov.ParseDetail{Tag: "!!map"})})
 	case node.Kind() != tree.KindMap:
 		p.add(diag.New(diag.YAMLInvalidFormat, prov.Path{}, nil).WithGitLab("Invalid configuration format"))
 		return nil

@@ -146,6 +146,8 @@ internal/
   explain/                   provenance queries: origin, trace, why-not, include chain
   simulate/                  pipeline-creation simulation (later)
   render/                    text, JSON, GitLab-Lint JSON, deterministic YAML emitter
+  compat/                    replays the recorded compatibility cases (test support)
+  invariants/                provenance, determinism and erasure invariants on engine runs; config generator, fuzz target (test support)
 testdata/
   compat/                    differential fixtures (txtar) with recorded GitLab results
   corpus/                    real-world configurations

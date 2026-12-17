@@ -56,3 +56,15 @@ func TestLoadFile(t *testing.T) {
 		t.Errorf("invalid UTF-8: %v", ds)
 	}
 }
+
+// A file without a document loads as an empty map whose span is its parse
+// position, the file's first byte.
+func TestEmptyFileSpan(t *testing.T) {
+	var reg source.Registry
+	doc := reg.Register(source.NewDocument(source.KindRoot, &source.Fetched{Location: "a.yml", Bytes: []byte("# nothing\n")}))
+	n, _ := LoadFile(doc, gitlabversion.Profile{})
+	sp, ok := n.Derivation().Pos()
+	if !ok || n.Span() != sp || sp.Start.Line != 1 || sp.Start.Col != 1 {
+		t.Errorf("span %v, parse position %v", n.Span(), sp)
+	}
+}

@@ -623,3 +623,39 @@ func TestWildcardProvenance(t *testing.T) {
 		t.Fatalf("edges %q\n%s", got, dumpDiags(res.Diags))
 	}
 }
+
+// In lint mode a blank entry document becomes the empty Hash
+// (`@config.first || {}`; pipeline mode rejects it as an empty include): an
+// empty map is kept as loaded, with its provenance; nil or false becomes a
+// new empty map whose span is its parse position, 1:1 of the entry.
+func TestBlankEntryRoot(t *testing.T) {
+	for _, mode := range []include.Mode{include.ModeLint} {
+		for _, loaded := range []string{"{}", "false"} {
+			var node *tree.Node
+			loader := include.LoaderFunc(func(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
+				sp := prov.SpanOf(prov.Pos{Doc: doc.ID, Line: 1, Col: 1}, prov.Pos{Doc: doc.ID, Line: 1, Col: 1 + int32(len(loaded)), Offset: int32(len(loaded))})
+				m := tree.Meta{Span: sp, Deriv: prov.Parse(sp, prov.ParseDetail{Lexeme: loaded, Tag: "!!bool"})}
+				if loaded == "false" {
+					node = tree.NewBool(false, m)
+				} else {
+					m.Deriv = prov.Parse(sp, prov.ParseDetail{Tag: "!!map", Style: prov.StyleFlow})
+					node = tree.NewMap(nil, m)
+				}
+				return node, nil
+			})
+			res := include.Process(context.Background(), include.Options{
+				Resolver: source.MemFS{".gitlab-ci.yml": []byte(loaded + "\n")}, Loader: loader, Mode: mode,
+			})
+			if res.Root == nil || res.Root.Kind() != tree.KindMap || res.Root.Len() != 0 {
+				t.Fatalf("%v %s: root %v %v", mode, loaded, res.Root, res.Diags)
+			}
+			if loaded == "{}" && res.Root != node {
+				t.Errorf("%v: the loaded empty map was replaced", mode)
+			}
+			sp, _ := res.Root.Derivation().Pos()
+			if res.Root.Span() != sp || !sp.IsValid() {
+				t.Errorf("%v %s: root span %v, parse position %v", mode, loaded, res.Root.Span(), sp)
+			}
+		}
+	}
+}
