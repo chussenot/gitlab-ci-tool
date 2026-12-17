@@ -81,7 +81,7 @@ func meaningful(line string) bool {
 	return t != "" && !strings.HasPrefix(t, "#")
 }
 
-// ParsePin reads gitlab-pin.yaml: strict `key: value` lines, keys repository, version, commit.
+// ParsePin reads gitlab-pin.yaml: strict `key: value` lines, keys version, commit (and tag, edition, ruby, ignored here).
 func ParsePin(r io.Reader) (Pin, error) {
 	var p Pin
 	sc := bufio.NewScanner(r)
@@ -105,6 +105,8 @@ func ParsePin(r io.Reader) (Pin, error) {
 			p.Version = val
 		case "commit":
 			p.Commit = val
+		case "tag", "edition", "ruby":
+			// owned by the oracle and internal/gitlabversion; not needed here
 		default:
 			return p, fmt.Errorf("line %d: unknown key %q", n, k)
 		}

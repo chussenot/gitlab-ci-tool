@@ -97,7 +97,7 @@ version; before 1.0.0, Cocogitto bumps the minor version instead.
 Code that ports GitLab logic is traceable to the GitLab files it reproduces
 ([architecture.md §10](../explanation/architecture.md#10-upstream-traceability)).
 
-- `gitlab-pin.yaml` holds the pinned GitLab commit, in one place.
+- `gitlab-pin.yaml` holds the pinned GitLab commit, in one place; `tools/upstream` reads its `commit`.
 - `docs/upstream-map.yaml` maps a Go file, or a package directory, to
   GitLab files, each with an optional `lines: FROM-TO` and a note. It is a strict subset of
   YAML, parsed by `tools/upstream` itself; the format is documented at the top of the file.
