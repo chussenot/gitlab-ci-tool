@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+# Gems for the tier-1 oracle. Every gem, direct or transitive, is pinned to the version in
+# the pinned GitLab checkout's own Gemfile.lock: this file reads that lock at resolution
+# time, so a re-pin needs no edit here. GitLab's in-tree gems (gems/gitlab-utils,
+# gems/gitlab-ci-config, gems/gitlab-safe_request_store) are not listed: the oracle puts
+# their lib/ directories on the load path straight from the checkout.
+#
+# Set GITLAB_DIR to the checkout (tools/oracle/setup does).
+
+gitlab = ENV.fetch('GITLAB_DIR') { abort 'GITLAB_DIR must point at the pinned GitLab checkout' }
+lock = File.read(File.join(gitlab, 'Gemfile.lock'))
+
+# Parse the GEM section of GitLab's lock: "    name (version[-platform])" then
+# "      dep (constraints)" lines.
+specs = {}
+current = nil
+in_gem = false
+lock.each_line do |line|
+  in_gem = true if line.start_with?('GEM')
+  in_gem = false if line =~ /\A[A-Z]/ && !line.start_with?('GEM')
+  next unless in_gem
+
+  if (m = line.match(/\A {4}(\S+) \(([^)]+)\)\s*\z/))
+    name = m[1]
+    version = m[2].sub(/-(x86|aarch64|arm64|x64|universal|java).*\z/, '')
+    current = specs[name] ||= { version: version, deps: [] }
+  elsif current && (m = line.match(/\A {6}(\S+)/))
+    current[:deps] << m[1] unless current[:deps].include?(m[1])
+  end
+end
+
+DIRECT = %w[
+  activesupport activemodel actionview railties zeitwerk json json_schemer re2
+  gitlab_chronic_duration gitlab-chronic oj nokogiri toml-rb yajl-ruby batch-loader
+  addressable bigdecimal rake request_store rack ostruct
+].freeze
+
+closure = []
+queue = DIRECT.dup
+until queue.empty?
+  name = queue.shift
+  next if closure.include?(name)
+  next unless specs.key?(name) # a default gem GitLab does not lock (psych, erb, ...)
+
+  closure << name
+  queue.concat(specs[name][:deps])
+end
+
+source 'https://rubygems.org'
+
+closure.sort.each { |name| gem name, specs[name][:version], require: false }

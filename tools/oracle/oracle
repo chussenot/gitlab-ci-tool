@@ -1,0 +1,93 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The tier-1 compatibility oracle: GitLab's own CI configuration code, run outside
+# Rails against the pinned checkout, on compatibility cases (txtar archives).
+#
+#   oracle run <case.txtar>        print the oracle result JSON on stdout
+#   oracle record <path>...        write expected/gitlab-src@<tag>.json into each
+#                                  archive (directories are walked for *.txtar)
+#
+# Options: --gitlab DIR (or GITLAB_DIR), --allow-unpinned.
+# Setup and usage: docs/how-to/record-compatibility-fixtures.md.
+
+require 'optparse'
+require 'yaml'
+# json is required after Bundler has activated GitLab's locked version (lib/boot.rb).
+
+ROOT = File.expand_path('../..', __dir__)
+opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false }
+parser = OptionParser.new do |o|
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record <path>...)"
+  o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
+  o.on('--allow-unpinned', 'Run against a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
+end
+args = parser.parse(ARGV)
+command = args.shift
+abort(parser.banner) unless %w[run record].include?(command) && !args.empty?
+abort("#{parser.banner}\nrun takes exactly one archive") if command == 'run' && args.size != 1
+abort('set GITLAB_DIR or pass --gitlab DIR') unless opts[:gitlab]
+
+pin = YAML.safe_load_file(File.join(ROOT, 'gitlab-pin.yaml'))
+gitlab = File.expand_path(opts[:gitlab])
+ENV['GITLAB_DIR'] = gitlab
+
+unless RUBY_VERSION == pin.fetch('ruby')
+  abort("oracle: Ruby #{RUBY_VERSION} is running; the pin (gitlab-pin.yaml) requires #{pin.fetch('ruby')}")
+end
+head = IO.popen(['git', '-C', gitlab, 'rev-parse', 'HEAD'], err: File::NULL, &:read).to_s.strip
+if head != pin.fetch('commit') && !opts[:allow_unpinned]
+  abort("oracle: #{gitlab} is at #{head.empty? ? 'no git commit' : head}, not the pinned #{pin.fetch('commit')}")
+end
+
+require_relative 'lib/boot'
+OracleBoot.load!
+require 'json'
+require_relative 'lib/fake_project'
+require_relative 'lib/encode'
+require_relative 'lib/txtar'
+require_relative 'lib/runner'
+OracleRunner.setup!(pin)
+
+def run_archive(path)
+  archive = Txtar.parse(File.binread(path))
+  [archive, OracleRunner.run(archive.files)]
+end
+
+def to_json(result)
+  "#{JSON.pretty_generate(result)}\n"
+end
+
+case command
+when 'run'
+  _, result = run_archive(args.first)
+  $stdout.write(to_json(result))
+when 'record'
+  paths = args.flat_map do |p|
+    File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p]
+  end
+  failed = 0
+  name = OracleRunner.expected_name
+  paths.each do |path|
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    archive, result = run_archive(path)
+    previous = archive.files.find { |n, _| n == name }&.last
+    if previous
+      old = JSON.parse(previous)
+      old_at = old.dig('stamp', 'recorded_at')
+      candidate = result.merge('stamp' => result['stamp'].merge('recorded_at' => old_at))
+      result = candidate if old_at && to_json(candidate) == previous.dup.force_encoding('UTF-8')
+    end
+    json = to_json(result).b
+    files = archive.files.reject { |n, _| n == name } + [[name, json]]
+    updated = Txtar.format(Txtar::Archive.new(archive.comment, files))
+    changed = updated != File.binread(path)
+    File.binwrite(path, updated) if changed
+    ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+    warn format('%-9s %-6s %5d ms  %s', changed ? 'recorded' : 'unchanged', result['valid'] ? 'valid' : 'invalid', ms, path)
+  rescue StandardError => e
+    failed += 1
+    warn "error     #{path}: #{e.class}: #{e.message}"
+  end
+  exit(failed.zero? ? 0 : 1)
+end

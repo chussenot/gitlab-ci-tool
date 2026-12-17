@@ -1,0 +1,150 @@
+# frozen_string_literal: true
+
+require 'json'
+require 'time'
+require 'yaml'
+
+# Runs one compatibility case through GitLab's real YamlProcessor and returns the
+# oracle result of docs/reference/fixture-format.md.
+module OracleRunner
+  ORACLE_ID = 'gitlab-src'
+  MODES = %w[lint pipeline].freeze
+  CASE_KEYS = %w[entry mode settings feature_flags variables].freeze
+
+  CaseError = Class.new(StandardError)
+
+  # Observes the Psych::SyntaxError behind a YAML loading error without changing what
+  # GitLab does with it: Loader::Yaml turns it into a FormatError carrying its message.
+  module PsychErrorObserver
+    def initialize(*args, **kwargs)
+      super
+    rescue Gitlab::Config::Loader::FormatError => e
+      OracleRunner.syntax_errors << e.cause if e.cause.is_a?(Psych::SyntaxError)
+      raise
+    end
+  end
+
+  class << self
+    attr_accessor :syntax_errors, :pin
+
+    def setup!(pin)
+      @pin = pin
+      @syntax_errors = []
+      Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
+    end
+
+    def expected_name
+      "expected/#{ORACLE_ID}@#{pin.fetch('tag')}.json"
+    end
+
+    # files: Array of [name, bytes] from the archive. Returns the result Hash.
+    def run(files)
+      kase = read_case(files)
+      repo = files.reject { |name, _| name == 'case.yaml' || name.start_with?('expected/') }
+                  .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
+
+      OracleStubs::STATE.reset!(settings: kase['settings'], feature_flags: kase['feature_flags'])
+      self.syntax_errors = []
+      Thread.current[:oracle_case_variables] = kase['variables']
+      BatchLoader::Executor.clear_current
+
+      project = OracleFake::Project.new(repo, kase['entry'])
+      result = kase['mode'] == 'lint' ? lint(project, repo, kase) : pipeline(project)
+      build(result)
+    ensure
+      Thread.current[:oracle_case_variables] = nil
+    end
+
+    private
+
+    def read_case(files)
+      raw = files.find { |name, _| name == 'case.yaml' }&.last or raise CaseError, 'no case.yaml in the archive'
+      kase = YAML.safe_load(raw) || {}
+      raise CaseError, 'case.yaml must be a mapping' unless kase.is_a?(Hash)
+
+      unknown = kase.keys - CASE_KEYS
+      raise CaseError, "case.yaml: unknown keys #{unknown.join(', ')}" unless unknown.empty?
+
+      kase['entry'] ||= '.gitlab-ci.yml'
+      kase['mode'] ||= 'pipeline'
+      raise CaseError, "case.yaml: mode must be one of #{MODES.join(', ')}" unless MODES.include?(kase['mode'])
+
+      %w[settings feature_flags variables].each do |k|
+        kase[k] ||= {}
+        raise CaseError, "case.yaml: #{k} must be a mapping" unless kase[k].is_a?(Hash)
+      end
+      kase
+    end
+
+    # CI Lint's static check (Gitlab::Ci::Lint#legacy_static_validation): the raw
+    # content of the entry file, no wrapper include.
+    def lint(project, repo, kase)
+      content = repo.fetch(kase['entry']) { raise CaseError, "entry #{kase['entry']} is not in the archive" }
+      Gitlab::Ci::YamlProcessor.new(content, project: project, user: nil, sha: OracleFake::SHA).execute
+    end
+
+    # Pipeline creation: Chain::Config::Content asks Gitlab::Ci::ProjectConfig for the
+    # content (the synthetic `include: [{local: <entry>}]` of ProjectSetting), then
+    # Chain::Config::Process runs YamlProcessor with it.
+    def pipeline(project)
+      config = Gitlab::Ci::ProjectConfig.new(
+        project: project, sha: OracleFake::SHA, pipeline_source: :push, triggered_for_branch: true,
+        ref: OracleFake::DEFAULT_BRANCH, source_branch: OracleFake::DEFAULT_BRANCH
+      )
+      return Gitlab::Ci::YamlProcessor::Result.new(errors: ['Missing CI config file']) unless config.exists?
+
+      ci_pipeline = Ci::Pipeline.new(project: project, sha: OracleFake::SHA, ref: OracleFake::DEFAULT_BRANCH,
+        source: 'push')
+      Gitlab::Ci::YamlProcessor.new(
+        config.content,
+        project: project, pipeline: ci_pipeline, sha: OracleFake::SHA, source: 'push', user: nil,
+        parent_pipeline: nil, pipeline_config: config, inputs: config.inputs_for_pipeline_creation
+      ).execute
+    end
+
+    def build(result)
+      metadata = result.config_metadata || {}
+      merged = result.ci_config&.to_hash
+      out = {
+        'stamp' => nil, # filled in last: it lists every flag and setting read
+        'valid' => result.valid?,
+        'errors' => result.errors.map(&:to_s),
+        'warnings' => result.warnings.map(&:to_s),
+        'yaml_error' => yaml_error(result),
+        'merged' => merged.nil? ? nil : OracleEncode.value(merged.deep_stringify_keys),
+        'merged_yaml' => metadata[:merged_yaml]&.call,
+        'stages' => result.valid? ? OracleEncode.value(result.stages) : nil,
+        'jobs' => result.valid? ? OracleEncode.value(result.builds) : nil,
+        'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
+      }
+      out['stamp'] = stamp
+      unless OracleStubs::STATE.exceptions.empty?
+        raise CaseError, "GitLab reported an exception: #{OracleStubs::STATE.exceptions.map(&:inspect).join('; ')}"
+      end
+
+      out
+    end
+
+    def yaml_error(result)
+      err = syntax_errors.first
+      return unless err && !result.valid? && result.errors.any? { |m| m.include?(err.problem.to_s) }
+
+      { 'line' => err.line, 'column' => err.column, 'problem' => err.problem, 'context' => err.context }
+    end
+
+    def stamp
+      {
+        'oracle' => ORACLE_ID,
+        'gitlab_version' => pin.fetch('version'),
+        'gitlab_commit' => pin.fetch('commit'),
+        'edition' => pin.fetch('edition'),
+        'ruby' => RUBY_VERSION,
+        'psych' => Psych::VERSION,
+        'libyaml' => Psych::LIBYAML_VERSION,
+        'feature_flags' => OracleStubs::STATE.flags_read.sort.to_h,
+        'settings' => OracleEncode.value(OracleStubs::STATE.settings_read.sort.to_h),
+        'recorded_at' => Time.now.utc.iso8601
+      }
+    end
+  end
+end
