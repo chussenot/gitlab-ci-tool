@@ -1,0 +1,30 @@
+---
+title: How-to guides
+description: Task-oriented guides for contributors and maintainers. Each assumes you already know what you want to do and gives the steps.
+audience: contributors
+---
+
+# How-to guides
+
+A how-to guide answers **"how do I do this?"** for someone who has already
+decided to do it. It gives the steps and the result to expect. Where a concept is
+needed to use a step correctly, it links to [Explanation](../explanation/index.md)
+instead of explaining inline.
+
+Working on the project:
+
+- **[Set up a development environment](development.md)**: tools, gates, cloud
+  sessions, bumping a pinned tool.
+- **[Plan and track work](track-work.md)**: OpenSpec for what to build, beads for
+  the work items, pact when several agents share the repository, recount to audit.
+- **[Write documentation](write-documentation.md)**: pick the section, front
+  matter, navigation, the docs gates.
+- **[Cut a release](release.md)**: version and changelog with Cocogitto, then the
+  release workflow.
+
+Reproducing the Phase 0 evidence:
+
+- **[Run the Ruby oracle spike](run-the-oracle-spike.md)**: GitLab's own
+  configuration code, outside Rails.
+- **[Run the YAML divergence experiment](run-the-yaml-divergence-experiment.md)**:
+  Psych as GitLab calls it, against the Go YAML libraries.

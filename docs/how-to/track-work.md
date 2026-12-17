@@ -1,0 +1,99 @@
+---
+title: Plan and track work
+description: Use OpenSpec for what to build, beads for the work items, pact when several agents share the repository, and recount to audit a run.
+audience: contributors
+---
+
+# Plan and track work
+
+Each tool owns one question; [Agent workflow and harness](../explanation/agent-workflow.md)
+explains where each one stops. This page is the sequence for one change.
+
+## 1. Specify the change with OpenSpec
+
+Behaviour is specified before it is built. In Claude Code:
+
+```text
+/openspec-propose "trace where each value of a job comes from"
+```
+
+This creates `openspec/changes/<change>/` with a proposal, the spec deltas and a
+`tasks.md`. Review and adjust it, then check it:
+
+```bash
+openspec validate <change>
+```
+
+The accepted behaviour lives in `openspec/specs/`, one capability per directory.
+
+## 2. Turn the tasks into beads
+
+`tasks.md` says what to do; beads tracks who is doing it and what is left. Create
+one bead per top-level task, and note the bead id next to the task in `tasks.md`:
+
+```bash
+bd create "Load YAML with positions (openspec: trace-values, task 1)" -t task -p 1
+bd dep add <later-bead> --blocked-by <earlier-bead>
+```
+
+Then work from the queue:
+
+```bash
+bd ready                    # unblocked work
+bd update <id> --claim      # take it
+bd close <id>               # done
+```
+
+Every `bd` write exports `.beads/issues.jsonl` and stages it (`export.auto` and
+`export.git-add` in `.beads/config.yaml`). Commit it with your work: it is how the
+issues reach a fresh clone and the next cloud session.
+
+## 3. Implement with OpenSpec
+
+```text
+/openspec-apply-change <change>
+```
+
+Commit as you go, with [conventional commits](../reference/harness.md#commit-types):
+`feat(trace): ...`, `fix(yaml): ...`. CI rejects a pull request with a commit cog
+cannot parse.
+
+## 4. Coordinate several agents with pact
+
+Only needed when more than one agent works in the repository at the same time. Give
+each agent an identity, then follow the protocol in `AGENTS.md`:
+
+```bash
+export PACT_AGENT=agent-1 BEADS_ACTOR=agent-1
+pact msg inbox
+pact lease ls
+pact lease acquire internal/yamlx/ --note "implementing the Psych scalar resolver"
+# ... work ...
+pact lease release internal/yamlx/
+```
+
+`pact doctor` checks the setup. Commit `.pact/events.jsonl` and
+`.pact/messages.jsonl`: they are the run's history.
+
+## 5. Archive the change
+
+When the work is merged:
+
+```text
+/openspec-archive-change <change>
+```
+
+The spec deltas are merged into `openspec/specs/` and the change moves to
+`openspec/changes/archive/`.
+
+## 6. Audit a run
+
+To find out why an agent did something:
+
+```bash
+pact audit --json | recount testify --repo .        # each finding, with the transcript behind it
+recount explain --repo . --event-id <id>            # one event of .pact/events.jsonl
+```
+
+`recount doctor` says whether a join can run here at all: it needs the ledger and
+the agents' session transcripts on this machine.
