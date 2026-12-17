@@ -1,0 +1,61 @@
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    "stages": [
+      ".pre",
+      "build"
+    ],
+    "build": {
+      "image": "b-image",
+      "script": [
+        "make",
+        "multi\nline text\n"
+      ],
+      "retry": 2,
+      "variables": {},
+      "when": null
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "EXT004",
+      "severity": "error",
+      "stage": "extended",
+      "message": "build extends itself through .base",
+      "gitlab_message": "build: circular dependency detected in `extends`",
+      "reported": true,
+      "certain": true,
+      "path": "build.extends",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 8, "offset": 308}, "end": {"line": 3, "col": 12, "offset": 312}},
+      "related": [
+        {"label": "first definition", "path": "\".base\"", "span": {"doc": ".gitlab-ci.yml", "start": {"line": 1, "col": 1, "offset": 101}, "end": {"line": 1, "col": 6, "offset": 106}}},
+        {"label": "extended by test", "path": "", "span": {"doc": "ci/b.yml", "start": {"line": 7, "col": 3, "offset": 703}, "end": {"line": 7, "col": 9, "offset": 709}}}
+      ]
+    },
+    {
+      "code": "LINT001",
+      "severity": "warning",
+      "stage": "loaded",
+      "message": "key repeated: é\u0000�",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "\"a\\\"b\".script[0]",
+      "span": null,
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "unsupported feature include.remote: the analysis is incomplete from here",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 8, "offset": 308}, "end": {"line": 3, "col": 12, "offset": 312}},
+      "related": []
+    }
+  ]
+}

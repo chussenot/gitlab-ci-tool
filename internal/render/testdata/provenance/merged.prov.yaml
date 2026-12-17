@@ -1,0 +1,14 @@
+---
+stages:
+- ".pre" # (synthesised)
+- build # ci/b.yml:5
+build:
+  image: b-image # ci/b.yml:3
+  script:
+  - make # .gitlab-ci.yml:3
+  - | # .gitlab-ci.yml:4
+    multi
+    line text
+  retry: 2 # .gitlab-ci.yml:5
+  variables: {} # .gitlab-ci.yml:6
+  when: # .gitlab-ci.yml:7

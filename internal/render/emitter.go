@@ -5,6 +5,8 @@ package render
 import (
 	"strings"
 	"unicode/utf8"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 // The emitter below is a port of the part of libyaml's emitter that Psych's
@@ -61,6 +63,16 @@ type node struct {
 	scalar  scalarEvent
 	items   []*node // sequence items
 	entries []entry // mapping entries
+
+	// tag is the explicit tag of a collection ("!reference"); scalars carry
+	// theirs in scalar.tag. Only the stage dump sets it.
+	tag string
+	// flow asks for flow style ("[a, b]"). Only the stage dump sets it; inside
+	// a flow collection every collection is flow, as in libyaml.
+	flow bool
+	// src is the tree node a leaf (scalar, empty collection, !reference)
+	// was lowered from, for the provenance annotation; nil elsewhere.
+	src *tree.Node
 }
 
 type nodeKind uint8
@@ -89,6 +101,19 @@ type emitter struct {
 
 	scalar scalarData
 	tag    tagData
+
+	// marks records where every leaf with a src was written (see mark).
+	marks []mark
+}
+
+// mark is where the output for a leaf lies: [start, end) are byte offsets in
+// out. block is true when the comment must go on the line where the leaf
+// starts, because a comment at its last line would be part of it (a block
+// scalar, a block collection under a !reference tag).
+type mark struct {
+	src        *tree.Node
+	start, end int
+	block      bool
 }
 
 func newEmitter() *emitter {
@@ -98,6 +123,13 @@ func newEmitter() *emitter {
 // emitDocument writes root as the single document of a stream, as
 // Psych.dump(root) does, and returns the text.
 func emitDocument(root *node) string {
+	out, _ := emitDocumentMarks(root)
+	return out
+}
+
+// emitDocumentMarks is emitDocument that also returns the marks of the leaves
+// that have a src, in output order.
+func emitDocumentMarks(root *node) (string, []mark) {
 	e := newEmitter()
 	// DOCUMENT-START, implicit false, first document.
 	e.writeIndent()
@@ -114,7 +146,7 @@ func emitDocument(root *node) string {
 		e.openEnded = 0
 		e.writeIndent()
 	}
-	return string(e.out)
+	return string(e.out), e.marks
 }
 
 func (e *emitter) put(c byte) {
@@ -186,13 +218,30 @@ func (e *emitter) emitNode(n *node, sequence, mapping, simpleKey bool) {
 	e.sequenceContext = sequence
 	e.mappingContext = mapping
 	e.simpleKeyContext = simpleKey
+	start := len(e.out)
+	block := false
 	switch n.kind {
 	case nodeScalar:
 		e.emitScalar(n.scalar)
+		block = e.scalar.style == styleLiteral || e.scalar.style == styleFolded
 	case nodeSeq:
 		e.emitSequence(n)
+		block = !n.flow && e.flowLevel == 0
 	case nodeMap:
 		e.emitMapping(n)
+		block = e.flowLevel == 0
+	}
+	if n.src != nil {
+		e.marks = append(e.marks, mark{n.src, start, len(e.out), block})
+	}
+}
+
+// tagOf sets e.tag from a collection's explicit tag, or clears it.
+func (e *emitter) tagOf(n *node) {
+	e.tag = tagData{}
+	if n.tag != "" {
+		e.analyzeTag(n.tag)
+		e.processTag()
 	}
 }
 
@@ -206,11 +255,28 @@ func (e *emitter) emitScalar(ev scalarEvent) {
 }
 
 func (e *emitter) emitSequence(n *node) {
-	if e.flowLevel > 0 || len(n.items) == 0 {
-		// Only the empty case: FLOW-SEQUENCE-FIRST-ITEM then SEQUENCE-END.
+	e.tagOf(n)
+	if len(n.items) == 0 {
+		e.writeIndicator("[", true, true, false)
+		saved := e.increaseIndent(true, false)
+		e.indent = saved
+		e.writeIndicator("]", false, false, false)
+		return
+	}
+	if e.flowLevel > 0 || n.flow {
+		// emit_flow_sequence_item.
 		e.writeIndicator("[", true, true, false)
 		saved := e.increaseIndent(true, false)
 		e.flowLevel++
+		for i, it := range n.items {
+			if i > 0 {
+				e.writeIndicator(",", false, false, false)
+			}
+			if e.column > bestWidth {
+				e.writeIndent()
+			}
+			e.emitNode(it, true, false, false)
+		}
 		e.flowLevel--
 		e.indent = saved
 		e.writeIndicator("]", false, false, false)
@@ -226,22 +292,27 @@ func (e *emitter) emitSequence(n *node) {
 }
 
 func (e *emitter) emitMapping(n *node) {
+	e.tagOf(n)
 	if len(n.entries) == 0 {
 		e.writeIndicator("{", true, true, false)
 		saved := e.increaseIndent(true, false)
-		e.flowLevel++
-		e.flowLevel--
 		e.indent = saved
 		e.writeIndicator("}", false, false, false)
+		return
+	}
+	if e.flowLevel > 0 {
+		e.emitFlowMapping(n)
 		return
 	}
 	saved := e.increaseIndent(false, false)
 	for _, en := range n.entries {
 		e.writeIndent()
-		// The key is a scalar here, so its analysis is the one the simple-key
-		// check reads.
-		e.analyzeEvent(en.key.scalar)
-		if e.checkSimpleKey() {
+		if en.key.kind == nodeScalar {
+			// The key is a scalar, so its analysis is the one the simple-key
+			// check reads.
+			e.analyzeEvent(en.key.scalar)
+		}
+		if en.key.kind == nodeScalar && e.checkSimpleKey() {
 			e.emitNode(en.key, false, true, true)
 			e.writeIndicator(":", false, false, false)
 		} else {
@@ -253,6 +324,39 @@ func (e *emitter) emitMapping(n *node) {
 		e.emitNode(en.value, false, true, false)
 	}
 	e.indent = saved
+}
+
+// emitFlowMapping is emit_flow_mapping_key and its two value states.
+func (e *emitter) emitFlowMapping(n *node) {
+	e.writeIndicator("{", true, true, false)
+	saved := e.increaseIndent(true, false)
+	e.flowLevel++
+	for i, en := range n.entries {
+		if i > 0 {
+			e.writeIndicator(",", false, false, false)
+		}
+		if e.column > bestWidth {
+			e.writeIndent()
+		}
+		if en.key.kind == nodeScalar {
+			e.analyzeEvent(en.key.scalar)
+		}
+		if en.key.kind == nodeScalar && e.checkSimpleKey() {
+			e.emitNode(en.key, false, true, true)
+			e.writeIndicator(":", false, false, false)
+		} else {
+			e.writeIndicator("?", true, false, false)
+			e.emitNode(en.key, false, true, false)
+			if e.column > bestWidth {
+				e.writeIndent()
+			}
+			e.writeIndicator(":", true, false, false)
+		}
+		e.emitNode(en.value, false, true, false)
+	}
+	e.flowLevel--
+	e.indent = saved
+	e.writeIndicator("}", false, false, false)
 }
 
 func (e *emitter) checkSimpleKey() bool {

@@ -53,7 +53,25 @@ func intString(n *tree.Node) string {
 // the same text collapse onto the first one's position with the last value
 // (Hash#transform_keys).
 func lower(n *tree.Node) (*node, error) {
-	n = n.Resolve()
+	out, err := lowerValue(n.Resolve())
+	if err == nil && isLeaf(out) {
+		out.src = n
+	}
+	return out, err
+}
+
+// isLeaf reports whether nd is a scalar or an empty collection.
+func isLeaf(nd *node) bool {
+	switch nd.kind {
+	case nodeSeq:
+		return len(nd.items) == 0
+	case nodeMap:
+		return len(nd.entries) == 0
+	}
+	return true
+}
+
+func lowerValue(n *tree.Node) (*node, error) {
 	switch n.Kind() {
 	case tree.KindNull:
 		return &node{scalar: scalarEvent{tag: "tag:yaml.org,2002:null", plain: true, style: styleAny}}, nil

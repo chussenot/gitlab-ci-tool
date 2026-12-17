@@ -1,0 +1,29 @@
+---
+".setup":
+  script:
+  - echo setup
+  - echo, [two]
+build:
+  script:
+  - !reference [".setup", script]
+  - echo $[[ inputs.who | expand_vars ]]
+  image:
+  variables: !reference
+    k: v
+  when: !reference on_success
+  tags: !reference [a, 'b with, comma', '', 'on']
+  empty: []
+1: int key
+'1': symbol key one
+'on': :sym-value
+!!str string key: true
+null: 1.5
+!!binary Ymlu: binary key
+? - a
+  - b
+: sequence key
+long: word word word word word word word word word word word word word word word word
+  word word word word word word word word word word word word word word end
+lit: |
+  line one
+  line two

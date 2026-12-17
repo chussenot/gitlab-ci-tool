@@ -1,0 +1,47 @@
+{
+  "tree": {"$prov": 1, "entries": [
+    {"key": {"$prov": 2, "value": {"$sym": "stages"}}, "value": {"$prov": 3, "items": [
+        {"$prov": 4, "value": ".pre"},
+        {"$prov": 5, "value": "build"}
+      ]}},
+    {"key": {"$prov": 6, "value": {"$sym": "build"}}, "value": {"$prov": 7, "entries": [
+        {"key": {"$prov": 8, "value": {"$sym": "image"}}, "value": {"$prov": 9, "value": "b-image"}},
+        {"key": {"$prov": 12, "value": {"$sym": "script"}}, "value": {"$prov": 13, "items": [
+            {"$prov": 14, "value": "make"},
+            {"$prov": 15, "value": "multi\nline text\n"}
+          ]}},
+        {"key": {"$prov": 16, "value": {"$sym": "retry"}}, "value": {"$prov": 17, "value": 2}},
+        {"key": {"$prov": 18, "value": {"$sym": "variables"}}, "value": {"$prov": 19, "entries": []}},
+        {"key": {"$prov": 20, "value": {"$sym": "when"}}, "value": {"$prov": 21, "value": null}}
+      ]}}
+  ]},
+  "$prov": {
+    "documents": [
+      {"id": 0, "kind": "root", "display": ".gitlab-ci.yml", "sha256": "4813494d137e1631bba301d5acab6e7bb7aa74ce1185d456565ef51d737677b2", "included_by": null},
+      {"id": 1, "kind": "local", "display": "ci/b.yml", "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d", "included_by": {"doc": 0, "span": {"doc": 0, "start": {"line": 1, "col": 3, "offset": 103}, "end": {"line": 1, "col": 12, "offset": 112}}, "index": 0}}
+    ],
+    "derivations": {
+      "1": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 1, "col": 1, "offset": 101}, "end": {"line": 1, "col": 4, "offset": 104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "2": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 1, "col": 1, "offset": 101}, "end": {"line": 1, "col": 4, "offset": 104}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "3": {"stage": "merged", "op": "inject", "span": null, "detail": "stages", "inputs": [], "shadowed": []},
+      "4": {"stage": "merged", "op": "inject", "span": null, "detail": "edge stage .pre", "inputs": [], "shadowed": []},
+      "5": {"stage": "loaded", "op": "parse", "span": {"doc": 1, "start": {"line": 5, "col": 3, "offset": 503}, "end": {"line": 5, "col": 6, "offset": 506}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "6": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 201}, "end": {"line": 2, "col": 4, "offset": 204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "7": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 201}, "end": {"line": 2, "col": 4, "offset": 204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "8": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 201}, "end": {"line": 2, "col": 4, "offset": 204}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "9": {"stage": "included", "op": "override", "span": {"doc": 1, "start": {"line": 3, "col": 10, "offset": 310}, "end": {"line": 3, "col": 13, "offset": 313}}, "detail": "by include-merge, doc1 over [doc0]", "inputs": [10], "shadowed": [11]},
+      "10": {"stage": "loaded", "op": "parse", "span": {"doc": 1, "start": {"line": 3, "col": 10, "offset": 310}, "end": {"line": 3, "col": 13, "offset": 313}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "11": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 10, "offset": 210}, "end": {"line": 2, "col": 13, "offset": 213}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "12": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 1, "offset": 301}, "end": {"line": 3, "col": 4, "offset": 304}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "13": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 1, "offset": 301}, "end": {"line": 3, "col": 4, "offset": 304}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "14": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 3, "offset": 303}, "end": {"line": 3, "col": 6, "offset": 306}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "15": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 4, "col": 3, "offset": 403}, "end": {"line": 4, "col": 6, "offset": 406}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "16": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 5, "col": 1, "offset": 501}, "end": {"line": 5, "col": 4, "offset": 504}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "17": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 5, "col": 8, "offset": 508}, "end": {"line": 5, "col": 11, "offset": 511}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "18": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 6, "col": 1, "offset": 601}, "end": {"line": 6, "col": 4, "offset": 604}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "19": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 6, "col": 1, "offset": 601}, "end": {"line": 6, "col": 4, "offset": 604}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "20": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 1, "offset": 701}, "end": {"line": 7, "col": 4, "offset": 704}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []},
+      "21": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 7, "col": 8, "offset": 708}, "end": {"line": 7, "col": 11, "offset": 711}}, "detail": "lexeme \"x\" style plain tag !!str", "inputs": [], "shadowed": []}
+    }
+  }
+}
