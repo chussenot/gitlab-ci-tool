@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+origin ".base-template".image = "alpine" (parse at templates/base.yml:2:10)
+origin ".go-template".image = "alpine" (parse at templates/base.yml:2:10)
+shadowed build.image = "golang:1.25" (parse at templates/base.yml:2:10)
+--- stderr ---

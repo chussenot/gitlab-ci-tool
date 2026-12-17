@@ -1,0 +1,4 @@
+exit: 1
+--- stdout ---
+--- stderr ---
+.gitlab-ci.yml:2:3: error SRC001: x.yml: source: local "x.yml": not found (include chain: .gitlab-ci.yml → x.yml)

@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+build.script[0] = "make"
+  written at  templates/base.yml:4:12
+  include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
+  via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
+  via         extends .go-template → .base-template (templates/language.yml:3:12)
+derivation
+  extended extends .gitlab-ci.yml:3:12-3:24 {build → .go-template → .base-template}
+    extended extends templates/language.yml:3:12-3:26 {.go-template → .base-template}
+      loaded parse templates/base.yml:4:12-4:16 {lexeme "make" style plain tag !!str}
+--- stderr ---

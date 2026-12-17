@@ -1,0 +1,31 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --feature-flag: unknown feature flag "no_such_flag" (known: ci_cache_component_includes, ci_cache_project_includes, ci_check_limits_during_job_normalization, ci_config_duration_validator_parse_once, ci_config_fetch_timeout_override, ci_config_local_file_verbose_logging, ci_config_skip_unneeded_composed_validation, ci_default_timeout_inheritance, ci_inputs_default_interpolation, ci_limit_interpolated_config_size, ci_limit_spec_inputs_count, ci_parallel_matrix_value_alias, ci_pipeline_input_value_size_limit, ci_spec_include_own_context, ci_validate_spec_input_rules, dependency_firewall_native_enablement_proxy, increase_ci_cache_key_files_limit, required_pipelines)
+
+gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
+
+Usage:
+  gitlab-ci-tool <command> [flags] [FILE]
+
+Commands:
+  check [FILE]          Print the GitLab view and the extended view of the diagnostics
+  dump [FILE]           Print the configuration after a stage (--stage, --provenance)
+  includes [FILE]       Print the include graph (--format tree|dot|json)
+  explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
+  trace --job NAME [FILE]  Show the derivation of one job, key by key
+  where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
+  version               Print the tool and pinned GitLab versions
+  help                  Print this help
+
+Not implemented in this slice: diff, lock, simulate.
+
+Flags of the configuration commands:
+  -C DIR                repository root (default .)
+  -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
+  --mode pipeline|lint  GitLab entry point to reproduce (default pipeline)
+  --format FORMAT       output format; text or json for every command
+  --setting NAME=VALUE  override an application setting (repeatable)
+  --feature-flag NAME=BOOL  override a feature flag (repeatable)
+
+Exit codes: 0 valid, 1 invalid, 2 incomplete, 3 usage or internal error.

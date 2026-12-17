@@ -1,0 +1,4 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: simulate is not implemented in this slice

@@ -1,0 +1,7 @@
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → ci/a.yml (include[0], line 2)
+    → ci/c.yml (include[0], line 1)
+  → ci/b.yml (include[1], line 3)
+--- stderr ---

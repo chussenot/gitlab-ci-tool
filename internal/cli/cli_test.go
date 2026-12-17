@@ -1,0 +1,165 @@
+package cli
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+// result is one run of Main.
+type result struct {
+	code   int
+	stdout string
+	stderr string
+}
+
+// runIn runs Main with dir as the working directory.
+func runIn(t *testing.T, dir string, args ...string) result {
+	t.Helper()
+	t.Chdir(dir)
+	var out, errb bytes.Buffer
+	code := Main(args, nil, &out, &errb, Env{Version: "test"})
+	return result{code, out.String(), errb.String()}
+}
+
+// testdata is absolute: the tests change the working directory.
+var testdata = func() string {
+	abs, err := filepath.Abs("testdata")
+	if err != nil {
+		panic(err)
+	}
+	return abs
+}()
+
+// fixture returns the directory of a fixture tree; "" is testdata itself.
+func fixture(name string) string {
+	if name == "" {
+		return testdata
+	}
+	return filepath.Join(testdata, "fixtures", name)
+}
+
+// goldenCase is one command line run on one fixture; its output is the golden
+// file testdata/golden/<name>.golden.
+type goldenCase struct {
+	name    string
+	fixture string
+	args    []string
+	code    int
+}
+
+var goldenCases = []goldenCase{
+	// dump
+	{"dump-merged", "threefile", []string{"dump"}, 0},
+	{"dump-merged-json", "threefile", []string{"dump", "--format", "json"}, 0},
+	{"dump-merged-provenance", "threefile", []string{"dump", "--provenance"}, 0},
+	{"dump-merged-provenance-json", "threefile", []string{"dump", "--provenance", "--format", "json"}, 0},
+	{"dump-loaded", "local-chain", []string{"dump", "--stage", "loaded"}, 0},
+	{"dump-included", "local-chain", []string{"dump", "--stage", "included"}, 0},
+	{"dump-extended-references", "references", []string{"dump", "--stage", "extended"}, 0},
+	{"dump-extended-references-json", "references", []string{"dump", "--stage", "extended", "--format", "json"}, 0},
+	{"dump-referenced", "references", []string{"dump", "--stage", "referenced"}, 0},
+	{"dump-referenced-provenance", "references", []string{"dump", "--stage", "referenced", "--provenance"}, 0},
+	{"dump-merged-references", "references", []string{"dump"}, 0},
+	{"dump-merged-failed", "missing-include", []string{"dump"}, 1},
+	{"dump-merged-failed-json", "missing-include", []string{"dump", "--format", "json"}, 1},
+	{"dump-unsupported", "unsupported-remote", []string{"dump"}, 2},
+	{"dump-stage-composed", "threefile", []string{"dump", "--stage", "composed"}, 3},
+	{"dump-stage-unknown", "threefile", []string{"dump", "--stage", "nope"}, 3},
+	{"dump-file-flag", "local-chain", []string{"dump", "-f", "ci/b.yml"}, 0},
+	{"dump-file-arg", "local-chain", []string{"dump", "ci/a.yml"}, 0},
+	{"dump-dir-flag", "", []string{"dump", "-C", "fixtures/local-chain", "ci/b.yml"}, 0},
+	{"includes-dir-flag", "", []string{"includes", "-C", "fixtures/threefile"}, 0},
+
+	// includes
+	{"includes-tree", "threefile", []string{"includes"}, 0},
+	{"includes-tree-chain", "local-chain", []string{"includes"}, 0},
+	{"includes-dot", "local-chain", []string{"includes", "--format", "dot"}, 0},
+	{"includes-json", "threefile", []string{"includes", "--format", "json"}, 0},
+	{"includes-template", "template-include", []string{"includes"}, 2},
+	{"includes-template-json", "template-include", []string{"includes", "--format", "json"}, 2},
+	{"includes-unsupported-and-missing", "unsupported-remote", []string{"includes"}, 2},
+
+	// explain
+	{"explain-image", "threefile", []string{"explain", "build.image"}, 0},
+	{"explain-image-json", "threefile", []string{"explain", "build.image", "--format", "json"}, 0},
+	{"explain-script-item", "threefile", []string{"explain", "build.script[0]"}, 0},
+	{"explain-notfound", "threefile", []string{"explain", "build.imag"}, 3},
+	{"explain-failed", "missing-include", []string{"explain", "job.script"}, 1},
+
+	// trace
+	{"trace-build", "threefile", []string{"trace", "--job", "build"}, 0},
+	{"trace-build-json", "threefile", []string{"trace", "--job", "build", "--format", "json"}, 0},
+	{"trace-reference", "references", []string{"trace", "--job", "test"}, 0},
+	{"trace-unknown-job", "threefile", []string{"trace", "--job", "nope"}, 3},
+	{"trace-no-job", "threefile", []string{"trace"}, 3},
+
+	// where-used
+	{"where-used-line", "threefile", []string{"where-used", "templates/base.yml:2"}, 0},
+	{"where-used-unknown-doc", "threefile", []string{"where-used", "nope.yml"}, 3},
+
+	// check
+	{"check-clean", "threefile", []string{"check"}, 2},
+	{"check-clean-json", "threefile", []string{"check", "--format", "json"}, 2},
+	{"check-missing-include", "missing-include", []string{"check"}, 1},
+	{"check-missing-include-json", "missing-include", []string{"check", "--format", "json"}, 1},
+	{"check-unsupported", "unsupported-remote", []string{"check"}, 2},
+	{"check-syntax-error", "syntax-error", []string{"check"}, 1},
+	{"check-syntax-error-lint", "syntax-error", []string{"check", "--mode", "lint"}, 1},
+	{"check-gitlab-format", "threefile", []string{"check", "--format", "gitlab"}, 3},
+
+	// usage
+	{"missing-entry", "threefile", []string{"check", "ci.yml"}, 3},
+	{"unknown-setting", "threefile", []string{"check", "--setting", "no_such_setting=1"}, 3},
+	{"bad-setting-value", "threefile", []string{"check", "--setting", "ci_max_includes=zero"}, 3},
+	{"unknown-feature-flag", "threefile", []string{"check", "--feature-flag", "no_such_flag=true"}, 3},
+	{"bad-feature-flag-value", "threefile", []string{"check", "--feature-flag", "required_pipelines=maybe"}, 3},
+	{"bad-mode", "threefile", []string{"check", "--mode", "dry"}, 3},
+	{"unknown-command", "threefile", []string{"frobnicate"}, 3},
+	{"unknown-flag", "threefile", []string{"dump", "--nope"}, 3},
+	{"no-command", "threefile", nil, 3},
+	{"simulate", "threefile", []string{"simulate", "--context", "ctx.json"}, 3},
+	{"diff", "threefile", []string{"diff", "a", "b"}, 3},
+	{"lock", "threefile", []string{"lock"}, 3},
+	{"setting-applied", "local-chain", []string{"check", "--setting", "ci_max_includes=1"}, 1},
+	{"version", "threefile", []string{"version"}, 0},
+}
+
+func transcript(r result) string {
+	return fmt.Sprintf("exit: %d\n--- stdout ---\n%s--- stderr ---\n%s", r.code, r.stdout, r.stderr)
+}
+
+func TestGolden(t *testing.T) {
+	for _, c := range goldenCases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := fixture(c.fixture)
+			got := runIn(t, dir, c.args...)
+			if got.code != c.code {
+				t.Errorf("exit code = %d, want %d\n%s", got.code, c.code, transcript(got))
+			}
+			// Every command is deterministic: a second run gives the same bytes.
+			if again := runIn(t, dir, c.args...); again != got {
+				t.Errorf("second run differs:\n%s\n---\n%s", transcript(got), transcript(again))
+			}
+			golden := filepath.Join(testdata, "golden", c.name+".golden")
+			if *update {
+				if err := os.WriteFile(golden, []byte(transcript(got)), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("%v (run go test ./internal/cli -update)", err)
+			}
+			if string(want) != transcript(got) {
+				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, transcript(got))
+			}
+		})
+	}
+}

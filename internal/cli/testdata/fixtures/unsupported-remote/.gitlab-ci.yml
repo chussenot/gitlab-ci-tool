@@ -1,0 +1,5 @@
+include:
+  - remote: https://example.com/ci.yml
+  - local: missing.yml
+job:
+  script: echo

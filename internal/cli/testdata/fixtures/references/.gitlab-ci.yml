@@ -1,0 +1,7 @@
+.setup:
+  script:
+    - echo setup
+test:
+  script:
+    - !reference [.setup, script]
+    - echo test

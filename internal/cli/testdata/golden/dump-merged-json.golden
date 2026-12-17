@@ -1,0 +1,39 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    ".base-template": {
+      "image": "alpine",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ]
+    },
+    ".go-template": {
+      "image": "alpine",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ],
+      "extends": ".base-template"
+    },
+    "build": {
+      "image": "golang:1.25",
+      "tags": [
+        "docker"
+      ],
+      "script": [
+        "make"
+      ],
+      "extends": ".go-template"
+    }
+  },
+  "diagnostics": []
+}
+--- stderr ---

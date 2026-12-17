@@ -1,0 +1,16 @@
+exit: 0
+--- stdout ---
+---
+from-c:
+  script: echo c
+from-a:
+  script: echo a
+from-b:
+  script: echo b
+stages:
+- build
+- test
+job:
+  stage: build
+  script: echo
+--- stderr ---

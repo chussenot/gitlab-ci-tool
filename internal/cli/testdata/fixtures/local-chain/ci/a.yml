@@ -1,0 +1,3 @@
+include: ci/c.yml
+from-a:
+  script: echo a

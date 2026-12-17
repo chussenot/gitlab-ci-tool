@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → templates/language.yml (include[0], line 1)
+    → templates/base.yml (include[0], line 1)
+--- stderr ---
