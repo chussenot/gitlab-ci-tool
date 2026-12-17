@@ -1,0 +1,6 @@
+job1:
+  script: 1
+  unknown_key: x
+  when: sometimes
+job2:
+  extends: .nope

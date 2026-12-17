@@ -1,0 +1,13 @@
+Psych 5.1.2 libyaml 0.2.5 Ruby 3.3.6
+merge of !reference seq        UNCAUGHT NoMethodError: undefined method `reverse_each' for an instance of Gitlab::Ci::Config::Yaml::Tags::Reference
+merge of !reference map        {sym:job: {sym:<<: !reference(seq=[], map={"a": int:1})}}
+merge !foo-tagged << key       {sym:.a: {sym:x: int:1}, sym:job: {sym:x: int:1}}
+merge with null                {sym:job: {sym:<<: null, sym:a: int:1}}
+merge seq of seq               {sym:.a: [int:1], sym:job: {sym:<<: [[int:1]]}}
+single-quoted <<               {sym:.a: {sym:x: int:1}, sym:job: {sym:x: int:1}}
+merge into top-level           {sym:.a: {sym:x: {sym:script: "s"}}, sym:x: {sym:script: "s"}}
+non-specific tag !             {sym:a: int:123, sym:b: true}
+tagged quoted                  {sym:a: true, sym:b: "yes", sym:c: int:8}
+block scalars typed?           {sym:a: "123", sym:b: "yes"}
+ref in flow key                {!reference(seq=["a"]): int:1}
+anchor on merge target reused  {sym:.a: {sym:x: int:1}, sym:j1: {sym:x: int:1}, sym:j2: {sym:x: int:2}}

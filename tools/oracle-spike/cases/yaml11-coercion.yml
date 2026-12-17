@@ -1,0 +1,27 @@
+.base:
+  image: ruby:3.3
+  tags: [docker]
+  variables:
+    A: "1"
+    B: "2"
+.go:
+  extends: .base
+  image: golang:1.25
+  variables:
+    B: "3"
+build:
+  extends: .go
+  stage: build
+  script:
+    - !reference [.setup, script]
+    - make
+.setup:
+  script: [echo setup, echo more]
+version: &v
+  stage: test
+  script: echo
+yes_job:
+  <<: *v
+  variables:
+    ON: on
+    V: 1.10

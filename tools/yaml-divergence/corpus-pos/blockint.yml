@@ -1,0 +1,8 @@
+a: |-
+  123
+b: >-
+  true
+c: !!str yes
+d: ! 123
+e: !reference [x]
+f: a

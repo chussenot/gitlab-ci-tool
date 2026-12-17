@@ -1,0 +1,57 @@
+Psych 5.1.2 libyaml 0.2.5 Ruby 3.3.6
+whole-node int                     {"p": int:6}
+whole-node bool                    {"p": true}
+whole-node float                   {"p": float:1.5}
+whole-node nil                     {"p": null}
+whole-node array                   {"p": ["x", "y"]}
+array splice into seq              {"p": ["a", "x", "y", "b"]}
+array in string                    {"p": "v=[\"x\", \"y\"]"}
+hash-array in string               {"p": "v=[{\"k\"=>1}]"}
+int/bool/nil in string             {"p": "6/true/[]/1.5"}
+key interpolation                  {"jobname": {"x": int:1}}
+key whole-node int                 {int:6: int:1}
+symbol value/key                   {<US-ASCII>"sym_key": <US-ASCII>"sym_val", "k": int:1}
+no spaces                          {"p": "dev"}
+newline inside block               {"p": "dev"}
+single-char data                   {"p": "$[[ a ]]"}
+leading space => string            {"p": " 6"}
+two blocks                         {"p": "devdev"}
+unknown input                      ERRORS ["unknown interpolation provided: `zzz` in `inputs.zzz`"]
+unknown context                    ERRORS ["unknown interpolation provided: `foo` in `foo.bar`"]
+no dot                             ERRORS ["invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]"]
+deep access on string              ERRORS ["unknown interpolation provided: `x` in `inputs.s.x`"]
+access >5 parts                    ERRORS ["unknown interpolation provided: `a` in `inputs.a.b.c.d.e.f`"]
+index ok                           {"p": "y"}
+index oob                          ERRORS ["array index 5 out of bounds (size: 2) in `inputs.arr[5]`"]
+index non-array                    ERRORS ["cannot index into non-array value at [0] in `inputs.s[0]`"]
+index bad                          ERRORS ["invalid array index in `inputs.arr[x]`: `x` is not a valid index"]
+index unclosed                     ERRORS ["invalid array index in `inputs.arr[1`: missing closing bracket"]
+index then key                     ERRORS ["unknown interpolation provided: `k` in `inputs.harr[0].k`"]
+matrix skipped                     {"p": "n-$[[ matrix.OS ]]-dev"}
+truncate                           {"p": "cde"}
+truncate no close paren            {"p": "cde"}
+truncate offset>len                {"p": ""}
+truncate unicode                   {"p": "Ünï"}
+truncate on int                    ERRORS ["error in `truncate` function: invalid input type: truncate can only be used with string inputs"]
+posix_escape                       {"p": "it\\'s\\ a\\ \\$HOME\\;\\ rm\\ -rf\\ /"}
+posix_escape unicode               {"p": "\\Ün\\ïc\\öd\\é\\ Stra\\ße"}
+posix_escape empty                 {"p": "''"}
+slugify                            {"p": "n-c-d--stra-e"}
+split                              {"p": ["a", "b", "c"]}
+split not last                     ERRORS ["split() must be the last function in a chain (it returns an array, not a string)"]
+split in string                    {"p": "x [\"a\", \"b\", \"c\"]"}
+split splice                       {"p": ["a", "a", "b", "c"]}
+default literal on empty           {"p": "fb"}
+default access                     {"p": int:6}
+unknown function                   ERRORS ["no function matching `upcase`: check that the function name, arguments, and types are correct"]
+4 functions                        ERRORS ["too many functions in interpolation block"]
+expand_vars                        {"p": "it's a /root; rm -rf /"}
+expand_vars masked                 ERRORS ["error in `expand_vars` function: variable expansion error: masked variables cannot be expanded"]
+expand_vars %VAR% ${VAR}           {"p": "1 1 1 $B"}
+component                          {"p": "1.0"}
+value containing block             {"p": "$[[ inputs.s ]]"}
+access too long                    ERRORS ["maximum interpolation expression size exceeded"]
+int/true nodes untouched           {"p": int:5, "q": true, "r": null}
+block inside quotes                {"p": "echo \"it's a $HOME; rm -rf /\""}
+nested $[[ $[[                     ERRORS ["invalid array index in `$[[ inputs.s`: missing closing bracket"]
+hash input whole                   {"p": {"a": int:1}}

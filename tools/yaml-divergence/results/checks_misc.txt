@@ -1,0 +1,14 @@
+Psych 5.1.2 libyaml 0.2.5 Ruby 3.3.6
+one doc 1400B: ERR Gitlab::Config::Loader::Yaml::DataTooLargeError: The provided YAML is too big
+header(700B)+content(700B): ERR Gitlab::Config::Loader::Yaml::DataTooLargeError: The parsed YAML is too big
+exactly limit: ERR Gitlab::Config::Loader::Yaml::DataTooLargeError: The parsed YAML is too big
+limit+1: ERR Gitlab::Config::Loader::Yaml::DataTooLargeError: The provided YAML is too big
+filename: ERR Gitlab::Config::Loader::FormatError: (templates/bad.yml): mapping values are not allowed in this context at line 1 column 5
+html+filename: ERR Gitlab::Config::Loader::FormatError: (x.yml): Invalid configuration format
+invalid utf8: UNCAUGHT ArgumentError: invalid byte sequence in UTF-8
+binary encoding: ERR Gitlab::Config::Loader::FormatError: (<unknown>): incomplete UTF-8 octet sequence at line 1 column 1
+directive+header: docs=2 header=true content={sym:j: int:1}
+%TAG directive: ERR Gitlab::Config::Loader::FormatError: (<unknown>): did not find expected <document start> at line 1 column 1
+flow merge: docs=1 header=false content={sym:x: {sym:a: int:1}, sym:y: {sym:a: int:2}}
+merge override after: docs=1 header=false content={sym:.b: {sym:a: int:1}, sym:j: {sym:a: int:2}}
+omap (ordered_hash loaded): ERR Gitlab::Config::Loader::FormatError: Invalid YAML syntax

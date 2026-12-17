@@ -1,0 +1,6 @@
+a:
+  stage: x
+b:
+  script: x
+  foo: 1
+foo: bar

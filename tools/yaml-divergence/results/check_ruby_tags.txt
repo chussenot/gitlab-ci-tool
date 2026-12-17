@@ -1,0 +1,12 @@
+Psych 5.1.2 libyaml 0.2.5 Ruby 3.3.6
+"a: !ruby/regexp /ab+c/i\n" => Psych::DisallowedClass: Tried to load unspecified class: Regexp
+  gitlab: {:ok=>false, :error_class=>"Gitlab::Config::Loader::FormatError", :error=>"Tried to load unspecified class: Regexp"}
+"a: !ruby/object:OpenStruct {x: 1}\n" => Psych::DisallowedClass: Tried to load unspecified class: OpenStruct
+  gitlab: {:ok=>false, :error_class=>"Gitlab::Config::Loader::FormatError", :error=>"Tried to load unspecified class: OpenStruct"}
+"a: !ruby/object:Object {}\n" => Psych::DisallowedClass: Tried to load unspecified class: Object
+  gitlab: {:ok=>false, :error_class=>"Gitlab::Config::Loader::FormatError", :error=>"Tried to load unspecified class: Object"}
+"a: !ruby/range 1..3\n" => Psych::DisallowedClass: Tried to load unspecified class: Range
+  gitlab: {:ok=>false, :error_class=>"Gitlab::Config::Loader::FormatError", :error=>"Tried to load unspecified class: Range"}
+"$[[ inputs.\na ]]" => []
+"$[[\ninputs.a\n]]" => [["$[[\ninputs.a\n]]", "inputs.a"]]
+"x $[[ inputs.a ]] y" => [["$[[ inputs.a ]]", "inputs.a"]]
