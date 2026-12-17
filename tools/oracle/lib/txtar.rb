@@ -12,6 +12,7 @@ module Txtar
   MARKER = /\A-- (.+?) --\z/
 
   Unrepresentable = Class.new(StandardError)
+  Malformed = Class.new(StandardError)
 
   module_function
 
@@ -22,7 +23,11 @@ module Txtar
     current = nil
     data.each_line do |line|
       if (m = line.chomp.match(MARKER)) && !m[1].strip.empty?
-        current = [m[1].strip.force_encoding('UTF-8'), +''.b]
+        name = m[1].strip.force_encoding('UTF-8')
+        # As internal/compat/txtar.go refuses it: which copy would be the file?
+        raise Malformed, "txtar: file #{name.inspect} appears twice" if files.any? { |n, _| n == name }
+
+        current = [name, +''.b]
         files << current
       elsif current
         current[1] << line

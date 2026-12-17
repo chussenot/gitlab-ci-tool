@@ -28,6 +28,10 @@ class TxtarTest < Minitest::Test
     assert_equal "a: 1\n---", Txtar.parse(data).files.last.last
   end
 
+  def test_a_duplicate_member_name_is_refused
+    assert_raises(Txtar::Malformed) { Txtar.parse("d\n-- a --\nx\n-- b --\n-- a --\ny\n") }
+  end
+
   def test_a_member_without_final_newline_before_another_is_refused
     archive = Txtar::Archive.new("d\n", [['a', 'x'], ['b', "y\n"]])
     assert_raises(Txtar::Unrepresentable) { Txtar.format(archive) }

@@ -105,8 +105,8 @@ Both commands refuse to run on another Ruby or another GitLab commit than the pi
 `--gitlab DIR` overrides `GITLAB_DIR`.
 
 Cost, measured on a 4-vCPU container: about 0.6 s to boot, then 1–20 ms per case (the
-first case of a run pays about 180 ms of lazy loading). The ten cases of
-`testdata/compat/` record in 1.0 s. A case gives the same result alone or in a batch, in
+first case of a run pays about 180 ms of lazy loading). The 241 cases of
+`testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
 
 ## 4. What the oracle runs, and what it does not

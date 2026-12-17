@@ -73,6 +73,10 @@ module OracleRunner
         kase[k] ||= {}
         raise CaseError, "case.yaml: #{k} must be a mapping" unless kase[k].is_a?(Hash)
       end
+      # As internal/compat refuses it: a case is about a configuration it carries.
+      unless files.any? { |name, _| name == kase['entry'] }
+        raise CaseError, "the entry file #{kase['entry']} is not in the archive"
+      end
       kase
     end
 
