@@ -1,0 +1,16 @@
+# Go file or package -> the GitLab files it reproduces, at the commit pinned in
+# gitlab-pin.yaml. Checked by `tools/upstream check`; a Go file that starts with
+# `// Upstream: <gitlab path>` must have that path listed here. Reference:
+# docs/reference/harness.md ("Upstream map").
+#
+# The format is a strict subset of YAML (tools/upstream parses it itself):
+#
+#   entries:
+#     - go: internal/entry/keyword/image.go     # a file, or a package directory
+#       note: why, or what is partial           # optional
+#       upstream:
+#         - path: lib/gitlab/ci/config/entry/image.rb
+#           lines: 10-48                        # optional, 1-based, inclusive
+#
+version: 1
+entries: []
