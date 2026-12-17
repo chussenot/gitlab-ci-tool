@@ -57,7 +57,7 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 	}
 	if loaded.Content < 0 {
 		start := prov.PointSpan(loc.Pos(0))
-		return tree.NewMap(nil, tree.Meta{Deriv: prov.Parse(start, prov.ParseDetail{Tag: "!!map"})}), lints
+		return tree.NewMap(nil, tree.Meta{Span: start, Deriv: prov.Parse(start, prov.ParseDetail{Tag: "!!map"})}), lints
 	}
 	root, ds := loaded.Docs[loaded.Content].Load()
 	return root, append(lints, ds...)
