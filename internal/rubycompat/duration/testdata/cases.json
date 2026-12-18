@@ -1,0 +1,1627 @@
+{
+  "parse": [
+    {
+      "input": "30",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30s",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30 s",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30 sec",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30 secs",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30 second",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "30 seconds",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "1m",
+      "result": {
+        "int": "60"
+      }
+    },
+    {
+      "input": "5 min",
+      "result": {
+        "int": "300"
+      }
+    },
+    {
+      "input": "5 mins",
+      "result": {
+        "int": "300"
+      }
+    },
+    {
+      "input": "5 minutes",
+      "result": {
+        "int": "300"
+      }
+    },
+    {
+      "input": "1h",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "2 hrs",
+      "result": {
+        "int": "7200"
+      }
+    },
+    {
+      "input": "2 hr",
+      "result": {
+        "int": "7200"
+      }
+    },
+    {
+      "input": "3 hours",
+      "result": {
+        "int": "10800"
+      }
+    },
+    {
+      "input": "1 hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1d",
+      "result": {
+        "int": "86400"
+      }
+    },
+    {
+      "input": "2 days",
+      "result": {
+        "int": "172800"
+      }
+    },
+    {
+      "input": "1 dy",
+      "result": {
+        "int": "86400"
+      }
+    },
+    {
+      "input": "1w",
+      "result": {
+        "int": "604800"
+      }
+    },
+    {
+      "input": "2 wks",
+      "result": {
+        "int": "1209600"
+      }
+    },
+    {
+      "input": "1 week",
+      "result": {
+        "int": "604800"
+      }
+    },
+    {
+      "input": "1 wk",
+      "result": {
+        "int": "604800"
+      }
+    },
+    {
+      "input": "1mo",
+      "result": {
+        "int": "2592000"
+      }
+    },
+    {
+      "input": "1 month",
+      "result": {
+        "int": "2592000"
+      }
+    },
+    {
+      "input": "2 mos",
+      "result": {
+        "int": "5184000"
+      }
+    },
+    {
+      "input": "3 months",
+      "result": {
+        "int": "7776000"
+      }
+    },
+    {
+      "input": "1y",
+      "result": {
+        "int": "31557600"
+      }
+    },
+    {
+      "input": "1 yr",
+      "result": {
+        "int": "31557600"
+      }
+    },
+    {
+      "input": "2 yrs",
+      "result": {
+        "int": "63115200"
+      }
+    },
+    {
+      "input": "1 year",
+      "result": {
+        "int": "31557600"
+      }
+    },
+    {
+      "input": "10 years",
+      "result": {
+        "int": "315576000"
+      }
+    },
+    {
+      "input": "1h30m",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1h 30m",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1 hour 30 minutes",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1 hour and 30 minutes",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1 hour, 30 minutes",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1 hour with 30 minutes",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1 day plus 2 hours",
+      "result": {
+        "int": "93600"
+      }
+    },
+    {
+      "input": "1d 2h 3m 4s",
+      "result": {
+        "int": "93784"
+      }
+    },
+    {
+      "input": "2 weeks 3 days",
+      "result": {
+        "int": "1468800"
+      }
+    },
+    {
+      "input": "1 year 2 months 3 weeks 4 days",
+      "result": {
+        "int": "38901600"
+      }
+    },
+    {
+      "input": "1 mo 10 hrs 29 mins 6 secs",
+      "result": {
+        "int": "2629746"
+      }
+    },
+    {
+      "input": "1 month and 2 days",
+      "result": {
+        "int": "2764800"
+      }
+    },
+    {
+      "input": "3 hours, 5 minutes and 7 seconds",
+      "result": {
+        "int": "11107"
+      }
+    },
+    {
+      "input": "1 HOUR",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "  1 hour  ",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1\thour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1\nhour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1 hour\n30 minutes",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1     hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1h  30m",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1H30M",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "1.5 hours",
+      "result": {
+        "float": "5400.0"
+      }
+    },
+    {
+      "input": ".5 hours",
+      "result": {
+        "float": "1800.0"
+      }
+    },
+    {
+      "input": "0.5h",
+      "result": {
+        "float": "1800.0"
+      }
+    },
+    {
+      "input": "1.5",
+      "result": {
+        "float": "1.5"
+      }
+    },
+    {
+      "input": "1.0 minute",
+      "result": {
+        "int": "60"
+      }
+    },
+    {
+      "input": "2.25 days",
+      "result": {
+        "float": "194400.0"
+      }
+    },
+    {
+      "input": "1.5.5 hours",
+      "result": {
+        "float": "1800.0"
+      }
+    },
+    {
+      "input": "1..5 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \".\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1. 5 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \".\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "100.0",
+      "result": {
+        "int": "100"
+      }
+    },
+    {
+      "input": "1,5 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \",\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1.5h 30s",
+      "result": {
+        "float": "5430.0"
+      }
+    },
+    {
+      "input": "0.1 s",
+      "result": {
+        "float": "0.1"
+      }
+    },
+    {
+      "input": "3.3333 seconds",
+      "result": {
+        "float": "3.3333"
+      }
+    },
+    {
+      "input": "0",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "0s",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "0 hours",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "0.0",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "00",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "0 seconds 0 minutes",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "1",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": "60",
+      "result": {
+        "int": "60"
+      }
+    },
+    {
+      "input": "3600",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "86400",
+      "result": {
+        "int": "86400"
+      }
+    },
+    {
+      "input": "999999999",
+      "result": {
+        "int": "999999999"
+      }
+    },
+    {
+      "input": "99999999999999999999 seconds",
+      "result": {
+        "int": "99999999999999999999"
+      }
+    },
+    {
+      "input": "99999999999999999999 days",
+      "result": {
+        "int": "8639999999999999999913600"
+      }
+    },
+    {
+      "input": "1.5 99999999999999999999 days",
+      "result": {
+        "float": "8.64e+24"
+      }
+    },
+    {
+      "input": "day",
+      "result": {
+        "int": "86400"
+      }
+    },
+    {
+      "input": "hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "minute 30sec",
+      "result": {
+        "int": "90"
+      }
+    },
+    {
+      "input": "second",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": "week",
+      "result": {
+        "int": "604800"
+      }
+    },
+    {
+      "input": "month",
+      "result": {
+        "int": "2592000"
+      }
+    },
+    {
+      "input": "year",
+      "result": {
+        "int": "31557600"
+      }
+    },
+    {
+      "input": "h",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "s",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": "mo",
+      "result": {
+        "int": "2592000"
+      }
+    },
+    {
+      "input": "d 2h",
+      "result": {
+        "int": "93600"
+      }
+    },
+    {
+      "input": "1:30",
+      "result": {
+        "int": "90"
+      }
+    },
+    {
+      "input": "0:30",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "1:30:00",
+      "result": {
+        "int": "5400"
+      }
+    },
+    {
+      "input": "3:41:59",
+      "result": {
+        "int": "13319"
+      }
+    },
+    {
+      "input": "1:00:00:00",
+      "result": {
+        "int": "86400"
+      }
+    },
+    {
+      "input": "1:2:3:4:5",
+      "result": {
+        "int": "2775845"
+      }
+    },
+    {
+      "input": "1:2:3:4:5:6",
+      "result": {
+        "int": "37015506"
+      }
+    },
+    {
+      "input": "1:30.5",
+      "result": {
+        "float": "90.5"
+      }
+    },
+    {
+      "input": "1:30:15.25",
+      "result": {
+        "float": "5415.25"
+      }
+    },
+    {
+      "input": "01:30",
+      "result": {
+        "int": "90"
+      }
+    },
+    {
+      "input": "1:5",
+      "result": {
+        "int": "65"
+      }
+    },
+    {
+      "input": " 1:30 ",
+      "result": {
+        "int": "90"
+      }
+    },
+    {
+      "input": "1 : 30",
+      "result": {
+        "int": "90"
+      }
+    },
+    {
+      "input": "1:2:3:4:5:6:7",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1:2:3:4:5:6:7\\n1:2",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1:2:3:4:5:6:7\n1:2",
+      "error": {
+        "class": "NoMethodError",
+        "message": "undefined method 'gsub' for nil"
+      }
+    },
+    {
+      "input": "one hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "two days",
+      "result": {
+        "int": "172800"
+      }
+    },
+    {
+      "input": "three weeks",
+      "result": {
+        "int": "1814400"
+      }
+    },
+    {
+      "input": "ten minutes",
+      "result": {
+        "int": "600"
+      }
+    },
+    {
+      "input": "eleven seconds",
+      "result": {
+        "int": "11"
+      }
+    },
+    {
+      "input": "twenty seconds",
+      "result": {
+        "int": "20"
+      }
+    },
+    {
+      "input": "twenty one hours",
+      "result": {
+        "int": "75600"
+      }
+    },
+    {
+      "input": "twenty-one hours",
+      "result": {
+        "int": "75600"
+      }
+    },
+    {
+      "input": "thirty five minutes",
+      "result": {
+        "int": "2100"
+      }
+    },
+    {
+      "input": "ninety nine days",
+      "result": {
+        "int": "8553600"
+      }
+    },
+    {
+      "input": "one hundred seconds",
+      "result": {
+        "int": "100"
+      }
+    },
+    {
+      "input": "two hundred minutes",
+      "result": {
+        "int": "12000"
+      }
+    },
+    {
+      "input": "one thousand seconds",
+      "result": {
+        "int": "1000"
+      }
+    },
+    {
+      "input": "a day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"a\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "a hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"a\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "half an hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"half\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "one and a half hours",
+      "result": {
+        "float": "5400.0"
+      }
+    },
+    {
+      "input": "1 and a half hours",
+      "result": {
+        "float": "5400.0"
+      }
+    },
+    {
+      "input": "a quarter hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "two thirds hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "one half day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "a third day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "fifth",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"th\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "first hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"st\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "twentieth day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"th\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "twenty first day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"st\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "zero seconds",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "ninteen days",
+      "result": {
+        "int": "1641600"
+      }
+    },
+    {
+      "input": "fourty days",
+      "result": {
+        "int": "3456000"
+      }
+    },
+    {
+      "input": "one million seconds",
+      "result": {
+        "int": "1000000"
+      }
+    },
+    {
+      "input": "five billion seconds",
+      "result": {
+        "int": "5000000000"
+      }
+    },
+    {
+      "input": "twelve hundred seconds",
+      "result": {
+        "int": "1200"
+      }
+    },
+    {
+      "input": "one hundred and five seconds",
+      "result": {
+        "int": "105"
+      }
+    },
+    {
+      "input": "two thousand and one seconds",
+      "result": {
+        "int": "2001"
+      }
+    },
+    {
+      "input": "ONE HOUR",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "One Hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "abc",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"abc\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "forever",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"forever\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "never",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"never\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "hour abc",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"abc\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour abc",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"abc\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 foo",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"foo\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hours foo",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"foo\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "ten foos",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"foos\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour, foo",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"foo\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1,000 seconds",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \",\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour 30 minutes!",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"minutes!\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hé",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"hé\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "café",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"café\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "日本",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"日本\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 Σ",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"σ\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 İ",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"i̇\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "unknown",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"unknown\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour 30 minutes",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"hour \" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1_000",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"_\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1e3",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"e\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1e-3 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"e-\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "-1 hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"-\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "+1 hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"+\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour -30 minutes",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"-\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1/2 hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 1/2 hours",
+      "result": {
+        "float": "5400.0"
+      }
+    },
+    {
+      "input": "3/4 day",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "10%",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"%\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "$5",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"$\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "#1",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"#\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1;2",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \";\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1:",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": ":30",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": ":",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "::",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"::\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1::2",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"::\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "a:b",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"a:b\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "\"1 hour\"",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"\\\"\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "'1 hour'",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"'\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "[1 hour]",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"[\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "(1 hour)",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"(\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 and 1/2 hours",
+      "result": {
+        "float": "5400.0"
+      }
+    },
+    {
+      "input": "1 1/0 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"Infinity\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "0 0/0 hours",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"NaN\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "2 3/4 days",
+      "result": {
+        "float": "237600.0"
+      }
+    },
+    {
+      "input": "hundred seconds",
+      "result": {
+        "int": "100"
+      }
+    },
+    {
+      "input": "two hundred",
+      "result": {
+        "int": "200"
+      }
+    },
+    {
+      "input": "twenty",
+      "result": {
+        "int": "20"
+      }
+    },
+    {
+      "input": "twenty twenty",
+      "result": {
+        "int": "20"
+      }
+    },
+    {
+      "input": "one one",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": "one two",
+      "result": {
+        "int": "2"
+      }
+    },
+    {
+      "input": "three quarters",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "one fourth",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"/\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "twenty-first",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"st\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "thirty second",
+      "result": {
+        "int": "30"
+      }
+    },
+    {
+      "input": "one\nhour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "a^",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": "a\bhour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"a\\bhour\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "one-hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "five-minutes",
+      "result": {
+        "int": "300"
+      }
+    },
+    {
+      "input": "1--2",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"--\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 - 2",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"-\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "nineteen",
+      "result": {
+        "int": "19"
+      }
+    },
+    {
+      "input": "seventeen hours",
+      "result": {
+        "int": "61200"
+      }
+    },
+    {
+      "input": "forty-five",
+      "result": {
+        "int": "45"
+      }
+    },
+    {
+      "input": "sixty minutes",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "ten-hundred",
+      "result": {
+        "int": "1000"
+      }
+    },
+    {
+      "input": "1 hundred",
+      "result": {
+        "int": "100"
+      }
+    },
+    {
+      "input": "3 thousand seconds",
+      "result": {
+        "int": "3000"
+      }
+    },
+    {
+      "input": "1 million",
+      "result": {
+        "int": "1000000"
+      }
+    },
+    {
+      "input": "123456789012345678901234567890 hours",
+      "result": {
+        "int": "444444440444444444044444444404000"
+      }
+    },
+    {
+      "input": "1.5 .5",
+      "result": {
+        "float": "0.5"
+      }
+    },
+    {
+      "input": "0.0000001 s",
+      "result": {
+        "float": "1.0e-07"
+      }
+    },
+    {
+      "input": "1e20 s",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"e\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "123456789.123456789 s",
+      "result": {
+        "float": "123456789.12345679"
+      }
+    },
+    {
+      "input": "1 h\n",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "\t1 h",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1:30\n2:30",
+      "result": {
+        "int": "3750"
+      }
+    },
+    {
+      "input": "1\n:30",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \":\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "x1h",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"x\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": " ",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "\n",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "   ",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": ",",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \",\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "and",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "and 1 hour",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "1 hour and",
+      "result": {
+        "int": "3600"
+      }
+    },
+    {
+      "input": "with",
+      "result": {
+        "nil": true
+      }
+    },
+    {
+      "input": "plus 1",
+      "result": {
+        "int": "1"
+      }
+    },
+    {
+      "input": ", 1 hour",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \",\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 hour ,",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \",\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1 month 1 day",
+      "result": {
+        "int": "2678400"
+      }
+    },
+    {
+      "input": "12 months",
+      "result": {
+        "int": "31104000"
+      }
+    },
+    {
+      "input": "365 days",
+      "result": {
+        "int": "31536000"
+      }
+    },
+    {
+      "input": "52 weeks",
+      "result": {
+        "int": "31449600"
+      }
+    },
+    {
+      "input": "1 year 1 day",
+      "result": {
+        "int": "31644000"
+      }
+    },
+    {
+      "input": "31557600 seconds",
+      "result": {
+        "int": "31557600"
+      }
+    },
+    {
+      "input": "2629746",
+      "result": {
+        "int": "2629746"
+      }
+    },
+    {
+      "input": "2592000",
+      "result": {
+        "int": "2592000"
+      }
+    },
+    {
+      "input": "1 yr 1 mo 1 wk 1 dy 1 hr 1 min 1 sec",
+      "result": {
+        "int": "34844461"
+      }
+    }
+  ],
+  "output": [
+    {
+      "seconds": 0,
+      "text": null
+    },
+    {
+      "seconds": 1,
+      "text": "1 sec"
+    },
+    {
+      "seconds": 59,
+      "text": "59 secs"
+    },
+    {
+      "seconds": 60,
+      "text": "1 min"
+    },
+    {
+      "seconds": 61,
+      "text": "1 min 1 sec"
+    },
+    {
+      "seconds": 3599,
+      "text": "59 mins 59 secs"
+    },
+    {
+      "seconds": 3600,
+      "text": "1 hr"
+    },
+    {
+      "seconds": 3661,
+      "text": "1 hr 1 min 1 sec"
+    },
+    {
+      "seconds": 86399,
+      "text": "23 hrs 59 mins 59 secs"
+    },
+    {
+      "seconds": 86400,
+      "text": "1 day"
+    },
+    {
+      "seconds": 90061,
+      "text": "1 day 1 hr 1 min 1 sec"
+    },
+    {
+      "seconds": 604800,
+      "text": "7 days"
+    },
+    {
+      "seconds": 2592000,
+      "text": "1 mo"
+    },
+    {
+      "seconds": 2629746,
+      "text": "1 mo 10 hrs 29 mins 6 secs"
+    },
+    {
+      "seconds": 2678400,
+      "text": "1 mo 1 day"
+    },
+    {
+      "seconds": 31556925,
+      "text": "12 mos 5 days 5 hrs 48 mins 45 secs"
+    },
+    {
+      "seconds": 31557600,
+      "text": "1 yr"
+    },
+    {
+      "seconds": 31557601,
+      "text": "1 yr 1 sec"
+    },
+    {
+      "seconds": 63115200,
+      "text": "2 yrs"
+    },
+    {
+      "seconds": 100000000,
+      "text": "38 mos 17 days 9 hrs 46 mins 40 secs"
+    }
+  ]
+}
