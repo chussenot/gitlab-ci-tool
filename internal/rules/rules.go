@@ -1,0 +1,315 @@
+// Upstream: lib/gitlab/ci/config/external/rules.rb
+// Upstream: lib/gitlab/ci/build/rules/rule.rb
+// Upstream: lib/gitlab/ci/build/rules/rule/clause/if.rb
+// Upstream: lib/gitlab/ci/build/rules/rule/clause/changes.rb
+// Upstream: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+
+// Package rules evaluates `include:rules` as External::Rules does: the first
+// rule whose clauses (`if`, `changes`, `exists`) all hold decides, through its
+// `when`, whether an include is kept. It takes the rules as composed by the
+// entry Entry::Include::Rules (internal/entry/keyword), already validated.
+//
+// What it does not reproduce is an *UnsupportedError, never a guess: an
+// expression construct internal/expr does not port, `changes:compare_to`,
+// `regexp:` (Onigmo patterns), `exists:project`, a glob that reads a variable
+// whose value refers to other variables (GitLab sorts and expands those
+// first), a repository it cannot list, and a NUL byte or invalid UTF-8 in a
+// glob or a path.
+//
+// It is layer L1.
+package rules
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/expr"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/fnmatch"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
+)
+
+// maxComparisons is CHANGES_MAX_PATTERN_COMPARISONS and the exists clause's
+// MAX_PATTERN_COMPARISONS: past it, the clause holds without comparing.
+const maxComparisons = 50_000
+
+// Context is what include rules read: External::Context's variables, project
+// files and its pipeline's changed paths.
+type Context struct {
+	// Variables are the raw variables (variables_hash).
+	Variables vars.Collection
+	// Files lists the files of the context's project at its SHA
+	// (ls_files); nil when the context has no project.
+	Files func() ([]string, error)
+	// ChangedPaths are the pipeline's changed paths; nil when GitLab has no
+	// diff information.
+	ChangedPaths []string
+	// Unset, when set, is called for each variable read but not set.
+	Unset func(name string)
+}
+
+// UnsupportedError is a clause the tool does not evaluate.
+type UnsupportedError struct {
+	// Feature is the feature id of the TOOL diagnostic.
+	Feature string
+	// What names the construct.
+	What string
+	// At is the value the construct was met in.
+	At *tree.Node
+}
+
+func (e *UnsupportedError) Error() string { return e.What + " is not evaluated" }
+
+// Match is External::Rules#evaluate on the composed rules: the index of the
+// first rule whose clauses all hold and that rule's `when` ("" when it has
+// none), or -1 when no rule matches. The rules are the entry's value, so
+// changes and exists are already maps with paths.
+func Match(rules []*tree.Node, ctx Context) (int, string, error) {
+	for i, r := range rules {
+		ok, err := matches(r, ctx)
+		if err != nil {
+			return 0, "", err
+		}
+		if ok {
+			var when string
+			if w := get(r, "when"); w != nil {
+				when, _ = w.Text()
+			}
+			return i, when, nil
+		}
+	}
+	return -1, "", nil
+}
+
+// Pass is Rules::Result#pass? for Match's answer.
+func Pass(index int, when string) bool { return index >= 0 && when != "never" }
+
+// matches is Rule#matches?: every clause holds, in the rule's key order.
+func matches(rule *tree.Node, ctx Context) (bool, error) {
+	if rule.Kind() != tree.KindMap {
+		return false, nil
+	}
+	for k, v := range rule.Map().All() {
+		var ok bool
+		var err error
+		switch tree.KeyString(k) {
+		case "if":
+			ok, err = ifClause(v, ctx)
+		case "changes":
+			ok, err = changesClause(v, ctx)
+		case "exists":
+			ok, err = existsClause(v, ctx)
+		default: // when: an attribute
+			continue
+		}
+		if err != nil || !ok {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// lookup is variables_hash for an expression, reporting unset variables.
+func (ctx Context) lookup(name string) (string, bool) {
+	v, ok := ctx.Variables.Lookup(name)
+	if !ok && ctx.Unset != nil {
+		ctx.Unset(name)
+	}
+	return v, ok
+}
+
+// ifClause is Clause::If.
+func ifClause(v *tree.Node, ctx Context) (bool, error) {
+	src, _ := v.Text()
+	ok, err := expr.Truthful(src, expr.Env{Variables: ctx.lookup})
+	var u *expr.UnsupportedError
+	if errors.As(err, &u) {
+		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}
+	}
+	return ok, err
+}
+
+// stringsOf returns the String items of an Array (Kernel#Array of a String is
+// itself).
+func stringsOf(n *tree.Node) []string {
+	if n == nil {
+		return nil
+	}
+	var out []string
+	items := []*tree.Node{n}
+	if n.Kind() == tree.KindSeq {
+		items = n.ItemSlice()
+	}
+	for _, it := range items {
+		if s, ok := it.Text(); ok && it.Kind() != tree.KindNull {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func get(n *tree.Node, key string) *tree.Node {
+	v, ok := n.Get(key)
+	if !ok || v.Kind() == tree.KindNull {
+		return nil
+	}
+	return v
+}
+
+// expandGlob is expand_value_nested: ExpandVariables.expand_existing over
+// variables_hash_expanded. Without a variable whose value refers to others,
+// the sorted and expanded collection holds the raw values.
+func (ctx Context) expandGlob(glob string, at *tree.Node) (string, error) {
+	out, refs := vars.ExpandExisting(glob, ctx.Variables)
+	for _, r := range refs {
+		if !r.Set {
+			if ctx.Unset != nil {
+				ctx.Unset(r.Name)
+			}
+			continue
+		}
+		v, _ := ctx.Variables.Get(r.Name)
+		if _, nested := vars.ExpandExisting(v.Value, nil); len(nested) > 0 {
+			return "", &UnsupportedError{Feature: "include.rules", What: "a glob reading $" + r.Name + ", whose value refers to other variables", At: at}
+		}
+	}
+	return out, nil
+}
+
+// changesClause is Clause::Changes.
+func changesClause(v *tree.Node, ctx Context) (bool, error) {
+	if _, ok := v.Get("compare_to"); ok {
+		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:compare_to", At: v}
+	}
+	if ctx.ChangedPaths == nil {
+		return true, nil
+	}
+	if len(ctx.ChangedPaths) == 0 {
+		return false, nil
+	}
+	if _, ok := v.Get("regexp"); ok {
+		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:regexp", At: v}
+	}
+	var globs []string
+	for _, g := range uniq(stringsOf(get(v, "paths"))) {
+		e, err := ctx.expandGlob(g, v)
+		if err != nil {
+			return false, err
+		}
+		globs = append(globs, e)
+	}
+	globs = uniq(globs)
+	if len(globs) == 0 {
+		return false, nil
+	}
+	if len(ctx.ChangedPaths)*len(globs) > maxComparisons {
+		return true, nil
+	}
+	for _, p := range ctx.ChangedPaths {
+		for _, g := range globs {
+			if ok, err := match(g, p, v); ok || err != nil {
+				return ok, err
+			}
+		}
+	}
+	return false, nil
+}
+
+func match(glob, path string, at *tree.Node) (bool, error) {
+	ok, err := fnmatch.Match(glob, path)
+	if err != nil {
+		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("File.fnmatch?(%q, %q): %v", glob, path, err), At: at}
+	}
+	return ok, nil
+}
+
+func uniq(s []string) []string {
+	var out []string
+	for _, x := range s {
+		if !slices.Contains(out, x) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// existsClause is Clause::Exists.
+func existsClause(v *tree.Node, ctx Context) (bool, error) {
+	if _, ok := v.Get("regexp"); ok {
+		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:regexp", At: v}
+	}
+	globs := stringsOf(get(v, "paths"))
+	if len(globs) == 0 {
+		return false, nil
+	}
+	if get(v, "project") != nil {
+		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:project (another project's tree)", At: v}
+	}
+	topLevelOnly := true
+	for i, g := range globs {
+		e, err := ctx.expandGlob(g, v)
+		if err != nil {
+			return false, err
+		}
+		globs[i] = e
+		topLevelOnly = topLevelOnly && !strings.Contains(e, "/") && !strings.Contains(e, "**")
+	}
+	var paths []string
+	if ctx.Files != nil {
+		all, err := ctx.Files()
+		if err != nil {
+			return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists: the repository's files could not be listed: " + err.Error(), At: v}
+		}
+		for _, p := range all {
+			// top_level_worktree_paths: the blobs of the root tree.
+			if !topLevelOnly || !strings.Contains(p, "/") {
+				paths = append(paths, p)
+			}
+		}
+	}
+	var pattern []string
+	for _, g := range globs {
+		switch {
+		case exactGlob(g):
+			for _, p := range paths {
+				if p == g || strings.HasSuffix(g, "/") && strings.HasPrefix(p, g) {
+					return true, nil
+				}
+			}
+		case extensionGlob(g):
+			ext := strings.TrimPrefix(g, "**/*")
+			for _, p := range paths {
+				if strings.HasSuffix(p, ext) {
+					return true, nil
+				}
+			}
+		default:
+			pattern = append(pattern, g)
+		}
+	}
+	if len(paths) == 0 || len(pattern) == 0 {
+		return false, nil
+	}
+	if len(paths)*len(pattern) > maxComparisons {
+		return true, nil
+	}
+	for _, g := range pattern {
+		for _, p := range paths {
+			if ok, err := match(g, p, v); ok || err != nil {
+				return ok, err
+			}
+		}
+	}
+	return false, nil
+}
+
+// exactGlob is exact_glob?: no fnmatch metacharacter.
+func exactGlob(g string) bool { return !strings.ContainsAny(g, "*?[{") }
+
+// extensionGlob is extension_glob?: `**/*.ext` or `.ext`.
+func extensionGlob(g string) bool {
+	w := strings.TrimPrefix(g, "**/*")
+	return strings.HasPrefix(w, ".") && !strings.Contains(w, "/") && exactGlob(w)
+}

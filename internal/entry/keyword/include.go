@@ -93,4 +93,18 @@ var IncludeRule = &entry.Def{
 		{Key: "changes", Def: Changes},
 		{Key: "exists", Def: Exists, Metadata: map[string]any{"disable_simple_exists_paths_limit": true}},
 	},
+	// config.merge(changes:, exists:).compact: what External::Rules evaluates.
+	Value: func(n *entry.Node) *tree.Node {
+		val := func(key string) *tree.Node {
+			c := n.Child(key)
+			if !c.Specified() {
+				return nil
+			}
+			if !c.Relevant() {
+				return n.Attr(key)
+			}
+			return n.ChildValue(key)
+		}
+		return merged(n, n.Config(), true, kv{"changes", val("changes")}, kv{"exists", val("exists")})
+	},
 }

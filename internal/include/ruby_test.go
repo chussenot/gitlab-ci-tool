@@ -117,16 +117,6 @@ func TestBlank(t *testing.T) {
 	}
 }
 
-func TestVariables(t *testing.T) {
-	for in, want := range map[string]bool{
-		"$A/x": true, "${A}": true, "%A%": true, "a$": false, "50%": false, "$1": false, "a.yml": false,
-	} {
-		if got := hasVariables(in); got != want {
-			t.Errorf("%q: %v", in, got)
-		}
-	}
-}
-
 func TestBlobURL(t *testing.T) {
 	got := CompatInstance.BlobURL("ci/a b#.yml")
 	want := "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/a%20b%23.yml"

@@ -7,6 +7,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // EdgeStatus is what became of an include entry.
@@ -23,9 +24,13 @@ const (
 	// EdgeUnsupported: the include is of a kind the tool does not resolve
 	// yet; it was skipped and a TOOL001 diagnostic recorded.
 	EdgeUnsupported
+	// EdgeSkipped: include:rules dropped the include. It is not part of
+	// GitLab's expandset: it does not count towards ci_max_includes and has
+	// no include metadata.
+	EdgeSkipped
 )
 
-// String returns "loaded", "failed" or "unsupported".
+// String returns "loaded", "failed", "unsupported" or "skipped".
 func (s EdgeStatus) String() string {
 	switch s {
 	case EdgeLoaded:
@@ -34,16 +39,21 @@ func (s EdgeStatus) String() string {
 		return "failed"
 	case EdgeUnsupported:
 		return "unsupported"
+	case EdgeSkipped:
+		return "skipped"
 	}
 	return "status(?)"
 }
 
 // Edge is one include: why a document is part of the configuration
-// (docs/explanation/provenance.md §2.2). Edges are exactly GitLab's expandset:
-// every include GitLab counts towards ci_max_includes, repeats included, in
-// the order GitLab appends them (all direct includes of a list, then the
-// includes of the first one, and so on). The synthetic include that wraps the
-// entry file in pipeline mode is not an edge, as GitLab leaves it out.
+// (docs/explanation/provenance.md §2.2). Edges but the skipped ones are
+// exactly GitLab's expandset: every include GitLab counts towards
+// ci_max_includes, repeats included, in the order GitLab appends them (all
+// direct includes of a list, then the includes of the first one, and so on).
+// An include dropped by include:rules is an EdgeSkipped edge, recorded when
+// its list is filtered, before the list's other edges. The synthetic include
+// that wraps the entry file in pipeline mode is not an edge, as GitLab leaves
+// it out.
 type Edge struct {
 	// Parent is the including document.
 	Parent prov.DocID
@@ -58,14 +68,23 @@ type Edge struct {
 	// or "include" for a single entry).
 	Path prov.Path
 	// Index is the include's position in the parent's resolved include list:
-	// its merge order among its siblings.
+	// its merge order among its siblings; -1 for a skipped edge.
 	Index int
 	// Kind is the include type (source.KindLocal, KindProject, …).
 	Kind source.Kind
 	// Location is the location as GitLab names it in include metadata: for a
 	// local include the path with leading slashes removed, not otherwise
-	// normalised.
+	// normalised; variables expanded and masked values masked.
 	Location string
+	// Written is the location as written, before variable expansion, when it
+	// differs from Location; "" otherwise.
+	Written string
+	// Variables are the variable references the expansion of the entry met,
+	// in order (an unset one expanded to "").
+	Variables []vars.Ref
+	// Rule is, for a skipped edge, the rule that dropped it ("rules[0]"), or
+	// "" when no rule matched.
+	Rule string
 	// Extra holds the entry's other keys (GitLab's metadata `extra`: params
 	// except local), in order; nil when there are none.
 	Extra *tree.Map
@@ -152,6 +171,9 @@ type Include struct {
 func (g *Graph) Includes() []Include {
 	out := make([]Include, 0, len(g.Edges))
 	for _, e := range g.Edges {
+		if e.Status == EdgeSkipped {
+			continue
+		}
 		in := Include{
 			Type:     e.Kind.String(),
 			Location: e.Location,

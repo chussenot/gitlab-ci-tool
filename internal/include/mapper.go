@@ -9,13 +9,20 @@
 package include
 
 import (
+	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // location is one include entry after the Normalizer: GitLab's location hash.
@@ -29,6 +36,35 @@ type location struct {
 	// params are the hash's entries in order; a string entry becomes a single
 	// synthetic local: or remote: entry.
 	params []param
+	// raw is a string entry as written, before the Normalizer expanded it;
+	// orig are a hash entry's params before the VariablesExpander.
+	raw  *string
+	orig []param
+	// refs are the variable references the expansions met, in order.
+	refs []vars.Ref
+}
+
+// written is the location of a file of kind as written, before variable
+// expansion, masked; "" when no variable was referenced.
+func (l *location) written(kind source.Kind, lvl *level) string {
+	if len(l.refs) == 0 {
+		return ""
+	}
+	if l.raw != nil {
+		return vars.Mask(*l.raw, lvl.vars)
+	}
+	key := kind.String()
+	if kind == source.KindProject {
+		key = "file"
+	}
+	for _, p := range l.orig {
+		if p.sym && p.name == key {
+			if s, ok := rubyString(p.value); ok {
+				return vars.Mask(s, lvl.vars)
+			}
+		}
+	}
+	return ""
 }
 
 // param is one key of a location hash.
@@ -147,21 +183,20 @@ func includeItems(values *tree.Node, base prov.Path) []*location {
 
 // normalize is the Normalizer: a string becomes {remote:} when it is a URL
 // and {local:} otherwise, a hash is kept, anything else raises. The string
-// form is expanded for variables first; variables are not supported, so such
-// an entry is skipped.
+// form is expanded for variables first, as the VariablesExpander will expand
+// it again.
 func (p *processor) normalize(items []*location, lvl *level) []*location {
 	out := make([]*location, 0, len(items))
 	for _, l := range items {
 		if s, ok := rubyString(l.node); ok {
-			if hasVariables(s) {
-				p.unsupported("include.variables", l, "variables in an include location are not expanded yet")
-				continue
-			}
+			l.raw = &s
+			value := p.expandString(l, l.node, lvl)
+			e, _ := rubyString(value)
 			name := "local"
-			if validURL(s) {
+			if validURL(e) {
 				name = "remote"
 			}
-			l.params = []param{{name: name, sym: true, value: l.node}}
+			l.params = []param{{name: name, sym: true, value: value}}
 			out = append(out, l)
 			continue
 		}
@@ -191,18 +226,120 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 	return out
 }
 
-// filter is the Filter: include:rules. Rules are not evaluated yet, so an
-// entry with rules is skipped.
-func (p *processor) filter(locs []*location) []*location {
+// expandString is ExpandVariables.expand of the String n with the level's
+// variables: n itself when nothing changes, else a String at n's position.
+// It records the references on l and the unset variables on the run.
+func (p *processor) expandString(l *location, n *tree.Node, lvl *level) *tree.Node {
+	s, _ := rubyString(n)
+	e, refs := vars.Expand(s, lvl.vars)
+	l.refs = append(l.refs, refs...)
+	for _, r := range refs {
+		if !r.Set {
+			p.noteUnset(r.Name)
+		}
+	}
+	if e == s {
+		return n
+	}
+	// shortcut: the expanded location keeps the written value's derivation
+	// (prov has no variable-expansion op); it reaches only include metadata.
+	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
+}
+
+// noteUnset records a variable read but not set, once.
+func (p *processor) noteUnset(name string) {
+	if !slices.Contains(p.unset, name) {
+		p.unset = append(p.unset, name)
+	}
+}
+
+// filter is the Filter: each location's include:rules, validated as
+// External::Rules does (Entry::Include::Rules) and evaluated in the level's
+// context; a dropped location becomes a skipped edge. A rules error is
+// GitLab's "include:<first error>"; a rule the tool cannot evaluate leaves
+// the location neither kept nor dropped (TOOL001).
+func (p *processor) filter(locs []*location, lvl *level) []*location {
 	out := locs[:0:0]
 	for _, l := range locs {
-		if l.get("rules") != nil {
-			p.unsupported("include.rules", l, "include:rules is not evaluated yet")
+		r := l.get("rules")
+		if r == nil {
+			out = append(out, l)
 			continue
 		}
-		out = append(out, l)
+		res := entry.Run(keyword.IncludeRules, r, entry.Options{Profile: p.opts.Profile, Path: l.path.Key("rules")})
+		if len(res.Errors) > 0 {
+			d := res.Errors[0]
+			p.add(d.WithStage(prov.StageIncluded).WithGitLab("include:" + d.GitLab).
+				WithMessage("include:" + d.GitLab).WithRelated(chainRelated(lvl.chain)...))
+		}
+		for _, d := range res.Tools {
+			p.add(d.WithStage(prov.StageIncluded))
+		}
+		if len(res.Errors) > 0 || len(res.Tools) > 0 {
+			continue
+		}
+		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.ChangedPaths, Unset: p.noteUnset}
+		if !lvl.noProject {
+			rctx.Files = p.listFiles
+		}
+		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
+		var u *rules.UnsupportedError
+		switch {
+		case errors.As(err, &u):
+			d := diag.Unsupported(u.Feature, prov.StageIncluded, l.path, spanPtr(u.At.Span())).
+				WithMessage(u.What + " is not evaluated: the include is neither kept nor dropped")
+			p.add(d)
+			continue
+		case err != nil:
+			panic(err) // rules returns only *UnsupportedError
+		case rules.Pass(idx, when):
+			out = append(out, l)
+		default:
+			p.skipEdge(l, idx, lvl)
+		}
+	}
+	if len(out) == 0 && len(locs) > 0 {
+		p.filtered = true
 	}
 	return out
+}
+
+// listFiles lists the repository's files, sorted, for rules:exists.
+func (p *processor) listFiles() ([]string, error) {
+	lister, ok := p.opts.Resolver.(source.Lister)
+	if !ok {
+		return nil, errors.New("this source cannot list its files")
+	}
+	files, err := lister.ListLocal(p.ctx)
+	if err != nil {
+		return nil, err
+	}
+	files = slices.Clone(files)
+	slices.Sort(files)
+	return files, nil
+}
+
+// skipEdge records a location include:rules dropped: rules[idx] decided, or
+// no rule matched (idx -1).
+func (p *processor) skipEdge(l *location, idx int, lvl *level) {
+	ruby34 := p.opts.Profile.RubyAtLeast("3.4")
+	kind := source.KindLocal
+	for _, sk := range fileSubkeys {
+		if matching(l, sk.kind, ruby34) {
+			kind = sk.kind
+			break
+		}
+	}
+	loc := otherLocation(l, kind, ruby34)
+	if kind == source.KindLocal {
+		loc = removeLeadingSlashes(l.get("local"), ruby34)
+	}
+	e := Edge{Parent: lvl.doc, Entry: l.span, Path: l.path, Index: -1, Kind: kind,
+		Location: vars.Mask(loc, lvl.vars), Variables: l.refs, Status: EdgeSkipped}
+	if idx >= 0 {
+		e.Rule = fmt.Sprintf("rules[%d]", idx)
+	}
+	p.graph.Edges = append(p.graph.Edges, e)
 }
 
 // expandLocations is the LocationExpander: one location per file: of a
@@ -271,41 +408,40 @@ func arrayWrap(n *tree.Node) []*tree.Node {
 	return []*tree.Node{n}
 }
 
-// expandVariables is the VariablesExpander over hash locations: top-level
-// String values and Strings of top-level Arrays are expanded. Variables are
-// not supported, so an entry that would change is skipped.
-func (p *processor) expandVariables(locs []*location) []*location {
-	out := locs[:0:0]
-outer:
+// expandVariables is the VariablesExpander over hash locations
+// (transform_values): top-level String values and the Strings of top-level
+// Arrays are expanded; Hashes (inputs) and the Hashes of Arrays (rules) are
+// not.
+func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
 	for _, l := range locs {
-		for _, pr := range l.params {
-			for _, v := range arrayWrapStrings(pr.value) {
-				if hasVariables(v) {
-					p.unsupported("include.variables", l, "variables in an include location are not expanded yet")
-					continue outer
+		l.orig = l.params
+		params := make([]param, len(l.params))
+		for i, pr := range l.params {
+			switch {
+			case isRubyString(pr.value):
+				pr.value = p.expandString(l, pr.value, lvl)
+			case pr.value.Kind() == tree.KindSeq:
+				items := pr.value.ItemSlice()
+				changed := false
+				for j, it := range items {
+					if isRubyString(it) {
+						if e := p.expandString(l, it, lvl); e != it {
+							items[j], changed = e, true
+						}
+					}
+				}
+				if changed {
+					pr.value = tree.NewSeq(items, tree.Meta{Span: pr.value.Span(), Deriv: pr.value.Derivation()})
 				}
 			}
+			params[i] = pr
 		}
-		out = append(out, l)
+		l.params = params
 	}
-	return out
+	return locs
 }
 
-func arrayWrapStrings(n *tree.Node) []string {
-	if s, ok := rubyString(n); ok {
-		return []string{s}
-	}
-	if n != nil && n.Kind() == tree.KindSeq {
-		var out []string
-		for _, it := range n.Items() {
-			if s, ok := rubyString(it); ok {
-				out = append(out, s)
-			}
-		}
-		return out
-	}
-	return nil
-}
+func isRubyString(n *tree.Node) bool { _, ok := rubyString(n); return ok }
 
 // subkey is one file class of a Matcher.
 type subkey struct {
@@ -387,15 +523,17 @@ func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey,
 			} else {
 				f.location = otherLocation(l, f.kind, ruby34)
 			}
+			f.shown = vars.Mask(f.location, lvl.vars)
 			files = append(files, f)
 		case 0:
+			loc := vars.Mask(l.json(), lvl.vars)
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
-				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", l.json(), includeType, validSubkeys).
-				WithMessagef("include entry %s names no location: use one of %s", l.json(), validSubkeys))
+				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", loc, includeType, validSubkeys).
+				WithMessagef("include entry %s names no location: use one of %s", loc, validSubkeys))
 		default:
 			p.add(p.entryDiag(diag.INCManySubkeys, l, lvl).
 				WithGitLabf("Each include must use only one of: %s", validSubkeys).
-				WithMessagef("include entry %s names several locations: use one of %s", l.json(), validSubkeys))
+				WithMessagef("include entry %s names several locations: use one of %s", vars.Mask(l.json(), lvl.vars), validSubkeys))
 		}
 	}
 	return files

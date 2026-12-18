@@ -2,14 +2,17 @@ package compat
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/entryrewrite"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -42,7 +45,9 @@ import (
 //     the GitLab view's errors: the entry stage's, the normaliser's or the
 //     first logical error; stages and jobs null).
 //
-// A case that sets variables or feature flags, a result stages 1–5 report
+// A case's variables are the context's variables (GitLab's config_variables)
+// and external.yaml's `changes` its changed paths. A case that sets feature
+// flags, a result stages 1–5 report
 // incomplete (an unsupported feature, an unreadable source, an internal
 // error) and a value render cannot write are Unsupported. Observed.Blocked
 // names why, for every case it does not claim in full.
@@ -80,8 +85,9 @@ func (LocalEngine) Run(c *Case) Observed {
 		unsupported.Blocked = []string{"case.feature-flags"}
 		return unsupported
 	}
-	if len(c.Variables) > 0 {
-		unsupported.Blocked = []string{"case.variables"}
+	ectx, err := c.Context()
+	if err != nil {
+		unsupported.Blocked = []string{"case.external"}
 		return unsupported
 	}
 	fs := source.MemFS{}
@@ -113,7 +119,7 @@ func (LocalEngine) Run(c *Case) Observed {
 		unsupported.Blocked = []string{"case.mode"}
 		return unsupported
 	}
-	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof})
+	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx})
 	blocked := blockedBy(res.Diags)
 	for _, f := range blockedFeatures(res) { // the entry stage's own TOOLs
 		if !slices.Contains(blocked, f) {
@@ -244,6 +250,36 @@ func (LocalEngine) Run(c *Case) Observed {
 		}
 	}
 	return obs
+}
+
+// Context is the evaluation context the case stands for: its variables
+// (GitLab's config_variables, in key order: the keys are distinct, so the
+// order changes nothing) and the push's changed paths, external.yaml's
+// top-level `changes: [...]` (nil without one). The rest of external.yaml
+// (remote responses, other projects) is for include forms the engine does not
+// fetch.
+func (c *Case) Context() (evalctx.Context, error) {
+	ectx := evalctx.New()
+	keys := make([]string, 0, len(c.Variables))
+	for k := range c.Variables {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		ectx.Variables = append(ectx.Variables, evalctx.Variable{Name: k, Value: c.Variables[k]})
+	}
+	for _, line := range strings.Split(c.External, "\n") {
+		rest, ok := strings.CutPrefix(stripComment(line), "changes:")
+		if !ok {
+			continue
+		}
+		n, err := parseNode(strings.TrimSpace(rest))
+		if err != nil || n.kind != nodeList {
+			return ectx, fmt.Errorf("external.yaml: changes: want a flow list of paths")
+		}
+		ectx.ChangedPaths = append([]string{}, n.list...)
+	}
+	return ectx, nil
 }
 
 // blockedBy names what keeps a run from a certain, complete result: the

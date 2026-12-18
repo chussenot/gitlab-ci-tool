@@ -72,15 +72,14 @@ var RefsPolicy = &entry.Def{
 }
 
 // ComplexPolicy is Entry::Policy::ComplexPolicy: {refs, kubernetes,
-// variables, changes}. The syntax of each `variables` expression is not
-// checked (TOOL).
+// variables, changes}.
 var ComplexPolicy = &entry.Def{
 	Name:     "ComplexPolicy",
 	Upstream: policyUpstream,
 	Validations: []entry.Validation{
 		entry.Validates("config", entry.Presence()),
 		entry.Validates("config", entry.AllowedKeys("refs", "kubernetes", "variables", "changes")),
-		entry.Validates("variables", entry.Expression()).If(func(n *entry.Node) bool {
+		entry.Validates("variables", entry.StringExpressions()).If(func(n *entry.Node) bool {
 			for _, it := range seqOf(n.Attr("variables")) {
 				if isStr(it) {
 					return true

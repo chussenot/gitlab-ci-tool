@@ -98,9 +98,9 @@ func (p *processor) headerFiles(spec *tree.Node, lvl *level, captured *diag.List
 		return nil
 	}
 	locs := p.normalize(items, lvl)
-	locs = p.filter(locs)
+	locs = p.filter(locs, lvl)
 	locs = p.expandLocations(locs, lvl)
-	locs = p.expandVariables(locs)
+	locs = p.expandVariables(locs, lvl)
 	files := p.matchClasses(locs, lvl, headerSubkeys, "header include")
 	if captured.HasFatal() || len(files) == 0 {
 		return nil

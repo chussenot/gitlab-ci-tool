@@ -23,6 +23,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // Mode selects which GitLab entry point is reproduced: pipeline creation (the
@@ -227,10 +228,22 @@ func (r *run) stages() {
 		return n, ds
 	})
 	if !r.guard(prov.StageIncluded, func() {
-		inc := include.Process(r.ctx, include.Options{
+		io := include.Options{
 			Entry: r.opts.Entry, Mode: r.opts.Mode, Resolver: r.opts.Resolver, Loader: loader,
 			Profile: r.prof, Registry: res.Registry, Diags: res.Diags, Instance: r.opts.Instance,
-		})
+		}
+		if c := r.opts.Context; c != nil {
+			for _, v := range c.Variables {
+				io.Variables = append(io.Variables, vars.Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File})
+			}
+			io.ChangedPaths = c.ChangedPaths
+			in, err := pipelineInputs(c.Inputs)
+			if err != nil {
+				panic(err) // evalctx.Parse accepted it as JSON: an internal error
+			}
+			io.Inputs = in
+		}
+		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph
 		res.Complete = inc.Complete
 		root = inc.Root

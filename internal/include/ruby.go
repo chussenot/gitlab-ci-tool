@@ -6,7 +6,6 @@ package include
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -333,12 +332,6 @@ func validURL(s string) bool {
 	}
 	return urlSchemes[s[:i]]
 }
-
-// variablesRE is ExpandVariables::VARIABLES_REGEXP: $VAR, ${VAR} and %VAR%.
-var variablesRE = regexp.MustCompile(`\$[a-zA-Z_][a-zA-Z0-9_]*|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}|%[a-zA-Z_][a-zA-Z0-9_]*%`)
-
-// hasVariables reports whether ExpandVariables.expand would change s.
-func hasVariables(s string) bool { return variablesRE.MatchString(s) }
 
 // rubyStringMemsize is ObjectSpace.memsize_of of the String GitLab builds
 // for a file of n bytes on Ruby 3.4.13 (64-bit, variable-width allocation),

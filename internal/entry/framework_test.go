@@ -87,7 +87,7 @@ var (
 	tRule = &entry.Def{Name: "Rule", Kind: entry.Configurable, Validations: []entry.Validation{
 		entry.Validates("config", entry.AllowedKeys("if", "when")),
 		entry.Validates("when", entry.AllowedValues("on_success", "on_failure", "always", "never", "manual", "delayed")).AllowNil(),
-		entry.Validates("if", entry.Expression()),
+		entry.Validates("if", entry.Expression()).AllowNil(),
 	}}
 
 	tRules = &entry.Def{
@@ -415,8 +415,13 @@ func TestToolDiagnostics(t *testing.T) {
 	})
 
 	t.Run("rule condition", func(t *testing.T) {
-		res := runRoot(t, "a: {script: x, rules: [{if: '$CI_COMMIT_BRANCH == \"main\"'}]}", prof)
-		if res.Complete() || len(res.Tools) != 1 || !strings.Contains(res.Tools[0].Message, "CI expression syntax is not checked") || len(res.Errors) != 0 {
+		res := runRoot(t, "a: {script: x, rules: [{if: '$CI_COMMIT_BRANCH == \"main\"'}, {if: '$A =='}]}", prof)
+		if !res.Complete() || !slices.Equal(res.Messages(), []string{"jobs:a:rules:rule if invalid expression syntax"}) {
+			t.Fatalf("tools %v errors %v", res.Tools, res.Errors)
+		}
+		// Ruby raises NoMethodError on a regexp compared with a string.
+		res = runRoot(t, "a: {script: x, rules: [{if: '/a/ == \"a\"'}]}", prof)
+		if res.Complete() || len(res.Tools) != 1 || !strings.Contains(res.Tools[0].Message, "CI expression construct") || len(res.Errors) != 0 {
 			t.Fatalf("tools %v errors %v", res.Tools, res.Errors)
 		}
 	})

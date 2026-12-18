@@ -29,6 +29,11 @@ entries:
         lines: 21-38
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 64-75
+  - go: internal/engine/inputs.go
+    note: "the context's pipeline inputs as Source#include_inputs hands them to the entry's header: {inputs:} YAML-dumped and reloaded, so JSON types are kept and keys become symbols"
+    upstream:
+      - path: lib/gitlab/ci/project_config/source.rb
+        lines: 59-73
   - go: internal/engine/builds.go
     note: "build_attributes, build_options and build_execution_config over the normalised jobs, with transform_to_array; a job key of EE code gives TOOL (its attributes come from EE recordings only)"
     upstream:
@@ -208,7 +213,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/local.rb
         lines: 98-118
   - go: internal/include/mapper.go
-    note: Normalizer, Filter, LocationExpander, VariablesExpander, Matcher. rules, wildcards and variables are reported unsupported (TOOL001), not evaluated.
+    note: "Normalizer, Filter, LocationExpander, VariablesExpander, Matcher; include:rules are evaluated by internal/rules, variables expanded from the context and masked in messages"
     upstream:
       - path: lib/gitlab/ci/config/external/mapper.rb
         lines: 15-50
@@ -219,6 +224,14 @@ entries:
       - path: lib/gitlab/ci/config/external/mapper/matcher.rb
       - path: lib/gitlab/ci/config/external/file/project.rb
         lines: 14-27
+  - go: internal/rules/rules.go
+    note: "include:rules evaluation: if, changes and exists; changes:compare_to, regexp globs, exists:project and globs reading variables that refer to others give TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/external/rules.rb
+      - path: lib/gitlab/ci/build/rules/rule.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/if.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
   - go: internal/include/merge.go
     note: deep_merge! order and include deletion, with provenance.
     upstream:

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 )
 
 // recording returns the recording for pin in a case archive (the file
@@ -44,6 +46,32 @@ func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, b
 		return "", false
 	}
 	return m.Str, true
+}
+
+// writeContext writes ctx as a --context file and returns its path.
+func writeContext(t *testing.T, ctx evalctx.Context) string {
+	t.Helper()
+	type variable struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+	}
+	f := struct {
+		Schema       string     `json:"schema"`
+		Variables    []variable `json:"variables"`
+		ChangedPaths []string   `json:"changed_paths"`
+	}{Schema: evalctx.Schema, ChangedPaths: ctx.ChangedPaths}
+	for _, v := range ctx.Variables {
+		f.Variables = append(f.Variables, variable{v.Name, v.Value})
+	}
+	data, err := json.Marshal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(t.TempDir(), "context.json")
+	if err := os.WriteFile(p, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // TestDumpEqualsRecordedMergedYAML materialises every recorded compatibility
@@ -110,6 +138,9 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 				}
 			}
 			args := []string{"dump", "-C", dir, "--mode", c.Mode, "-f", c.Entry}
+			if ectx, _ := c.Context(); len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+				args = append(args, "--context", writeContext(t, ectx))
+			}
 			for _, k := range sortedKeys(c.Settings) {
 				args = append(args, "--setting", k+"="+c.Settings[k])
 			}

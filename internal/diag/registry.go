@@ -105,6 +105,9 @@ const (
 	LINTIncludeCycle Code = "LINT006"
 	// LINTDuplicateInclude: the same file is included more than once.
 	LINTDuplicateInclude Code = "LINT007"
+	// LINTUnsetVariables: variables read by include locations or rules are
+	// not set in the evaluation context.
+	LINTUnsetVariables Code = "LINT008"
 
 	// INPHeader: the `spec:` header is invalid.
 	INPHeader Code = "INP001"
@@ -502,6 +505,11 @@ var registry = []Info{
 		Code: LINTDuplicateInclude, Name: "LINTDuplicateInclude", Severity: SeverityInfo,
 		Title:       "File included more than once",
 		Description: "GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.",
+	},
+	{
+		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
+		Title:       "Variables not set in the context",
+		Description: "An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
 	},
 
 	// INP: stage 1, per file. GitLab checks the header, then the inputs, then

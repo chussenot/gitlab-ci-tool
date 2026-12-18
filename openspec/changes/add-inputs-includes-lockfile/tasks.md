@@ -45,9 +45,9 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 8. Implement include:rules, variables in locations and the context file (gct-jde)
 
-- [ ] 8.1 Read `--context` as the `evaluation-context` spec says into `internal/evalctx`, and report unset variables in one `info` diagnostic; verify the context goldens and that the engine reads no environment
-- [ ] 8.2 Port `Entry::Include::Rules`, the mapper's filter and `if`, `exists` (with `rubycompat/fnmatch` from group 9) and `changes` clauses for include context into `internal/rules`; record skipped edges with their rule; verify the `include-rules` scenarios and the `includes-skipped-by-rule` golden
-- [ ] 8.3 Expand variables in the normaliser and the variables expander as GitLab does, record raw and expanded locations on the edge, and remove the slice-1 `TOOL`s for rules and variables; verify the variable scenarios, the hash-form wildcard quirk among them
+- [x] 8.1 Read `--context` as the `evaluation-context` spec says into `internal/evalctx`, and report unset variables in one `info` diagnostic; verify the context goldens and that the engine reads no environment
+- [x] 8.2 Port `Entry::Include::Rules`, the mapper's filter and `if`, `exists` (with `rubycompat/fnmatch` from group 9) and `changes` clauses for include context into `internal/rules`; record skipped edges with their rule; verify the `include-rules` scenarios and the `includes-skipped-by-rule` golden
+- [x] 8.3 Expand variables in the normaliser and the variables expander as GitLab does, record raw and expanded locations on the edge, and remove the slice-1 `TOOL`s for rules and variables; verify the variable scenarios, the hash-form wildcard quirk among them
 
 ## 9. Port File.fnmatch and check include wildcards (gct-80f)
 

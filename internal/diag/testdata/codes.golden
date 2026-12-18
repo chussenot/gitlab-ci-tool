@@ -93,5 +93,6 @@ INP011 INPFunction
 INP012 INPTooManyBlocks
 INP013 INPConfigTooLarge
 INP014 INPNodeTooLarge
+LINT008 LINTUnsetVariables
 INP015 INPHeaderInclude
 INP016 INPDuplicateInputs

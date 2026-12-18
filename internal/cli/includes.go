@@ -68,10 +68,15 @@ func newIncludeView(s *session) *includeView {
 	diags := s.res.Diags.All()
 	v.reasons = make([]string, len(v.g.Edges))
 	for i, e := range v.g.Edges {
-		if e.Status == include.EdgeLoaded {
-			continue
+		switch {
+		case e.Status == include.EdgeLoaded:
+		case e.Status == include.EdgeSkipped && e.Rule != "":
+			v.reasons[i] = "by " + e.Rule
+		case e.Status == include.EdgeSkipped:
+			v.reasons[i] = "no rule matched"
+		default:
+			v.reasons[i] = reasonFor(diags, e)
 		}
-		v.reasons[i] = reasonFor(diags, e)
 	}
 	return v
 }
@@ -99,6 +104,9 @@ func reasonFor(diags []diag.Diagnostic, e include.Edge) string {
 func (v *includeView) name(id prov.DocID) string { return v.s.names(id) }
 
 func (v *includeView) edgeText(e include.Edge) string {
+	if e.Status == include.EdgeSkipped { // not in the resolved list: its entry's path
+		return fmt.Sprintf("%s, line %d", e.Path.Dotted(), e.Entry.Start.Line)
+	}
 	return fmt.Sprintf("include[%d], line %d", e.Index, e.Entry.Start.Line)
 }
 
@@ -130,6 +138,8 @@ func (v *includeView) tree() string {
 				sb.WriteString(" failed")
 			case include.EdgeUnsupported:
 				sb.WriteString(" not followed")
+			case include.EdgeSkipped:
+				sb.WriteString(" skipped")
 			}
 			if r := v.reasons[i]; r != "" {
 				sb.WriteString(": " + r)
@@ -183,14 +193,27 @@ type jsonEdge struct {
 	Child    *uint32 `json:"child"`
 	Kind     string  `json:"kind"`
 	Location string  `json:"location"`
-	Status   string  `json:"status"`
-	Index    int     `json:"index"`
-	Path     string  `json:"path"`
-	Line     int32   `json:"line"`
-	Col      int32   `json:"col"`
-	Reason   *string `json:"reason"`
+	// Written is the location before variable expansion, when it differs.
+	Written   string         `json:"written,omitempty"`
+	Variables []jsonVariable `json:"variables,omitempty"`
+	Status    string         `json:"status"`
+	// Rule is the include:rules entry that dropped a skipped edge.
+	Rule   string  `json:"rule,omitempty"`
+	Index  int     `json:"index"`
+	Path   string  `json:"path"`
+	Line   int32   `json:"line"`
+	Col    int32   `json:"col"`
+	Reason *string `json:"reason"`
 	// Inputs are the entry's include:inputs, null when it has none.
 	Inputs []jsonInput `json:"inputs"`
+}
+
+// jsonVariable is a variable an include location read; origin is where its
+// value came from, absent for an unset one.
+type jsonVariable struct {
+	Name   string `json:"name"`
+	Set    bool   `json:"set"`
+	Origin string `json:"origin,omitempty"`
 }
 
 // jsonInput is one input an include passes: its name and where its value
@@ -221,8 +244,16 @@ func (v *includeView) json() jsonIncludes {
 	}
 	for i, e := range v.g.Edges {
 		je := jsonEdge{
-			Parent: uint32(e.Parent), Kind: e.Kind.String(), Location: e.Location, Status: e.Status.String(),
+			Parent: uint32(e.Parent), Kind: e.Kind.String(), Location: e.Location, Written: e.Written,
+			Status: e.Status.String(), Rule: e.Rule,
 			Index: e.Index, Path: e.Path.Dotted(), Line: e.Entry.Start.Line, Col: e.Entry.Start.Col,
+		}
+		for _, r := range e.Variables {
+			jv := jsonVariable{Name: r.Name, Set: r.Set}
+			if r.Set {
+				jv.Origin = "context" // the only source of include variables
+			}
+			je.Variables = append(je.Variables, jv)
 		}
 		if e.Child != nil {
 			c := uint32(*e.Child)

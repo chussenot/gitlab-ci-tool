@@ -161,8 +161,12 @@ the `include:` item, its index in the list), `null` for the root.
 An edge has `parent` (document id), `child` (document id, `null` when nothing was loaded),
 `kind`, `location`, `status`, `index` (position in the parent's include list), `path`
 (`include` or `include[1]`), `line`, `col`, `reason` and `inputs`. `status` is `loaded`, `failed`
-(`reason` is GitLab's message) or `unsupported` (`reason` says why the tool did not follow
-it; the result is incomplete). `reason` is `null` for a loaded edge. `inputs` lists the entry's
+(`reason` is GitLab's message), `unsupported` (`reason` says why the tool did not follow
+it; the result is incomplete) or `skipped` (dropped by `include:rules`; `child` is `null`,
+`index` is `-1`, and `rule` names the deciding rule, `rules[0]`, or is absent when no rule
+matched). `reason` is `null` for a loaded edge. An edge whose location was written with
+variables also has `written`, the location as written, and `variables`, one
+`{"name", "set", "origin": "context"}` per variable it read. `inputs` lists the entry's
 `include:inputs`, `{"name", "line", "col"}` per input with the position of its value, and is
 `null` when the entry passes none. A file of a header's `spec:include` is an edge too: its
 parent is the file that declares the header, its `path` is `spec.include[0]`.
