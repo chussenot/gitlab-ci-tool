@@ -6,6 +6,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/edgestages"
@@ -306,6 +307,12 @@ func (r *run) stages() {
 	}
 
 	if er == nil || er.Raised || len(er.Errors) > 0 || er.Root == nil {
+		return
+	}
+
+	// A matrix the entry stage reported as TOOL instead of validating (value
+	// aliases) is not a value the normaliser can expand: stop, incomplete.
+	if slices.ContainsFunc(er.Tools, func(d diag.Diagnostic) bool { return d.Feature == "keyword.parallel" }) {
 		return
 	}
 
