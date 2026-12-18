@@ -29,6 +29,9 @@ func isString(n *tree.Node) bool {
 
 func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
 
+// Blank is ActiveSupport's Object#blank? (see blank), for entry classes.
+func Blank(n *tree.Node) bool { return blank(n) }
+
 // blank is ActiveSupport's Object#blank?: nil, false, a String of only
 // whitespace ([[:space:]]), an empty Symbol, Array or Hash.
 func blank(n *tree.Node) bool {

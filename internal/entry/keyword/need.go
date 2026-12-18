@@ -1,0 +1,172 @@
+// Upstream: lib/gitlab/ci/config/entry/need.rb
+// Upstream: ee/lib/ee/gitlab/ci/config/entry/need.rb
+
+package keyword
+
+import (
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+const needUpstream = "lib/gitlab/ci/config/entry/need.rb"
+
+// Need is Entry::Need (with EE's strategies), one item of `needs:`: a job
+// name, a job Hash, a cross-pipeline dependency, an EE bridge need or an EE
+// cross-project dependency, tried in that order.
+var Need = &entry.Def{
+	Name:     "Need",
+	Upstream: needUpstream,
+	Strategies: []entry.Strategy{
+		{Def: JobString, If: isStr},
+		{Def: JobHash, If: func(c *tree.Node) bool {
+			return isKind(c, tree.KindMap) && has(c, "job") && !has(c, "project") && !has(c, "ref") && !has(c, "pipeline")
+		}},
+		{Def: CrossPipelineDependency, If: func(c *tree.Node) bool {
+			return isKind(c, tree.KindMap) && has(c, "job") && has(c, "pipeline") && !has(c, "project")
+		}},
+		{Def: BridgeHash, If: func(c *tree.Node) bool {
+			return isKind(c, tree.KindMap) && !has(c, "job") && !has(c, "project")
+		}},
+		{Def: CrossProjectDependency, If: func(c *tree.Node) bool {
+			return isKind(c, tree.KindMap) && (has(c, "project") || has(c, "ref"))
+		}},
+	},
+	Unknown: needUnknown,
+}
+
+// needType is Need#type of each strategy class; a class not listed has none.
+var needType = map[*entry.Def]string{}
+
+func init() {
+	needType[JobString] = "job"
+	needType[JobHash] = "job"
+	needType[CrossPipelineDependency] = "cross_dependency"
+	needType[BridgeHash] = "bridge"
+	needType[CrossProjectDependency] = "cross_dependency"
+}
+
+// JobString is Entry::Need::JobString: `needs: [name]`.
+var JobString = &entry.Def{
+	Name:     "JobString",
+	Upstream: needUpstream,
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validates("config", entry.Type(entry.ClassString)),
+	},
+	Value: func(n *entry.Node) *tree.Node {
+		m := n.Normalized(n.Config())
+		return symMap(m, false, kv{"name", n.Config()},
+			kv{"artifacts", tree.NewBool(true, m)}, kv{"optional", tree.NewBool(false, m)})
+	},
+}
+
+// needParallel is a need's `parallel:` (Entry::Product::Parallel), a
+// keyword of slice 3.
+var needParallel = entry.Unsupported("keyword.other")
+
+// JobHash is Entry::Need::JobHash: {job, artifacts, optional, parallel}.
+var JobHash = &entry.Def{
+	Name:     "JobHash",
+	Upstream: needUpstream,
+	Kind:     entry.Configurable,
+	Children: []entry.Child{{Key: "parallel", Def: needParallel, Inherit: true}},
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validates("config", entry.AllowedKeys("job", "artifacts", "optional", "parallel")),
+		entry.Validates("job", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("artifacts", entry.Boolean()).AllowNil(),
+		entry.Validates("optional", entry.Boolean()).AllowNil(),
+		entry.Validate(func(v *entry.V) {
+			// parallel_matrix_value_alias? reads parallel_value, which the
+			// tool does not compute: reading it makes this check uncertain.
+			v.ChildValue("parallel")
+		}).On(entry.Composed),
+	},
+	Value: func(n *entry.Node) *tree.Node {
+		m := n.Normalized(n.Config())
+		return symMap(m, false, kv{"name", n.Attr("job")},
+			kv{"artifacts", artifactsOrNil(n, m)}, kv{"optional", bang(n.Attr("optional"), m)})
+		// result[:parallel] = parallel_value if has_parallel?: slice 3.
+	},
+}
+
+// CrossPipelineDependency is Entry::Need::CrossPipelineDependency:
+// {pipeline, job, artifacts, optional}.
+var CrossPipelineDependency = &entry.Def{
+	Name:     "CrossPipelineDependency",
+	Upstream: needUpstream,
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validates("config", entry.AllowedKeys("pipeline", "job", "artifacts", "optional")),
+		entry.Validates("pipeline", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("job", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("artifacts", entry.Boolean()).AllowNil(),
+		entry.Validates("optional", entry.Boolean()).AllowNil(),
+	},
+	Value: func(n *entry.Node) *tree.Node {
+		m := n.Normalized(n.Config())
+		return merged(n, n.Config(), false, kv{"artifacts", artifactsOrNil(n, m)}, kv{"optional", bang(n.Attr("optional"), m)})
+	},
+}
+
+// BridgeHash is EE::...::Need::BridgeHash: {pipeline}.
+var BridgeHash = &entry.Def{
+	Name:     "BridgeHash",
+	Upstream: "ee/lib/ee/gitlab/ci/config/entry/need.rb",
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validates("config", entry.AllowedKeys("pipeline")),
+		entry.Validates("pipeline", entry.Type(entry.ClassString), entry.Presence()),
+	},
+}
+
+// CrossProjectDependency is EE::...::Need::CrossProjectDependency:
+// {project, ref, job, artifacts}.
+var CrossProjectDependency = &entry.Def{
+	Name:     "CrossProjectDependency",
+	Upstream: "ee/lib/ee/gitlab/ci/config/entry/need.rb",
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validates("config", entry.AllowedKeys("project", "ref", "job", "artifacts")),
+		entry.Validates("project", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("ref", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("job", entry.Type(entry.ClassString), entry.Presence()),
+		entry.Validates("artifacts", entry.Boolean()).AllowNil(),
+	},
+	Value: func(n *entry.Node) *tree.Node {
+		return merged(n, n.Config(), false, kv{"artifacts", artifactsOrNil(n, n.Normalized(n.Config()))})
+	},
+}
+
+// needUnknown is Entry::Need::UnknownStrategy: no type, a nil value.
+var needUnknown = &entry.Def{
+	Name:     "UnknownStrategy",
+	Upstream: needUpstream,
+	Value:    func(*entry.Node) *tree.Node { return nil },
+	Errors: func(n *entry.Node) []string {
+		return []string{n.Location() + " has an unsupported type"}
+	},
+}
+
+// artifactsOrNil is `artifacts || artifacts.nil?`.
+func artifactsOrNil(n *entry.Node, m tree.Meta) *tree.Node {
+	a := n.Attr("artifacts")
+	if !isNil(a) { // a value, or false || false
+		return a
+	}
+	return tree.NewBool(true, m)
+}
+
+// bang is `!!v`.
+func bang(v *tree.Node, m tree.Meta) *tree.Node {
+	if isKind(v, tree.KindBool) {
+		return v
+	}
+	return tree.NewBool(truthy(v), m)
+}
+
+// has is config.key?(:key).
+func has(c *tree.Node, key string) bool {
+	_, ok := c.Get(key)
+	return ok
+}

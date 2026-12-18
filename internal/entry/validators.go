@@ -498,8 +498,10 @@ func Duration(o DurationOpts) Check {
 		if o.Variable && variablesRE.MatchString(toS(v)) {
 			return
 		}
-		s, str := v.Text()
-		str = str && isString(v)
+		s, str := "", isString(v) // nil (an absent attribute) is not a String
+		if str {
+			s, _ = v.Text()
+		}
 		if p.n.FeatureFlag("ci_config_duration_validator_parse_once") {
 			var parsed *duration.Value
 			if str {

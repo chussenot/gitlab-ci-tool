@@ -198,6 +198,15 @@ func (v *V) read(name string) {
 	}
 }
 
+// Check runs check c on attribute attr now, as `validates_with
+// SomeValidator, attributes: [attr]` inside a validate block does (a check
+// whose options are read at validation time, such as opt(:allowed_keys)).
+// Pass c.AllowNil() for `allow_nil: true`.
+func (v *V) Check(attr string, c Check) {
+	v.read(attr)
+	v.p.n.runValidation(Validation{attrs: []string{attr}, checks: []Check{c}}, v.p.ctx)
+}
+
 // Add is errors.add(attr, msg): attr "base" adds the message without an
 // attribute, "config" prefixes it with "config".
 func (v *V) Add(attr, msg string) {
