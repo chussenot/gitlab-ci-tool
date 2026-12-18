@@ -136,6 +136,87 @@ func (in *inputs) values(m tree.Meta) (*tree.Node, error) {
 	return b.Node(m), nil
 }
 
+// orderIrrelevant reports whether Builder#ordered_inputs with
+// interpolate_defaults changes nothing the tool models: no input rule has an
+// `if` (whose condition reads the inputs resolved before it) and the inputs
+// their defaults read (Template.input_names) form no cycle, which GitLab
+// reports as an error.
+func (in *inputs) orderIrrelevant() bool {
+	byName := map[string]*input{}
+	for _, it := range in.all {
+		byName[it.label] = it
+	}
+	deps := map[string][]string{}
+	for _, it := range in.all {
+		values := []*tree.Node{}
+		if d, ok := it.get("default"); ok {
+			values = append(values, d)
+		}
+		for _, r := range it.rules() {
+			if !isKind(r, tree.KindMap) {
+				continue
+			}
+			if _, ok := r.Map().Get("if"); ok {
+				return false
+			}
+			if d, ok := r.Map().Get("default"); ok {
+				values = append(values, d)
+			}
+		}
+		for _, v := range values {
+			for _, name := range defaultInputNames(v) {
+				if byName[name] != nil {
+					deps[it.label] = append(deps[it.label], name)
+				}
+			}
+		}
+	}
+	state := map[string]int{} // 1 on the path, 2 done
+	var cyclic func(n string) bool
+	cyclic = func(n string) bool {
+		switch state[n] {
+		case 1:
+			return true
+		case 2:
+			return false
+		}
+		state[n] = 1
+		for _, d := range deps[n] {
+			if cyclic(d) {
+				return true
+			}
+		}
+		state[n] = 2
+		return false
+	}
+	for _, it := range in.all {
+		if cyclic(it.label) {
+			return false
+		}
+	}
+	return true
+}
+
+// defaultInputNames is Template.input_names: the inputs the blocks of a
+// String read, an indexed access reading its array.
+func defaultInputNames(v *tree.Node) []string {
+	s, ok := v.Str()
+	if !ok || !strings.Contains(s, "$[[") {
+		return nil
+	}
+	var out []string
+	for _, m := range blockRE.FindAllStringSubmatch(s, -1) {
+		data, _, _ := strings.Cut(m[1], "|")
+		parts := strings.SplitN(strings.TrimSpace(data), ".", 3)
+		if len(parts) < 2 || parts[0] != "inputs" {
+			continue
+		}
+		name, _, _ := strings.Cut(parts[1], "[")
+		out = append(out, name)
+	}
+	return out
+}
+
 // inputType is the type Builder picks for spec (TYPES.find matches?), "" for
 // none.
 func inputType(spec *tree.Node) string {

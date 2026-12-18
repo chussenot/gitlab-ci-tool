@@ -549,7 +549,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 // spec:include, resolved in lvl, and its yaml_context's variables vs.
 func (p *processor) args(inputs *tree.Node, lvl *level, vs vars.Collection) interp.Args {
 	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
-		Pipeline: p.opts.Mode == ModePipeline, Variables: vs, Unset: p.noteUnset}
+		Variables: vs, Unset: p.noteUnset}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of

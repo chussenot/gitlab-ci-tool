@@ -56,9 +56,6 @@ type Args struct {
 	// version and reference; nil elsewhere, where it is empty. A file with
 	// component data is a component's, where spec:include is refused.
 	Component *tree.Node
-	// Pipeline is set when the context has a pipeline (pipeline creation,
-	// not the CI Lint): ci_inputs_default_interpolation is read only then.
-	Pipeline bool
 	// Variables are the yaml_context's variables (the includer's context),
 	// which expand_vars reads; Unset, when set, is told each variable
 	// expand_vars reads that is not among them.
@@ -156,11 +153,8 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		return result{errs: h.errs}
 	}
 	at := spanOf(hdr)
-	for flag, feature := range map[string]string{"ci_inputs_default_interpolation": "inputs.defaults", "ci_limit_interpolated_config_size": "interp.limits"} {
-		// default_interpolation_enabled? is false without a pipeline project.
-		if prof.FeatureFlag(flag) && (a.Pipeline || flag != "ci_inputs_default_interpolation") {
-			return result{tool: &unsure{feature, "interpolation with feature flag " + flag + " on", at}}
-		}
+	if prof.FeatureFlag("ci_limit_interpolated_config_size") {
+		return result{tool: &unsure{"interp.limits", "interpolation with feature flag ci_limit_interpolated_config_size on", at}}
 	}
 	if prof.FeatureFlag("ci_validate_spec_input_rules") && hasRules(h.inputs) {
 		return result{tool: &unsure{"inputs.defaults", "input rules with feature flag ci_validate_spec_input_rules on", at}}
@@ -190,6 +184,9 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	in, err := newInputs(specInputs, args, ruby34)
 	if err != nil {
 		return result{tool: asUnsure(err)}
+	}
+	if prof.FeatureFlag("ci_inputs_default_interpolation") && !in.orderIrrelevant() {
+		return result{tool: &unsure{"inputs.defaults", "inputs whose defaults or rules depend on each other in a cycle or through an `if`, with feature flag ci_inputs_default_interpolation on", at}}
 	}
 	if specErrs = append(specErrs, in.errors()...); len(specErrs) > 0 {
 		return result{errs: specErrs}

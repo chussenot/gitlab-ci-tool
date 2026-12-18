@@ -168,18 +168,21 @@ func TestHeaderIncludeFlagOff(t *testing.T) {
 	}
 }
 
-// TestDefaultInterpolationNeedsPipeline: ci_inputs_default_interpolation is
-// read against the pipeline's project, so the CI Lint, which has none, keeps
-// a default that references another input as text; pipeline creation does
-// not reproduce the flag (TOOL001 inputs.defaults).
-func TestDefaultInterpolationNeedsPipeline(t *testing.T) {
-	files := map[string]string{".gitlab-ci.yml": "spec:\n  inputs: {y: {default: b}, x: {default: '$[[ inputs.y ]]'}}\n---\nj: {script: '$[[ inputs.x ]]'}\n"}
+// TestDefaultInterpolationFlag: with ci_inputs_default_interpolation on,
+// GitLab orders the inputs by the inputs their defaults read, which changes
+// nothing for acyclic defaults (a default's block stays text); a cycle, an
+// error in GitLab, is not checked (TOOL001 inputs.defaults).
+func TestDefaultInterpolationFlag(t *testing.T) {
 	prof := gitlabversion.DefaultProfile().WithFeatureFlag("ci_inputs_default_interpolation", true)
 	withFlag := func(o *include.Options) { o.Profile = prof }
-	if res := runInterp(t, files, withFlag, lint); !res.Complete || len(gitlabErrors(res.Diags)) > 0 {
-		t.Errorf("lint: complete=%v\n%s", res.Complete, dumpDiags(res.Diags))
-	}
-	if res := runInterp(t, files, withFlag); res.Complete {
-		t.Errorf("pipeline: complete, want TOOL001 inputs.defaults\n%s", dumpDiags(res.Diags))
+	for y, complete := range map[string]bool{"b": true, "'$[[ inputs.x ]]'": false} {
+		files := map[string]string{".gitlab-ci.yml": "spec:\n  inputs: {y: {default: " + y + "}, x: {default: '$[[ inputs.y ]]'}}\n---\nj: {script: '$[[ inputs.x ]]'}\n"}
+		res := runInterp(t, files, withFlag)
+		if res.Complete != complete || len(gitlabErrors(res.Diags)) > 0 {
+			t.Errorf("y=%s: complete=%v\n%s", y, res.Complete, dumpDiags(res.Diags))
+		}
+		if complete && erased(res.Root) != `{j: {script: "$[[ inputs.y ]]"}}` {
+			t.Errorf("y=%s: root %s", y, erased(res.Root))
+		}
 	}
 }
