@@ -82,7 +82,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 14. Document the slice (gct-52q)
 
-- [ ] 14.1 With the docs-curator agent: the lockfile reference, a how-to for offline CI with a committed lockfile, `lock`, `diff` and `--context` in the CLI reference, the new codes, and the regenerated matrix; verify `mise run check-docs` and `mise run docs-build` pass
+- [x] 14.1 With the docs-curator agent: the lockfile reference, a how-to for offline CI with a committed lockfile, `lock`, `diff` and `--context` in the CLI reference, the new codes, and the regenerated matrix; verify `mise run check-docs` and `mise run docs-build` pass
 
 ## Workflow follow-up
 
