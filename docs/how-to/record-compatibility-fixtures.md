@@ -127,6 +127,62 @@ first case of a run pays about 180 ms of lazy loading). The 241 cases of
 `testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
 
+## Calibrate against a real GitLab (tier 2)
+
+Tier 2 ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)) proves the tier-1
+recordings equal what a real GitLab EE says. [`tools/oracle/tier2`](../../tools/oracle/tier2)
+starts the pinned container (`gitlab/gitlab-ee@sha256:91c499dd…`, 19.7.0-ee; a minimal
+single-node omnibus with Prometheus, the registry and KAS off), waits for `/-/readiness`
+(10 minutes at most), creates a root token with `gitlab-rails runner` and a private project,
+and sends each case to `POST /projects/:id/ci/lint`. Only Ruby's standard library, Docker
+and a free port are needed.
+
+```sh
+tools/oracle/tier2 run                  # up, compare, down; about 10 minutes
+tools/oracle/tier2 up                   # or keep the container: up, compare [--filter SUBSTR] [--limit N], down
+ruby tools/oracle/test/tier2_test.rb    # the comparison's own tests: no Docker
+```
+
+CI runs it weekly and when the script changes: `.github/workflows/oracle-tier2.yml`. The run
+fails on any unexplained difference; the annotations give the count and the first eight, the
+full list is `differences.txt` in the `tier2-differences` artifact.
+
+What is sent. A **lint-mode** case sends the entry file as `content` (the static check, as
+tier 1 does). A **pipeline-mode** case sends the wrapper GitLab builds for a repository CI
+file, `include: [{local: <entry>}]`, also static: tier 1 does not model the pipeline chain, so
+`dry_run` would add errors it cannot match. A case with other files (or an `include`) is first
+committed to the project's `main` branch, replacing the previous case's tree, because local
+includes resolve against its head. `settings:` are applied with `PUT /application/settings`
+for the case and restored. Compared: `valid`, `errors`, `warnings`, `merged_yaml`, `includes`
+(`jobs` are not: the API returns 12 fields, tier 1 the build attributes).
+
+Explained differences are these named rules (`tools/oracle/lib/tier2.rb`); the report counts
+the cases each applied to. Anything else is unexplained.
+
+| Rule | What differs, and why it is not a harness bug |
+|---|---|
+| `yaml-syntax-category` | libyaml's wording is compared as a category: one error at the recorded line and column |
+| `warnings-cap` | The API returns the first 25 warnings; tier 1 records all |
+| `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
+| `include-type-file` | The API shows an include of type `project` as `file` |
+| `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
+| `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
+| `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
+| `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
+| `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
+
+First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
+unexplained. These are tier-1 harness findings, not rules: the omnibus image runs Ruby
+**3.3.14** with Psych 5.1.2, not the pinned 3.4.13 with Psych 5.2.2 (seven `yaml/div-*` cases:
+`Hash#inspect` spelling, a quoted `"Y"` in `merged_yaml`, `0x_` rejected as invalid YAML;
+possibly `keywords/root-49284cab`, `expire_in: 7 elephants`), and the tier-1 `help_page_url`
+stand-in drops the `.md` the real one keeps (four `lsif` warning cases).
+
+No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
+neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
+is fixed in the harness; never a silent tolerance. The tier-3 sentinel (gitlab.com) is not
+built yet: what it needs is in ADR-0008, "Access".
+
 ## Mine cases from GitLab's specs
 
 `tools/oracle/mine` fills `testdata/compat/keywords/` from GitLab's own specs, so the

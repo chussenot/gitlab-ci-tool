@@ -82,7 +82,7 @@ How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository
 
 | Tier | Runs | Needs | State |
 |---|---|---|---|
-| 2 | GitHub Actions, hosted runner | `gitlab/gitlab-ee:19.7.0-ee.0`, pinned by digest in `.github/workflows/oracle-tier2-probe.yml` | The image is public on Docker Hub and pulls without credentials. The probe workflow proves it on a runner |
+| 2 | GitHub Actions, hosted runner | `gitlab/gitlab-ee:19.7.0-ee.0`, pinned by digest in `tools/oracle/tier2` | The image is public on Docker Hub and pulls without credentials; `.github/workflows/oracle-tier2.yml` (which replaced the pull probe) runs it on a runner |
 | 3 | GitHub Actions, scheduled | A gitlab.com project access token and a scratch project | Not arranged: only the repository owner can create them |
 
 - **No Docker Hub account and no mirror.** One pull a week stays far under the anonymous
