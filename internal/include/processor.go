@@ -2,6 +2,7 @@
 // Upstream: lib/gitlab/ci/config/external/mapper/verifier.rb
 // Upstream: lib/gitlab/ci/config/external/file/base.rb
 // Upstream: lib/gitlab/ci/config/external/file/local.rb
+// Upstream: lib/gitlab/ci/config/external/file/template.rb
 // Upstream: lib/gitlab/ci/config/external/context.rb:108-122
 
 package include
@@ -61,6 +62,9 @@ type level struct {
 	// lint mode and the top level of pipeline mode.
 	parent    string
 	hasParent bool
+	// noProject is set for the includes of a template: Context#mutate drops
+	// the project there, so a local include has no repository to read.
+	noProject bool
 }
 
 // link is one step of an include chain.
@@ -247,13 +251,22 @@ func (p *processor) verify(files []*file, lvl *level) {
 				return
 			}
 		}
-		if f.kind != source.KindLocal {
+		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
 			continue
 		}
-		if !yamlExtension.MatchString(rubyBasename(f.location)) {
+		if _, isString := rubyString(f.loc.get(f.kind.String())); !isString && f.kind == source.KindTemplate {
+			f.errs = append(f.errs, p.fileDiag(diag.INCLocationNotString, f, lvl,
+				fmt.Sprintf("Included file `%s` needs to be a string", f.location),
+				fmt.Sprintf("the template location %s is not a string", f.location)))
+		} else if !yamlExtension.MatchString(rubyBasename(f.location)) {
 			f.errs = append(f.errs, p.fileDiag(diag.INCNotYAMLExtension, f, lvl,
 				fmt.Sprintf("Included file `%s` does not have YAML extension!", f.location),
 				fmt.Sprintf("%s does not end in .yml or .yaml", f.location)))
+		}
+		if f.kind == source.KindTemplate && !strings.HasSuffix(f.location, source.TemplateSuffix) {
+			f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
+				fmt.Sprintf("Template file `%s` is not a valid location!", f.location),
+				fmt.Sprintf("%s does not end in %s", f.location, source.TemplateSuffix)))
 		}
 	}
 
@@ -263,7 +276,7 @@ func (p *processor) verify(files []*file, lvl *level) {
 		if p.aborted {
 			return
 		}
-		if f.kind != source.KindLocal {
+		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
 			f.status = EdgeUnsupported
 			p.setEdgeStatus(f)
 			p.unsupported("include."+f.kind.String(), f.loc,
@@ -319,8 +332,11 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 		Location: f.location,
 		Status:   EdgeFailed,
 	}
-	if f.kind == source.KindLocal {
+	switch f.kind {
+	case source.KindLocal:
 		e.Extra = f.loc.extra()
+	case source.KindTemplate:
+		e.Extra = tree.NewMapBuilder(0).Freeze() // File::Template#metadata: extra: {}
 	}
 	if f.kind == source.KindLocal {
 		cycle := false
@@ -383,35 +399,13 @@ func (p *processor) setEdgeStatus(f *file) {
 // recursively) and validate_parsed_content_presence!. It returns the
 // content's size in bytes and whether the file is valid.
 func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
-	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
-	if err != nil {
-		switch {
-		case errors.Is(err, source.ErrRead):
-			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.location, err)))
-		case errors.Is(err, source.ErrUnsupported):
-			f.status = EdgeUnsupported
-			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.location))
-		default:
-			code, ok := source.CodeOf(err)
-			if !ok {
-				code = diag.SRCNotFound
-			}
-			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
-				fmt.Sprintf("Local file `%s` does not exist!", f.location),
-				fmt.Sprintf("%s: %v", f.location, err)))
-		}
-		return 0, false
+	fetch := p.fetchLocal
+	if f.kind == source.KindTemplate {
+		fetch = p.fetchTemplate
 	}
-	if source.Blank(fetched.Bytes) {
-		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
-			fmt.Sprintf("Local file `%s` is empty!", f.location),
-			fmt.Sprintf("%s is empty", f.location)))
+	fetched, ok := fetch(f, lvl)
+	if !ok {
 		return 0, false
-	}
-	if fetched.Symlink {
-		p.add(diag.New(diag.LINTSymlink, f.loc.path, spanPtr(f.loc.span)).
-			WithStage(prov.StageIncluded).
-			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.location, string(fetched.Bytes)))
 	}
 	if f.loc.get("inputs") != nil {
 		f.status = EdgeUnsupported
@@ -419,7 +413,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		return 0, false
 	}
 
-	kind := source.KindLocal
+	kind := f.kind
 	if f.root {
 		kind = source.KindRoot
 	}
@@ -464,7 +458,8 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		return 0, false
 	}
 
-	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true}
+	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true,
+		noProject: lvl.noProject || f.kind == source.KindTemplate}
 	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
 		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
 	res := p.expand(node, child)
@@ -474,4 +469,66 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	f.result = res
 	f.status = EdgeLoaded
 	return len(fetched.Bytes), true
+}
+
+// fetchLocal is validate_context!, validate_content_presence! and the read of
+// an include:local file.
+func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
+	if lvl.noProject {
+		f.errs = append(f.errs, p.fileDiag(diag.INCNoProject, f, lvl,
+			fmt.Sprintf("Local file `%s` does not have project!", f.location),
+			fmt.Sprintf("%s is included from a template, which has no project to read it from", f.location)))
+		return nil, false
+	}
+	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
+	if err != nil {
+		switch {
+		case errors.Is(err, source.ErrRead):
+			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.location, err)))
+		case errors.Is(err, source.ErrUnsupported):
+			f.status = EdgeUnsupported
+			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.location))
+		default:
+			code, ok := source.CodeOf(err)
+			if !ok {
+				code = diag.SRCNotFound
+			}
+			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
+				fmt.Sprintf("Local file `%s` does not exist!", f.location),
+				fmt.Sprintf("%s: %v", f.location, err)))
+		}
+		return nil, false
+	}
+	if source.Blank(fetched.Bytes) {
+		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
+			fmt.Sprintf("Local file `%s` is empty!", f.location),
+			fmt.Sprintf("%s is empty", f.location)))
+		return nil, false
+	}
+	if fetched.Symlink {
+		p.add(diag.New(diag.LINTSymlink, f.loc.path, spanPtr(f.loc.span)).
+			WithStage(prov.StageIncluded).
+			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.location, string(fetched.Bytes)))
+	}
+	return fetched, true
+}
+
+// fetchTemplate reads an include:template file from the vendored bundle
+// (File::Template#content, validate_content_presence!).
+func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
+	content, ok, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))
+	if err != nil {
+		// GitLab raises Gitlab::PathTraversal::PathTraversalAttackError, which
+		// Config does not rescue: there is no GitLab message to reproduce.
+		f.status = EdgeUnsupported
+		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v", f.location, err))
+		return nil, false
+	}
+	if !ok || source.Blank(content) {
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Included file `%s` is empty or does not exist!", f.location),
+			fmt.Sprintf("no template named %s in the bundle of GitLab %s", f.location, source.TemplateBundleCommit[:8])))
+		return nil, false
+	}
+	return &source.Fetched{Location: f.location, Display: "template:" + f.location, Bytes: content}, true
 }

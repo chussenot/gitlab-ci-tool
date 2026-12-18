@@ -272,6 +272,38 @@ func TestExtraKeys(t *testing.T) {
 	}
 }
 
+// TestTemplates: a template is read from the bundle, its metadata is GitLab's
+// (no blob, a raw URL on gitlab.com, empty extra), and a local include inside
+// it has no project.
+func TestTemplates(t *testing.T) {
+	res := run(t, map[string]string{
+		".gitlab-ci.yml": "include:\n  - template: Bash.gitlab-ci.yml\n    ref: ignored\n",
+	})
+	if errs := gitlabErrors(res.Diags); errs != nil {
+		t.Fatal(errs)
+	}
+	ins := res.Graph.Includes()
+	if len(ins) != 1 || ins[0].Type != "template" || ins[0].Blob != "" || ins[0].Extra == nil || ins[0].Extra.Len() != 0 ||
+		ins[0].Raw != "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Bash.gitlab-ci.yml" {
+		t.Fatalf("includes %+v", ins)
+	}
+	if _, ok := res.Root.Get("build1"); !ok {
+		t.Error("the template's job build1 is not in the merged configuration")
+	}
+	for include, want := range map[string]string{
+		"{template: Jobs/Build.yml}":                           "Template file `Jobs/Build.yml` is not a valid location!",
+		"{template: Nope.gitlab-ci.yml}":                       "Included file `Nope.gitlab-ci.yml` is empty or does not exist!",
+		"{template: 5}":                                        "Included file `5` needs to be a string",
+		"{template: Bash}":                                     "Included file `Bash` does not have YAML extension!",
+		"{template: Verify/Browser-Performance.gitlab-ci.yml}": "Included file `Verify/Browser-Performance.gitlab-ci.yml` is empty or does not exist!",
+	} {
+		r := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\n"})
+		if got := gitlabErrors(r.Diags); len(got) != 1 || got[0] != want {
+			t.Errorf("%s: errors %q, want %q", include, got, want)
+		}
+	}
+}
+
 // TestUnsupported: every out-of-scope form yields its own TOOL001, the
 // include is skipped and the result is incomplete.
 func TestUnsupported(t *testing.T) {
@@ -282,7 +314,7 @@ func TestUnsupported(t *testing.T) {
 		{"https://example.com/ci.yml", "include.remote"},
 		{"{remote: 'https://example.com/ci.yml'}", "include.remote"},
 		{"{project: group/p, file: ci.yml}", "include.project"},
-		{"{template: Auto-DevOps.gitlab-ci.yml}", "include.template"},
+		{"{template: ../Bash.gitlab-ci.yml}", "include.template"}, // GitLab raises PathTraversalAttackError
 		{"{component: 'gitlab.com/g/p/c@1'}", "include.component"},
 		{"{artifact: a.yml, job: build}", "include.artifact"},
 		{"$DIR/a.yml", "include.variables"},

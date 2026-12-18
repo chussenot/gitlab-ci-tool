@@ -1,4 +1,4 @@
-exit: 2
+exit: 0
 --- stdout ---
 {
   "schema": "gitlab-ci-tool/v1",
@@ -14,6 +14,102 @@ exit: 2
       },
       {
         "id": 1,
+        "kind": "template",
+        "display": "template:Auto-DevOps.gitlab-ci.yml",
+        "location": "Auto-DevOps.gitlab-ci.yml"
+      },
+      {
+        "id": 2,
+        "kind": "template",
+        "display": "template:Jobs/Build.gitlab-ci.yml",
+        "location": "Jobs/Build.gitlab-ci.yml"
+      },
+      {
+        "id": 3,
+        "kind": "template",
+        "display": "template:Jobs/Test.gitlab-ci.yml",
+        "location": "Jobs/Test.gitlab-ci.yml"
+      },
+      {
+        "id": 4,
+        "kind": "template",
+        "display": "template:Jobs/Code-Quality.gitlab-ci.yml",
+        "location": "Jobs/Code-Quality.gitlab-ci.yml"
+      },
+      {
+        "id": 5,
+        "kind": "template",
+        "display": "template:Jobs/Code-Intelligence.gitlab-ci.yml",
+        "location": "Jobs/Code-Intelligence.gitlab-ci.yml"
+      },
+      {
+        "id": 6,
+        "kind": "template",
+        "display": "template:Jobs/Deploy.gitlab-ci.yml",
+        "location": "Jobs/Deploy.gitlab-ci.yml"
+      },
+      {
+        "id": 7,
+        "kind": "template",
+        "display": "template:Jobs/Deploy/ECS.gitlab-ci.yml",
+        "location": "Jobs/Deploy/ECS.gitlab-ci.yml"
+      },
+      {
+        "id": 8,
+        "kind": "template",
+        "display": "template:Jobs/Deploy/EC2.gitlab-ci.yml",
+        "location": "Jobs/Deploy/EC2.gitlab-ci.yml"
+      },
+      {
+        "id": 9,
+        "kind": "template",
+        "display": "template:Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml",
+        "location": "Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml"
+      },
+      {
+        "id": 10,
+        "kind": "template",
+        "display": "template:Jobs/Browser-Performance-Testing.gitlab-ci.yml",
+        "location": "Jobs/Browser-Performance-Testing.gitlab-ci.yml"
+      },
+      {
+        "id": 11,
+        "kind": "template",
+        "display": "template:Jobs/Helm-2to3.gitlab-ci.yml",
+        "location": "Jobs/Helm-2to3.gitlab-ci.yml"
+      },
+      {
+        "id": 12,
+        "kind": "template",
+        "display": "template:Security/DAST.gitlab-ci.yml",
+        "location": "Security/DAST.gitlab-ci.yml"
+      },
+      {
+        "id": 13,
+        "kind": "template",
+        "display": "template:Jobs/Container-Scanning.gitlab-ci.yml",
+        "location": "Jobs/Container-Scanning.gitlab-ci.yml"
+      },
+      {
+        "id": 14,
+        "kind": "template",
+        "display": "template:Jobs/Dependency-Scanning.gitlab-ci.yml",
+        "location": "Jobs/Dependency-Scanning.gitlab-ci.yml"
+      },
+      {
+        "id": 15,
+        "kind": "template",
+        "display": "template:Jobs/SAST.gitlab-ci.yml",
+        "location": "Jobs/SAST.gitlab-ci.yml"
+      },
+      {
+        "id": 16,
+        "kind": "template",
+        "display": "template:Jobs/Secret-Detection.gitlab-ci.yml",
+        "location": "Jobs/Secret-Detection.gitlab-ci.yml"
+      },
+      {
+        "id": 17,
         "kind": "local",
         "display": "ci/lint.yml",
         "location": "ci/lint.yml"
@@ -22,19 +118,19 @@ exit: 2
     "edges": [
       {
         "parent": 0,
-        "child": null,
+        "child": 1,
         "kind": "template",
         "location": "Auto-DevOps.gitlab-ci.yml",
-        "status": "unsupported",
+        "status": "loaded",
         "index": 0,
         "path": "include[0]",
         "line": 2,
         "col": 5,
-        "reason": "include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped"
+        "reason": null
       },
       {
         "parent": 0,
-        "child": 1,
+        "child": 17,
         "kind": "local",
         "location": "ci/lint.yml",
         "status": "loaded",
@@ -43,22 +139,189 @@ exit: 2
         "line": 3,
         "col": 5,
         "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 2,
+        "kind": "template",
+        "location": "Jobs/Build.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 0,
+        "path": "include[0]",
+        "line": 170,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 3,
+        "kind": "template",
+        "location": "Jobs/Test.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 1,
+        "path": "include[1]",
+        "line": 171,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 4,
+        "kind": "template",
+        "location": "Jobs/Code-Quality.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 2,
+        "path": "include[2]",
+        "line": 172,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 5,
+        "kind": "template",
+        "location": "Jobs/Code-Intelligence.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 3,
+        "path": "include[3]",
+        "line": 173,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 6,
+        "kind": "template",
+        "location": "Jobs/Deploy.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 4,
+        "path": "include[4]",
+        "line": 174,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 7,
+        "kind": "template",
+        "location": "Jobs/Deploy/ECS.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 5,
+        "path": "include[5]",
+        "line": 175,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 8,
+        "kind": "template",
+        "location": "Jobs/Deploy/EC2.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 6,
+        "path": "include[6]",
+        "line": 176,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 9,
+        "kind": "template",
+        "location": "Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 7,
+        "path": "include[7]",
+        "line": 177,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 10,
+        "kind": "template",
+        "location": "Jobs/Browser-Performance-Testing.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 8,
+        "path": "include[8]",
+        "line": 178,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 11,
+        "kind": "template",
+        "location": "Jobs/Helm-2to3.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 9,
+        "path": "include[9]",
+        "line": 179,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 12,
+        "kind": "template",
+        "location": "Security/DAST.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 10,
+        "path": "include[10]",
+        "line": 180,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 13,
+        "kind": "template",
+        "location": "Jobs/Container-Scanning.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 11,
+        "path": "include[11]",
+        "line": 181,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 14,
+        "kind": "template",
+        "location": "Jobs/Dependency-Scanning.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 12,
+        "path": "include[12]",
+        "line": 182,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 15,
+        "kind": "template",
+        "location": "Jobs/SAST.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 13,
+        "path": "include[13]",
+        "line": 183,
+        "col": 5,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 16,
+        "kind": "template",
+        "location": "Jobs/Secret-Detection.gitlab-ci.yml",
+        "status": "loaded",
+        "index": 14,
+        "path": "include[14]",
+        "line": 184,
+        "col": 5,
+        "reason": null
       }
     ]
   },
-  "diagnostics": [
-    {
-      "code": "TOOL001",
-      "severity": "warning",
-      "stage": "included",
-      "message": "include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped",
-      "gitlab_message": null,
-      "reported": false,
-      "certain": true,
-      "path": "include[0]",
-      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 5, "offset": 13}, "end": {"line": 3, "col": 3, "offset": 51}},
-      "related": []
-    }
-  ]
+  "diagnostics": []
 }
 --- stderr ---

@@ -93,6 +93,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC006` | error | Include location is not a string | `` Included file `<location>` needs to be a string `` |
 | `INC007` | error | Included file is not a .yml or .yaml file | `` Included file `<location>` does not have YAML extension! `` |
 | `INC008` | error | Included file has no configuration | `` Included file `<location>` contains no configuration! `` |
+| `INC009` | error | Template location does not end in .gitlab-ci.yml | `` Template file `<location>` is not a valid location! `` |
+| `INC010` | error | Local include in a file without a project | `` Local file `<location>` does not have project! `` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -102,6 +104,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC006`** (`diag.INCLocationNotString`): Upstream: `lib/gitlab/ci/config/external/file/base.rb:95`.
 - **`INC007`** (`diag.INCNotYAMLExtension`): The location's base name does not match `/.+\.(yml|yaml)$/i`. Upstream: `lib/gitlab/ci/config/external/file/base.rb:97`.
 - **`INC008`** (`diag.INCNoConfiguration`): The included file parsed to an empty mapping (only comments, an empty document, `false`, `{}`). Upstream: `lib/gitlab/ci/config/external/file/base.rb:238`.
+- **`INC009`** (`diag.INCTemplateLocation`): Upstream: `lib/gitlab/ci/config/external/file/template.rb:41`.
+- **`INC010`** (`diag.INCNoProject`): A file included by `template:` or `remote:` has no project, so a `local:` include inside it cannot be read. Upstream: `lib/gitlab/ci/config/external/file/local.rb:42`.
 
 ## `EXT`
 

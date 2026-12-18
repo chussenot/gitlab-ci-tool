@@ -96,8 +96,8 @@ var goldenCases = []goldenCase{
 	{"includes-tree-chain", "local-chain", []string{"includes"}, 0},
 	{"includes-dot", "local-chain", []string{"includes", "--format", "dot"}, 0},
 	{"includes-json", "threefile", []string{"includes", "--format", "json"}, 0},
-	{"includes-template", "template-include", []string{"includes"}, 2},
-	{"includes-template-json", "template-include", []string{"includes", "--format", "json"}, 2},
+	{"includes-template", "template-include", []string{"includes"}, 0},
+	{"includes-template-json", "template-include", []string{"includes", "--format", "json"}, 0},
 	{"includes-unsupported-and-missing", "unsupported-remote", []string{"includes"}, 2},
 
 	// explain

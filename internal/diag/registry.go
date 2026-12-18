@@ -65,6 +65,11 @@ const (
 	INCNotYAMLExtension Code = "INC007"
 	// INCNoConfiguration: the included file parsed to an empty configuration.
 	INCNoConfiguration Code = "INC008"
+	// INCTemplateLocation: a template location does not end in .gitlab-ci.yml.
+	INCTemplateLocation Code = "INC009"
+	// INCNoProject: a local include inside a file that has no project
+	// (a template or remote file).
+	INCNoProject Code = "INC010"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -349,6 +354,19 @@ var registry = []Info{
 		Description: "The included file parsed to an empty mapping (only comments, an empty document, `false`, `{}`).",
 		GitLab:      "Included file `<location>` contains no configuration!",
 		Upstream:    "lib/gitlab/ci/config/external/file/base.rb:238",
+	},
+	{
+		Code: INCTemplateLocation, Name: "INCTemplateLocation", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:    "Template location does not end in .gitlab-ci.yml",
+		GitLab:   "Template file `<location>` is not a valid location!",
+		Upstream: "lib/gitlab/ci/config/external/file/template.rb:41",
+	},
+	{
+		Code: INCNoProject, Name: "INCNoProject", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Local include in a file without a project",
+		Description: "A file included by `template:` or `remote:` has no project, so a `local:` include inside it cannot be read.",
+		GitLab:      "Local file `<location>` does not have project!",
+		Upstream:    "lib/gitlab/ci/config/external/file/local.rb:42",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

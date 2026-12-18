@@ -1,6 +1,6 @@
 A template in a subdirectory.
 area: include-forms
-features: [include.template]
+features: [include.template, expr]
 source: hand-written
 -- case.yaml --
 mode: pipeline
