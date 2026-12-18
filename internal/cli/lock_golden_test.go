@@ -1,0 +1,135 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
+)
+
+// fakeNet answers lock --allow-network's requests in memory, with no server:
+// remote URLs and GitLab's REST API by "GET <url>", GitLab's GraphQL catalog
+// query by the project's full path.
+type fakeNet struct {
+	routes  map[string]string
+	catalog map[string]string // full path → GraphQL answer
+}
+
+func (f *fakeNet) RoundTrip(req *http.Request) (*http.Response, error) {
+	status, body := http.StatusNotFound, `{"message":"404 Not found"}`
+	if req.Method == http.MethodPost && req.URL.Path == "/api/graphql" {
+		var q struct {
+			Variables map[string]any `json:"variables"`
+		}
+		if err := json.NewDecoder(req.Body).Decode(&q); err != nil {
+			return nil, err
+		}
+		status, body = http.StatusOK, `{"data":{"ciCatalogResource":null}}`
+		if b, ok := f.catalog[fmt.Sprint(q.Variables["fullPath"])]; ok {
+			body = b
+		}
+	} else if b, ok := f.routes[req.Method+" "+req.URL.String()]; ok {
+		status, body = http.StatusOK, b
+		if code, rest, ok := strings.Cut(b, " "); ok && len(code) == 3 && code[0] >= '1' && code[0] <= '5' {
+			_, _ = fmt.Sscan(code, &status)
+			body = rest
+		}
+	}
+	return &http.Response{StatusCode: status, Status: http.StatusText(status), Body: io.NopCloser(strings.NewReader(body)),
+		Header: http.Header{}, Request: req, ContentLength: int64(len(body))}, nil
+}
+
+const (
+	shaV1   = "1111111111111111111111111111111111111111"
+	shaComp = "2222222222222222222222222222222222222222"
+	api     = "https://gitlab.com/api/v4"
+)
+
+// remoteBody is a 120-byte remote file (the lockfile spec's "Found remote").
+var remoteBody = "remote-job:\n  stage: test\n  script:\n    - echo remote\n" + strings.Repeat("#", 120-55) + "\n"
+
+func lockNet() *fakeNet {
+	return &fakeNet{
+		routes: map[string]string{
+			"GET https://example.com/ci.yml":                                                                  remoteBody,
+			"GET https://example.com/missing.yml":                                                             "404 not found",
+			"GET " + api + "/projects/group%2Flib":                                                            `{"id":7,"path_with_namespace":"Group/Lib"}`,
+			"GET " + api + "/projects/7/repository/commits/v1":                                                `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/7/repository/commits/" + shaV1:                                          `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1:                              "include: common.yml\nlib-job:\n  extends: .common\n  script: echo lib\n",
+			"GET " + api + "/projects/7/repository/files/common.yml/raw?ref=" + shaV1:                         ".common:\n  image: alpine\n",
+			"GET " + api + "/projects/group%2Ftree":                                                           `{"id":9,"path_with_namespace":"group/tree"}`,
+			"GET " + api + "/projects/9/repository/commits/HEAD":                                              `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/9/repository/commits/" + shaV1:                                          `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/9/repository/files/a.yml/raw?ref=" + shaV1:                              "include: 'ci/*.yml'\n",
+			"GET " + api + "/projects/9/repository/files/ci%2Fb.yml/raw?ref=" + shaV1:                         "tree-b:\n  script: echo b\n",
+			"GET " + api + "/projects/9/repository/tree?ref=" + shaV1 + "&recursive=true&per_page=100&page=1": `[{"path":"a.yml","type":"blob"},{"path":"ci","type":"tree"},{"path":"ci/b.yml","type":"blob"},{"path":"ci/c.txt","type":"blob"}]`,
+			"GET " + api + "/projects/group%2Fcomp":                                                           `{"id":8,"path_with_namespace":"group/comp"}`,
+			"GET " + api + "/projects/8/repository/files/templates%2Fbuild.yml/raw?ref=" + shaComp: "spec:\n  component: [name, version, reference]\n---\n" +
+				"comp-build:\n  script: echo $[[ component.name ]] $[[ component.version ]] $[[ component.reference ]]\n",
+		},
+		catalog: map[string]string{
+			"group/comp": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"1.2.3","commit":{"sha":"` + shaComp +
+				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
+		},
+	}
+}
+
+// TestLockGoldens are the lockfile spec's lock-* goldens: lock in a
+// temporary directory, the lockfile it writes, then check and includes
+// reading it, with every request answered in memory.
+func TestLockGoldens(t *testing.T) {
+	for _, tc := range []struct {
+		name, ci string
+		args     []string
+		explain  string
+	}{
+		{"lock-remote", "include: https://example.com/ci.yml\n", []string{"--allow-network"}, ""},
+		{"lock-remote-404", "include: https://example.com/missing.yml\njob:\n  script: echo\n", []string{"--allow-network"}, ""},
+		{"lock-project-file", "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n", []string{"--allow-network"}, "lib-job.image"},
+		{"lock-project-ref-not-found", "include:\n  - project: group/lib\n    ref: nope\n    file: a.yml\n", []string{"--allow-network"}, ""},
+		{"lock-component", "include:\n  - component: gitlab.com/group/comp/build@1.2\n", []string{"--allow-network"}, "comp-build.script"},
+		{"lock-project-tree", "include:\n  - project: group/tree\n    file: a.yml\n", []string{"--allow-network"}, ""},
+		{"lock-network-disabled", "include: https://example.com/ci.yml\njob:\n  script: echo\n", nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, tc.ci)
+			env := Env{Version: "test", Transport: lockNet(), Now: func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }}
+			var b strings.Builder
+			step := func(args ...string) {
+				got := runEnv(t, dir, env, args...)
+				fmt.Fprintf(&b, "$ gitlab-ci-tool %s\n%s", strings.Join(args, " "), transcript(got))
+			}
+			step(append([]string{"lock"}, tc.args...)...)
+			if data, err := os.ReadFile(filepath.Join(dir, lock.FileName)); err == nil {
+				fmt.Fprintf(&b, "--- %s ---\n%s", lock.FileName, data)
+			}
+			step("check")
+			step("includes")
+			if tc.explain != "" {
+				step("explain", tc.explain)
+			}
+			golden := filepath.Join(testdata, "golden", tc.name+".golden")
+			if *update {
+				if err := os.WriteFile(golden, []byte(b.String()), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("%v (run go test ./internal/cli -update)", err)
+			}
+			if string(want) != b.String() {
+				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, b.String())
+			}
+		})
+	}
+}

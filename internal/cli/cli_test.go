@@ -187,6 +187,8 @@ var goldenCases = []goldenCase{
 	{"check-lockfile-version", "", []string{"check", "-C", "lockfiles/version"}, 3},
 	{"check-lock-stale", "", []string{"check", "-C", "lockfiles/stale"}, 0},
 	{"check-lock-stale-locked", "", []string{"check", "-C", "lockfiles/stale", "--locked"}, 2},
+	{"check-remote-not-locked", "", []string{"check", "-C", "lockfiles/remote-not-locked"}, 2},
+	{"check-lock-digest-mismatch", "", []string{"check", "-C", "lockfiles/lock-digest-mismatch"}, 2},
 	{"setting-applied", "local-chain", []string{"check", "--setting", "ci_max_includes=1"}, 1},
 	{"version", "threefile", []string{"version"}, 0},
 }

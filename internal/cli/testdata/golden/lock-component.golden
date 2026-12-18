@@ -1,0 +1,76 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, written
+--- stderr ---
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "component gitlab.com/group/comp/build@1.2",
+      "type": "component",
+      "request": {
+        "address": "gitlab.com/group/comp/build@1.2"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "group/comp",
+        "sha": "2222222222222222222222222222222222222222",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "1.2.3",
+        "reference": "1.2",
+        "step": "catalog"
+      },
+      "digest": "sha256:8310ec549e3dddf1c3ee9e978abdae4e7428e6e8c4e105df0a1a2ac9b761f2a2",
+      "size": 151,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  nothing reported
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml) (include[0], line 2)
+--- stderr ---
+$ gitlab-ci-tool explain comp-build.script
+exit: 0
+--- stdout ---
+comp-build.script = "echo build 1.2.3 1.2"
+  written at  component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml):5:11
+  include     component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml) ← .gitlab-ci.yml (include[0])
+  inject    component data of lock entry component gitlab.com/group/comp/build@1.2 (lib/gitlab/ci/config/external/file/component.rb:154-162)
+  via         interpolate at component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml):5:11 {inputs [] functions []}
+derivation
+  loaded interpolate component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml):5:11-5:89 {inputs [] functions []}
+    loaded parse component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml):5:11-5:89 {lexeme "echo $[[ component.name ]] $[[ component.version ]] $[[ component.reference ]]" style plain tag !!str}
+    #1 included inject {component data of lock entry component gitlab.com/group/comp/build@1.2 (lib/gitlab/ci/config/external/file/component.rb:154-162)}
+    -> #1
+    -> #1
+--- stderr ---

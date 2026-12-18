@@ -1,0 +1,55 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: error INC012: Project `group/lib` reference `nope` does not exist! (lock entry project-file group/lib@nope:a.yml) (include chain: .gitlab-ci.yml → a.yml)
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "project-file group/lib@nope:a.yml",
+      "type": "project-file",
+      "request": {
+        "project": "group/lib",
+        "ref": "nope",
+        "file": "a.yml"
+      },
+      "outcome": "ref-not-found",
+      "failure": {},
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: Project `group/lib` reference `nope` does not exist!
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error INC012: Project `group/lib` reference `nope` does not exist! (lock entry project-file group/lib@nope:a.yml) (include chain: .gitlab-ci.yml → a.yml)
+
+The configuration is invalid.
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 1
+--- stdout ---
+.gitlab-ci.yml
+  → project: a.yml (include[0], line 2) failed: Project `group/lib` reference `nope` does not exist!
+--- stderr ---
+.gitlab-ci.yml:2:5: error INC012: Project `group/lib` reference `nope` does not exist! (lock entry project-file group/lib@nope:a.yml) (include chain: .gitlab-ci.yml → a.yml)

@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  lockfiles/lock-digest-mismatch/.gitlab-ci.yml:1:10: error SRC008: remote https://example.com/ci.yml: its store object .gitlab-ci-tool/store/sha256/52d27b6d4ee4922072f2a0235d1e86e313e82343df02b4446b72a41e7a9b95ac does not match the entry's digest (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote https://example.com/ci.yml: its store object .gitlab-ci-tool/store/sha256/52d27b6d4ee4922072f2a0235d1e86e313e82343df02b4446b72a41e7a9b95ac does not match the entry's digest (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
+--- stderr ---
