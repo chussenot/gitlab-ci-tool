@@ -187,7 +187,10 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
+| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
+| `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
+| `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` without `.md` and `_index`, plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout, so this shape is not read from the source |
+| `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
 | `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
 | `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
