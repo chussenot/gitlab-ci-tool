@@ -48,12 +48,12 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
   - go: internal/interp/load.go
-    note: "Loader#load and Interpolator#interpolate! without include inputs (include:inputs is reported unsupported); a block in a file without a header is a LINT002 warning of the tool's own"
+    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; with ci_spec_include_own_context off, or without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/interpolation/interpolator.rb
   - go: internal/interp/header.go
-    note: "Header::Root and its entries; spec:include and rule conditions are reported unsupported"
+    note: "Header::Root and its entries; rule conditions are reported unsupported"
     upstream:
       - path: lib/gitlab/ci/config/header/root.rb
       - path: lib/gitlab/ci/config/header/spec.rb
@@ -62,6 +62,8 @@ entries:
       - path: lib/gitlab/ci/config/header/input/rules.rb
       - path: lib/gitlab/ci/config/header/input/rules/rule.rb
       - path: lib/gitlab/ci/config/header/component.rb
+      - path: lib/gitlab/ci/config/header/includes.rb
+      - path: lib/gitlab/ci/config/header/include.rb
       - path: lib/gitlab/ci/config/entry/base_input.rb
   - go: internal/interp/inputs.go
     note: "Ci::Inputs::Builder and the four input types; a rule with an `if:` is reported unsupported"
@@ -177,6 +179,12 @@ entries:
         lines: 162-164
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 63-69
+  - go: internal/include/header.go
+    note: "External::Header::Processor in the declaring file's context (ci_spec_include_own_context on): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
+    upstream:
+      - path: lib/gitlab/ci/config/external/header/processor.rb
+      - path: lib/gitlab/ci/config/external/header/mapper.rb
+      - path: lib/gitlab/ci/config/external/header/mapper/matcher.rb
   - go: internal/include/include.go
     note: Entry points: Config#build_config (lint, raw content) and the ProjectSetting wrapper include (pipeline); YamlProcessor blank-content check.
     upstream:
@@ -545,6 +553,10 @@ entries:
   - go: internal/jsonschema/schemas/ci_job_definition_run_steps.json
     upstream:
       - path: app/validators/json_schemas/ci_job_definition_run_steps.json
+  - go: internal/entry/include.go
+    note: "the validate block of Concerns::BaseInclude, shared by Entry::Include and Header::Include"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/concerns/base_include.rb
   - go: internal/entry/jsonschema.go
     note: "JsonSchemaValidator with detail_errors and hash_conversion; Oj's rails-mode dump is reproduced for the size limit, not byte for byte"
     upstream:

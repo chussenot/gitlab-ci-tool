@@ -136,6 +136,11 @@ const (
 	INPConfigTooLarge Code = "INP013"
 	// INPNodeTooLarge: a string of a file to interpolate is over 1 MiB.
 	INPNodeTooLarge Code = "INP014"
+	// INPHeaderInclude: a file of the header's `spec:include` fails.
+	INPHeaderInclude Code = "INP015"
+	// INPDuplicateInputs: an input is declared more than once across the
+	// `spec:include` files and `spec:inputs`.
+	INPDuplicateInputs Code = "INP016"
 
 	// KEYUnknownKeys: an entry has keys it does not allow (allowed_keys).
 	KEYUnknownKeys Code = "KEY001"
@@ -596,6 +601,19 @@ var registry = []Info{
 		Title:    "String too large to interpolate",
 		GitLab:   "config node too large",
 		Upstream: "lib/gitlab/ci/config/interpolation/config.rb:77",
+	},
+	{
+		Code: INPHeaderInclude, Name: "INPHeaderInclude", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Invalid `spec:include`",
+		Description: "A location of the header's `spec:include` is not a `local`, `remote` or `project` include, or the file it names fails as an include fails, or holds a key other than `inputs`. The message is the include's own.",
+		GitLab:      "Header include file `<location>` contains unknown keys: [:<key>]",
+		Upstream:    "lib/gitlab/ci/config/external/file/base.rb:133",
+	},
+	{
+		Code: INPDuplicateInputs, Name: "INPDuplicateInputs", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "Input declared more than once",
+		GitLab:   "Duplicate input keys found: <names>. Input keys must be unique across all included files and inline specifications.",
+		Upstream: "lib/gitlab/ci/config/external/header/processor.rb:35",
 	},
 
 	// KEY: stage 6, the entries. GitLab collects every error, in its own order.

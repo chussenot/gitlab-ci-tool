@@ -126,13 +126,12 @@ func truthy(n *tree.Node) bool {
 }
 
 // includeItems is `Array.wrap(values.fetch(:include, [])).compact`, each item
-// with its path and span.
-func includeItems(values *tree.Node) []*location {
+// with its path (under base, the address of the include: value) and span.
+func includeItems(values *tree.Node, base prov.Path) []*location {
 	inc, ok := values.Get("include")
 	if !ok || inc.Kind() == tree.KindNull {
 		return nil
 	}
-	base := prov.KeyPath("include")
 	if inc.Kind() != tree.KindSeq {
 		return []*location{{path: base, span: inc.Span(), node: inc}}
 	}
@@ -308,11 +307,14 @@ func arrayWrapStrings(n *tree.Node) []string {
 	return nil
 }
 
-// fileSubkeys are the Matcher's file classes, in its order.
-var fileSubkeys = []struct {
+// subkey is one file class of a Matcher.
+type subkey struct {
 	name string
 	kind source.Kind
-}{
+}
+
+// fileSubkeys are the Matcher's file classes, in its order.
+var fileSubkeys = []subkey{
 	{"local", source.KindLocal},
 	{"project", source.KindProject},
 	{"remote", source.KindRemote},
@@ -320,8 +322,6 @@ var fileSubkeys = []struct {
 	{"artifact", source.KindArtifact},
 	{"component", source.KindComponent},
 }
-
-const validSubkeys = "`local`, `project`, `remote`, `template`, `artifact`, `component`"
 
 // matching is File::<Type>#matching? for each file class.
 func matching(l *location, kind source.Kind, ruby34 bool) bool {
@@ -359,11 +359,22 @@ func rubyBlankString(s string) bool { return strings.TrimFunc(s, unicode.IsSpace
 
 // match is the Matcher: exactly one file class must match each location.
 func (p *processor) match(locs []*location, lvl *level) []*file {
+	return p.matchClasses(locs, lvl, fileSubkeys, "include")
+}
+
+// matchClasses is a Matcher with file classes classes, named includeType in
+// its message.
+func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey, includeType string) []*file {
 	files := make([]*file, 0, len(locs))
 	ruby34 := p.opts.Profile.RubyAtLeast("3.4")
+	names := make([]string, len(classes))
+	for i, sk := range classes {
+		names[i] = sk.name
+	}
+	validSubkeys := "`" + strings.Join(names, "`, `") + "`"
 	for _, l := range locs {
 		var kinds []source.Kind
-		for _, sk := range fileSubkeys {
+		for _, sk := range classes {
 			if matching(l, sk.kind, ruby34) {
 				kinds = append(kinds, sk.kind)
 			}
@@ -379,7 +390,7 @@ func (p *processor) match(locs []*location, lvl *level) []*file {
 			files = append(files, f)
 		case 0:
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
-				WithGitLabf("`%s` does not have a valid subkey for include. Valid subkeys are: %s", l.json(), validSubkeys).
+				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", l.json(), includeType, validSubkeys).
 				WithMessagef("include entry %s names no location: use one of %s", l.json(), validSubkeys))
 		default:
 			p.add(p.entryDiag(diag.INCManySubkeys, l, lvl).

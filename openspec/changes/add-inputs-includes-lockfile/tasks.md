@@ -35,8 +35,8 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 6. Implement include:inputs and spec:include (gct-5ij)
 
-- [ ] 6.1 Pass `include:inputs` to each file's interpolation, record them on the edge, and carry context inputs on the pipeline-mode wrapper include; verify the `include-inputs` scenarios on inputs and the `includes-inputs-json` golden
-- [ ] 6.2 Port `External::Header::Processor`, its mapper and matcher, the inputs-only file check and the duplicate check, in the declaring file's context; verify the `spec:include` scenarios and that header files count toward `ci_max_includes`
+- [x] 6.1 Pass `include:inputs` to each file's interpolation, record them on the edge, and carry context inputs on the pipeline-mode wrapper include; verify the `include-inputs` scenarios on inputs and the `includes-inputs-json` golden
+- [x] 6.2 Port `External::Header::Processor`, its mapper and matcher, the inputs-only file check and the duplicate check, in the declaring file's context; verify the `spec:include` scenarios and that header files count toward `ci_max_includes`
 
 ## 7. Implement expr and vars far enough for include:rules (gct-nxr)
 

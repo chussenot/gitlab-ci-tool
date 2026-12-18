@@ -57,13 +57,13 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (152 of 173 cases pass; 2 of 173 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (57 of 80 cases pass; 6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
-| `inputs.defaults` | Defaults, rules-selected defaults | Partial (33 of 35 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (166 of 173 cases pass; 2 of 173 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (73 of 80 cases pass; 6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `inputs.defaults` | Defaults, rules-selected defaults | Partial (34 of 35 cases pass) | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Partial (43 of 46 cases pass; 1 of 46 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Partial (28 of 31 cases pass) | slice 4 |
 | `interp.limits` | Block count, node count, node size, interpolated size | Partial (6 of 7 cases pass) | slice 4 |
-| `spec.include` | Header-level includes for inputs | Not implemented | slice 4 |
+| `spec.include` | Header-level includes for inputs | Partial (12 of 13 cases pass) | slice 4 |
 
 ### Includes (stage 2)
 
@@ -74,11 +74,11 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Partial (10 of 11 cases pass) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Partial (24 of 27 cases pass) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Partial (25 of 27 cases pass) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
-| `include.inputs` | `include:inputs` | Partial (3 of 26 cases pass) | slice 4 |
-| `include.template` | `template:` from the pinned version's bundle | Partial (8 of 31 cases pass; 18 of 31 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `include.inputs` | `include:inputs` | Partial (23 of 26 cases pass) | slice 4 |
+| `include.template` | `template:` from the pinned version's bundle | Partial (9 of 31 cases pass; 18 of 31 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Partial (5 of 13 cases pass) | slice 4 |
 | `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (1 of 12 cases pass) | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Not implemented | slice 4 |

@@ -9,10 +9,12 @@
 // A file without a header is returned as yamlx loads it; a `$[[ ]]` block in
 // it stays text and gets a LINT002 warning. A file with one is interpolated:
 // errors are INP diagnostics, selected and joined as the interpolator does.
-// What the tool cannot decide (spec:include, rule conditions, the project's
-// variables, some JSON coercions and regular expressions, the feature flags
-// that change interpolation) is a TOOL diagnostic at error severity: the file
-// is not loaded and the analysis is incomplete.
+// spec:include is resolved by the caller (Args.Header, internal/include).
+// What the tool cannot decide (spec:include without a caller, rule
+// conditions, the project's variables, some JSON coercions and regular
+// expressions, the feature flags that change interpolation) is a TOOL
+// diagnostic at error severity: the file is not loaded and the analysis is
+// incomplete.
 //
 // It is layer L2: include (which loads every file through LoadFile's
 // contract) is the one stage package allowed to import it.
@@ -32,14 +34,45 @@ import (
 )
 
 // LoadFile is stage 1 for one fetched document, Yaml::Loader#load without
-// inputs: yamlx.LoadUninterpolated, then interpolation when the file has a
+// inputs and without an include context (Load with zero Args).
+func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
+	return Load(doc, Args{}, prof)
+}
+
+// Args are what File::Base#content_result gives Yaml::Loader besides the
+// content: the include's inputs and the file's own include context.
+type Args struct {
+	// Inputs is the include's `inputs:` node as written, nil for none.
+	Inputs *tree.Node
+	// Header resolves the header's spec:include in the file's own context
+	// (External::Header::Processor with header_include_context); nil when
+	// there is no context, and spec:include is then a TOOL diagnostic.
+	Header func(spec *tree.Node) HeaderResult
+}
+
+// HeaderResult is what External::Header::Processor#perform leaves.
+type HeaderResult struct {
+	// Inputs is processed_spec[:inputs]: the header files' inputs, then the
+	// inline ones. Nil means none.
+	Inputs *tree.Node
+	// Err is the IncludeError message the processor raised, "" for none; Code
+	// is its diagnostic code.
+	Err  string
+	Code diag.Code
+	// Unsure is set when the tool cannot tell what the processor does (an
+	// include it does not resolve): the file is not checked.
+	Unsure bool
+}
+
+// Load is stage 1 for one fetched document, Yaml::Loader#load:
+// yamlx.LoadUninterpolated, then interpolation with args when the file has a
 // header. It has the contract of include.Loader: a failure is a nil root and
 // diagnostics whose first error carries GitLab's unprefixed message (for an
 // interpolation failure, its first three messages joined by ", "); lints and
 // warnings come with a loaded root.
 //
 // The zero Profile means gitlabversion.DefaultProfile().
-func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
+func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
 	if prof.MaxYAMLSizeBytes == 0 && prof.MaxYAMLDepth == 0 {
 		prof = gitlabversion.DefaultProfile()
 	}
@@ -47,7 +80,7 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 	if content == nil {
 		return nil, ds
 	}
-	res := interpolate(hdr, content, nil, prof)
+	res := interpolate(hdr, content, args.Inputs, args.Header, prof)
 	switch {
 	case res.tool != nil:
 		d := diag.Unsupported(res.tool.feature, prov.StageLoaded, prov.Path{}, res.tool.span).
@@ -74,8 +107,9 @@ type result struct {
 
 // interpolate is Interpolator.new(config, args, ...).interpolate! for a file
 // loaded as header (nil when none) and content; args are the inputs given to
-// it (include:inputs), nil for none.
-func interpolate(hdr, content, args *tree.Node, prof gitlabversion.Profile) result {
+// it (include:inputs), nil for none; inc resolves spec:include, nil when the
+// file has no include context.
+func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResult, prof gitlabversion.Profile) result {
 	if args != nil && !isKind(args, tree.KindMap) {
 		return result{errs: []failure{{code: diag.INPInputsNotHash, text: "Given inputs must be a hash", span: spanOf(args)}}}
 	}
@@ -101,13 +135,34 @@ func interpolate(hdr, content, args *tree.Node, prof gitlabversion.Profile) resu
 	if prof.FeatureFlag("ci_validate_spec_input_rules") && hasRules(h.inputs) {
 		return result{tool: &unsure{"inputs.defaults", "input rules with feature flag ci_validate_spec_input_rules on", at}}
 	}
+	// Interpolator#spec, run by #inputs: an IncludeError is the first error
+	// and the inputs are then {}.
+	specInputs, specErrs := h.inputs, []failure(nil)
+	if h.include != nil {
+		spec, _ := hdr.Get("spec")
+		switch {
+		case inc == nil:
+			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
+		case !prof.FeatureFlag("ci_spec_include_own_context"):
+			return result{tool: &unsure{"spec.include", "spec:include with feature flag ci_spec_include_own_context off", spanOf(h.include)}}
+		}
+		hr := inc(spec)
+		switch {
+		case hr.Unsure:
+			return result{tool: &unsure{"spec.include", "spec:include of a file the tool does not resolve", spanOf(h.include)}}
+		case hr.Err != "":
+			specInputs, specErrs = nil, []failure{{code: hr.Code, text: hr.Err, span: spanOf(h.include)}}
+		default:
+			specInputs = hr.Inputs
+		}
+	}
 	ruby34 := prof.RubyAtLeast("3.4")
-	in, err := newInputs(h.inputs, args, ruby34)
+	in, err := newInputs(specInputs, args, ruby34)
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	if errs := in.errors(); len(errs) > 0 {
-		return result{errs: errs}
+	if specErrs = append(specErrs, in.errors()...); len(specErrs) > 0 {
+		return result{errs: specErrs}
 	}
 	values, err := in.values(tree.Meta{Span: hdr.Span(), Deriv: hdr.Derivation()})
 	if err != nil {

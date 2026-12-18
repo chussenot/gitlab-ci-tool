@@ -219,8 +219,8 @@ func (r *run) stages() {
 	// Stages 1 and 2: the include stage loads every document itself.
 	var root *tree.Node
 	loaded := map[prov.DocID]*tree.Node{}
-	loader := include.LoaderFunc(func(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
-		n, ds := interp.LoadFile(doc, r.prof)
+	loader := include.ArgsLoaderFunc(func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+		n, ds := interp.Load(doc, args, r.prof)
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
 		}

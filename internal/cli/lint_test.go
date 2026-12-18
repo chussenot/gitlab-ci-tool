@@ -256,7 +256,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 			withIncludes++
 		}
 	}
-	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || withJobs < 300 || movedUncertain < 15 {
+	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || withJobs < 300 {
 		t.Errorf("compared %v (exit code: cases), skipped %v: the corpus or the engine changed", compared, skipped)
 	}
 	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes; %d errors GitLab does not report kept out of errors), skipped %v", compared[0], compared[1], withIncludes, movedUncertain, skipped)

@@ -99,11 +99,13 @@ var goldenCases = []goldenCase{
 	{"includes-template", "template-include", []string{"includes"}, 0},
 	{"includes-template-json", "template-include", []string{"includes", "--format", "json"}, 0},
 	{"includes-unsupported-and-missing", "unsupported-remote", []string{"includes"}, 2},
+	{"includes-inputs-json", "include-inputs", []string{"includes", "--format", "json"}, 0},
 
 	// explain
 	{"explain-image", "threefile", []string{"explain", "build.image"}, 0},
 	{"explain-image-json", "threefile", []string{"explain", "build.image", "--format", "json"}, 0},
 	{"explain-script-item", "threefile", []string{"explain", "build.script[0]"}, 0},
+	{"explain-interpolated", "include-inputs", []string{"explain", "job.image"}, 0},
 	{"explain-notfound", "threefile", []string{"explain", "build.imag"}, 3},
 	{"explain-failed", "missing-include", []string{"explain", "job.script"}, 1},
 	{"explain-reference-route", "reference-route", []string{"explain", "viaextends.script"}, 0},
@@ -155,6 +157,8 @@ var goldenCases = []goldenCase{
 	{"check-gitlab-failed", "missing-include", []string{"check", "--format", "gitlab"}, 1},
 	{"check-gitlab-warnings", "warnings", []string{"check", "--format", "gitlab"}, 0},
 	{"check-gitlab-incomplete", "inputs", []string{"check", "--format", "gitlab"}, 2},
+	// Design D8: an error after an unsupported point is not in errors.
+	{"check-gitlab-uncertain", "unsupported-remote", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
 	// usage

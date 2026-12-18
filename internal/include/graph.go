@@ -71,6 +71,9 @@ type Edge struct {
 	Extra *tree.Map
 	// Status says what became of the include.
 	Status EdgeStatus
+	// Inputs is the entry's `inputs:` node as written (with its provenance),
+	// nil when it has none.
+	Inputs *tree.Node
 }
 
 // Graph is the include graph of one run: the documents, indexed by DocID,

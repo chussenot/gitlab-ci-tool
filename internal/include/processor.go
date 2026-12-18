@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -87,6 +88,9 @@ type file struct {
 	index, edge int
 	// root marks the entry file processed through the pipeline wrapper.
 	root bool
+	// inputsOnly marks a file of a header's spec:include (inputs_only!): it
+	// is not include-expanded and holds only inputs.
+	inputsOnly bool
 	// errs are the errors GitLab collects on the file and raises, first one
 	// first, once the whole list has been verified.
 	errs   []diag.Diagnostic
@@ -180,7 +184,7 @@ func spanPtr(s prov.Span) *prov.Span {
 // {} ← each file in order ← values and deletes include. It returns values
 // unchanged when the list resolves to no file, include: included.
 func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
-	items := includeItems(values)
+	items := includeItems(values, prov.KeyPath("include"))
 	if len(items) == 0 {
 		return values
 	}
@@ -331,6 +335,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 		Kind:     f.kind,
 		Location: f.location,
 		Status:   EdgeFailed,
+		Inputs:   f.loc.get("inputs"),
 	}
 	switch f.kind {
 	case source.KindLocal:
@@ -407,9 +412,10 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	if !ok {
 		return 0, false
 	}
-	if f.loc.get("inputs") != nil {
+	al, argsLoader := p.opts.Loader.(ArgsLoader)
+	if f.loc.get("inputs") != nil && !argsLoader {
 		f.status = EdgeUnsupported
-		p.unsupported("include.inputs", f.loc, fmt.Sprintf("include:inputs is not supported yet: %s was skipped", f.location))
+		p.unsupported("include.inputs", f.loc, fmt.Sprintf("include:inputs is not supported by this loader: %s was skipped", f.location))
 		return 0, false
 	}
 
@@ -427,7 +433,20 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		p.edgeOfDoc[doc.ID] = f.edge
 	}
 
-	node, ds := p.opts.Loader.Load(doc)
+	// The file's own context: its spec:include and its include: list
+	// resolve in it (expanded_context).
+	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true,
+		noProject: lvl.noProject || f.kind == source.KindTemplate}
+	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
+		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+
+	var node *tree.Node
+	var ds []diag.Diagnostic
+	if argsLoader {
+		node, ds = al.LoadArgs(doc, p.args(f.loc.get("inputs"), child))
+	} else {
+		node, ds = p.opts.Loader.Load(doc)
+	}
 	loadFailed := false
 	for _, d := range ds {
 		if !d.IsError() {
@@ -458,10 +477,18 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		return 0, false
 	}
 
-	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true,
-		noProject: lvl.noProject || f.kind == source.KindTemplate}
-	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
-		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+	if f.inputsOnly {
+		// validate_content_keys!; expand_includes returns the hash as is.
+		if keys := unknownHeaderKeys(node, p.opts.Profile.RubyAtLeast("3.4")); keys != "" {
+			f.errs = append(f.errs, p.fileDiag(diag.INPHeaderInclude, f, lvl,
+				fmt.Sprintf("Header include file `%s` contains unknown keys: %s", f.location, keys),
+				fmt.Sprintf("%s is a spec:include file, which may hold only inputs: it also holds %s", f.location, keys)))
+			return 0, false
+		}
+		f.result = node
+		f.status = EdgeLoaded
+		return len(fetched.Bytes), true
+	}
 	res := p.expand(node, child)
 	if p.aborted {
 		return 0, false
@@ -469,6 +496,12 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	f.result = res
 	f.status = EdgeLoaded
 	return len(fetched.Bytes), true
+}
+
+// args is what the file of context lvl is loaded with: the include's
+// inputs and its spec:include, resolved in lvl.
+func (p *processor) args(inputs *tree.Node, lvl *level) interp.Args {
+	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) }}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of

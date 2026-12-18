@@ -73,6 +73,8 @@ Interpolation: `spec:` headers, inputs and `$[[ ]]` blocks. Stage: `loaded`.
 | `INP012` | error | Too many interpolation blocks | `too many interpolation blocks` |
 | `INP013` | error | Configuration too large to interpolate | `config too large` |
 | `INP014` | error | String too large to interpolate | `config node too large` |
+| `INP015` | error | Invalid `spec:include` | `` Header include file `<location>` contains unknown keys: [:<key>] `` |
+| `INP016` | error | Input declared more than once | `Duplicate input keys found: <names>. Input keys must be unique across all included files and inline specifications.` |
 
 - **`INP001`** (`diag.INPHeader`): The header document fails a check of GitLab's `Header::Root`, `Spec`, `Inputs`, `Input`, `Rules`, `Rule` or `Component` entry: an unknown key, a value of the wrong type, `rules` with `options` or `default`, a rule without a default. The file is not interpolated. Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:51`.
 - **`INP002`** (`diag.INPInputsNotHash`): Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:42`.
@@ -88,6 +90,8 @@ Interpolation: `spec:` headers, inputs and `$[[ ]]` blocks. Stage: `loaded`.
 - **`INP012`** (`diag.INPTooManyBlocks`): Upstream: `lib/gitlab/ci/config/interpolation/template.rb:85`.
 - **`INP013`** (`diag.INPConfigTooLarge`): Interpolation visits more than 500 000 values of the content document (a Symbol counts twice, an alias each time it is used). Upstream: `lib/gitlab/ci/config/interpolation/config.rb:74`.
 - **`INP014`** (`diag.INPNodeTooLarge`): Upstream: `lib/gitlab/ci/config/interpolation/config.rb:77`.
+- **`INP015`** (`diag.INPHeaderInclude`): A location of the header's `spec:include` is not a `local`, `remote` or `project` include, or the file it names fails as an include fails, or holds a key other than `inputs`. The message is the include's own. Upstream: `lib/gitlab/ci/config/external/file/base.rb:133`.
+- **`INP016`** (`diag.INPDuplicateInputs`): Upstream: `lib/gitlab/ci/config/external/header/processor.rb:35`.
 
 ## `SRC`
 

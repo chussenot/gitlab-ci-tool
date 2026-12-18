@@ -67,9 +67,20 @@
 // fail with "does not have project!".
 //
 // Include forms the tool does not resolve yet — project, remote,
-// component, artifact, variables in locations, include:rules
-// and include:inputs — each produce a TOOL001 diagnostic with their feature
-// id, and the include is skipped: the result is then incomplete.
+// component, artifact, variables in locations and include:rules — each
+// produce a TOOL001 diagnostic with their feature id, and the include is
+// skipped: the result is then incomplete.
+//
+// # Inputs and spec:include
+//
+// With an ArgsLoader, each file is loaded with its include's inputs: (the
+// pipeline wrapper's are Options.Inputs, in pipeline mode only), recorded on
+// its edge, and with the resolver of its header's spec:include:
+// External::Header::Processor in the file's own context, whose files are
+// edges of the declaring file, counted towards ci_max_includes, loaded but
+// not include-expanded, and hold only inputs. Its error is the declaring
+// file's interpolation error, so it carries that file's "`location`: "
+// prefix.
 //
 // # Provenance
 //

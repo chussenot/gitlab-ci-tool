@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+job.image = "alpine"
+  written at  job.yml:8:10
+  include     job.yml ← .gitlab-ci.yml (include[0])
+  written at  .gitlab-ci.yml:5:12
+  via         interpolate at job.yml:8:10 {inputs [img] functions []}
+derivation
+  loaded interpolate job.yml:8:10-8:27 {inputs [img] functions []}
+    loaded parse job.yml:8:10-8:27 {lexeme "$[[ inputs.img ]]" style plain tag !!str}
+    loaded parse .gitlab-ci.yml:5:12-5:18 {lexeme "alpine" style plain tag !!str}
+--- stderr ---

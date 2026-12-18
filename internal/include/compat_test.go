@@ -50,7 +50,9 @@ func runCase(t *testing.T, c *compat.Case) *include.Result {
 		Mode:     mode,
 		Resolver: fs,
 		// The real loader: fakeLoader does not symbolise `:include:`-style keys.
-		Loader:  include.LoaderFunc(func(d *source.Document) (*tree.Node, []diag.Diagnostic) { return interp.LoadFile(d, prof) }),
+		Loader: include.ArgsLoaderFunc(func(d *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+			return interp.Load(d, args, prof)
+		}),
 		Profile: prof,
 	})
 }

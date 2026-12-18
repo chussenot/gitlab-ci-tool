@@ -5,6 +5,8 @@
 // Upstream: lib/gitlab/ci/config/header/input/rules.rb
 // Upstream: lib/gitlab/ci/config/header/input/rules/rule.rb
 // Upstream: lib/gitlab/ci/config/header/component.rb
+// Upstream: lib/gitlab/ci/config/header/includes.rb
+// Upstream: lib/gitlab/ci/config/header/include.rb
 // Upstream: lib/gitlab/ci/config/entry/base_input.rb
 
 package interp
@@ -43,8 +45,7 @@ var headerRoot = &entry.Def{
 	},
 }
 
-// headerSpec is Header::Spec. spec:include (Header::Includes) is not
-// implemented: its node reports TOOL spec.include.
+// headerSpec is Header::Spec.
 var headerSpec = &entry.Def{
 	Name:     "Spec",
 	Upstream: "lib/gitlab/ci/config/header/spec.rb",
@@ -56,10 +57,37 @@ var headerSpec = &entry.Def{
 	},
 	Children: []entry.Child{
 		{Key: "inputs", Def: headerInputs},
-		{Key: "include", Def: entry.Unsupported("spec.include")},
+		{Key: "include", Def: headerIncludes},
 		{Key: "component", Def: headerComponent, Default: func() *tree.Node {
 			return entry.Inject([]any{}, "component defaults to []", "lib/gitlab/ci/config/header/spec.rb:31")
 		}},
+	},
+}
+
+// headerIncludes is Header::Includes: BaseIncludes' validations (no
+// max_size is given) over Header::Include items.
+var headerIncludes = &entry.Def{
+	Name:        "Includes",
+	Upstream:    "lib/gitlab/ci/config/header/includes.rb",
+	Kind:        entry.ComposableArray,
+	Validations: []entry.Validation{entry.Validates("config", entry.ArrayOrString())},
+	Composable:  func(*entry.Node, *tree.Node, *tree.Node) *entry.Def { return headerInclude },
+}
+
+// headerInclude is Header::Include: BaseInclude's validations and only its
+// common keys.
+var headerInclude = &entry.Def{
+	Name:                     "Include",
+	Upstream:                 "lib/gitlab/ci/config/header/include.rb",
+	Kind:                     entry.Configurable,
+	SkipConfigHashValidation: func(*entry.Node) bool { return true },
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.HashOrString()),
+		entry.Validate(entry.BaseIncludeChecks),
+		entry.Validates("cache", entry.IncludeCache()).If(func(n *entry.Node) bool {
+			return isKind(n.Config(), tree.KindMap) && !entry.Blank(n.Attr("cache"))
+		}),
+		entry.Validates("config", entry.AllowedKeys("local", "file", "remote", "project", "ref", "integrity", "cache")),
 	},
 }
 
@@ -209,9 +237,10 @@ type header struct {
 	// tools are the TOOL diagnostics of what the tool does not check.
 	tools []diag.Diagnostic
 	// inputs is header.spec_entry.value[:inputs] (nil when absent): a Map of
-	// input name to the input's config. A spec:include, which would replace
-	// them, is reported in tools.
+	// input name to the input's config.
 	inputs *tree.Node
+	// include is spec_entry.value[:include] when present? (nil otherwise).
+	include *tree.Node
 }
 
 // composeHeader builds and composes Header::Root over the header document,
@@ -234,6 +263,9 @@ func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 	}
 	if in := res.Root.Child("spec").Child("inputs"); in.Specified() {
 		h.inputs = in.Value()
+	}
+	if inc := res.Root.Child("spec").Child("include"); inc.Specified() && !entry.Blank(inc.Config()) {
+		h.include = inc.Config()
 	}
 	return h
 }

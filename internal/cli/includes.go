@@ -9,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 func runIncludes(inv *invocation) (int, error) {
@@ -188,6 +189,16 @@ type jsonEdge struct {
 	Line     int32   `json:"line"`
 	Col      int32   `json:"col"`
 	Reason   *string `json:"reason"`
+	// Inputs are the entry's include:inputs, null when it has none.
+	Inputs []jsonInput `json:"inputs"`
+}
+
+// jsonInput is one input an include passes: its name and where its value
+// is written.
+type jsonInput struct {
+	Name string `json:"name"`
+	Line int32  `json:"line"`
+	Col  int32  `json:"col"`
 }
 
 type jsonIncludes struct {
@@ -219,6 +230,12 @@ func (v *includeView) json() jsonIncludes {
 		}
 		if r := v.reasons[i]; r != "" {
 			je.Reason = &r
+		}
+		if e.Inputs != nil && e.Inputs.Kind() == tree.KindMap {
+			je.Inputs = []jsonInput{}
+			for k, val := range e.Inputs.Map().All() {
+				je.Inputs = append(je.Inputs, jsonInput{Name: tree.KeyString(k), Line: val.Span().Start.Line, Col: val.Span().Start.Col})
+			}
 		}
 		out.Edges = append(out.Edges, je)
 	}
