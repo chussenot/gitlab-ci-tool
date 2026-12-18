@@ -46,9 +46,14 @@ Three rules follow.
    merge, the result keeps the base's position in the map (GitLab's order, which is
    observable) and takes the winning side's key node. The key's position is where the
    winning value's key was written.
-2. **One value arriving twice overrides nothing.** A merge records an `override` only when
-   winner and loser have different origins. When their origins are the same, the winner is
-   kept as it is and nothing is shadowed.
+2. **One value arriving twice overrides nothing, and keeps both routes.** A merge records an
+   `override` only when winner and loser have different origins. When their origins are the
+   same, nothing is shadowed: the result gets a *join*, a derivation of the merging op with
+   no position and no detail whose inputs are the winner's derivation, then the loser's
+   (`Derivation.IsJoin`). `Origins()` is unchanged, the single place the value was written;
+   `explain` and `trace` show each input's route and skip the join itself; `where-used` lists
+   the key from either route's line. When the loser is a leaf it took no route, and the
+   winner is kept as it is.
 3. **A resolved reference has two inputs.** The first is the target value's derivation. The
    second is the `!reference` node's own derivation, which carries the route by which the
    tag reached its position. `Origins()` follows only the first input of a `reference`:
@@ -66,7 +71,12 @@ The merged values and their order do not change. Only provenance does.
 3. **Record the reference route in `ReferenceDetail` instead of as an input.** Keeps
    `reference` at one input, but hides the route from every generic walk (`Walk`, `Leaves`,
    `where-used`), which would each need a special case. Rejected.
-4. **A second input, with `Origins()` following every input.** Simplest change, but the
+4. **Keep only the winner's route on a same-origin merge.** No new derivation, but the
+   other route disappears: for `<<: *t` plus `extends: .t`, `explain job.image` showed only
+   the `<<`, and `where-used` on the `extends:` line did not list `job.image`, although it
+   does when `extends` is the only route. That breaks the `where-used` requirement (every
+   value whose derivation reaches the line). Rejected for rule 2.
+5. **A second input, with `Origins()` following every input.** Simplest change, but the
    tag's own parse becomes an origin: `explain` prints "written at" the `!reference` line,
    and rule 2 compares the wrong sets. Rejected.
 
@@ -83,7 +93,10 @@ The merged values and their order do not change. Only provenance does.
 - Three invariants enforce the rules on every fixture and on generated configurations:
   `monotonic-key`, `override-same-source` and `reference`
   ([testing.md §4](../testing.md#4-provenance-testing)).
-- **Open:** under rule 2, a value that reaches a key by `<<` and by `extends` shows only the
-  first route. Whether both routes should be listed is tracked in `gct-95f.9`. A reference
-  whose target is itself reached through another reference shows the outer route only; no
-  fixture covers it yet.
+- A join is the one non-leaf derivation that is not a step. Code that walks the main line of
+  a derivation (first inputs) looks through it, as it does through `override`.
+- A reference whose target is itself a resolved reference needs no extra rule: rule 3 makes
+  the target's derivation the inner `reference`, which carries its own tag route. `explain`
+  shows both tags and any `extends` that carried the inner one, and `where-used` lists the
+  value from each of those lines (fixtures `two-routes` and `nested-reference`,
+  `internal/cli/testdata`).

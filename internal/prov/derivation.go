@@ -112,6 +112,14 @@ func (d *Derivation) Detail() Detail { return d.detail }
 // exactly the terminal ops (Op.IsTerminal).
 func (d *Derivation) IsLeaf() bool { return len(d.inputs) == 0 }
 
+// IsJoin reports whether d is a join: a merge derivation with no position,
+// no detail and several inputs, recording one value that reached a key by
+// several routes (ADR-0010 rule 2). A join is not a step of its own: each
+// input carries its route.
+func (d *Derivation) IsJoin() bool {
+	return len(d.inputs) > 1 && !d.hasPos && d.detail == nil
+}
+
 // String returns a one-line summary: op, stage, position and detail, for
 // example `parse@loaded doc0:3:8-3:19 {lexeme "golang" style plain tag !!str}`.
 // It does not describe inputs.

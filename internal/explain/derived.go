@@ -125,7 +125,8 @@ type Derived struct {
 	// Origins are the leaves reachable through inputs (prov Origins), in
 	// walk order.
 	Origins []Origin `json:"origins"`
-	// Steps are the non-terminal derivations reachable through inputs, in
+	// Steps are the non-terminal derivations reachable through inputs, joins
+	// (prov.Derivation.IsJoin) excepted, in
 	// depth-first pre-order (a step, then its inputs in order).
 	Steps []Step `json:"steps"`
 	// Overrides are the values shadowed by the steps, in step order then
@@ -156,7 +157,9 @@ func (g *Graph) describe(d *prov.Derivation) Derived {
 			}
 			return
 		}
-		out.Steps = append(out.Steps, g.step(x, depth))
+		if !x.IsJoin() {
+			out.Steps = append(out.Steps, g.step(x, depth))
+		}
 		for _, s := range x.Shadowed() {
 			ov := Override{Op: x.Op().String(), At: g.derivPos(x), Value: lexemeOf(s), Lost: g.describe(s)}
 			if det, ok := x.Detail().(prov.OverrideDetail); ok {

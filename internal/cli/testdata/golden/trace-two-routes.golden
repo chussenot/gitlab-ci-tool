@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+job job at .gitlab-ci.yml:3:1
+own file .gitlab-ci.yml
+  image = "alpine"
+    written at  .gitlab-ci.yml:2:10
+    via         yaml-merge at .gitlab-ci.yml:4:3 {<< at doc0:4:3-4:5, map 1 of 1}
+    via         extends job → .t (.gitlab-ci.yml:5:12)
+  extends = ".t"
+    written at  .gitlab-ci.yml:5:12
+  script[0] = "x"
+    written at  .gitlab-ci.yml:6:12
+--- stderr ---

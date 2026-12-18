@@ -95,12 +95,15 @@ var goldenCases = []goldenCase{
 	{"explain-notfound", "threefile", []string{"explain", "build.imag"}, 3},
 	{"explain-failed", "missing-include", []string{"explain", "job.script"}, 1},
 	{"explain-reference-route", "reference-route", []string{"explain", "viaextends.script"}, 0},
+	{"explain-two-routes", "two-routes", []string{"explain", "job.image"}, 0},
+	{"explain-nested-reference", "nested-reference", []string{"explain", "job.script"}, 0},
 
 	// trace
 	{"trace-build", "threefile", []string{"trace", "--job", "build"}, 0},
 	{"trace-build-json", "threefile", []string{"trace", "--job", "build", "--format", "json"}, 0},
 	{"trace-reference", "references", []string{"trace", "--job", "test"}, 0},
 	{"trace-reference-route", "reference-route", []string{"trace", "--job", "viaextends"}, 0},
+	{"trace-two-routes", "two-routes", []string{"trace", "--job", "job"}, 0},
 	{"trace-unknown-job", "threefile", []string{"trace", "--job", "nope"}, 3},
 	{"trace-no-job", "threefile", []string{"trace"}, 3},
 
@@ -108,6 +111,10 @@ var goldenCases = []goldenCase{
 	{"where-used-line", "threefile", []string{"where-used", "templates/base.yml:2"}, 0},
 	{"where-used-reference-extends", "reference-route", []string{"where-used", ".gitlab-ci.yml:8"}, 0},
 	{"where-used-reference-merge", "reference-route", []string{"where-used", ".gitlab-ci.yml:6"}, 0},
+	{"where-used-two-routes-merge", "two-routes", []string{"where-used", ".gitlab-ci.yml:4"}, 0},
+	{"where-used-two-routes-extends", "two-routes", []string{"where-used", ".gitlab-ci.yml:5"}, 0},
+	{"where-used-nested-reference-inner", "nested-reference", []string{"where-used", ".gitlab-ci.yml:4"}, 0},
+	{"where-used-nested-reference-extends", "nested-reference", []string{"where-used", ".gitlab-ci.yml:6"}, 0},
 	{"where-used-unknown-doc", "threefile", []string{"where-used", "nope.yml"}, 3},
 
 	// check

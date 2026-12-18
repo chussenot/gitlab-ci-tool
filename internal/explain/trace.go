@@ -166,28 +166,29 @@ func (gr Group) id() string {
 // classify finds the source of a value (whose enclosing collections hold no
 // !reference: the caller checks those first) from the outermost operation that
 // says where it came from: a reference, an extends, a synthesis, or else the
-// document its first origin was written in. Overrides, aliases, coercions
+// document its first origin was written in. Joins, overrides, aliases, coercions
 // and flattening are looked through (first input).
 func classify(g *Graph, d *prov.Derivation, own prov.DocID, hasOwn bool) Group {
 	for d != nil {
-		switch d.Op() {
-		case prov.OpInject, prov.OpPolicyInject:
+		switch op := d.Op(); {
+		case d.IsJoin():
+		case op == prov.OpInject || op == prov.OpPolicyInject:
 			return Group{Source: SourceInjected, Chain: []ExtendsLink{}}
-		case prov.OpReference:
+		case op == prov.OpReference:
 			gr := Group{Source: SourceReference, Chain: []ExtendsLink{}}
 			if det, ok := d.Detail().(prov.ReferenceDetail); ok {
 				gr.Target = det.Target.Dotted()
 				gr.Tag = g.position(det.Tag)
 			}
 			return gr
-		case prov.OpExtends:
+		case op == prov.OpExtends:
 			s := g.step(d, 0)
 			gr := Group{Source: SourceExtends, Chain: s.Chain}
 			if len(s.Chain) > 0 {
 				gr.Base = s.Chain[len(s.Chain)-1].Name
 			}
 			return gr
-		case prov.OpParse:
+		case op == prov.OpParse:
 			sp, _ := d.Pos()
 			gr := Group{Source: SourceInclude, Doc: sp.Doc(), File: g.Name(sp.Doc()), Chain: []ExtendsLink{}}
 			if hasOwn && sp.Doc() == own {

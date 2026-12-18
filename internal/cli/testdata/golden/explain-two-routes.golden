@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+job.image = "alpine"
+  written at  .gitlab-ci.yml:2:10
+  via         yaml-merge at .gitlab-ci.yml:4:3 {<< at doc0:4:3-4:5, map 1 of 1}
+  via         extends job → .t (.gitlab-ci.yml:5:12)
+derivation
+  extended extends
+    loaded yaml-merge .gitlab-ci.yml:4:3-4:5 {<< at doc0:4:3-4:5, map 1 of 1}
+      #1 loaded parse .gitlab-ci.yml:2:10-2:16 {lexeme "alpine" style plain tag !!str}
+    extended extends .gitlab-ci.yml:5:12-5:14 {job → .t}
+      -> #1
+--- stderr ---
