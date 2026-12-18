@@ -1,0 +1,17 @@
+exit: 1
+--- stdout ---
+---
+stages:
+- ".pre"
+- build
+- test
+- deploy
+- ".post"
+variables: {}
+workflow:
+  rules:
+  name:
+  auto_cancel:
+jobs:
+--- stderr ---
+.gitlab-ci.yml:3:9: error KEY006: jobs:a when should be one of: on_success, on_failure, always, manual, delayed

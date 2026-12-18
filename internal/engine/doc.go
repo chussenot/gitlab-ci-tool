@@ -4,7 +4,8 @@
 // tree plus diagnostics, and Run chains them.
 //
 // It is layer L3: it imports the stage packages (include, extends, reference,
-// edgestages), yamlx for stage 1, and lower layers.
+// edgestages, entry and its keywords, logic), yamlx for stage 1, and lower
+// layers.
 //
 // # Stage order
 //
@@ -17,6 +18,12 @@
 //  3. Config::Extendable (extends);
 //  4. Config::Yaml::Tags::Resolver (!reference);
 //  5. Config::Stages#inject_edge_stages! (.pre / .post).
+//
+// then builds Entry::Root (stage 6, entry.Run with keyword.Root), and
+// YamlProcessor, once Config is valid, runs Config::Normalizer (stage 7) and
+// run_logical_validations! (stage 8, logic.Validate). Stage 7 leaves the jobs
+// unchanged when no job has `parallel`, which stage 6 reports as TOOL, so Run
+// does not run it.
 //
 // Each of 1–4 raises on its first error; Config rescues it as a ConfigError,
 // so the configuration has exactly one error, no merged value, no stages, no
@@ -46,17 +53,19 @@
 //
 // # What a Result says about GitLab's verdict
 //
-// Run implements stages 1–5 only. Typed composition (Entry::Root#compose!:
-// jobs, stages, unknown keys, warnings) and the logical validations come later.
-// So:
-//
-//   - When a stage 1–5 error is in the GitLab view (Result.Failed), the result
-//     is GitLab's whole verdict: invalid, with exactly that error, no warnings,
-//     and merged, stages, jobs and includes null.
-//   - Otherwise the merged snapshot is GitLab's Config#to_hash (merged_yaml) and
-//     the include graph its include metadata, but GitLab may still reject the
-//     configuration in a later stage: Result says nothing about validity,
-//     errors or warnings, and ExitCode is that of stages 1–5 alone.
+//   - When a stage 1–5 error is in the GitLab view, or stage 6 raised (an
+//     InheritError) (Result.Failed), the result is GitLab's whole verdict:
+//     invalid, with exactly that error, no warnings, and merged, stages, jobs
+//     and includes null. Stage 6 does not run after a stage 1–5 error.
+//   - Otherwise stage 6 adds its errors (all in the GitLab view), warnings and
+//     TOOL diagnostics, and stage 8 its logical errors (the first in the
+//     GitLab view: GitLab raises it). Merged is Config#to_hash: the merged
+//     snapshot with the in-place rewrites of the entries Config#jobs reads
+//     (keyword.InPlace) when stage 6 has no error. Those rewrites carry
+//     stage-6 derivations, so they are not in the merged snapshot; the
+//     composed snapshot is keyword.Composed. ExitCode is check's verdict
+//     (design D1 of change add-entry-validation): 0 only when every stage
+//     ran, nothing was out of scope and no error is in the GitLab view.
 //
 // Run reads no clock, no environment and no global state: everything comes in
 // through Options, and the same Options give the same Result.

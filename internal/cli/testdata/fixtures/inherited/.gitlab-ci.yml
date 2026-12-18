@@ -1,0 +1,11 @@
+variables:
+  G: "1"
+  H: "2"
+default:
+  image: d
+a:
+  variables:
+    H: own
+  inherit:
+    variables: [G, H]
+  script: [x]

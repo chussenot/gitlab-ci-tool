@@ -63,6 +63,12 @@ func (t *JobTrace) Text() string {
 			sb.WriteString("\n")
 		case SourceInjected:
 			sb.WriteString("injected\n")
+		case SourceDefault:
+			sb.WriteString("inherited from default:\n")
+		case SourceVariables:
+			sb.WriteString("received global variables\n")
+		case SourceImplicit:
+			sb.WriteString("GitLab implicit defaults\n")
 		}
 		for _, en := range gr.Entries {
 			sb.WriteString("  " + en.Key.Dotted() + " = " + en.Value + "\n")

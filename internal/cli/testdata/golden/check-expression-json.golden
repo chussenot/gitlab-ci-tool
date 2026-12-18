@@ -1,0 +1,30 @@
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": {
+    "verdict": "incomplete",
+    "exit_code": 2,
+    "complete": false,
+    "gitlab_view": [],
+    "not_checked": [
+      "jobs:a:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here"
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "composed",
+      "message": "jobs:a:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "a.rules[0].if",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 16, "offset": 35}, "end": {"line": 3, "col": 25, "offset": 44}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

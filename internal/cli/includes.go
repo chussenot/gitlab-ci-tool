@@ -27,7 +27,7 @@ func runIncludes(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	s, err := c.run(inv, pos, prov.StageNone)
+	s, err := c.run(inv, pos, prov.StageMerged)
 	if err != nil {
 		return 0, err
 	}

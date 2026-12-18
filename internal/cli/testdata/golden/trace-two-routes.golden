@@ -10,4 +10,19 @@ own file .gitlab-ci.yml
     written at  .gitlab-ci.yml:5:12
   script[0] = "x"
     written at  .gitlab-ci.yml:6:12
+GitLab implicit defaults
+  ignore = false
+    inject    ignored? (lib/gitlab/ci/config/entry/job.rb:231-237)
+  job_variables = {}
+    inject    default variables {} (lib/gitlab/ci/config/entry/variables.rb:13-15)
+    via         normalize {Entry::Variables}
+  only = {refs: ["branches", "tags"]}
+    inject    default only: of a job (lib/gitlab/ci/config/entry/policy.rb:14)
+    via         normalize {Entry::ComplexPolicy}
+  root_variables_inheritance = true
+    inject    declared default true (lib/gitlab/ci/config/entry/inherit.rb:19-25)
+  scheduling_type = :stage
+    inject    scheduling_type (lib/gitlab/ci/config/entry/job.rb:210)
+  stage = "test"
+    inject    default stage (lib/gitlab/ci/config/entry/stage.rb:17-19)
 --- stderr ---

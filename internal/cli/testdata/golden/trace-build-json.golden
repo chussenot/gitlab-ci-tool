@@ -837,6 +837,171 @@ exit: 0
             "overrides": []
           }
         ]
+      },
+      {
+        "source": "implicit",
+        "file": "",
+        "doc": 0,
+        "chain": [],
+        "base": "",
+        "target": "",
+        "tag": null,
+        "entries": [
+          {
+            "path": "build.ignore",
+            "key": "ignore",
+            "kind": "bool",
+            "value": "false",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "ignored?",
+                "upstream": "lib/gitlab/ci/config/entry/job.rb:231-237",
+                "includes": []
+              }
+            ],
+            "steps": [],
+            "overrides": []
+          },
+          {
+            "path": "build.job_variables",
+            "key": "job_variables",
+            "kind": "map",
+            "value": "{}",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "default variables {}",
+                "upstream": "lib/gitlab/ci/config/entry/variables.rb:13-15",
+                "includes": []
+              }
+            ],
+            "steps": [
+              {
+                "depth": 0,
+                "op": "normalize",
+                "stage": "composed",
+                "pos": null,
+                "detail": "Entry::Variables",
+                "cause": "",
+                "chain": [],
+                "target": "",
+                "tag": null,
+                "anchor": "",
+                "docs": []
+              }
+            ],
+            "overrides": []
+          },
+          {
+            "path": "build.only",
+            "key": "only",
+            "kind": "map",
+            "value": "{refs: [\"branches\", \"tags\"]}",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "default only: of a job",
+                "upstream": "lib/gitlab/ci/config/entry/policy.rb:14",
+                "includes": []
+              }
+            ],
+            "steps": [
+              {
+                "depth": 0,
+                "op": "normalize",
+                "stage": "composed",
+                "pos": null,
+                "detail": "Entry::ComplexPolicy",
+                "cause": "",
+                "chain": [],
+                "target": "",
+                "tag": null,
+                "anchor": "",
+                "docs": []
+              }
+            ],
+            "overrides": []
+          },
+          {
+            "path": "build.root_variables_inheritance",
+            "key": "root_variables_inheritance",
+            "kind": "bool",
+            "value": "true",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "declared default true",
+                "upstream": "lib/gitlab/ci/config/entry/inherit.rb:19-25",
+                "includes": []
+              }
+            ],
+            "steps": [],
+            "overrides": []
+          },
+          {
+            "path": "build.scheduling_type",
+            "key": "scheduling_type",
+            "kind": "sym",
+            "value": ":stage",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "scheduling_type",
+                "upstream": "lib/gitlab/ci/config/entry/job.rb:210",
+                "includes": []
+              }
+            ],
+            "steps": [],
+            "overrides": []
+          },
+          {
+            "path": "build.stage",
+            "key": "stage",
+            "kind": "str",
+            "value": "\"test\"",
+            "enclosing": [],
+            "origins": [
+              {
+                "op": "inject",
+                "pos": null,
+                "lexeme": "",
+                "tag": "",
+                "style": "",
+                "reason": "default stage",
+                "upstream": "lib/gitlab/ci/config/entry/stage.rb:17-19",
+                "includes": []
+              }
+            ],
+            "steps": [],
+            "overrides": []
+          }
+        ]
       }
     ]
   },

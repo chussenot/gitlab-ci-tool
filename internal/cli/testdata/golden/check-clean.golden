@@ -1,4 +1,4 @@
-exit: 2
+exit: 0
 --- stdout ---
 GitLab view
 -----------
@@ -8,5 +8,5 @@ Extended view
 -------------
   nothing reported
 
-Keyword validation is not implemented in this slice: this configuration is not reported as valid.
+The configuration is valid: every stage ran and nothing out of scope was met.
 --- stderr ---

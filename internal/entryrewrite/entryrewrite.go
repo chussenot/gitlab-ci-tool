@@ -7,14 +7,14 @@
 // dropped), retry (when and exit_codes become arrays, a null exit_codes is
 // deleted) and allow_failure:exit_codes (an array). internal/entry/keyword's
 // InPlace reproduces them from the entry stage; this package says where the
-// tool cannot yet tell what GitLab's merged YAML holds. (release:assets is
+// tool cannot yet tell what GitLab's merged YAML holds (Unsettled): under a
+// job or keyword the entry stage reports as TOOL. (release:assets is
 // written too, but with what it already held: it is never a difference.)
 //
 // The rewriting entries are lib/gitlab/ci/config/entry/{artifacts,retry,
 // allow_failure}.rb, each in #value.
 //
-// The package sits below the compatibility runner and the command line so that
-// both share one detection.
+// The compatibility runner masks those paths on both sides before comparing.
 package entryrewrite
 
 import (
@@ -31,18 +31,6 @@ var rewritten = [][]string{
 	{"allow_failure", "exit_codes"},
 	{"retry", "when"},
 	{"retry", "exit_codes"},
-}
-
-// Keys returns the sorted, distinct key paths (such as "artifacts:reports")
-// that some top-level entry of merged holds and a typed entry may rewrite, or
-// nil when there is none. merged is the merged configuration.
-func Keys(merged *tree.Node) []string {
-	var found []string
-	for _, p := range paths(merged) {
-		found = append(found, p.GitLab()[len(p.At(0).Key())+1:])
-	}
-	slices.Sort(found)
-	return slices.Compact(found)
 }
 
 // Unsettled returns, in merged order, the paths of merged (such as

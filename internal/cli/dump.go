@@ -10,7 +10,7 @@ import (
 )
 
 // dumpStages are the stages dump can print in this slice, in order.
-var dumpStages = []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged}
+var dumpStages = []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageComposed}
 
 func runDump(inv *invocation) (int, error) {
 	fs := newFlagSet("dump")
@@ -34,17 +34,23 @@ func runDump(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	s, err := c.run(inv, pos, stage)
+	// merged is GitLab's Config#to_hash, which holds the in-place rewrites of
+	// the entries (stage 6): both run to the entry stage.
+	stop := stage
+	if stage == prov.StageMerged {
+		stop = prov.StageComposed
+	}
+	s, err := c.run(inv, pos, stop)
 	if err != nil {
 		return 0, err
 	}
-	if stage == prov.StageMerged {
-		noteTypedRewrites(s.res)
-	}
 	root, _ := s.res.Snapshot(stage)
-	if stage == prov.StageMerged && s.res.Failed() {
+	switch stage {
+	case prov.StageMerged:
 		// GitLab has no merged configuration for a configuration it rejects.
-		root = nil
+		root = s.res.Merged()
+	case prov.StageComposed:
+		root = s.res.Composed()
 	}
 	code := exitFor(s)
 
@@ -88,12 +94,12 @@ func renderDump(root *tree.Node, stage prov.Stage, withProv, asJSON bool, s *ses
 		return render.ProvenanceJSON(root, s.table)
 	case asJSON:
 		return render.MergedJSON(jsonSafe(root))
-	case withProv && stage == prov.StageMerged:
+	case withProv && stage >= prov.StageMerged:
 		t, err := render.ProvenanceYAML(root, s.names)
 		return []byte(t), err
 	case withProv:
 		return []byte(render.StageYAMLProvenance(root, s.names)), nil
-	case stage == prov.StageMerged:
+	case stage >= prov.StageMerged:
 		t, err := render.MergedYAML(root)
 		return []byte(t), err
 	default:

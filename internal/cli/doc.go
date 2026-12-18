@@ -15,7 +15,7 @@
 //	explain   where one value comes from
 //	trace     the derivation of one job, key by key
 //	where-used  what a source line contributes to
-//	check     both diagnostic views; never reports a configuration as valid
+//	check     both diagnostic views; valid only when every check ran
 //	version   the tool and pinned GitLab versions
 //	diff, lock, simulate  not implemented in this slice (exit 3)
 //
@@ -24,7 +24,8 @@
 // Standard output carries only the result. In text mode diagnostics of the
 // commands other than check go to standard error; in JSON mode they are part of
 // the envelope (render.JSONEnvelope). Exit codes follow diag: 0 valid, 1 a
-// certain GitLab-view error, 2 incomplete (an unsupported feature, an
-// unreadable source, or, for check, no keyword validation), 3 usage or
-// internal error. Output is a function of the files and the arguments only.
+// certain GitLab-view error, 2 incomplete (an unsupported feature or an
+// unreadable source), 3 usage or internal error. check judges stages 1–8
+// (design D1 of change add-entry-validation); dump from the merged stage on,
+// trace, explain and where-used judge stages 1–6; includes stages 1–5. Output is a function of the files and the arguments only.
 package cli
