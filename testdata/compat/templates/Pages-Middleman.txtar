@@ -69,7 +69,7 @@ pages:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -227,5 +227,110 @@ pages:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "variables": [
+            "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          ]
+        },
+        "script": [
+          "apt-get update -yqqq",
+          "url -fsSL https://deb.nodesource.com/setup_18.x | bash -",
+          "apt-get install -y nodejs",
+          "bundle install --path vendor",
+          "bundle exec middleman build"
+        ],
+        "image": {
+          "name": "ruby:3.2"
+        },
+        "cache": [
+          {
+            "paths": [
+              "vendor"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pages": {
+        "name": {
+          "$sym": "pages"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "script": [
+          "apt-get update -yqqq",
+          "curl -fsSL https://deb.nodesource.com/setup_18.x | bash -",
+          "apt-get install -y nodejs",
+          "bundle install --path vendor",
+          "bundle exec middleman build"
+        ],
+        "image": {
+          "name": "ruby:3.2"
+        },
+        "cache": [
+          {
+            "paths": [
+              "vendor"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

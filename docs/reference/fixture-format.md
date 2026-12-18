@@ -51,6 +51,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
 | `stages` | string[] or null | |
 | `jobs` | object[] or null | `Result#builds`, in order |
+| `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
 
 Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0`,
@@ -77,14 +78,14 @@ recorder keeps the previous value when nothing else changed.
 | `valid`, `stages`, `includes` | exact |
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
 | YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
-| `merged`, `jobs` | exact, key order included |
+| `merged`, `jobs`, `composed` | exact, key order included |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
 
 `stamp` and `merged_yaml` are not compared.
 
 A field is compared only once the tool implements the stage that produces it. A case's
 status follows from the fields its recording holds (`valid`, `errors`, `warnings`,
-`yaml_error`, `merged`, `stages`, `jobs`, `includes`; a field absent from the recording is
+`yaml_error`, `merged`, `stages`, `jobs`, `composed`, `includes`; a field absent from the recording is
 not one of them):
 
 | Compared fields | Recorded fields not compared | Status |

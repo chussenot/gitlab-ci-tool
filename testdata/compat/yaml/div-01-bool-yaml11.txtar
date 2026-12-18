@@ -45,7 +45,7 @@ p_Y: Y
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:28Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -90,5 +90,6 @@ p_Y: Y
   "merged_yaml": "---\na_yes: true\nb_no: false\nc_on: true\nd_off: false\ne_y: \"y\"\nf_n: \"n\"\ng_True: true\nh_TRUE: true\ni_tRUE: true\nj_Yes: true\nk_YES: true\nl_yES: true\nm_true: true\nn_Off: false\no_quoted_yes: 'yes'\np_Y: \"Y\"\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -57,7 +57,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:32:53Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": true,
   "errors": [],
@@ -163,5 +163,61 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "release",
+      ".post"
+    ],
+    "jobs": {
+      "release": {
+        "name": {
+          "$sym": "release"
+        },
+        "stage": "release",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "tags"
+          ]
+        },
+        "script": [
+          "make changelog | tee release_changelog.txt"
+        ],
+        "release": {
+          "tag_name": "$CI_COMMIT_TAG",
+          "tag_message": "Annotated tag message",
+          "name": "Release $CI_TAG_NAME",
+          "description": "./release_changelog.txt",
+          "ref": "b3235930aa443112e639f941c69c578912189bdd",
+          "released_at": "2019-03-15T08:00:00Z",
+          "milestones": [
+            "m1",
+            "m2",
+            "m3"
+          ],
+          "assets": {
+            "links": [
+              {
+                "name": "cool-app.zip",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip"
+              },
+              {
+                "name": "cool-app.exe",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe"
+              }
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

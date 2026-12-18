@@ -35,7 +35,7 @@ test:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": true,
   "errors": [],
@@ -89,5 +89,43 @@ test:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "exit 0"
+        ],
+        "image": {
+          "name": "ruby:2.7",
+          "pull_policy": [
+            "if-not-present"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

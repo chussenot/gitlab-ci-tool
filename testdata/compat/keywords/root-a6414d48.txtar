@@ -43,7 +43,7 @@ job_c:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:42Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": false,
   "errors": [
@@ -77,5 +77,106 @@ job_c:
   "merged_yaml": "---\njob_a:\n  stage: test\n  script: build\n  needs:\n  - job_c\njob_b:\n  stage: test\n  script: test\n  needs:\n  - job_a\njob_c:\n  stage: test\n  script: deploy\n  needs:\n  - job_b\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job_a": {
+        "name": {
+          "$sym": "job_a"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "build"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_c",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "job_b": {
+        "name": {
+          "$sym": "job_b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_a",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "job_c": {
+        "name": {
+          "$sym": "job_c"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "deploy"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_b",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

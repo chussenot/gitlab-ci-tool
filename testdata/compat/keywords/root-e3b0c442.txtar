@@ -17,7 +17,7 @@ mode: lint
     "libyaml": "0.2.5",
     "feature_flags": {},
     "settings": {},
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": false,
   "errors": [
@@ -29,5 +29,6 @@ mode: lint
   "merged_yaml": null,
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": null
 }

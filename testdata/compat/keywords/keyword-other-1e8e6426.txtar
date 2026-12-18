@@ -32,7 +32,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:21:46Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -49,5 +49,6 @@ mode: lint
   "merged_yaml": "---\nrspec:\n  parallel: test\n  script: test\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

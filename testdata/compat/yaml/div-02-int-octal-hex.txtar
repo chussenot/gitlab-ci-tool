@@ -44,7 +44,7 @@ o: +12
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:29Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -89,5 +89,6 @@ o: +12
   "merged_yaml": "---\na: 8\nb: 0o10\nc: 31\nd: 5\ne: '08'\nf: '09'\ng: 7\nh: -8\ni: 8\nj: 1000\nk: 1000\nl: 123\nm: 12345678901234567890\n\"n\": 0\no: 12\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

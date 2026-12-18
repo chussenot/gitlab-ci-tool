@@ -85,7 +85,7 @@ browser_performance:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": true,
   "errors": [],
@@ -213,5 +213,78 @@ browser_performance:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "performance",
+      ".post"
+    ],
+    "jobs": {
+      "browser_performance": {
+        "name": {
+          "$sym": "browser_performance"
+        },
+        "stage": "performance",
+        "job_variables": {
+          "URL": {
+            "value": ""
+          },
+          "SITESPEED_IMAGE": {
+            "value": "sitespeedio/sitespeed.io"
+          },
+          "SITESPEED_VERSION": {
+            "value": "latest"
+          },
+          "SITESPEED_OPTIONS": {
+            "value": ""
+          },
+          "SITESPEED_DOCKER_OPTIONS": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "git clone https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter",
+          "apk --no-cache add npm",
+          "npm install --prefix gitlab-exporter/",
+          "mkdir sitespeed-results",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "docker run \\\n  $(propagate_env_vars \\\n    auto_proxy \\\n    https_proxy \\\n    http_proxy \\\n    no_proxy \\\n    AUTO_PROXY \\\n    HTTPS_PROXY \\\n    HTTP_PROXY \\\n    NO_PROXY \\\n  ) \\\n  $SITESPEED_DOCKER_OPTIONS --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results $URL $SITESPEED_OPTIONS\n",
+          "mv sitespeed-results/data/performance.json browser-performance.json"
+        ],
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "sitespeed-results/"
+          ],
+          "reports": {
+            "browser_performance": [
+              "browser-performance.json"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

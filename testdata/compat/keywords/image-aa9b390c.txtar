@@ -34,7 +34,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:37Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -56,5 +56,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  image:\n    name: image:1.0\n    docker:\n      unknown_key: foo\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -59,7 +59,7 @@ dq_multi: "a
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:26Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -88,5 +88,6 @@ dq_multi: "a
   "merged_yaml": "---\nlit: |\n  line1\n    indented\n  line3\nlit_strip: |-\n  a\n  b\nlit_keep: \"a\\n\\n\"\nfold: |\n  a b\n  c\n    more\n  d\nfold_keep: \"a\\n\\n\"\nlit_indent: \"  two-extra\\n\"\nplain_multi: a b c\ndq_multi: a bc\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

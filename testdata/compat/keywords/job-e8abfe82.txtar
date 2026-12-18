@@ -59,7 +59,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:38Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -156,5 +156,6 @@ job:
   "merged_yaml": "---\njob:\n  script: ls\n  cache:\n    key: test\n  rules:\n  - if: $THIS == \"that\"\n    when: always\n  - - if: \"$SKIP\"\n      when: never\n    - - if: $THIS == \"other\"\n        when: always\n      - - if: $THIS == \"other\"\n          when: always\n        - - if: $THIS == \"other\"\n            when: always\n          - - if: $THIS == \"other\"\n              when: always\n            - - if: $THIS == \"other\"\n                when: always\n              - - if: $THIS == \"other\"\n                  when: always\n                - - if: $THIS == \"other\"\n                    when: always\n                  - - if: $THIS == \"other\"\n                      when: always\n                    - - if: $THIS == \"other\"\n                        when: always\n                      - - if: $THIS == \"other\"\n                          when: always\n                        - - if: $THIS == \"other\"\n                            when: always\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

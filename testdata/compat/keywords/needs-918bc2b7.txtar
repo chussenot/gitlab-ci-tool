@@ -37,7 +37,7 @@ test:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:19:55Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": true,
   "errors": [],
@@ -124,5 +124,66 @@ test:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "a",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "b",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "build",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

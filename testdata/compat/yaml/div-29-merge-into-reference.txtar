@@ -33,7 +33,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:48Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -60,5 +60,6 @@ job:
   "merged_yaml": "---\n\".a\":\n  s:\n  - x\n\".b\":\n- x\njob:\n  s:\n  - x\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

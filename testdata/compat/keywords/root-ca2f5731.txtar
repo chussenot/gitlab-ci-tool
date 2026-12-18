@@ -36,7 +36,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": true,
   "errors": [],
@@ -96,5 +96,43 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec": {
+        "name": {
+          "$sym": "rspec"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_REF_NAME == \"master\""
+          },
+          {
+            "changes": {
+              "paths": [
+                "README.md"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "rspec"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

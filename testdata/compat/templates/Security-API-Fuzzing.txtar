@@ -115,7 +115,7 @@ apifuzzer_fuzz:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": false,
   "errors": [
@@ -192,5 +192,84 @@ apifuzzer_fuzz:
   "merged_yaml": "---\nvariables:\n  SECURE_ANALYZERS_PREFIX: \"$CI_TEMPLATE_REGISTRY_HOST/security-products\"\n  FUZZAPI_VERSION: '6'\n  FUZZAPI_IMAGE_SUFFIX: ''\n  FUZZAPI_IMAGE: api-security\napifuzzer_fuzz:\n  stage: fuzz\n  image: \"$SECURE_ANALYZERS_PREFIX/$FUZZAPI_IMAGE:$FUZZAPI_VERSION$FUZZAPI_IMAGE_SUFFIX\"\n  allow_failure: true\n  rules:\n  - if: \"$API_FUZZING_DISABLED == 'true' || $API_FUZZING_DISABLED == '1'\"\n    when: never\n  - if: \"$API_FUZZING_DISABLED_FOR_DEFAULT_BRANCH == 'true'  && $CI_DEFAULT_BRANCH\n      == $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: \"$API_FUZZING_DISABLED_FOR_DEFAULT_BRANCH == '1'  && $CI_DEFAULT_BRANCH ==\n      $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $CI_GITLAB_FIPS_MODE == \"true\"\n    variables:\n      FUZZAPI_IMAGE_SUFFIX: \"-fips\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: $CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\"\n    variables:\n      FUZZAPI_IMAGE_SUFFIX: \"-fips\"\n  - if: \"$CI_COMMIT_BRANCH\"\n  script:\n  - \"/peach/analyzer-fuzz-api\"\n  artifacts:\n    access: developer\n    when: always\n    paths:\n    - gl-assets\n    - gl-api-fuzzing-report.json\n    - gl-*.log\n    reports:\n      api_fuzzing:\n      - gl-api-fuzzing-report.json\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "apifuzzer_fuzz": {
+        "name": {
+          "$sym": "apifuzzer_fuzz"
+        },
+        "stage": "fuzz",
+        "rules": [
+          {
+            "if": "$API_FUZZING_DISABLED == 'true' || $API_FUZZING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$API_FUZZING_DISABLED_FOR_DEFAULT_BRANCH == 'true'  && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$API_FUZZING_DISABLED_FOR_DEFAULT_BRANCH == '1'  && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "FUZZAPI_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "FUZZAPI_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "/peach/analyzer-fuzz-api"
+        ],
+        "image": {
+          "name": "$SECURE_ANALYZERS_PREFIX/$FUZZAPI_IMAGE:$FUZZAPI_VERSION$FUZZAPI_IMAGE_SUFFIX"
+        },
+        "artifacts": {
+          "access": "developer",
+          "when": "always",
+          "paths": [
+            "gl-assets",
+            "gl-api-fuzzing-report.json",
+            "gl-*.log"
+          ],
+          "reports": {
+            "api_fuzzing": [
+              "gl-api-fuzzing-report.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

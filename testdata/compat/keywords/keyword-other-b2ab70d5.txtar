@@ -36,7 +36,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -60,5 +60,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  kubernetes:\n    agent: path/to/project:example-agent\n    namespace: my-namespace\n    flux_resource_path: path/to/flux/resource\n    dashboard:\n      flux_resource_path: dashboard/flux/resource\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

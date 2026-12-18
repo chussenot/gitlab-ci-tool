@@ -43,7 +43,7 @@ n: !!int 0x1F
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:21Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -91,5 +91,6 @@ n: !!int 0x1F
   "merged_yaml": "---\na: bar\nb: 123\nc: 123\nd:\n- 1\n- 2\ne:\n  k: 1\nf: '123'\ng: 5\nh: 1.0\ni: hello\nj: :foo\nk: true\nl: '7'\nm: x\n\"n\": 31\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

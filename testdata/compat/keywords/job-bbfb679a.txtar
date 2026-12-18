@@ -131,7 +131,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:32:48Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -249,5 +249,6 @@ job:
   "merged_yaml": "---\njob:\n  tags:\n  - tag-0\n  - tag-1\n  - tag-2\n  - tag-3\n  - tag-4\n  - tag-5\n  - tag-6\n  - tag-7\n  - tag-8\n  - tag-9\n  - tag-10\n  - tag-11\n  - tag-12\n  - tag-13\n  - tag-14\n  - tag-15\n  - tag-16\n  - tag-17\n  - tag-18\n  - tag-19\n  - tag-20\n  - tag-21\n  - tag-22\n  - tag-23\n  - tag-24\n  - tag-25\n  - tag-26\n  - tag-27\n  - tag-28\n  - tag-29\n  - tag-30\n  - tag-31\n  - tag-32\n  - tag-33\n  - tag-34\n  - tag-35\n  - tag-36\n  - tag-37\n  - tag-38\n  - tag-39\n  - tag-40\n  - tag-41\n  - tag-42\n  - tag-43\n  - tag-44\n  - tag-45\n  - tag-46\n  - tag-47\n  - tag-48\n  - tag-49\n  - tag-50\n  - tag-51\n  - tag-52\n  - tag-53\n  - tag-54\n  - tag-55\n  - tag-56\n  - tag-57\n  - tag-58\n  - tag-59\n  - tag-60\n  - tag-61\n  - tag-62\n  - tag-63\n  - tag-64\n  - tag-65\n  - tag-66\n  - tag-67\n  - tag-68\n  - tag-69\n  - tag-70\n  - tag-71\n  - tag-72\n  - tag-73\n  - tag-74\n  - tag-75\n  - tag-76\n  - tag-77\n  - tag-78\n  - tag-79\n  - tag-80\n  - tag-81\n  - tag-82\n  - tag-83\n  - tag-84\n  - tag-85\n  - tag-86\n  - tag-87\n  - tag-88\n  - tag-89\n  - tag-90\n  - tag-91\n  - tag-92\n  - tag-93\n  - tag-94\n  - tag-95\n  - tag-96\n  - tag-97\n  - tag-98\n  - tag-99\n  script: test\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

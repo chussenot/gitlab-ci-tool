@@ -669,3 +669,30 @@ func TestCompareMaskedPaths(t *testing.T) {
 		t.Errorf("no mask: %v", m)
 	}
 }
+
+// composed (O2) is a recorded field: read, compared when claimed, and until then it
+// leaves the case not-implemented.
+func TestRunComposedIsRecordedNotCompared(t *testing.T) {
+	full := `{"stamp":{},"valid":true,"errors":[],"warnings":[],"yaml_error":null,"merged":{"a":1},"stages":["test"],"jobs":[],"composed":{"stages":["test"],"jobs":{}},"includes":[]}`
+	o := writeTree(t, map[string]string{"cases/a.txtar": archive(rec(full))})
+	all := FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes
+	engine := func(f Fields, composed Value) Engine {
+		return fnEngine(func(*Case) Observed {
+			return Observed{Implemented: f, Valid: true, Errors: []string{}, Warnings: []string{}, Stages: []string{"test"},
+				Merged: NewObject(Member{"a", NewNumber("1")}), Jobs: NewArray(), Includes: NewArray(), Composed: composed}
+		})
+	}
+	want := NewObject(Member{"stages", NewArray(NewString("test"))}, Member{"jobs", NewObject()})
+	_, m := statusOf(t, o, engine(all, Value{}))
+	if r := m["a.txtar"]; r.Status != StatusNotImplemented || strings.Join(r.NotCompared, ",") != "composed" {
+		t.Fatalf("%+v", r)
+	}
+	_, m = statusOf(t, o, engine(all|FieldComposed, want))
+	if r := m["a.txtar"]; r.Status != StatusPass {
+		t.Fatalf("%+v", r)
+	}
+	_, m = statusOf(t, o, engine(all|FieldComposed, NewObject()))
+	if r := m["a.txtar"]; r.Status != StatusFail {
+		t.Fatalf("%+v", r)
+	}
+}

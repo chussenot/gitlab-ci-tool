@@ -69,7 +69,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -150,5 +150,107 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  needs:\n  - job: job_name1\n    artifacts: true\n    parallel:\n      matrix:\n      - A:\n        - a1\n        - a2\n        B:\n        - b1\n        - b2\n        - b3\n        C:\n        - c1\n        - c2\n  - job: job_name2\n    parallel:\n      matrix:\n      - A:\n        - a1\n        - a2\n        D:\n        - d1\n        - d2\n      - E:\n        - e1\n        - e2\n        F:\n        - f1\n      - C:\n        - c1\n        - c2\n        - c3\n        G:\n        - g1\n        - g2\n        H:\n        - h1\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_name1",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "A": [
+                      "a1",
+                      "a2"
+                    ],
+                    "B": [
+                      "b1",
+                      "b2",
+                      "b3"
+                    ],
+                    "C": [
+                      "c1",
+                      "c2"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job_name2",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "A": [
+                      "a1",
+                      "a2"
+                    ],
+                    "D": [
+                      "d1",
+                      "d2"
+                    ]
+                  },
+                  {
+                    "E": [
+                      "e1",
+                      "e2"
+                    ],
+                    "F": [
+                      "f1"
+                    ]
+                  },
+                  {
+                    "C": [
+                      "c1",
+                      "c2",
+                      "c3"
+                    ],
+                    "G": [
+                      "g1",
+                      "g2"
+                    ],
+                    "H": [
+                      "h1"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

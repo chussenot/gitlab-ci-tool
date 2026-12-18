@@ -55,7 +55,7 @@ a11y:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": true,
   "errors": [],
@@ -144,5 +144,52 @@ a11y:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "accessibility",
+      ".post"
+    ],
+    "jobs": {
+      "a11y": {
+        "name": {
+          "$sym": "a11y"
+        },
+        "stage": "accessibility",
+        "rules": [
+          {
+            "if": "$a11y_urls"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "/gitlab-accessibility.sh \"$a11y_urls\""
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/accessibility:6.2.3"
+        },
+        "artifacts": {
+          "when": "always",
+          "expose_as": "Accessibility Reports",
+          "paths": [
+            "reports/"
+          ],
+          "reports": {
+            "accessibility": [
+              "reports/gl-accessibility.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -31,7 +31,7 @@ a: str_key
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:47Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -46,5 +46,6 @@ a: str_key
   "merged_yaml": "---\na: sym_key\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

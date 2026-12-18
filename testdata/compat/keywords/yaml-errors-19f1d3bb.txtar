@@ -25,7 +25,7 @@ invalid: yaml: test
       "ci_max_total_yaml_size_bytes": 314572800,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:42Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": false,
   "errors": [
@@ -42,5 +42,6 @@ invalid: yaml: test
   "merged_yaml": null,
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": null
 }

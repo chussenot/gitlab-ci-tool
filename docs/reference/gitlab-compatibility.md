@@ -41,23 +41,23 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Partial (9 of 27 cases pass; 15 of 27 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Partial (6 of 18 cases pass; 12 of 18 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (8 of 15 cases pass; 6 of 15 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.merge-keys` | Psych `<<` semantics | Composition matches, validation pending (16 of 16 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.duplicate-keys` | Last value, first position | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Partial (1 of 8 cases pass; 7 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (5 of 10 cases pass; 4 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.reference-tag` | `!reference` construction and validation | Partial (8 of 13 cases pass; 5 of 13 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.limits.raw-size` | `The provided YAML is too big` | Partial (1 of 3 cases pass; 2 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (2 of 3 cases pass) | slice 1 (Partial at best) |
-| `yaml.limits.depth` | Depth limit | Partial (4 of 6 cases pass; 2 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.errors` | Psych syntax error messages | Partial (10 of 13 cases pass; 3 of 13 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 (category and position) |
-| `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Partial (1 of 7 cases pass; 6 of 7 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Not implemented (24 of 27 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Composition matches, validation pending (18 of 18 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Not implemented (14 of 15 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.merge-keys` | Psych `<<` semantics | Composition matches, validation pending (16 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.duplicate-keys` | Last value, first position | Composition matches, validation pending (4 of 4 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Not implemented (9 of 10 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.reference-tag` | `!reference` construction and validation | Composition matches, validation pending (13 of 13 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.limits.raw-size` | `The provided YAML is too big` | Composition matches, validation pending (3 of 3 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Not implemented (2 of 3 cases match so far, composed not compared yet) | slice 1 (Partial at best) |
+| `yaml.limits.depth` | Depth limit | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.errors` | Psych syntax error messages | Composition matches, validation pending (13 of 13 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 (category and position) |
+| `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Composition matches, validation pending (7 of 7 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `header.spec` | `spec:` header validation | Not implemented | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
-| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Not implemented | slice 4 |
 | `interp.limits` | Block count, node count, node size, interpolated size | Not implemented | slice 4 |
 | `spec.include` | Header-level includes for inputs | Not implemented | slice 4 |
@@ -66,12 +66,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (22 of 58 cases pass; 36 of 58 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.local.nested` | Nested includes, per-file loading | Partial (2 of 8 cases pass; 6 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Composition matches, validation pending (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.limits` | 150 includes (no de-duplication), total size | Partial (4 of 9 cases pass; 5 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Partial (3 of 6 cases pass; 3 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (2 of 9 cases pass; 7 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Composition matches, validation pending (58 of 58 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local.nested` | Nested includes, per-file loading | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Composition matches, validation pending (10 of 10 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.limits` | 150 includes (no de-duplication), total size | Composition matches, validation pending (9 of 9 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Composition matches, validation pending (9 of 9 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
@@ -85,53 +85,53 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `extends` | Single and multiple bases, order, nesting limit, error messages | Partial (8 of 33 cases pass; 25 of 33 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.multiple` | Several bases, later base wins | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.chain` | A base that itself extends another | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.nesting` | Nesting limit of 10 | Partial (1 of 2 cases pass; 1 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.default` | `extends` and `default:` | Composition matches, validation pending (3 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Partial (6 of 11 cases pass; 5 of 11 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference` | `!reference` resolution, circular chains, not found | Partial (9 of 26 cases pass; 17 of 26 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference.nested` | A referenced value that itself holds `!reference` | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference.errors` | Missing, circular and malformed references | Partial (7 of 8 cases pass; 1 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference.extends-order` | `!reference` resolved after `extends` | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `stages.edge` | `.pre` / `.post` | Composition matches, validation pending (17 of 17 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends` | Single and multiple bases, order, nesting limit, error messages | Composition matches, validation pending (33 of 33 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Composition matches, validation pending (4 of 4 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.multiple` | Several bases, later base wins | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.chain` | A base that itself extends another | Composition matches, validation pending (1 of 1 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.nesting` | Nesting limit of 10 | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.default` | `extends` and `default:` | Composition matches, validation pending (3 of 3 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Composition matches, validation pending (11 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference` | `!reference` resolution, circular chains, not found | Composition matches, validation pending (26 of 26 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.nested` | A referenced value that itself holds `!reference` | Composition matches, validation pending (1 of 1 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.errors` | Missing, circular and malformed references | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.extends-order` | `!reference` resolved after `extends` | Composition matches, validation pending (4 of 4 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `stages.edge` | `.pre` / `.post` | Composition matches, validation pending (17 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 ### Entry tree (stage 6)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Composition matches, validation pending (1 of 1 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Not implemented | slice 2 |
-| `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Composition matches, validation pending (22 of 22 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `inherit` | `inherit:default`, `inherit:variables` | Composition matches, validation pending (30 of 30 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Composition matches, validation pending (22 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `inherit` | `inherit:default`, `inherit:variables` | Composition matches, validation pending (30 of 30 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `implicit-defaults` | `stage: test`, implicit `only`, `when: on_success` | Not implemented | slice 2 |
-| `keyword.core` | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | Partial (2 of 777 cases pass; 775 of 777 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.root` | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | Partial (5 of 188 cases pass; 183 of 188 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.job` | `Job`: allowed keys, `script` presence, unknown keys, job classification | Partial (2 of 231 cases pass; 229 of 231 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.hidden-job` | Hidden jobs (`.name`): a hash, never a job, usable as a base | Composition matches, validation pending (15 of 15 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.stages` | `stages:` structure | Composition matches, validation pending (24 of 24 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.stage` | `stage:` structure | Composition matches, validation pending (37 of 37 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.workflow` | `workflow:` structure (`rules`, `name`, `auto_cancel`) | Composition matches, validation pending (29 of 29 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.variables` | `variables:` at the top level and in jobs: scalars, hashes with `value`, `options`, `description`, `expand` | Composition matches, validation pending (78 of 78 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.image` | `image:` string and hash, `entrypoint`, `pull_policy`, `docker` | Composition matches, validation pending (65 of 65 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.services` | `services:` string and hash, `alias`, `command`, `variables` | Composition matches, validation pending (44 of 44 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.cache` | `cache:` single and list, `key` (`files`, `prefix`), `paths`, `policy`, `when`, `unprotect`, `fallback_keys` | Composition matches, validation pending (75 of 75 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.artifacts` | `artifacts:` `paths`, `exclude`, `expire_in`, `name`, `untracked`, `when`, `reports`, `expose_as` | Composition matches, validation pending (99 of 99 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.environment` | `environment:` string and hash, `name`, `url`, `action`, `on_stop`, `deployment_tier`, `kubernetes` | Composition matches, validation pending (27 of 27 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.default` | `default:` allowed keys and structure | Composition matches, validation pending (22 of 22 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.script` | `script`, `before_script`, `after_script` structure | Partial (1 of 187 cases pass; 186 of 187 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.tags` | `tags:` structure | Composition matches, validation pending (7 of 7 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.timeout` | `timeout:` duration (ChronicDuration) | Composition matches, validation pending (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.retry` | `retry:` number and hash, `when`, `exit_codes` | Composition matches, validation pending (89 of 89 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.interruptible` | `interruptible:` boolean | Composition matches, validation pending (3 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.when` | `when:` allowed values | Composition matches, validation pending (12 of 12 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Composition matches, validation pending (15 of 15 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Composition matches, validation pending (20 of 20 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Composition matches, validation pending (11 of 11 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Composition matches, validation pending (59 of 59 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (5 of 245 cases pass; 240 of 245 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.core` | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | Composition matches, validation pending (777 of 777 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.root` | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | Composition matches, validation pending (188 of 188 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.job` | `Job`: allowed keys, `script` presence, unknown keys, job classification | Composition matches, validation pending (231 of 231 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.hidden-job` | Hidden jobs (`.name`): a hash, never a job, usable as a base | Composition matches, validation pending (15 of 15 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.stages` | `stages:` structure | Composition matches, validation pending (24 of 24 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.stage` | `stage:` structure | Composition matches, validation pending (37 of 37 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.workflow` | `workflow:` structure (`rules`, `name`, `auto_cancel`) | Composition matches, validation pending (29 of 29 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.variables` | `variables:` at the top level and in jobs: scalars, hashes with `value`, `options`, `description`, `expand` | Composition matches, validation pending (78 of 78 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.image` | `image:` string and hash, `entrypoint`, `pull_policy`, `docker` | Composition matches, validation pending (65 of 65 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.services` | `services:` string and hash, `alias`, `command`, `variables` | Composition matches, validation pending (44 of 44 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.cache` | `cache:` single and list, `key` (`files`, `prefix`), `paths`, `policy`, `when`, `unprotect`, `fallback_keys` | Composition matches, validation pending (75 of 75 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.artifacts` | `artifacts:` `paths`, `exclude`, `expire_in`, `name`, `untracked`, `when`, `reports`, `expose_as` | Composition matches, validation pending (99 of 99 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.environment` | `environment:` string and hash, `name`, `url`, `action`, `on_stop`, `deployment_tier`, `kubernetes` | Composition matches, validation pending (27 of 27 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.default` | `default:` allowed keys and structure | Composition matches, validation pending (22 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.script` | `script`, `before_script`, `after_script` structure | Composition matches, validation pending (187 of 187 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.tags` | `tags:` structure | Composition matches, validation pending (7 of 7 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.timeout` | `timeout:` duration (ChronicDuration) | Composition matches, validation pending (10 of 10 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.retry` | `retry:` number and hash, `when`, `exit_codes` | Composition matches, validation pending (89 of 89 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.interruptible` | `interruptible:` boolean | Composition matches, validation pending (3 of 3 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.when` | `when:` allowed values | Composition matches, validation pending (12 of 12 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Composition matches, validation pending (15 of 15 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Composition matches, validation pending (20 of 20 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Composition matches, validation pending (11 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Composition matches, validation pending (59 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Composition matches, validation pending (245 of 245 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)
 
@@ -139,10 +139,10 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
-| `logic.stages` | Job stage must exist | Composition matches, validation pending (6 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.needs` | `needs` and `dependencies` checks | Composition matches, validation pending (38 of 38 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.environment` | `on_stop`, `pages:publish` checks | Composition matches, validation pending (8 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.dag` | Circular `needs` | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.stages` | Job stage must exist | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.needs` | `needs` and `dependencies` checks | Composition matches, validation pending (38 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.environment` | `on_stop`, `pages:publish` checks | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.dag` | Circular `needs` | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 
 ### Pipeline-creation simulation (`simulate`, needs a context)
 
@@ -160,7 +160,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Not implemented (116 of 134 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Not implemented (116 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 
