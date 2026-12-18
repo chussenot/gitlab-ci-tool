@@ -7,13 +7,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// Placeholders for classes other beads own, wired at merge: Entry::Variables
-// (gct-fdt) and Entry::AutoCancel (gct-fdt).
-var (
-	ruleVariablesPlaceholder  = entry.Unsupported("keyword.core.variables")
-	ruleAutoCancelPlaceholder = entry.Unsupported("keyword.core.workflow")
-)
-
 // ruleSpecifiesDelay is Rule#specifies_delay?.
 func ruleSpecifiesDelay(n *entry.Node) bool { return strEq(n.Attr("when"), "delayed") }
 
@@ -26,9 +19,9 @@ var Rule = &entry.Def{
 	Children: []entry.Child{
 		{Key: "changes", Def: Changes},
 		{Key: "exists", Def: Exists},
-		{Key: "variables", Def: ruleVariablesPlaceholder},
+		{Key: "variables", Def: Variables},
 		{Key: "needs", Def: Needs, Metadata: map[string]any{"allowed_needs": []string{"job"}}},
-		{Key: "auto_cancel", Def: ruleAutoCancelPlaceholder},
+		{Key: "auto_cancel", Def: AutoCancel},
 	},
 	Validations: []entry.Validation{
 		entry.Validates("config", entry.Presence()),

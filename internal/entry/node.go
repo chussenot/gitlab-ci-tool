@@ -587,13 +587,7 @@ func (n *Node) hashValue() *tree.Node {
 		if !e.node.Specified() || !e.node.Relevant() {
 			continue
 		}
-		v := e.node.Value()
-		if e.inher && v != nil {
-			v = v.WithDerivation(prov.New(prov.Spec{
-				Op: prov.OpDefault, Stage: prov.StageComposed, Inputs: []*prov.Derivation{v.Derivation()},
-				Detail: prov.DefaultDetail{Key: toS(e.key), Inherit: e.via},
-			}))
-		}
+		v := e.inherited(e.node.Value())
 		if v == nil {
 			v = n.nilValue()
 		}
@@ -611,6 +605,30 @@ func (n *Node) hashValue() *tree.Node {
 		return n.config
 	}
 	return b.Node(n.Normalized(n.config))
+}
+
+// inherited wraps v, a value of the slot's entry, in a `default` derivation
+// when the entry was inherited.
+func (e slot) inherited(v *tree.Node) *tree.Node {
+	if !e.inher || v == nil {
+		return v
+	}
+	return v.WithDerivation(prov.New(prov.Spec{
+		Op: prov.OpDefault, Stage: prov.StageComposed, Inputs: []*prov.Derivation{v.Derivation()},
+		Detail: prov.DefaultDetail{Key: toS(e.key), Inherit: e.via},
+	}))
+}
+
+// Inherited returns v, a value read from the entry of key (its Value, or a
+// value computed from it), in a `default` derivation when that entry was
+// inherited from `default:` (or, for Default, from the top level); v
+// otherwise. A Value override that reads its children's values gives each
+// inherited one its derivation with it, as Node#value does for a Hash.
+func (n *Node) Inherited(key string, v *tree.Node) *tree.Node {
+	if i := n.slot(symID(key)); i >= 0 {
+		return n.entries[i].inherited(v)
+	}
+	return v
 }
 
 // arrayValue is ComposableArray#value.

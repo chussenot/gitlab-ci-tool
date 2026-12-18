@@ -193,22 +193,39 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/stage.rb
   - go: internal/entry/keyword/root.go
-    note: Default, Includes, Commands, Image, Services and Caches are placeholders until their beads merge
+    note: "Includes is never specified: stage 2 removes include"
     upstream:
       - path: lib/gitlab/ci/config/entry/root.rb
   - go: internal/entry/keyword/jobs.go
-    note: Job.matching?, Bridge.matching? and visible? only; the Job and Bridge classes are placeholders
     upstream:
       - path: lib/gitlab/ci/config/entry/jobs.rb
       - path: lib/gitlab/ci/config/entry/job.rb
         lines: 176-182
       - path: lib/gitlab/ci/config/entry/bridge.rb
         lines: 58-66
+  - go: internal/entry/keyword/default.go
+    note: hooks and id_tokens are keywords of a later slice (TOOL)
+    upstream:
+      - path: lib/gitlab/ci/config/entry/default.rb
+  - go: internal/entry/keyword/inherit.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/inherit.rb
+  - go: internal/entry/keyword/inherit_default.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/inherit/default.rb
+  - go: internal/entry/keyword/inherit_variables.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/inherit/variables.rb
+  - go: internal/entry/keyword/received_variables.go
+    note: "inherit_yaml_variables on composed entries, with inherit-variables derivations"
+    upstream:
+      - path: lib/gitlab/ci/variables/helpers.rb
+      - path: lib/gitlab/ci/yaml_processor/result.rb
+        lines: 92-101
   - go: internal/entry/keyword/hidden.go
     upstream:
       - path: lib/gitlab/ci/config/entry/hidden.rb
   - go: internal/entry/keyword/workflow.go
-    note: Rules is a placeholder until its bead merges
     upstream:
       - path: lib/gitlab/ci/config/entry/workflow.rb
   - go: internal/entry/keyword/auto_cancel.go
@@ -230,7 +247,6 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/image.rb
   - go: internal/entry/keyword/service.go
-    note: "variables and command are placeholders until Variables (gct-fdt) and Commands (gct-6sa) land"
     upstream:
       - path: lib/gitlab/ci/config/entry/service.rb
   - go: internal/entry/keyword/services.go
@@ -286,7 +302,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/kubernetes.rb
   - go: internal/entry/keyword/processable.go
-    note: "skip_branch_pipelines_for_mrs? (a project setting) is false; Variables, Inherit and Environment are placeholders until merged"
+    note: "skip_branch_pipelines_for_mrs? (a project setting) is false"
     upstream:
       - path: lib/gitlab/ci/config/entry/processable.rb
   - go: internal/entry/keyword/job.go
@@ -331,7 +347,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/rules.rb
   - go: internal/entry/keyword/rule.go
-    note: "the syntax of if is reported as TOOL; Variables and AutoCancel are placeholders until merged"
+    note: "the syntax of if is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/rules/rule.rb
   - go: internal/entry/keyword/changes.go

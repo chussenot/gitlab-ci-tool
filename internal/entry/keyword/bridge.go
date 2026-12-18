@@ -58,7 +58,7 @@ var Bridge = &entry.Def{
 		needs := definedValue(n, "needs")
 		ignore := n.Attr("allow_failure")
 		if isNil(ignore) {
-			ignore = boolValue(manualAction(n), nil, m)
+			ignore = boolValue(manualAction(n), nil, "ignored?", "lib/gitlab/ci/config/entry/bridge.rb:83-85")
 		}
 		scheduling := "stage"
 		if n.Defined("needs") && !truthy(get(needs, "bridge")) {
@@ -73,7 +73,7 @@ var Bridge = &entry.Def{
 			kv{"needs", needs},
 			kv{"ignore", ignore},
 			kv{"when", n.Attr("when")},
-			kv{"scheduling_type", tree.NewSym(scheduling, m)},
+			kv{"scheduling_type", entry.Inject(tree.Symbol(scheduling), "scheduling_type", "lib/gitlab/ci/config/entry/bridge.rb:74")},
 			kv{"parallel", parallel},
 		)...)
 	},

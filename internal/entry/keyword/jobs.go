@@ -11,29 +11,17 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// Placeholders for the job classes gct-6sa implements; the orchestrator
-// replaces them with the real Defs at merge. Classification (their
-// `matching?` and `visible?`) is ported here, in findJobType.
-var (
-	jobPlaceholder    = entry.Unsupported("keyword.core.job") // Entry::Job (gct-6sa)
-	bridgePlaceholder = entry.Unsupported("keyword.core.job") // Entry::Bridge (gct-6sa)
-)
-
 // findJobType is Jobs.find_type: the first of Hidden, Job and Bridge whose
 // `matching?` accepts the name and config, nil when none does.
 func findJobType(name, config *tree.Node) *entry.Def {
 	if strings.HasPrefix(tree.KeyString(name), ".") { // Hidden.matching?
 		return Hidden
 	}
-	if config == nil || config.Kind() != tree.KindMap {
-		return nil
-	}
-	has := func(k string) bool { _, ok := config.Get(k); return ok }
 	switch {
-	case has("script") || has("run"): // Job.matching?
-		return jobPlaceholder
-	case has("trigger") || has("needs"): // Bridge.matching?
-		return bridgePlaceholder
+	case JobMatching(name, config):
+		return Job
+	case BridgeMatching(name, config):
+		return Bridge
 	}
 	return nil
 }

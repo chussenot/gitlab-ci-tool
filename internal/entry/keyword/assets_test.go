@@ -34,11 +34,12 @@ var assetKnown = map[string]string{}
 
 // TestAssetsAgainstGitLab runs Image, Services, Caches, Artifacts and
 // Environment on every occurrence of their keyword (top level, default:, a
-// job) in every case of their families. The messages at the location must be
-// GitLab's (repeated once per entry that holds the node through
-// inheritance), the warnings too, and the composed value of a job's own
-// keyword must be GitLab's composed one. When the class reports a TOOL
-// diagnostic, its messages must be among GitLab's.
+// job) in every case of their families. At a job's own keyword (one holder)
+// the messages and warnings at the location must be GitLab's, and the
+// composed value GitLab's composed one; at the top level and in default:,
+// which GitLab repeats once per holder, they must be among GitLab's (the
+// exact count is TestWholeConfigurationAgainstGitLab's). When the class
+// reports a TOOL diagnostic, its messages must be among GitLab's.
 func TestAssetsAgainstGitLab(t *testing.T) {
 	var names []string
 	for _, g := range []string{"image-*", "services-*", "cache-*", "artifacts-*", "environment-*"} {
@@ -62,14 +63,15 @@ func TestAssetsAgainstGitLab(t *testing.T) {
 						want = mergeOrdered(f.exp.Errors, want, f.errorsAt(strings.Join(append(append([]string(nil), at.ancestors...), kw.locationAlias), ":")))
 					}
 					got := res.Messages()
-					if res.Complete() {
-						if !repeated(want, got) {
+					own := len(at.ancestors) == 2 && at.ancestors[0] == "jobs"
+					if res.Complete() && own {
+						if !equalStrings(got, want) {
 							t.Errorf("%s: errors %q, GitLab %q", loc, got, want)
 						}
 					} else if !subset(got, want) {
 						t.Errorf("%s: errors %q not among GitLab's %q (tools %v)", loc, got, want, res.Tools)
 					}
-					if w, g := warningsAt(f.exp.Warnings, loc), res.WarningMessages(); !repeated(w, g) {
+					if w, g := warningsAt(f.exp.Warnings, loc), res.WarningMessages(); (own && !equalStrings(w, g)) || !subset(g, w) {
 						t.Errorf("%s: warnings %q, GitLab %q", loc, g, w)
 					}
 					checkComposed(t, res.Value())
@@ -139,23 +141,6 @@ func compareComposed(t *testing.T, f fixture, job, key string, v *tree.Node) {
 	if d := compat.Diff(want, got); d != "" {
 		t.Errorf("jobs:%s:%s value: %s", job, key, d)
 	}
-}
-
-// repeated reports whether want is got repeated k >= 1 times (or both empty):
-// a node held through inheritance reports its messages once per holder.
-func repeated(want, got []string) bool {
-	if len(got) == 0 {
-		return len(want) == 0
-	}
-	if len(want) == 0 || len(want)%len(got) != 0 {
-		return false
-	}
-	for i, w := range want {
-		if w != got[i%len(got)] {
-			return false
-		}
-	}
-	return true
 }
 
 func subset(got, want []string) bool {

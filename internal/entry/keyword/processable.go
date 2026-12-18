@@ -15,44 +15,43 @@ import (
 
 const processableUpstream = "lib/gitlab/ci/config/entry/processable.rb"
 
-// Placeholders for classes other beads own, wired at merge. Each is the
-// class of a `processable` entry; the functions below them stand for the
-// methods of those classes Processable calls.
-var (
-	// processableVariablesPlaceholder is Entry::Variables (gct-fdt).
-	processableVariablesPlaceholder = entry.Unsupported("keyword.core.variables")
-	// processableInheritPlaceholder is Entry::Inherit (gct-i59).
-	processableInheritPlaceholder = entry.Unsupported("inherit")
-	// processableEnvironmentPlaceholder is Entry::Environment (gct-kgc).
-	processableEnvironmentPlaceholder = entry.Unsupported("keyword.core.environment")
-)
-
-// variablesValueWithData is variables_entry.value_with_data (Entry::Variables,
-// gct-fdt). Placeholder: the class default {} when the job has no
-// `variables:`, nil (not computed) otherwise.
-var variablesValueWithData = func(variables *entry.Node) *tree.Node {
-	if variables.Specified() {
+// variablesValueWithData is variables_entry.value_with_data: each
+// variable's value_with_data under its name as a String. An invalid
+// variable (UnknownStrategy, which has no such method) gives nil.
+func variablesValueWithData(variables *entry.Node) *tree.Node {
+	if variables == nil {
 		return nil
 	}
-	return entry.Inject(tree.ErasedMap{}, "default variables of a job", "lib/gitlab/ci/config/entry/variables.rb:16-18")
-}
-
-// inheritVariablesValue is inherit_entry.variables_entry.value
-// (Entry::Inherit::Variables, gct-i59). Placeholder: the default true when
-// the job has no `inherit:`, nil (not computed) otherwise.
-var inheritVariablesValue = func(inherit *entry.Node) *tree.Node {
-	if inherit.Specified() {
-		return nil
+	m := variables.Normalized(variables.Config())
+	b := tree.NewMapBuilder(len(variables.Children()))
+	for _, c := range variables.Children() {
+		k := c.Key()
+		if k.Kind() != tree.KindStr {
+			k = tree.NewStr(tree.KeyString(k), variables.Normalized(k))
+		}
+		var data *tree.Node
+		switch c.Def() {
+		case SimpleVariable:
+			data = symMap(c.Normalized(c.Config()), false, kv{"value", c.Value()})
+		case ComplexVariable:
+			var raw *tree.Node
+			if x := c.Attr("expand"); c.Has("expand") {
+				raw = tree.NewBool(!truthy(x), c.Normalized(x))
+			}
+			data = symMap(c.Normalized(c.Config()), true, kv{"value", c.Value()}, kv{"raw", raw})
+		default:
+			return nil
+		}
+		b.Set(k, data)
 	}
-	return entry.Inject(true, "default inherit:variables", "lib/gitlab/ci/config/entry/inherit.rb")
+	return b.Node(m)
 }
 
-// inheritsDefault is inherit_entry.default_entry.inherit?(key)
-// (Entry::Inherit::Default, gct-i59), with the position of the setting that
-// allowed it. Placeholder: true when the job has no `inherit:`, false (not
-// computed) otherwise.
-var inheritsDefault = func(inherit *entry.Node, _ string) (bool, prov.Span) {
-	return !inherit.Specified(), prov.Span{}
+// inheritVariablesValue is inherit_entry&.variables_entry&.value: the
+// config of inherit:variables (true when absent), nil without an inherit
+// entry.
+func inheritVariablesValue(inherit *entry.Node) *tree.Node {
+	return inherit.Child("variables").Value()
 }
 
 var (
@@ -103,11 +102,11 @@ func processableChildren() []entry.Child {
 		{Key: "only", Def: Policy, Default: defaultOnly},
 		{Key: "except", Def: Policy},
 		{Key: "rules", Def: Rules, Metadata: map[string]any{"allowed_when": ruleAllowedWhen, "allowed_keys": ruleAllowedKeys}},
-		{Key: "variables", Def: processableVariablesPlaceholder, Metadata: map[string]any{"allowed_value_data": []string{"value", "expand"}}},
-		{Key: "inherit", Def: processableInheritPlaceholder, Default: func() *tree.Node {
+		{Key: "variables", Def: Variables, Metadata: map[string]any{"allowed_value_data": []string{"value", "expand"}}},
+		{Key: "inherit", Def: Inherit, Default: func() *tree.Node {
 			return entry.Inject(tree.ErasedMap{}, "default inherit:", processableUpstream+":76")
 		}},
-		{Key: "environment", Def: processableEnvironmentPlaceholder},
+		{Key: "environment", Def: Environment},
 		{Key: "interruptible", Def: entry.BooleanEntry, Inherit: true},
 	}
 }
@@ -164,7 +163,11 @@ func processableInherit(n, deps *entry.Node, key string, current *entry.Node) (*
 	if d == nil || current.Specified() {
 		return nil, prov.Span{}
 	}
-	return d.Child(key), via
+	var span prov.Span
+	if via != nil {
+		span = via.Span()
+	}
+	return d.Child(key), span
 }
 
 // processableValue is Processable#value, before its compact (the caller
@@ -179,7 +182,7 @@ func processableValue(n *entry.Node) []kv {
 		desc = d
 	}
 	if n.Defined("interruptible") {
-		interruptible = n.ChildValue("interruptible")
+		interruptible = n.Inherited("interruptible", n.ChildValue("interruptible"))
 	}
 	return []kv{
 		{"name", processableAttrs["name"](n)},

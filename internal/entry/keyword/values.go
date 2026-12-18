@@ -80,7 +80,7 @@ func childValue(n *entry.Node, key string) *tree.Node {
 	if c == nil || !c.Relevant() || !c.Valid() {
 		return nil
 	}
-	return c.Value()
+	return n.Inherited(key, c.Value())
 }
 
 // wrap is Array.wrap(v) (Array(v) for the non-Hash values it is called on):
