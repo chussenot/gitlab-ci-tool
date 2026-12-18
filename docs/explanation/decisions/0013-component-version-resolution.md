@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0013: Resolve component versions as GitLab's code does at the pin, and lock the result
 
-- Status: proposed
+- Status: accepted (2026-12-18, owner: option A)
 - Date: 2026-12-18
 - Bead: gct-3i4 (slice 4). The owner decides; this record carries the evidence and a
   recommendation.
@@ -225,16 +225,19 @@ policy (for example `lock --require-immutable`) rather than the default. Before 
 exits, run the tier-2 probes and amend this record with what Gitaly does for the rows marked
 "unverified live".
 
-## Question for the owner
+## Decision
 
-Should `lock` resolve a component's VERSION exactly as GitLab v19.7.0's code does (catalog
-version, then release tag, then git ref, with the silent fall-throughs), even where that
-contradicts the documented SHA > tag > branch precedence, with `check` reporting `~latest`,
-partial and branch references as a tool-side advisory rather than refusing them?
+Option A, accepted by the owner on 2026-12-18. `lock` resolves a component's VERSION as
+GitLab v19.7.0's code does (bundle, then catalog version, then release tag, then git ref,
+with the silent fall-throughs), even where that contradicts the documented order. `check`
+reports `~latest`, partial and branch references, and tags without a release, as a
+tool-side advisory and does not refuse them. Option C stays available as a later opt-in
+policy.
 
 ## Consequences
 
-To be completed when the owner decides. If A is accepted: the `gitlab` source implements the
-three-step lookup and records the step; `includes` and `explain` show requested reference,
-step, version and SHA; research/includes.md §6.2 and §11 point here; and the tier-2 probes
-become compatibility cases.
+The `gitlab` source implements the three-step lookup and records the step that matched;
+`includes` and `explain` show the requested reference, step, version and SHA;
+research/includes.md §6.2 and §11 point here. The tier-2 probes listed above are run before
+slice 4 exits, this record is amended with what Gitaly does for the rows marked "unverified
+live", and the probes become compatibility cases.
