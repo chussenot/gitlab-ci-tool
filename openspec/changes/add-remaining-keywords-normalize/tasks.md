@@ -78,7 +78,7 @@ is copied.
 
 ## 14. Show own-value rewrites in explain and trace (gct-auo.17)
 
-- [ ] 14.1 Make `explain` and `trace` show the in-place rewrite and its `normalize` derivation for a job's own `retry`, `allow_failure`, `image` and `artifacts:reports`; verify `explain a.retry.when` prints `[always]` as `dump` does
+- [x] 14.1 Make `explain` and `trace` show the in-place rewrite and its `normalize` derivation for a job's own `retry`, `allow_failure`, `image` and `artifacts:reports`; verify `explain a.retry.when` prints `[always]` as `dump` does
 
 ## 15. Document the slice (gct-2ak)
 
