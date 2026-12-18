@@ -1,0 +1,4 @@
+exit: 0
+--- stdout ---
+{"valid":true,"errors":[],"warnings":[],"merged_yaml":"---\n\".base-template\":\n  image: alpine\n  tags:\n  - docker\n  script:\n  - make\n\".go-template\":\n  image: alpine\n  tags:\n  - docker\n  script:\n  - make\n  extends: \".base-template\"\nbuild:\n  image: golang:1.25\n  tags:\n  - docker\n  script:\n  - make\n  extends: \".go-template\"\n","includes":[{"type":"local","location":"templates/language.yml","blob":null,"raw":null,"extra":{},"context_project":null,"context_sha":null},{"type":"local","location":"templates/base.yml","blob":null,"raw":null,"extra":{},"context_project":null,"context_sha":null}]}
+--- stderr ---

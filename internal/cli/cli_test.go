@@ -139,7 +139,13 @@ var goldenCases = []goldenCase{
 	{"check-unsupported", "unsupported-remote", []string{"check"}, 2},
 	{"check-syntax-error", "syntax-error", []string{"check"}, 1},
 	{"check-syntax-error-lint", "syntax-error", []string{"check", "--mode", "lint"}, 1},
-	{"check-gitlab-format", "threefile", []string{"check", "--format", "gitlab"}, 3},
+	{"check-gitlab-valid", "lint-valid", []string{"check", "--format", "gitlab"}, 0},
+	{"check-gitlab-includes", "threefile", []string{"check", "--format", "gitlab"}, 0},
+	{"check-gitlab-entry-error", "entry-error", []string{"check", "--format", "gitlab"}, 1},
+	{"check-gitlab-failed", "missing-include", []string{"check", "--format", "gitlab"}, 1},
+	{"check-gitlab-warnings", "warnings", []string{"check", "--format", "gitlab"}, 0},
+	{"check-gitlab-incomplete", "release", []string{"check", "--format", "gitlab"}, 2},
+	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
 	// usage
 	{"missing-entry", "threefile", []string{"check", "ci.yml"}, 3},

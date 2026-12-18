@@ -35,7 +35,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check --format gitlab` (the CI Lint JSON) is not implemented yet |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job` |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 
@@ -47,6 +47,32 @@ fixed key order. The same files and arguments always give the same bytes.
 The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
 [first tutorial](../tutorials/first-provenance.md).
+
+## check --format gitlab
+
+`check --format gitlab` prints one line of JSON in the shape of the answer of GitLab's
+CI Lint API (`POST /projects/:id/ci/lint`), with no envelope and nothing on standard
+error, so that a script written against the API can read it. The exit code is the one
+`check` gives in any other format.
+
+| Key | Value |
+|---|---|
+| `valid` | `true` only when `check` exits 0 |
+| `errors` | The errors of the GitLab view, in order |
+| `warnings` | The warnings of the GitLab view, in order, at most 25 (GitLab's `Warnings::MAX_LIMIT`) |
+| `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) |
+| `includes` | One object per include, keys `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`; `null` when `merged_yaml` is. `blob`, `raw`, `context_project` and `context_sha` name the GitLab instance, project and commit, which the tool does not know: they are always `null` |
+| `not_checked` | Only when `check` exits 2: one string per `TOOL` diagnostic (an unsupported feature), in order. `valid` is then `false` even when `errors` is empty |
+
+The API's `jobs` key (`include_jobs`) is not printed. The API reads the content as
+CI Lint does, which is `--mode lint`: in the default `pipeline` mode an error of the
+include or YAML stages carries the `` `.gitlab-ci.yml`: `` prefix that the API's never
+does.
+
+```console
+$ gitlab-ci-tool check --format gitlab --mode lint
+{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[]}
+```
 
 ## Exit codes
 

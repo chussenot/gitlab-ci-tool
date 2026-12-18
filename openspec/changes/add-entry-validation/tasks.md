@@ -75,8 +75,8 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 12b. Implement check --format gitlab (gct-auo.9)
 
-- [ ] 12b.1 Print the CI Lint object (`valid`, `errors`, `warnings`, `merged_yaml`, `includes`, no `jobs`) from the GitLab view; verify goldens for a valid configuration, a certain error and warnings against the recorded GitLab strings
-- [ ] 12b.2 On exit 2 print `valid: false` with `not_checked`, one entry per `TOOL` diagnostic; verify `valid` is never true on exit 2 and `not_checked` is absent on exits 0 and 1
+- [x] 12b.1 Print the CI Lint object (`valid`, `errors`, `warnings`, `merged_yaml`, `includes`, no `jobs`) from the GitLab view; verify goldens for a valid configuration, a certain error and warnings against the recorded GitLab strings
+- [x] 12b.2 On exit 2 print `valid: false` with `not_checked`, one entry per `TOOL` diagnostic; verify `valid` is never true on exit 2 and `not_checked` is absent on exits 0 and 1
 
 ## 13. Document the slice (gct-e5q)
 

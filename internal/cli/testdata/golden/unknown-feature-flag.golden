@@ -10,6 +10,7 @@ Usage:
 
 Commands:
   check [FILE]          Print the GitLab view and the extended view of the diagnostics
+                        (--format gitlab: the CI Lint API's JSON)
   dump [FILE]           Print the configuration after a stage (--stage, --provenance)
   includes [FILE]       Print the include graph (--format tree|dot|json)
   explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
@@ -24,7 +25,7 @@ Flags of the configuration commands:
   -C DIR                repository root (default .)
   -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
   --mode pipeline|lint  GitLab entry point to reproduce (default pipeline)
-  --format FORMAT       output format; text or json for every command
+  --format FORMAT       output format; text or json for every command, gitlab for check
   --setting NAME=VALUE  override an application setting (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
 

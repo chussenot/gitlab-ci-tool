@@ -1,0 +1,4 @@
+exit: 2
+--- stdout ---
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":[]}
+--- stderr ---
