@@ -25,7 +25,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `compat-matrix-check` | Fail if regenerating the matrix would change the page | `go` |
 | `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
 | `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
-| `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped (`tools/upstream`, [§ below](#upstream-map)) | `go` |
+| `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped; with `GITLAB_DIR` set to a checkout at the pin, also check the upstream files and the entry-class inventory (`tools/upstream`, [§ below](#upstream-map)) | `go` (no checkout); `oracle-recheck` (with one) |
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `docs-serve` | Local preview with live reload | |
@@ -119,7 +119,7 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
 
 | Command | Does |
 |---|---|
-| `mise run upstream-check` | Checks that every mapped Go path exists, no `// Upstream:` header is unmapped, and every line of `tools/upstream/unsupported-entries.txt` (an entry class the tool does not port, with its reason) is not also mapped. Upstream files are not checked without a checkout. |
+| `mise run upstream-check` | Checks that every mapped Go path exists, no `// Upstream:` header is unmapped, and every line of `tools/upstream/unsupported-entries.txt` (an entry class the tool does not port, with its reason) is not also mapped. When `GITLAB_DIR` is set and is a directory, it runs `check --gitlab "$GITLAB_DIR"` (the row below); otherwise upstream files and the entry-class inventory are not checked, and the output says so. The pull request CI job has no checkout; the weekly `.github/workflows/oracle-recheck.yml` runs the task against the checkout of the oracle image. |
 | `mise run oracle-check` | Slow, not part of `check`. Builds the oracle container (`tools/oracle/Dockerfile`) and runs `oracle record --check testdata/compat`: fails, naming the case and field, when a committed recording differs from what GitLab's code answers now. Needs docker; runs weekly as `.github/workflows/oracle-recheck.yml`. |
 | `mise run oracle-tier2-test` | The tier-2 comparison's unit tests (`ruby tools/oracle/test/tier2_test.rb`): fake API responses, no Docker, no gems; not part of `check` because Ruby is not a pinned tool. The run itself, `tools/oracle/tier2 run`, boots the pinned GitLab EE container, lints every case through the CI Lint API and fails on an unexplained difference with tier 1; it needs docker and runs weekly as `.github/workflows/oracle-tier2.yml`. |
 | `mise run pr-artifact -- <pr>` | Publishes the status report (per-slice plan progress, open work, compatibility replay by area) to the pull request's Artifacts tab; the same name updates the artifact, so run it after each push. Needs `gh` with write access to the pull request. |
