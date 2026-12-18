@@ -116,3 +116,4 @@ INC020 INCComponent
 INC021 INCArtifact
 LINT009 LINTRemoteCache
 LINT010 LINTFloatingComponent
+INC022 INCTemplatePath

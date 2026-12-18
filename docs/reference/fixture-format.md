@@ -104,8 +104,8 @@ for a case whose only uncompared fields were those two, is gone.
 
 Every `not-implemented` case also names, in `blocked_by`, why the engine did not claim
 every field: the feature id of each `TOOL` diagnostic it met (`expr`, `include.template`, …)
-or a reason of the engine adapter (`case.variables` and `case.feature-flags` for a case the
-runner does not replay, `render.merged` for a value it cannot write, the code of an
+or a reason of the engine adapter (`case.feature-flags` for a feature flag the pinned profile
+does not list or a value that is not a boolean, `render.merged` for a value it cannot write, the code of an
 incomplete diagnostic such as an unreadable source). The replay test logs the count of cases
 per status and of not-implemented cases per reason.
 

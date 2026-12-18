@@ -154,6 +154,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC019` | error | Component include in a file without a project | `Unable to use components outside of a project context` |
 | `INC020` | error | Component not resolved | `Component '<address>' - <reason>` |
 | `INC021` | error | Artifact include outside a child pipeline | `Including configs from artifacts is only allowed when triggering child pipelines` |
+| `INC022` | error | Template name fails the path check | `Undefined error (<correlation id>)` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -176,6 +177,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC019`** (`diag.INCComponentNoProject`): A file included by `template:` or `remote:` has no project, so a `component:` include inside it is refused. Upstream: `lib/gitlab/ci/config/external/file/component.rb:57`.
 - **`INC020`** (`diag.INCComponent`): The lock entry of a `component:` include records GitLab's failure: an address of another instance, a `~latest` or partial version of a project that is not a catalog resource, or no template at the resolved version (`content not found`). Upstream: `lib/gitlab/ci/config/external/file/component.rb:61`.
 - **`INC021`** (`diag.INCArtifact`): `artifact:` includes resolve only in a child pipeline triggered with `trigger:include`, which the tool does not analyse. Upstream: `lib/gitlab/ci/config/external/file/artifact.rb:51`.
+- **`INC022`** (`diag.INCTemplatePath`): A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
 
 ## `EXT`
 
@@ -333,7 +335,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 - **`LINT005`** (`diag.LINTSymlink`): GitLab reads files from the git tree, where a symbolic link is a blob holding the link's target path, so the content is that path, not the target's content.
 - **`LINT006`** (`diag.LINTIncludeCycle`): A file includes itself, directly or through other files. GitLab has no cycle detection: it expands the cycle until the include limit.
 - **`LINT007`** (`diag.LINTDuplicateInclude`): GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.
-- **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
+- **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
 - **`LINT009`** (`diag.LINTRemoteCache`): `cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.
 - **`LINT010`** (`diag.LINTFloatingComponent`): A component's version is `~latest`, a partial version (`1`, `1.2`), or a branch or tag that resolved as a git ref rather than through a catalog version or a release. GitLab resolves it again on every pipeline, so it can name another commit after `lock` pinned it; the analysis reads the pinned commit, named with the date it was resolved. `lock --update` resolves it again. A full version resolved through the catalog or a release, and a full commit SHA, are not reported (ADR-0013). Upstream: `lib/gitlab/ci/components/instance_path.rb:55-64`.
 

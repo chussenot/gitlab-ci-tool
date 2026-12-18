@@ -246,16 +246,19 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - the typing of a job's `inputs:` keyword, and the few input values whose coercion the
   tool does not reproduce (a binary string, a `!reference`, a `regex` RE2 may treat
   differently) (`inputs.types`); interpolation with the feature flags
-  `ci_inputs_default_interpolation`, `ci_limit_interpolated_config_size` or
-  `ci_validate_spec_input_rules` turned on (`inputs.defaults`, `interp.limits`);
+  `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
+  `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
+  cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
 - a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
-  component or one read with the feature flag `ci_spec_include_own_context` off
-  (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
+  component (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
   missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
   `spec.include` entry;
 - a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
   content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`
   (`SRC010`): see [Lock external includes](../how-to/lock-external-includes.md);
+- in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
+  template directory once URL-decoded, for example), on which the CI Lint returns no result
+  (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

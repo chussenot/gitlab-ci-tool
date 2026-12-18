@@ -312,7 +312,6 @@ func TestUnsupported(t *testing.T) {
 		include string
 		feature string
 	}{
-		{"{template: ../Bash.gitlab-ci.yml}", "include.template"}, // GitLab raises PathTraversalAttackError
 		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "rules.changes"},
 		{"{local: a.yml, rules: [{exists: {paths: [a.yml], project: g/p}}]}", "include.rules"},
 		{"{local: a.yml, inputs: {x: 1}}", "include.inputs"},
@@ -342,6 +341,23 @@ func TestUnsupported(t *testing.T) {
 				t.Errorf("root %s: the include was not skipped", got)
 			}
 		})
+	}
+}
+
+// TestTemplatePathRaises: a template name that fails the path check raises
+// in pass 2, before any file of its list is loaded: pipeline creation fails
+// with the catch-all error alone; the CI Lint has no result (TOOL001).
+func TestTemplatePathRaises(t *testing.T) {
+	files := map[string]string{
+		".gitlab-ci.yml": "include: [missing.yml, {template: '%2e%2e/Bash.gitlab-ci.yml'}]\njob: {script: x}\n",
+	}
+	res := run(t, files)
+	if got := gitlabErrors(res.Diags); !slices.Equal(got, []string{"Undefined error (00000000000000000000000000)"}) || res.Root != nil || !res.Complete {
+		t.Errorf("pipeline: GitLab view %q, root %v, complete %v\n%s", got, res.Root, res.Complete, dumpDiags(res.Diags))
+	}
+	res = run(t, files, lint)
+	if got := gitlabErrors(res.Diags); len(got) > 0 || res.Complete {
+		t.Errorf("lint: GitLab view %q, complete %v\n%s", got, res.Complete, dumpDiags(res.Diags))
 	}
 }
 

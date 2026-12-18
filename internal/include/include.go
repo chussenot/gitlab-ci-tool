@@ -272,7 +272,7 @@ func (p *processor) lintRoot() *tree.Node {
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if al, ok := p.opts.Loader.(ArgsLoader); ok {
-		node, ds = al.LoadArgs(doc, p.args(nil, lvl))
+		node, ds = al.LoadArgs(doc, p.args(nil, lvl, lvl.vars))
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}

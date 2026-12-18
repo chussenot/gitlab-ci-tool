@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // blockRE is Template::BLOCK_REGEXP. GitLab runs it through RE2
@@ -54,6 +55,8 @@ type block struct {
 type template struct {
 	inputs    *tree.Node // the context's inputs Hash
 	component *tree.Node // the context's component data, sliced
+	vars      vars.Collection
+	unset     func(name string)
 	ruby34    bool
 	limit     int // MAX_BLOCKS
 

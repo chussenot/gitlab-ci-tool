@@ -114,6 +114,9 @@ const (
 	INCComponent Code = "INC020"
 	// INCArtifact: an artifact include outside a child pipeline.
 	INCArtifact Code = "INC021"
+	// INCTemplatePath: a template name fails GitLab's path check, which
+	// raises past the configuration code.
+	INCTemplatePath Code = "INC022"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -149,8 +152,8 @@ const (
 	LINTIncludeCycle Code = "LINT006"
 	// LINTDuplicateInclude: the same file is included more than once.
 	LINTDuplicateInclude Code = "LINT007"
-	// LINTUnsetVariables: variables read by include locations or rules are
-	// not set in the evaluation context.
+	// LINTUnsetVariables: variables read by include locations, rules or
+	// expand_vars are not set in the evaluation context.
 	LINTUnsetVariables Code = "LINT008"
 	// LINTRemoteCache: a remote include's cache: has no effect offline.
 	LINTRemoteCache Code = "LINT009"
@@ -573,6 +576,13 @@ var registry = []Info{
 		GitLab:      "Including configs from artifacts is only allowed when triggering child pipelines",
 		Upstream:    "lib/gitlab/ci/config/external/file/artifact.rb:51",
 	},
+	{
+		Code: INCTemplatePath, Name: "INCTemplatePath", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Template name fails the path check",
+		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
 	{
@@ -675,7 +685,7 @@ var registry = []Info{
 	{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
-		Description: "An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+		Description: "An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
 	},
 	{
 		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,

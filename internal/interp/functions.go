@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // function is one function of a block, matched by FunctionsStack#build_stack.
@@ -105,23 +106,30 @@ func clampDigits(digits string, size int) int {
 	return int(i.Int64())
 }
 
-// variableRE is ExpandVariables::VARIABLES_REGEXP.
-var variableRE = regexp.MustCompile(`\$[a-zA-Z_][a-zA-Z0-9_]*|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}|%[a-zA-Z_][a-zA-Z0-9_]*%`)
-
-// expandVars is Functions::ExpandVars. Without a variable reference the value
-// is unchanged; with one, the result depends on the project's variables
-// (predefined, project, group, instance, masked or not), which the tool does
-// not know.
-func expandVars(t *template, v *tree.Node, _ *block, at *tree.Node, _ *function) (*tree.Node, []string) {
+// expandVars is Functions::ExpandVars: ExpandVariables.expand_existing with
+// the context's variables, fail_on_masked. An unknown variable is kept as
+// written, and noted as unset.
+func expandVars(t *template, v *tree.Node, _ *block, _ *tree.Node, _ *function) (*tree.Node, []string) {
 	s, ok := v.Str()
 	if !ok {
 		return nil, []string{"invalid input type: expand_vars can only be used with string inputs"}
 	}
-	if variableRE.MatchString(s) {
-		t.unsure("interp.functions", "expand_vars on a value that references variables (the project's variables are not known)", at)
-		return nil, nil
+	e, refs := vars.ExpandExisting(s, t.vars)
+	for _, r := range refs {
+		if !r.Set {
+			if t.unset != nil {
+				t.unset(r.Name)
+			}
+			continue
+		}
+		if x, _ := t.vars.Get(r.Name); x.Masked {
+			return nil, []string{"variable expansion error: masked variables cannot be expanded"}
+		}
 	}
-	return v, nil
+	if e == s {
+		return v, nil
+	}
+	return derived(e, v), nil
 }
 
 // posixEscape is Functions::PosixEscape: Shellwords.shellescape.

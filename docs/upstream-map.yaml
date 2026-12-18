@@ -53,7 +53,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
   - go: internal/interp/load.go
-    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; with ci_spec_include_own_context off, or without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
+    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/interpolation/interpolator.rb
@@ -95,7 +95,7 @@ entries:
       - path: lib/gitlab/ci/config/interpolation/access.rb
       - path: lib/gitlab/ci/config/interpolation/context.rb
   - go: internal/interp/functions.go
-    note: "the functions at the pin; expand_vars with a variable reference is reported unsupported (the project's variables are not known)"
+    note: "the functions at the pin; expand_vars reads the context's variables (the includer's, as yaml_context does)"
     upstream:
       - path: lib/gitlab/ci/config/interpolation/functions_stack.rb
       - path: lib/gitlab/ci/config/interpolation/functions/base.rb
@@ -200,7 +200,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 63-69
   - go: internal/include/header.go
-    note: "External::Header::Processor in the declaring file's context (ci_spec_include_own_context on): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
+    note: "External::Header::Processor in header_include_context (the declaring file's context, its includer's with ci_spec_include_own_context off): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
     upstream:
       - path: lib/gitlab/ci/config/external/header/processor.rb
       - path: lib/gitlab/ci/config/external/header/mapper.rb
@@ -262,6 +262,8 @@ entries:
       - path: lib/gitlab/ci/config/external/file/template.rb
       - path: lib/gitlab/ci/config/external/context.rb
         lines: 108-122
+      - path: lib/gitlab/ci/pipeline/chain/config/process.rb
+        lines: 33-40
   - go: internal/include/ruby.go
     note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
     upstream:
@@ -648,7 +650,9 @@ entries:
       - path: lib/gitlab/template/base_template.rb
         lines: 22-24
       - path: lib/gitlab/path_traversal.rb
-        lines: 10-12
+        lines: 12-34
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
+        lines: 20-27
   - go: internal/source/online/online.go
     note: "the http source of lock --allow-network: File::Remote's timeouts and status handling (a 4xx is locked as GitLab's error; a 5xx, a timeout or a connection error is not locked); one attempt where GitLab retries; the address, redirect and credential rules are the tool's own"
     upstream:

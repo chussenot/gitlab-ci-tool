@@ -11,7 +11,7 @@
 // errors are INP diagnostics, selected and joined as the interpolator does.
 // spec:include is resolved by the caller (Args.Header, internal/include).
 // What the tool cannot decide (spec:include without a caller, rule
-// conditions, the project's variables, some JSON coercions and regular
+// conditions, some JSON coercions and regular
 // expressions, the feature flags that change interpolation) is a TOOL
 // diagnostic at error severity: the file is not loaded and the analysis is
 // incomplete.
@@ -31,6 +31,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
@@ -45,8 +46,9 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 type Args struct {
 	// Inputs is the include's `inputs:` node as written, nil for none.
 	Inputs *tree.Node
-	// Header resolves the header's spec:include in the file's own context
-	// (External::Header::Processor with header_include_context); nil when
+	// Header resolves the header's spec:include in header_include_context
+	// (External::Header::Processor): the file's own context, its includer's
+	// with ci_spec_include_own_context off; nil when
 	// there is no context, and spec:include is then a TOOL diagnostic.
 	Header func(spec *tree.Node) HeaderResult
 	// Component is the component data of the file's context (a component
@@ -54,6 +56,11 @@ type Args struct {
 	// version and reference; nil elsewhere, where it is empty. A file with
 	// component data is a component's, where spec:include is refused.
 	Component *tree.Node
+	// Variables are the yaml_context's variables (the includer's context),
+	// which expand_vars reads; Unset, when set, is told each variable
+	// expand_vars reads that is not among them.
+	Variables vars.Collection
+	Unset     func(name string)
 }
 
 // HeaderResult is what External::Header::Processor#perform leaves.
@@ -146,10 +153,8 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		return result{errs: h.errs}
 	}
 	at := spanOf(hdr)
-	for flag, feature := range map[string]string{"ci_inputs_default_interpolation": "inputs.defaults", "ci_limit_interpolated_config_size": "interp.limits"} {
-		if prof.FeatureFlag(flag) {
-			return result{tool: &unsure{feature, "interpolation with feature flag " + flag + " on", at}}
-		}
+	if prof.FeatureFlag("ci_limit_interpolated_config_size") {
+		return result{tool: &unsure{"interp.limits", "interpolation with feature flag ci_limit_interpolated_config_size on", at}}
 	}
 	if prof.FeatureFlag("ci_validate_spec_input_rules") && hasRules(h.inputs) {
 		return result{tool: &unsure{"inputs.defaults", "input rules with feature flag ci_validate_spec_input_rules on", at}}
@@ -159,11 +164,8 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	specInputs, specErrs := h.inputs, []failure(nil)
 	if h.include != nil {
 		spec, _ := hdr.Get("spec")
-		switch {
-		case inc == nil:
+		if inc == nil {
 			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
-		case !prof.FeatureFlag("ci_spec_include_own_context"):
-			return result{tool: &unsure{"spec.include", "spec:include with feature flag ci_spec_include_own_context off", spanOf(h.include)}}
 		}
 		hr := inc(spec)
 		switch {
@@ -182,6 +184,9 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
+	if prof.FeatureFlag("ci_inputs_default_interpolation") && !in.orderIrrelevant() {
+		return result{tool: &unsure{"inputs.defaults", "inputs whose defaults or rules depend on each other in a cycle or through an `if`, with feature flag ci_inputs_default_interpolation on", at}}
+	}
 	if specErrs = append(specErrs, in.errors()...); len(specErrs) > 0 {
 		return result{errs: specErrs}
 	}
@@ -189,7 +194,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, component: componentData(a.Component, h.component), ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:
