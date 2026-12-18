@@ -566,9 +566,11 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 	}
 	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
 	if err != nil {
+		// The resolver's error names the path as read: the masked values in it.
+		msg := vars.Scrub(err.Error(), lvl.vars)
 		switch {
 		case errors.Is(err, source.ErrRead):
-			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.shown, err)))
+			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %s", f.shown, msg)))
 		case errors.Is(err, source.ErrUnsupported):
 			f.status = EdgeUnsupported
 			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.shown))
@@ -579,10 +581,12 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 			}
 			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
 				fmt.Sprintf("Local file `%s` does not exist!", f.shown),
-				fmt.Sprintf("%s: %v", f.shown, err)))
+				fmt.Sprintf("%s: %s", f.shown, msg)))
 		}
 		return nil, false
 	}
+	// The document is named as GitLab's metadata names it (masked_location).
+	fetched.Location, fetched.Display = f.shown, vars.Scrub(fetched.Display, lvl.vars)
 	if source.Blank(fetched.Bytes) {
 		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
 			fmt.Sprintf("Local file `%s` is empty!", f.shown),

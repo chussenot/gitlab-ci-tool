@@ -84,9 +84,10 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 }
 
 // masked is req as keyed, shown and locked: the values of lvl's masked
-// variables masked. Only the network source sees the values.
+// variables masked, in every form (vars.Scrub: the project is lowercased
+// before it gets here). Only the network source sees the values.
 func masked(req lock.Request, lvl *level) lock.Request {
-	return req.Masked(func(s string) string { return vars.Mask(s, lvl.vars) })
+	return req.Masked(func(s string) string { return vars.Scrub(s, lvl.vars) })
 }
 
 // lockGet asks the external source for req on behalf of f. A Get error is
@@ -186,8 +187,8 @@ func (p *processor) projectExtra(f *file, lvl *level) *tree.Map {
 		return tree.NewStr(value, inject(name+" defaults to "+value))
 	}
 	b := tree.NewMapBuilder(2)
-	b.Set(tree.NewSym("project", inject("include metadata key")), str("project", vars.Mask(p.projectName(f), lvl.vars)))
-	b.Set(tree.NewSym("ref", inject("include metadata key")), str("ref", vars.Mask(p.projectRef(f), lvl.vars)))
+	b.Set(tree.NewSym("project", inject("include metadata key")), str("project", vars.Scrub(p.projectName(f), lvl.vars)))
+	b.Set(tree.NewSym("ref", inject("include metadata key")), str("ref", vars.Scrub(p.projectRef(f), lvl.vars)))
 	return b.Freeze()
 }
 
@@ -199,7 +200,9 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 	if !ok {
 		return nil, false
 	}
-	mName, mRef := vars.Mask(name, lvl.vars), vars.Mask(ref, lvl.vars)
+	// GitLab masks the name after downcasing it, so a mixed-case value
+	// escapes its mask; Scrub masks the lowercased form too.
+	mName, mRef := vars.Scrub(name, lvl.vars), vars.Scrub(ref, lvl.vars)
 	fail := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab+" (lock entry "+e.Key+")"))
 		return nil, false

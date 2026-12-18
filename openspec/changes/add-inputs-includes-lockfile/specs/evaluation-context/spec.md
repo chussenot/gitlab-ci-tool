@@ -25,6 +25,10 @@ the fields below; slice 5 adds fields for `simulate` under the same versioning r
 - **WHEN** the context gives `{"key": "DIR", "value": "ci"}` and the entry includes `$DIR/a.yml`
 - **THEN** `ci/a.yml` is included (fixture `include/variables-local`)
 
+#### Scenario: A value GitLab cannot mask
+- **WHEN** the context gives `{"key": "TOKEN", "value": "ab", "masked": true}`, or a masked value with a character outside `[a-zA-Z0-9_+=/@:.~-]` (GitLab's `Ci::Maskable::REGEX`)
+- **THEN** every command exits 3 with a usage error naming `TOKEN` and not its value
+
 #### Scenario: YAML variables are not seen
 - **WHEN** the entry defines `variables: {DIR: ci}` and includes `$DIR/a.yml` with no context
 - **THEN** the location expands to `/a.yml` (fixture `include/variables-yaml-not-used`)

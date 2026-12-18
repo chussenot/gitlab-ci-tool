@@ -46,7 +46,9 @@ A lockfile that does not parse, lacks a required field, holds an unknown field, 
 The value of a variable the `--context` file marks `masked` is never written: wherever it
 appears in `key`, `request`, `resolved` or `failure`, the file holds GitLab's masked form
 (`[MASKED]` followed by `x` up to the value's byte length), the form every diagnostic shows,
-and `check` finds the entry by it. Only `lock --allow-network` sends the real value.
+and `check` finds the entry by it. The value is masked in its other forms too: lowercased
+(a `project:` path, which GitLab downcases), uppercased and percent-encoded. Only `lock
+--allow-network` sends the real value.
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
 attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, and a

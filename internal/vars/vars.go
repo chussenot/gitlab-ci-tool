@@ -5,13 +5,15 @@
 // Package vars is GitLab's CI variable collection as far as include
 // evaluation reads it: the raw lookup of Variables::Collection (the
 // variables_hash that `include:rules:if` sees), ExpandVariables.expand and
-// expand_existing (include locations), and MaskSecret (include messages).
+// expand_existing (include locations), and MaskSecret (include messages),
+// with Scrub, the tool's stricter masking of every output.
 // Sorting, nested expansion (sort_and_expand_all) and scopes are slice 5.
 //
 // It is layer L1 and imports only the standard library.
 package vars
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 )
@@ -146,6 +148,48 @@ func Mask(s string, c Collection) string {
 		s = strings.ReplaceAll(s, v.Value, mask)
 	}
 	return s
+}
+
+// Scrub is Mask, then the same mask over the forms a value takes once
+// transformed on its way to an output: lowercased (a project path),
+// uppercased, and percent-encoded as a URL path segment, a URL path or a
+// query (a transport error's URL). GitLab's MaskSecret replaces the literal
+// only; the tool must never print a masked value in any form.
+func Scrub(s string, c Collection) string {
+	s = Mask(s, c)
+	for _, v := range c {
+		if !v.Masked || blank(s) || blank(v.Value) {
+			continue
+		}
+		mask := Mask(v.Value, Collection{v})
+		for _, f := range []func(string) string{strings.ToLower, strings.ToUpper, func(s string) string { return s }} {
+			x := f(v.Value)
+			// url.PathEscape, url.QueryEscape and URL.EscapedPath.
+			for _, form := range []string{x, escape(x, "$&+:=@", false), escape(x, "", true), escape(x, "$&+,/:;=@", false)} {
+				s = strings.ReplaceAll(s, form, mask)
+			}
+		}
+	}
+	return s
+}
+
+// escape is net/url's percent-encoding (vars does no I/O, so it does not
+// import net/url): a byte other than an ASCII letter or digit, -_.~ and
+// keep is %XX, a space + when plus.
+func escape(s, keep string, plus bool) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("-_.~"+keep, c) >= 0:
+			b.WriteByte(c)
+		case c == ' ' && plus:
+			b.WriteByte('+')
+		default:
+			fmt.Fprintf(&b, "%%%02X", c)
+		}
+	}
+	return b.String()
 }
 
 // blank is String#blank? for the masking guard (present?).

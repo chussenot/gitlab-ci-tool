@@ -119,6 +119,9 @@ type invocation struct {
 	stdout io.Writer
 	stderr io.Writer
 	env    Env
+	// secrets are the --context's masked values, scrubbed from stdout,
+	// stderr and the lockfile.
+	secrets *secrets
 }
 
 type command struct {
@@ -147,7 +150,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer, env Env) int
 	if stdin == nil {
 		stdin = strings.NewReader("")
 	}
-	code, err := dispatch(&invocation{ctx: context.Background(), stdin: stdin, stdout: stdout, stderr: stderr, env: env}, args)
+	sec := &secrets{}
+	outW, errW := &scrubWriter{w: stdout, s: sec}, &scrubWriter{w: stderr, s: sec}
+	defer outW.Flush()
+	defer errW.Flush()
+	stdout, stderr = outW, errW
+	code, err := dispatch(&invocation{ctx: context.Background(), stdin: stdin, stdout: stdout, stderr: stderr, env: env, secrets: sec}, args)
 	var ue *usageError
 	switch {
 	case err == nil:
@@ -176,7 +184,7 @@ func dispatch(inv *invocation, args []string) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	case "--version", "-v":
-		return runVersion(&invocation{ctx: inv.ctx, stdout: inv.stdout, stderr: inv.stderr, env: inv.env})
+		return runVersion(&invocation{ctx: inv.ctx, stdout: inv.stdout, stderr: inv.stderr, env: inv.env, secrets: inv.secrets})
 	}
 	for _, c := range commands {
 		if c.name == name {

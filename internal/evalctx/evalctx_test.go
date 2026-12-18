@@ -18,7 +18,7 @@ func TestNewUsesDefaultProfile(t *testing.T) {
 
 func TestParse(t *testing.T) {
 	c, err := Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1",
-		"variables": [{"key": "A", "value": "1", "masked": true}, {"key": "F", "value": "x", "file": true}],
+		"variables": [{"key": "A", "value": "Ab+/Cd9_@:.~-=", "masked": true}, {"key": "F", "value": "x", "file": true}],
 		"project": {"full_path": "g/p", "sha": "abc"}, "changed_paths": []}`))
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,13 @@ func TestParse(t *testing.T) {
 		t.Errorf("null changed paths: %#v, %v", c.ChangedPaths, err)
 	}
 	for _, bad := range []string{`{"schema": "gitlab-ci-tool/context/v1", "variabels": []}`, `{"schema": "v2"}`, `{}`, `[`,
-		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A"}]}`} {
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A"}]}`,
+		// Ci::Maskable::REGEX: 8 characters at least, of its alphabet.
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "1234567", "masked": true}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "12345678 ", "masked": true}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "pässwörd1", "masked": true}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "12345678%", "masked": true}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "12345678\n", "masked": true}]}`} {
 		if _, err := Parse([]byte(bad)); err == nil {
 			t.Errorf("Parse(%s) succeeded", bad)
 		}

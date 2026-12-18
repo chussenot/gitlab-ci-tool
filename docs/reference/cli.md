@@ -123,7 +123,11 @@ but the token variable of `lock --allow-network`.
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
 `variables` are the configuration variables include locations and `include:rules` read; a
-masked value is masked in every message. `changed_paths` is the push's changed files for
+masked value is masked in every message, in every output and in the lockfile, also where it
+appears lowercased, uppercased or percent-encoded (a project path, a URL in a transport
+error). A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
+and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
+message names the variable, not its value. `changed_paths` is the push's changed files for
 `rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),
 `[]` means nothing changed; `--mode lint` ignores it, as CI Lint has no push. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,

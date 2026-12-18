@@ -166,7 +166,8 @@ func TestLockGoldens(t *testing.T) {
 // check finds the entries again (golden lock-variables-masked).
 func TestLockMaskedVariables(t *testing.T) {
 	const secret = "s3cr3t-T0KEN-value"
-	dir := writeCI(t, "include:\n  - remote: https://example.com/$TOKEN/ci.yml\n  - remote: https://example.com/$TOKEN/missing.yml\njob:\n  script: echo\n")
+	dir := writeCI(t, "include:\n  - remote: https://example.com/$TOKEN/ci.yml\n  - remote: https://example.com/$TOKEN/missing.yml\n"+
+		"  - project: Grp/$TOKEN\n    file: a.yml\njob:\n  script: echo\n")
 	ctx := `{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "TOKEN", "value": "` + secret + `", "masked": true}]}`
 	if err := os.WriteFile(filepath.Join(dir, "ctx.json"), []byte(ctx), 0o644); err != nil {
 		t.Fatal(err)
@@ -174,6 +175,11 @@ func TestLockMaskedVariables(t *testing.T) {
 	net := lockNet()
 	net.routes["GET https://example.com/"+secret+"/ci.yml"] = remoteBody
 	net.routes["GET https://example.com/"+secret+"/missing.yml"] = "404 not found"
+	// GitLab downcases the project before it masks it (gct-f1m.15).
+	net.routes["GET "+api+"/projects/grp%2F"+strings.ToLower(secret)] = `{"id":7,"path_with_namespace":"Grp/` + secret + `"}`
+	net.routes["GET "+api+"/projects/7/repository/commits/HEAD"] = `{"id":"` + shaV1 + `"}`
+	net.routes["GET "+api+"/projects/7/repository/commits/"+shaV1] = `{"id":"` + shaV1 + `"}`
+	net.routes["GET "+api+"/projects/7/repository/files/a.yml/raw?ref="+shaV1] = "lib-job:\n  script: echo lib\n"
 	now := func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
 	var b strings.Builder
 	step := func(rt http.RoundTripper, args ...string) {
@@ -197,15 +203,15 @@ func TestLockMaskedVariables(t *testing.T) {
 	step(nil, "includes")
 	step(nil, "includes", "--format", "json")
 	step(nil, "dump", "--format", "json")
-	if strings.Contains(b.String(), secret) {
-		t.Errorf("the masked value is in the output or the lockfile:\n%s", b.String())
+	if l := leaks(secret, b.String()); l != nil {
+		t.Errorf("the masked value (%q) is in the output or the lockfile:\n%s", l, b.String())
 	}
 	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || d.Name() == "ctx.json" {
 			return err
 		}
-		if strings.Contains(readFile(t, path), secret) {
-			t.Errorf("the masked value is in %s", path)
+		if l := leaks(secret, readFile(t, path)); l != nil {
+			t.Errorf("the masked value (%q) is in %s", l, path)
 		}
 		return nil
 	})

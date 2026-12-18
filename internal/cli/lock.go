@@ -126,7 +126,7 @@ func runLock(inv *invocation) (int, error) {
 	f := sess.File(lock.File{Tool: version(inv), GitLab: lock.GitLab{Version: gitlabversion.Current.Version,
 		Edition: gitlabversion.Current.Edition, Commit: gitlabversion.Current.Commit},
 		ContextDigest: c.contextDigest, GeneratedAt: now().UTC().Format(time.RFC3339)}, code != diag.ExitValid && sess.Keep)
-	written, err := lock.Write(c.dir, f, s.lockFile, sess.Objects())
+	written, err := lock.Write(c.dir, inv.secrets.scrubLock(f), s.lockFile, sess.Objects())
 	if err != nil {
 		return 0, failf("writing %s: %v", lock.FileName, err)
 	}

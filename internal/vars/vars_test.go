@@ -2,6 +2,7 @@ package vars
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -75,5 +76,34 @@ func TestSizeLimit(t *testing.T) {
 	}
 	if got, _ := Expand("$BIG", c); len(got) != maxExpandedSize/2+1 {
 		t.Errorf("Expand under the limit gave %d bytes", len(got))
+	}
+}
+
+// TestScrub: no form of a masked value survives Scrub, for values of every
+// shape (the context refuses some of them, Scrub does not rely on it), and
+// escape is net/url's.
+func TestScrub(t *testing.T) {
+	for _, secret := range []string{"S3cr3tV4lue99", "Ab+/Cd9/ZZtop==", "us3r@host:p.a~ss", "pässwörd-Ünïcode", "pct%41Secret99", `q"<>&;,?# x`} {
+		var forms []string
+		for _, x := range []string{secret, strings.ToLower(secret), strings.ToUpper(secret)} {
+			for _, f := range []string{x, url.PathEscape(x), url.QueryEscape(x), (&url.URL{Path: x}).EscapedPath()} {
+				forms = append(forms, "<"+f+">")
+			}
+			if got, want := escape(x, "$&+:=@", false), url.PathEscape(x); got != want {
+				t.Errorf("path escape of %q = %q, want %q", x, got, want)
+			}
+			if got, want := escape(x, "", true), url.QueryEscape(x); got != want {
+				t.Errorf("query escape of %q = %q, want %q", x, got, want)
+			}
+			if got, want := escape(x, "$&+,/:;=@", false), (&url.URL{Path: x}).EscapedPath(); got != want {
+				t.Errorf("escaped path of %q = %q, want %q", x, got, want)
+			}
+		}
+		in := strings.Join(forms, " ")
+		out := Scrub(in, Collection{{Key: "T", Value: secret, Masked: true}})
+		mask := Mask(secret, Collection{{Key: "T", Value: secret, Masked: true}})
+		if want := strings.Repeat("<"+mask+"> ", len(forms)-1) + "<" + mask + ">"; out != want {
+			t.Errorf("Scrub(%q)\n= %q\nwant %q", in, out, want)
+		}
 	}
 }

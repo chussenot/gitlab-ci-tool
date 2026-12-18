@@ -150,6 +150,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		if err != nil {
 			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
 		}
+		inv.secrets.add(ectx)
 	}
 	ectx.Profile = prof
 	var (

@@ -9,10 +9,12 @@ Extended view
 -------------
   .gitlab-ci.yml:2:5: error SRC007: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
   .gitlab-ci.yml:3:5: error SRC007: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+  .gitlab-ci.yml:4:5: error SRC007: project-file grp/[MASKED]xxxxxxxxxx@HEAD:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
   - remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+  - project-file grp/[MASKED]xxxxxxxxxx@HEAD:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
 --- stderr ---
 $ gitlab-ci-tool lock --context ctx.json
 exit: 2
@@ -21,17 +23,19 @@ exit: 2
 --- stderr ---
 .gitlab-ci.yml:2:5: error SRC012: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
 .gitlab-ci.yml:3:5: error SRC012: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+.gitlab-ci.yml:4:5: error SRC012: project-file grp/[MASKED]xxxxxxxxxx@HEAD:a.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
 $ gitlab-ci-tool lock --allow-network --context ctx.json
 exit: 2
 --- stdout ---
-.gitlab-ci-tool.lock: not written: 2 requests could not be resolved; the existing entries and store objects are kept
+.gitlab-ci-tool.lock: not written: 3 requests could not be resolved; the existing entries and store objects are kept
 --- stderr ---
 .gitlab-ci.yml:2:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/ci.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
 .gitlab-ci.yml:3:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/missing.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+.gitlab-ci.yml:4:5: error SRC013: project-file grp/[MASKED]xxxxxxxxxx@HEAD:a.yml: could not be resolved, nothing was locked: Get "https://gitlab.com/api/v4/projects/grp%2F[MASKED]xxxxxxxxxx": the network is not allowed in this test (include chain: .gitlab-ci.yml → a.yml)
 $ gitlab-ci-tool lock --allow-network --context ctx.json
 exit: 0
 --- stdout ---
-.gitlab-ci-tool.lock: 2 entries, written
+.gitlab-ci-tool.lock: 3 entries, written
 --- stderr ---
 .gitlab-ci.yml:3:5: error INC016: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
 --- .gitlab-ci-tool.lock ---
@@ -46,6 +50,27 @@ exit: 0
   "context_digest": "sha256:3713329e4ed17e381ab636cc954b16a30b9c08b854c13c0190d3e8b9d9206ceb",
   "generated_at": "2026-01-02T03:04:05Z",
   "entries": [
+    {
+      "key": "project-file grp/[MASKED]xxxxxxxxxx@HEAD:a.yml",
+      "type": "project-file",
+      "request": {
+        "project": "grp/[MASKED]xxxxxxxxxx",
+        "ref": "HEAD",
+        "file": "a.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "Grp/[MASKED]xxxxxxxxxx",
+        "sha": "1111111111111111111111111111111111111111",
+        "file": "a.yml"
+      },
+      "digest": "sha256:09a03533b0074c5decb3e7f348af80411fe9fef4992b629ecd80f3af72b3aa31",
+      "size": 28,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    },
     {
       "key": "remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
       "type": "remote",
@@ -95,6 +120,7 @@ exit: 1
 .gitlab-ci.yml
   → https://example.com/[MASKED]xxxxxxxxxx/ci.yml (include[0], line 2)
   → remote: https://example.com/[MASKED]xxxxxxxxxx/missing.yml (include[1], line 3) failed: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!
+  → project:Grp/[MASKED]xxxxxxxxxx@HEAD:a.yml (include[2], line 4, assumes download_code)
 --- stderr ---
 .gitlab-ci.yml:3:5: error INC016: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
 $ gitlab-ci-tool includes --format json --context ctx.json
@@ -117,6 +143,12 @@ exit: 1
         "kind": "remote",
         "display": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
         "location": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml"
+      },
+      {
+        "id": 2,
+        "kind": "project",
+        "display": "project:Grp/[MASKED]xxxxxxxxxx@HEAD:a.yml",
+        "location": "a.yml"
       }
     ],
     "edges": [
@@ -175,6 +207,36 @@ exit: 1
         "resolved_project": null,
         "resolved_sha": null,
         "resolved_path": null
+      },
+      {
+        "parent": 0,
+        "child": 2,
+        "kind": "project",
+        "location": "a.yml",
+        "written": "a.yml",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "loaded",
+        "index": 2,
+        "path": "include[2]",
+        "line": 4,
+        "col": 5,
+        "reason": null,
+        "inputs": null,
+        "assumptions": [
+          "download_code"
+        ],
+        "requested": "HEAD",
+        "step": null,
+        "version": null,
+        "resolved_project": "Grp/[MASKED]xxxxxxxxxx",
+        "resolved_sha": "1111111111111111111111111111111111111111",
+        "resolved_path": "a.yml"
       }
     ]
   },
@@ -188,7 +250,7 @@ exit: 1
       "reported": true,
       "certain": true,
       "path": "include[1]",
-      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 1, "offset": 106}},
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 3, "offset": 108}},
       "related": []
     }
   ]
@@ -211,7 +273,7 @@ exit: 1
       "reported": true,
       "certain": true,
       "path": "include[1]",
-      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 1, "offset": 106}},
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 3, "offset": 108}},
       "related": []
     }
   ]
