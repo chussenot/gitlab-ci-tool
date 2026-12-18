@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge .new when description is longer than 128 characters returns error about the length
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:142
 -- case.yaml --
 mode: lint

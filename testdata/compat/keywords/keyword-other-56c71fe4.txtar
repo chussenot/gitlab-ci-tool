@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when delayed job when start_in is not formatted as a duration returns error about ...
 area: keywords
-features: [keyword.other]
+features: [keyword.core.when]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:483
 -- case.yaml --
 mode: lint

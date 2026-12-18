@@ -1,6 +1,6 @@
 EE keyword dast_configuration: a site profile only.
 area: keywords
-features: [keyword.other]
+features: [keyword.dast-configuration]
 source: hand-written
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 coverage with flags.
 area: keywords
-features: [keyword.other]
+features: [keyword.coverage]
 source: hand-written
 -- case.yaml --
 mode: pipeline

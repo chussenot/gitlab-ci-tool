@@ -1,6 +1,6 @@
 JSON schema: run: an oci func reference without repository and tag.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

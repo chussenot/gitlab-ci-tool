@@ -1,6 +1,6 @@
 job-level inputs with an unknown spec key.
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Trigger when trigger config an empty string #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/trigger_spec.rb:26
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor includes the inputs in build's attributes
 area: keywords
-features: [keyword.other]
+features: [inputs.types, keyword.inputs]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/test_cases/job_inputs_spec.rb:31
 -- case.yaml --
 mode: lint

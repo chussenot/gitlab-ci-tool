@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with when/rules used with job-level when:delayed behaves like returns errors adds a message when an error is encountered
 area: keywords
-features: [keyword.other]
+features: [keyword.core.when]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

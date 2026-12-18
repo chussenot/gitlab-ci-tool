@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job when composed #value when entry is correct returns correct values
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks, keyword.id-tokens]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:1147
 -- case.yaml --
 mode: lint

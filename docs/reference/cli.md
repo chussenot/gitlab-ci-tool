@@ -105,9 +105,9 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
   against GitLab's schema, with GitLab's messages;
 - the `parallel` of a need;
-- the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`,
-  `coverage`, the content of `trigger`, `parallel`, `publish`,
-  `inputs`, and the other keys of `keyword.other`;
+- what is left of the slice-3 keywords: a `release` that is not a hash, typed job `inputs`,
+  and a valid `parallel` until the normalised jobs are compared (the `keyword.*` and
+  `normalize.*` ids of the matrix);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record (the
   EE keywords `secrets`, `identity` and `dast_configuration` are otherwise checked, from
   recorded EE behaviour: `edition: ee`; no CE behaviour is claimed);

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs no needs
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2858
 -- case.yaml --
 mode: lint

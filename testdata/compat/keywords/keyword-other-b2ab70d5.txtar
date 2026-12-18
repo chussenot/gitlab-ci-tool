@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Kubernetes validations flux_resource_path when both flux_resource_path and dashboard[:flux_resource_path] are set is not valid
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/kubernetes_spec.rb:130
 -- case.yaml --
 mode: lint

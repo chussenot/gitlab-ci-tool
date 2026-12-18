@@ -1,6 +1,6 @@
 id_tokens empty aud.
 area: keywords
-features: [keyword.other]
+features: [keyword.id-tokens]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Kubernetes validations dashboard namespace when nil
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/kubernetes_spec.rb:208
 -- case.yaml --
 mode: lint

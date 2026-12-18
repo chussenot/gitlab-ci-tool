@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Release validation when value includes 'name' keyword behaves like a valid entry #value returns release configuration
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/release_spec.rb:10
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 JSON schema: run: an env value that is an integer.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

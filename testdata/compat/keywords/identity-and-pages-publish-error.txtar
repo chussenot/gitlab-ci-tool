@@ -1,6 +1,6 @@
 EE keyword identity: google_cloud on a job that also has the double pages publish error.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: lint

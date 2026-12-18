@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs duplicate needs when job is specified multiple times with different attributes behaves like returns errors adds a message...
 area: keywords
-features: [logic.needs]
+features: [logic.needs, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

@@ -35,7 +35,7 @@ var Release = &entry.Def{
 	// `type: Hash` message GitLab never reaches is not reported.
 	SkipConfigHashValidation: notHash,
 	Validations: []entry.Validation{
-		entry.Validates("config", entry.Skip("keyword.other", "the TypeError GitLab raises for a `release` that is not a hash")).If(notHash),
+		entry.Validates("config", entry.Skip("keyword.release", "the TypeError GitLab raises for a `release` that is not a hash")).If(notHash),
 		entry.Validates("config", entry.AllowedKeys(releaseAllowedKeys...)).If(isHash),
 		entry.Validates("tag_name", entry.Type(entry.ClassString), entry.Presence()).If(isHash),
 		entry.Validates("tag_message", entry.Type(entry.ClassString)).AllowBlank().If(isHash),
@@ -95,14 +95,14 @@ func releasedAt(v *entry.V) {
 	}
 	s, ok := x.Text()
 	if !ok {
-		v.Check("released_at", entry.Skip("keyword.other", "`released_at` that is not a string, on which DateTime.iso8601 raises a TypeError"))
+		v.Check("released_at", entry.Skip("keyword.release", "`released_at` that is not a string, on which DateTime.iso8601 raises a TypeError"))
 		return
 	}
 	switch iso8601(s) {
 	case isoInvalid:
 		v.Add("released_at", "must be a valid datetime")
 	case isoUnknown:
-		v.Check("released_at", entry.Skip("keyword.other", "`released_at` in an ISO 8601 form the tool does not parse"))
+		v.Check("released_at", entry.Skip("keyword.release", "`released_at` in an ISO 8601 form the tool does not parse"))
 	}
 }
 
@@ -183,7 +183,7 @@ func releaseRef(v *entry.V) {
 	}
 	s, ok := x.Text()
 	if !ok {
-		v.Check("ref", entry.Skip("keyword.other", "`ref` that is not a string, on which Commit.reference_valid? raises"))
+		v.Check("ref", entry.Skip("keyword.release", "`ref` that is not a string, on which Commit.reference_valid? raises"))
 		return
 	}
 	if commitSHARE.MatchString(s) || validGitRef(s) {

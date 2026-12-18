@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Coverage validations when entry value is not valid #errors
 area: keywords
-features: [keyword.other]
+features: [keyword.coverage]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/coverage_spec.rb:53
 -- case.yaml --
 mode: lint

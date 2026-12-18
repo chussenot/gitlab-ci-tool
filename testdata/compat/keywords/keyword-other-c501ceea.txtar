@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #builds bridge job with forward has the attributes
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:374
 -- case.yaml --
 mode: lint

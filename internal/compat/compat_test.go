@@ -740,3 +740,20 @@ func TestRunComposedIsRecordedNotCompared(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// A case must declare every feature the engine reports as not checked
+// (openspec entry-parity, "A case declares the features that block it").
+func TestRunBlockedFeatureMustBeDeclared(t *testing.T) {
+	o := writeTree(t, map[string]string{"cases/a.txtar": archive(rec(okRec)), "cases/known-differences.yaml": "[]\n"})
+	blocked := func(fs ...string) Engine {
+		return fnEngine(func(*Case) Observed { return Observed{Unsupported: true, Blocked: fs} })
+	}
+	_, m := statusOf(t, o, blocked("keyword.schema"))
+	if m["a.txtar"].Status != StatusFail || !strings.Contains(m["a.txtar"].Detail, `"keyword.schema"`) {
+		t.Fatalf("%+v", m["a.txtar"])
+	}
+	_, m = statusOf(t, o, blocked("extends"))
+	if m["a.txtar"].Status != StatusNotImplemented {
+		t.Fatalf("%+v", m["a.txtar"])
+	}
+}

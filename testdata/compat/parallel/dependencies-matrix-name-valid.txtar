@@ -1,6 +1,6 @@
 dependencies naming an expanded instance.
 area: parallel
-features: [normalize.matrix, keyword.other, logic.needs]
+features: [normalize.matrix, logic.needs, keyword.parallel, normalize.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

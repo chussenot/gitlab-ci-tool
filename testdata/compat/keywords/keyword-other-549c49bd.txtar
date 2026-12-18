@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Kubernetes validations dashboard when dashboard is a hash when agent is not set
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/kubernetes_spec.rb:168
 -- case.yaml --
 mode: lint

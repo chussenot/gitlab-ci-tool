@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor::Result #builds when a job has ID tokens includes `id_tokens`
 area: keywords
-features: [keyword.other]
+features: [keyword.id-tokens]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/result_spec.rb:30
 -- case.yaml --
 mode: lint

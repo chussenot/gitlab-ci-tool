@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with parent-child pipeline when job is not specified while artifact is behaves like returns errors adds a message when an error is ...
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

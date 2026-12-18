@@ -1,6 +1,6 @@
 pages:publish on a job not named pages.
 area: logic
-features: [logic.environment, keyword.other]
+features: [logic.environment, keyword.pages]
 source: hand-written
 -- case.yaml --
 mode: pipeline

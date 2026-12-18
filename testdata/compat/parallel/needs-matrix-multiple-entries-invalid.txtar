@@ -1,6 +1,6 @@
 needs:parallel:matrix with two entries.
 area: parallel
-features: [normalize.matrix, keyword.other, logic.needs]
+features: [normalize.matrix, logic.needs, keyword.parallel, normalize.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -1,6 +1,6 @@
 needs on a job expanded by parallel: N.
 area: parallel
-features: [normalize.parallel, keyword.other]
+features: [normalize.parallel, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

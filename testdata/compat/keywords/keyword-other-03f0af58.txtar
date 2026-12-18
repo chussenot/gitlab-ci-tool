@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry config value is correct when has needs when it is a release
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:196
 -- case.yaml --
 mode: lint

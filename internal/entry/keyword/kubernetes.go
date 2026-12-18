@@ -35,8 +35,8 @@ var Kubernetes = &entry.Def{
 		entry.Validates("agent", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("agent", entry.Presence()).If(kubernetesAgentRequired),
 		entry.Validates("flux_resource_path", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("managed_resources", entry.JSONSchema("keyword.core.environment", "managed_resources", 64*1024)).AllowNil(),
-		entry.Validates("dashboard", entry.JSONSchema("keyword.core.environment", "dashboard", 64*1024)).If(kubernetesPresent("dashboard")),
+		entry.Validates("managed_resources", entry.JSONSchema("keyword.schema", "managed_resources", 64*1024)).AllowNil(),
+		entry.Validates("dashboard", entry.JSONSchema("keyword.schema", "dashboard", 64*1024)).If(kubernetesPresent("dashboard")),
 		entry.Validate(func(v *entry.V) {
 			dashboard := v.Attr("dashboard")
 			if !assetBlank(v.Attr("namespace")) && !assetBlank(assetGet(dashboard, "namespace")) {

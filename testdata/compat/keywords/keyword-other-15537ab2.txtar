@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when the job has inputs when an input is missing a default value reports an error about the missing default value
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:905
 -- case.yaml --
 mode: lint

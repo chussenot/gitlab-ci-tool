@@ -1,6 +1,6 @@
 JSON schema: run: an input name that does not match the pattern.
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs, keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

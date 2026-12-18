@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job when composed #value when run keyword is used returns the run value
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:1175
 -- case.yaml --
 mode: lint

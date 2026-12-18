@@ -56,7 +56,7 @@ var Secret = &entry.Def{
 		{Key: "file", Def: secretFile},
 		{Key: "azure_key_vault", Def: AzureSecret},
 		{Key: gcpProvider, Def: GCPSecret},
-		{Key: "gitlab_secrets_manager", Def: entry.Unsupported("keyword.other")},
+		{Key: "gitlab_secrets_manager", Def: entry.Unsupported("keyword.secrets")},
 	},
 	Value: func(n *entry.Node) *tree.Node {
 		return symMap(n.Normalized(n.Config()), true,

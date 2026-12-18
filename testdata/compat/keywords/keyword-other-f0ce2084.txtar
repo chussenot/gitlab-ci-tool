@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Pages validation when value is a hash when it specifies path_prefix and it is not a string is invalid
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/pages_spec.rb:45
 -- case.yaml --
 mode: lint

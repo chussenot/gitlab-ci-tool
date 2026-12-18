@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when invalid rules are used with rules with invalid keys
 area: keywords
-features: [keyword.core.job, keyword.core]
+features: [keyword.core.job, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:687
 -- case.yaml --
 mode: lint

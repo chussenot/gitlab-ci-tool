@@ -86,7 +86,9 @@ module Tier2
     a = rec.slice(*FIELDS)
     b = normalize_addresses(api.slice(*FIELDS))
     text = kase.files.values.join("\n")
-    predefined = text.match?(/[$]\{?(CI|GITLAB)_/)
+    # A predefined variable can only change a lint result through an include (its path or
+    # `include:rules`); a single-file case needs no tolerance (1,421 of them ran without one).
+    predefined = text.match?(/[$]\{?(CI|GITLAB)_/) && text.match?(/include/)
 
     # Rule yaml-syntax-category (fixture-format.md): libyaml's wording is not compared, only
     # that GitLab reports one error at the same line and column.
@@ -138,8 +140,8 @@ module Tier2
 
     FIELDS.each do |f|
       next if a[f] == b[f] || (a[f].nil? && b[f].nil?)
-      # Rule predefined-variables: tier 1 has no predefined CI_* variables; a case that
-      # mentions one can legitimately differ, in any field.
+      # Rule predefined-variables: tier 1 has no predefined CI_* variables; a case with an
+      # include that mentions one can legitimately differ.
       if predefined
         rules << 'predefined-variables'
         next

@@ -1,6 +1,6 @@
 EE keyword identity: google_cloud on a job of a needs cycle.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: lint

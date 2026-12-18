@@ -1,6 +1,6 @@
 dependencies on a job expanded by parallel: N.
 area: parallel
-features: [normalize.parallel, keyword.other, logic.needs]
+features: [normalize.parallel, logic.needs, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

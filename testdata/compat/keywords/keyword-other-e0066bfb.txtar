@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when it is a release when `release:description` is missing returns error
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:620
 -- case.yaml --
 mode: lint

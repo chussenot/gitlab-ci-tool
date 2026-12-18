@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry config value is correct when config uses both "when:" and "rules:" is valid
 area: keywords
-features: [keyword.core.job, keyword.core]
+features: [keyword.core.job, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:143
 -- case.yaml --
 mode: lint

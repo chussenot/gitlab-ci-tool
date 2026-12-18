@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Trigger when trigger is for a cross-project pipeline when inputs are provided when they are not a hash #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs, keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/trigger_spec.rb:113
 -- case.yaml --
 mode: lint

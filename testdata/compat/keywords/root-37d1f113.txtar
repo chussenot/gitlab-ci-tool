@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with when/rules used with job-level when
 area: keywords
-features: [keyword.core.root, keyword.core.job, keyword.core.stage, keyword.core.script, keyword.core.when, keyword.core.rules, keyword.core]
+features: [keyword.core.root, keyword.core.job, keyword.core.stage, keyword.core.script, keyword.core.when, keyword.core.rules, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3289
 -- case.yaml --
 mode: lint

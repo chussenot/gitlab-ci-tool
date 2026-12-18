@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when run value is invalid with invalid env value type returns error about invalid env
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:337
 -- case.yaml --
 mode: lint

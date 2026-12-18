@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Release validation when entry value is not correct #errors when `released_at` is not a valid date behaves like reports error repor...
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/release_spec.rb:23
 -- case.yaml --
 mode: lint

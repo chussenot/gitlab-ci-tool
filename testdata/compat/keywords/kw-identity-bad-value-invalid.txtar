@@ -1,6 +1,6 @@
 identity unknown value.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: pipeline

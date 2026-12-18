@@ -1,6 +1,6 @@
 EE keyword identity: a job with an undefined stage followed by an identity job.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: lint

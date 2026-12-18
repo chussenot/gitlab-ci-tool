@@ -1,6 +1,6 @@
 EE keyword identity: the allowed value in upper case.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: lint

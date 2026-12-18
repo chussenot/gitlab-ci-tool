@@ -1,6 +1,6 @@
 image hash without name.
 area: keywords
-features: [keyword.other]
+features: [keyword.core.image]
 source: hand-written
 -- case.yaml --
 mode: pipeline

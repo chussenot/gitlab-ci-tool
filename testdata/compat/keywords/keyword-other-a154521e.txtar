@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when mutually exclusive keys are used with run with_them returns error about mutua...
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:266
 -- case.yaml --
 mode: lint

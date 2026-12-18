@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Hooks validations when passing an invalid hook
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/hooks_spec.rb:20
 -- case.yaml --
 mode: lint

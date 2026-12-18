@@ -1,6 +1,6 @@
 coverage as an integer.
 area: keywords
-features: [keyword.other]
+features: [keyword.coverage]
 source: hand-written
 -- case.yaml --
 mode: pipeline

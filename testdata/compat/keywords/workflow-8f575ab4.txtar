@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Workflow validations when config has rules when rules has an invalid key #valid? is invalid
 area: keywords
-features: [keyword.core.workflow, keyword.core]
+features: [keyword.core.workflow, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/workflow_spec.rb:78
 -- case.yaml --
 mode: lint

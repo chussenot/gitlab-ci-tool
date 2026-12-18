@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Release validation when value includes 'ref' keyword in different formats when 'ref' is a semantic versioning tag rc behaves like ...
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/release_spec.rb:10
 -- case.yaml --
 mode: lint

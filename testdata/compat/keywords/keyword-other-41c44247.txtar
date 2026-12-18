@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge #when when the `when` keyword is not a string when it is a boolean returns error
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:452
 -- case.yaml --
 mode: lint

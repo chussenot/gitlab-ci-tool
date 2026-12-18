@@ -1,6 +1,6 @@
 67 x 3 = 201 jobs, over the limit.
 area: parallel
-features: [normalize.matrix, keyword.other]
+features: [normalize.matrix, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

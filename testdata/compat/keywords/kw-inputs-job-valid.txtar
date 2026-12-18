@@ -1,6 +1,6 @@
 job-level inputs.
 area: keywords
-features: [keyword.other]
+features: [inputs.types, keyword.inputs]
 source: hand-written
 -- case.yaml --
 mode: pipeline

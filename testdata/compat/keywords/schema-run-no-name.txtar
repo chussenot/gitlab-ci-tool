@@ -1,6 +1,6 @@
 JSON schema: run: a script step without a name.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

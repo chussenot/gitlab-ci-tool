@@ -91,7 +91,19 @@ keyword.core.allow-failure | `allow_failure:` boolean and `exit_codes` | slice 2
 keyword.core.needs | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | slice 2
 keyword.core.rules | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | slice 2
 keyword.core.only-except | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | slice 2
-keyword.other | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | slice 3
+keyword.release | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | slice 3
+keyword.pages | `pages:` job keyword and `publish:` | slice 3
+keyword.coverage | `coverage:` regular expression | slice 3
+keyword.hooks | `hooks:` (`pre_get_sources_script`) | slice 3
+keyword.id-tokens | `id_tokens:` | slice 3
+keyword.inputs | Job `inputs:` | slice 3
+keyword.trigger | `trigger:` (`include`, `project`, `strategy`, `forward`) | slice 3
+keyword.parallel | `parallel:` number and `matrix` entry validation | slice 3
+keyword.schema | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | slice 3
+keyword.secrets | EE `secrets:` | slice 3
+keyword.identity | EE `identity:` | slice 3
+keyword.dast-configuration | EE `dast_configuration:` | slice 3
+keyword.manual-confirmation | `manual_confirmation:` | slice 3
 
 ## Normalisation and logical validation (stages 7–8)
 normalize.parallel | `parallel: N` | slice 3

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Hooks validations when entry config is not a hash
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/hooks_spec.rb:26
 -- case.yaml --
 mode: lint

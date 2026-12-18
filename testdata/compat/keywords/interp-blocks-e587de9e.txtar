@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor when using needs:parallel:matrix when using matrix expressions processes matrix expressions successfully
 area: keywords
-features: [interp.blocks]
+features: [interp.blocks, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/test_cases/parallel_spec.rb:40
 -- case.yaml --
 mode: lint

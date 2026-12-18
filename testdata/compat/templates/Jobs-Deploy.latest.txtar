@@ -1,6 +1,6 @@
 GitLab's own template Jobs/Deploy.latest.gitlab-ci.yml, linted as the entry file.
 area: templates
-features: [corpus.gitlab-templates]
+features: [corpus.gitlab-templates, expr]
 source: template:Jobs/Deploy.latest.gitlab-ci.yml
 -- case.yaml --
 mode: lint

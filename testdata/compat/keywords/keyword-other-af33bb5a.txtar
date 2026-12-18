@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Scripts handling hooks when receiving from the default inherits hooks
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1248
 -- case.yaml --
 mode: lint

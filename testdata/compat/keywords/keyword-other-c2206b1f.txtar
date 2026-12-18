@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when parallel value is not correct when it is lower than one returns error about v...
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:446
 -- case.yaml --
 mode: lint

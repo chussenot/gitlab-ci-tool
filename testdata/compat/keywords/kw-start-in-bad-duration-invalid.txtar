@@ -1,6 +1,6 @@
 start_in not a duration.
 area: keywords
-features: [keyword.other]
+features: [keyword.core.when]
 source: hand-written
 -- case.yaml --
 mode: pipeline

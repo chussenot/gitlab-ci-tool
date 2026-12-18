@@ -1,6 +1,6 @@
 EE keyword dast_configuration: empty string profiles.
 area: keywords
-features: [keyword.other]
+features: [keyword.dast-configuration]
 source: hand-written
 -- case.yaml --
 mode: lint

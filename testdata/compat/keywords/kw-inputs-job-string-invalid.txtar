@@ -1,6 +1,6 @@
 job-level inputs not a hash.
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs]
 source: hand-written
 -- case.yaml --
 mode: pipeline
