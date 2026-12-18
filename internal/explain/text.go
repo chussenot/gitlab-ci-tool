@@ -44,6 +44,20 @@ func (t *JobTrace) Text() string {
 		sb.WriteString(" at " + t.Pos.String())
 	}
 	sb.WriteString("\n")
+	if x := t.Expanded; x != nil {
+		sb.WriteString("  expanded    from job " + x.From)
+		if x.Pos != nil {
+			sb.WriteString(" at " + x.Pos.String())
+		}
+		sb.WriteString(", instance " + strconv.Itoa(x.Instance) + "/" + strconv.Itoa(x.Total))
+		if x.Row != nil {
+			sb.WriteString(", matrix row at " + x.Row.String())
+		}
+		if len(x.Combination) > 0 {
+			sb.WriteString(", combination " + strings.Join(x.Combination, ", "))
+		}
+		sb.WriteString("\n")
+	}
 	if len(t.Includes) > 1 {
 		sb.WriteString("  include     " + chainText(t.Includes) + "\n")
 	}

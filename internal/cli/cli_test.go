@@ -227,3 +227,42 @@ func TestExplainShowsOwnRewrite(t *testing.T) {
 		}
 	}
 }
+
+// writeCI returns a directory holding ci as .gitlab-ci.yml.
+func writeCI(t *testing.T, ci string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".gitlab-ci.yml"), []byte(ci), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// TestTraceExpandedJob is the normalization scenario "Trace of an expanded
+// job": a job the merged tree does not hold is traced as normalised.
+func TestTraceExpandedJob(t *testing.T) {
+	dir := writeCI(t, "b:\n  script: x\n  parallel:\n    matrix:\n      - P: [gcp, aws]\n        S: [x]\n")
+	got := runIn(t, dir, "trace", "--job", "b: [gcp, x]")
+	want := "job b: [gcp, x]\n  expanded    from job b at .gitlab-ci.yml:2:3, instance 1/2, matrix row at .gitlab-ci.yml:5:9, combination P=gcp, S=x\n"
+	if got.code != 0 || !strings.HasPrefix(got.stdout, want) {
+		t.Errorf("trace --job 'b: [gcp, x]', want exit 0 and\n%s\ngot:\n%s", want, transcript(got))
+	}
+	if got := runIn(t, dir, "trace", "--job", "b: [azure, x]"); got.code != 3 || !strings.Contains(got.stderr, "no such job: b: [azure, x]") {
+		t.Errorf("trace of a job no stage holds:\n%s", transcript(got))
+	}
+}
+
+// TestExplainBuildAttribute is the builds-parity scenario "Injected when": a
+// path the merged tree does not hold is read as JOB.ATTRIBUTE of the builds.
+func TestExplainBuildAttribute(t *testing.T) {
+	dir := writeCI(t, "a:\n  script: x\n")
+	got := runIn(t, dir, "explain", "a.when")
+	for _, want := range []string{`a.when = "on_success"`, "normalized inject {implicit when: on_success (lib/gitlab/ci/yaml_processor/result.rb:160)}"} {
+		if got.code != 0 || !strings.Contains(got.stdout, want) {
+			t.Errorf("explain a.when lacks %q:\n%s", want, transcript(got))
+		}
+	}
+	if got := runIn(t, dir, "explain", "a.nope"); got.code != 3 || !strings.Contains(got.stderr, `path "a.nope" does not exist; nearest existing path: a`) {
+		t.Errorf("explain of a path neither tree holds:\n%s", transcript(got))
+	}
+}
