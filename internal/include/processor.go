@@ -471,7 +471,13 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if argsLoader {
-		args := p.args(f.loc.get("inputs"), child)
+		// header_include_context: the file's own context, its includer's
+		// with ci_spec_include_own_context off.
+		hdrLvl := child
+		if !p.opts.Profile.FeatureFlag("ci_spec_include_own_context") {
+			hdrLvl = lvl
+		}
+		args := p.args(f.loc.get("inputs"), hdrLvl)
 		args.Component = child.component
 		node, ds = al.LoadArgs(doc, args)
 	} else {
@@ -528,10 +534,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	return len(fetched.Bytes), true
 }
 
-// args is what the file of context lvl is loaded with: the include's
-// inputs and its spec:include, resolved in lvl.
+// args is what a file is loaded with: the include's inputs and its
+// spec:include, resolved in lvl.
 func (p *processor) args(inputs *tree.Node, lvl *level) interp.Args {
-	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) }}
+	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
+		Pipeline: p.opts.Mode == ModePipeline}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of

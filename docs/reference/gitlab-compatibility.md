@@ -58,13 +58,13 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (170 of 175 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (171 of 175 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (74 of 80 cases pass; 6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
-| `inputs.defaults` | Defaults, rules-selected defaults | Partial (34 of 35 cases pass) | slice 4 |
-| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Partial (45 of 46 cases pass) | slice 4 |
+| `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
+| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Partial (28 of 31 cases pass) | slice 4 |
 | `interp.limits` | Block count, node count, node size, interpolated size | Partial (6 of 7 cases pass) | slice 4 |
-| `spec.include` | Header-level includes for inputs | Partial (12 of 13 cases pass) | slice 4 |
+| `spec.include` | Header-level includes for inputs | Implemented | slice 4 |
 
 ### Includes (stage 2)
 

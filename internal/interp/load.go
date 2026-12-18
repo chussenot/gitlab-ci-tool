@@ -45,8 +45,9 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 type Args struct {
 	// Inputs is the include's `inputs:` node as written, nil for none.
 	Inputs *tree.Node
-	// Header resolves the header's spec:include in the file's own context
-	// (External::Header::Processor with header_include_context); nil when
+	// Header resolves the header's spec:include in header_include_context
+	// (External::Header::Processor): the file's own context, its includer's
+	// with ci_spec_include_own_context off; nil when
 	// there is no context, and spec:include is then a TOOL diagnostic.
 	Header func(spec *tree.Node) HeaderResult
 	// Component is the component data of the file's context (a component
@@ -54,6 +55,9 @@ type Args struct {
 	// version and reference; nil elsewhere, where it is empty. A file with
 	// component data is a component's, where spec:include is refused.
 	Component *tree.Node
+	// Pipeline is set when the context has a pipeline (pipeline creation,
+	// not the CI Lint): ci_inputs_default_interpolation is read only then.
+	Pipeline bool
 }
 
 // HeaderResult is what External::Header::Processor#perform leaves.
@@ -147,7 +151,8 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	}
 	at := spanOf(hdr)
 	for flag, feature := range map[string]string{"ci_inputs_default_interpolation": "inputs.defaults", "ci_limit_interpolated_config_size": "interp.limits"} {
-		if prof.FeatureFlag(flag) {
+		// default_interpolation_enabled? is false without a pipeline project.
+		if prof.FeatureFlag(flag) && (a.Pipeline || flag != "ci_inputs_default_interpolation") {
 			return result{tool: &unsure{feature, "interpolation with feature flag " + flag + " on", at}}
 		}
 	}
@@ -162,8 +167,6 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		switch {
 		case inc == nil:
 			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
-		case !prof.FeatureFlag("ci_spec_include_own_context"):
-			return result{tool: &unsure{"spec.include", "spec:include with feature flag ci_spec_include_own_context off", spanOf(h.include)}}
 		}
 		hr := inc(spec)
 		switch {

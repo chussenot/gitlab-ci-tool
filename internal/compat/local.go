@@ -48,8 +48,9 @@ import (
 //     first logical error; stages and jobs null).
 //
 // A case's variables are the context's variables (GitLab's config_variables)
-// and external.yaml's `changes` its changed paths. A case that sets feature
-// flags, a result stages 1–5 report
+// and external.yaml's `changes` its changed paths; its feature flags are
+// the profile's (one the profile does not list, or a value that is not a
+// boolean, is case.feature-flags). A result stages 1–5 report
 // incomplete (an unsupported feature, an unreadable source, an internal
 // error) and a value render cannot write are Unsupported. Observed.Blocked
 // names why, for every case it does not claim in full.
@@ -83,10 +84,6 @@ func blockedFeatures(res *engine.Result) []string {
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
 	unsupported := Observed{Unsupported: true}
-	if len(c.FeatureFlags) > 0 {
-		unsupported.Blocked = []string{"case.feature-flags"}
-		return unsupported
-	}
 	external, cleanup, err := c.LockedSource()
 	if err != nil {
 		unsupported.Blocked = []string{"case.external"}
@@ -315,6 +312,13 @@ func (c *Case) engineOptions(external lock.Source) (opts engine.Options, why str
 		if prof, err = prof.WithSetting(k, c.Settings[k]); err != nil {
 			return opts, "case.settings"
 		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(c.FeatureFlags)) {
+		on, err := strconv.ParseBool(c.FeatureFlags[k])
+		if _, known := prof.FeatureFlags[k]; !known || err != nil {
+			return opts, "case.feature-flags"
+		}
+		prof = prof.WithFeatureFlag(k, on)
 	}
 	mode, err := include.ParseMode(c.Mode)
 	if err != nil {

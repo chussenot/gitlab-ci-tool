@@ -53,7 +53,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
   - go: internal/interp/load.go
-    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; with ci_spec_include_own_context off, or without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
+    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/interpolation/interpolator.rb
@@ -200,7 +200,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 63-69
   - go: internal/include/header.go
-    note: "External::Header::Processor in the declaring file's context (ci_spec_include_own_context on): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
+    note: "External::Header::Processor in header_include_context (the declaring file's context, its includer's with ci_spec_include_own_context off): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
     upstream:
       - path: lib/gitlab/ci/config/external/header/processor.rb
       - path: lib/gitlab/ci/config/external/header/mapper.rb

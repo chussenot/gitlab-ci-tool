@@ -20,9 +20,9 @@ import (
 var headerSubkeys = []subkey{{"local", source.KindLocal}, {"remote", source.KindRemote}, {"project", source.KindProject}}
 
 // headerInclude is External::Header::Processor.new(spec, context).perform
-// for the `spec:` of the file whose include context is lvl
-// (header_include_context with ci_spec_include_own_context on: the declaring
-// file's own context). It returns processed_spec[:inputs].
+// for the `spec:` of a file, in its header_include_context lvl (the
+// declaring file's own context, its includer's with
+// ci_spec_include_own_context off). It returns processed_spec[:inputs].
 //
 // The processor's IncludeError is rescued by Interpolator#spec and becomes
 // the declaring file's interpolation error, so what it records is captured

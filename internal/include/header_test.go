@@ -131,40 +131,55 @@ func TestHeaderIncludeErrors(t *testing.T) {
 }
 
 // TestHeaderIncludeNotChecked: what the tool does not resolve stops the file:
-// an unlocked remote as SRC007 (the same code as outside a header), the
-// caller's-context behaviour of the flag turned off as TOOL001 spec.include.
+// an unlocked remote as SRC007, the same code as outside a header.
 func TestHeaderIncludeNotChecked(t *testing.T) {
-	off := gitlabversion.DefaultProfile().WithFeatureFlag("ci_spec_include_own_context", false)
-	for name, opts := range map[string][]runOpt{
-		"remote":   nil,
-		"flag off": {func(o *include.Options) { o.Profile = off }},
-	} {
-		code := diag.TOOLUnsupported
-		if name == "remote" {
-			code = diag.SRCNotLocked
+	res := runInterp(t, map[string]string{
+		".gitlab-ci.yml": "spec:\n  include: [https://example.com/in.yml]\n---\nj: {script: x}\n",
+	})
+	found := false
+	for _, d := range res.Diags.All() {
+		found = found || d.Code == diag.SRCNotLocked
+		if d.Feature == "spec.include" {
+			t.Errorf("TOOL001 spec.include reported\n%s", dumpDiags(res.Diags))
 		}
-		t.Run(name, func(t *testing.T) {
-			inc := "https://example.com/in.yml"
-			if name == "flag off" {
-				inc = "in.yml"
-			}
-			res := runInterp(t, map[string]string{
-				".gitlab-ci.yml": "spec:\n  include: [" + inc + "]\n---\nj: {script: x}\n",
-				"in.yml":         "inputs: {}\n",
-			}, opts...)
-			found, tools := false, 0
-			for _, d := range res.Diags.All() {
-				found = found || d.Code == code
-				if d.Feature == "spec.include" {
-					tools++
-				}
-			}
-			if (name == "remote") == (tools > 0) {
-				t.Errorf("TOOL001 spec.include reported %d times\n%s", tools, dumpDiags(res.Diags))
-			}
-			if res.Complete || !found || len(gitlabErrors(res.Diags)) > 0 {
-				t.Errorf("complete=%v\n%s", res.Complete, dumpDiags(res.Diags))
-			}
-		})
+	}
+	if res.Complete || !found || len(gitlabErrors(res.Diags)) > 0 {
+		t.Errorf("complete=%v\n%s", res.Complete, dumpDiags(res.Diags))
+	}
+}
+
+// TestHeaderIncludeFlagOff: with ci_spec_include_own_context off the entry's
+// spec:include resolves in the includer's context, pipeline mode's internal
+// top level, so its file is not listed among the includes.
+func TestHeaderIncludeFlagOff(t *testing.T) {
+	files := map[string]string{
+		".gitlab-ci.yml": "spec:\n  include: [in.yml]\n---\nj: {script: '$[[ inputs.x ]]'}\n",
+		"in.yml":         "inputs: {x: {default: y}}\n",
+	}
+	for _, on := range []bool{true, false} {
+		prof := gitlabversion.DefaultProfile().WithFeatureFlag("ci_spec_include_own_context", on)
+		res := runInterp(t, files, func(o *include.Options) { o.Profile = prof })
+		if !res.Complete || len(gitlabErrors(res.Diags)) > 0 {
+			t.Fatalf("flag %v: complete=%v\n%s", on, res.Complete, dumpDiags(res.Diags))
+		}
+		if n := len(res.Graph.Includes()); (n == 1) != on {
+			t.Errorf("flag %v: %d includes listed", on, n)
+		}
+	}
+}
+
+// TestDefaultInterpolationNeedsPipeline: ci_inputs_default_interpolation is
+// read against the pipeline's project, so the CI Lint, which has none, keeps
+// a default that references another input as text; pipeline creation does
+// not reproduce the flag (TOOL001 inputs.defaults).
+func TestDefaultInterpolationNeedsPipeline(t *testing.T) {
+	files := map[string]string{".gitlab-ci.yml": "spec:\n  inputs: {y: {default: b}, x: {default: '$[[ inputs.y ]]'}}\n---\nj: {script: '$[[ inputs.x ]]'}\n"}
+	prof := gitlabversion.DefaultProfile().WithFeatureFlag("ci_inputs_default_interpolation", true)
+	withFlag := func(o *include.Options) { o.Profile = prof }
+	if res := runInterp(t, files, withFlag, lint); !res.Complete || len(gitlabErrors(res.Diags)) > 0 {
+		t.Errorf("lint: complete=%v\n%s", res.Complete, dumpDiags(res.Diags))
+	}
+	if res := runInterp(t, files, withFlag); res.Complete {
+		t.Errorf("pipeline: complete, want TOOL001 inputs.defaults\n%s", dumpDiags(res.Diags))
 	}
 }
