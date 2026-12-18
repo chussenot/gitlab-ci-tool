@@ -78,9 +78,9 @@ func TestRemote(t *testing.T) {
 	if res := resolve(t, s, lock.Remote(srv.URL+"/missing.yml")); res.Outcome != lock.HTTPStatus || res.Failure.Status != 404 {
 		t.Errorf("404: %+v", res)
 	}
-	// An empty 2xx body is found content: GitLab's error for it is the
-	// analysis's ("is empty or does not exist!"), from the locked bytes.
-	if res := resolve(t, s, lock.Remote(srv.URL+"/empty.yml")); res.Outcome != lock.Found || len(res.Content) != 0 {
+	// An empty 2xx body is no response to HTTParty: GitLab's "the response
+	// was empty" (testdata/compat/include-forms/remote-empty-body.txtar).
+	if res := resolve(t, s, lock.Remote(srv.URL+"/empty.yml")); res.Outcome != lock.EmptyResponse || res.Failure == nil {
 		t.Errorf("empty: %+v", res)
 	}
 	for _, u := range []string{srv.URL + "/down.yml", "ftp://example.com/x.yml", "http://user:pw@127.0.0.1/x.yml"} {
@@ -138,6 +138,7 @@ func TestPublic(t *testing.T) {
 		"127.0.0.1": false, "::1": false, "10.1.2.3": false, "172.16.0.1": false, "192.168.1.1": false,
 		"169.254.169.254": false, "fe80::1": false, "fc00::1": false, "224.0.0.1": false, "ff02::1": false,
 		"0.0.0.0": false, "0.1.2.3": false, "::": false,
+		"100.64.0.1": false, "100.127.255.254": false, "::ffff:100.100.1.1": false, "100.63.255.255": true, "100.128.0.1": true,
 	} {
 		if got := public(net.ParseIP(addr)); got != want {
 			t.Errorf("public(%s) = %v, want %v", addr, got, want)

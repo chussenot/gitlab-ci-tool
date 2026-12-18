@@ -134,7 +134,8 @@ func newClient(rt http.RoundTripper, allowPrivate bool) *http.Client {
 // public reports whether ip may be dialled without AllowPrivate. The
 // check runs on the address actually dialled, after DNS resolution.
 func public(ip net.IP) bool {
-	if ip4 := ip.To4(); ip4 != nil && ip4[0] == 0 { // 0.0.0.0/8, "this network"
+	if ip4 := ip.To4(); ip4 != nil && (ip4[0] == 0 || // 0.0.0.0/8, "this network"
+		ip4[0] == 100 && ip4[1]&0xc0 == 64) { // 100.64.0.0/10, carrier-grade NAT (RFC 6598)
 		return false
 	}
 	switch {
@@ -203,6 +204,9 @@ func (s *Sources) remote(ctx context.Context, raw string) (*lock.Resolution, err
 		return nil, err
 	case code >= 400 && code < 500:
 		return &lock.Resolution{Outcome: lock.HTTPStatus, Failure: &lock.Failure{Status: code}}, nil
+	case code >= 200 && code < 300 && len(body) == 0:
+		// HTTParty reads an empty body as no response (remote.rb:140).
+		return &lock.Resolution{Outcome: lock.EmptyResponse, Failure: &lock.Failure{}}, nil
 	case code >= 200 && code < 300:
 		return &lock.Resolution{Outcome: lock.Found, Resolved: map[string]string{"url": raw}, Content: body}, nil
 	}
