@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  MISE_VERSION: "2026.12.10" # keep in step with ci.yml
+
 jobs:
   record-check:
     runs-on: ubuntu-latest
@@ -27,5 +30,20 @@ jobs:
         run: grep -qx 'ruby: "3.3.14 3.4.13"' gitlab-pin.yaml
       - name: Build the oracle image
         run: docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=${{ matrix.ruby }} -t gitlab-ci-tool-oracle .
+      # The only gate with a GitLab checkout: upstream files, line ranges and the
+      # entry-class inventory (every entry file of the pin is mapped or listed as
+      # unsupported). The plain CI job runs upstream-check without a checkout.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        if: matrix.ruby == '3.3.14'
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - name: upstream-check against the image's checkout
+        if: matrix.ruby == '3.3.14'
+        run: |
+          id="$(docker create gitlab-ci-tool-oracle)"
+          docker cp "$id:/opt/gitlab" "$RUNNER_TEMP/gitlab"
+          docker rm "$id"
+          git config --global --add safe.directory "$RUNNER_TEMP/gitlab"
+          GITLAB_DIR="$RUNNER_TEMP/gitlab" mise run upstream-check
       - name: record --check
         run: docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record --check testdata/compat

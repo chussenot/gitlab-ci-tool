@@ -28,7 +28,7 @@ A case SHALL declare, in `features:`, the feature id of every keyword or feature
 - **THEN** it declares the `release` feature id, and the matrix row of that id counts it
 
 ### Requirement: Every entry class of the pin is implemented or explicitly unsupported
-A committed script SHALL list the entry files of `lib/gitlab/ci/config/entry/` and, by file name only (no EE content is read into or committed to the repository), those the EE pin adds, and SHALL check that each is either ported (listed in `docs/upstream-map.yaml`) or named in the matrix as unsupported with its reason (unreachable, like `Release::Assets::Link` and the image `ports`; or planned for a later slice). The check SHALL run in `mise run check`.
+A committed script SHALL list the entry files of `lib/gitlab/ci/config/entry/` and, by file name only (no EE content is read into or committed to the repository), those the EE pin adds, and SHALL check that each is either ported (listed in `docs/upstream-map.yaml`) or named in the matrix as unsupported with its reason (unreachable, like `Release::Assets::Link` and the image `ports`; or planned for a later slice). The check needs a GitLab checkout at the pin: it SHALL run in `mise run check` (task `upstream-check`) when `GITLAB_DIR` names one, and in the scheduled oracle workflow, which has one; without a checkout (the pull request CI job) `upstream-check` SHALL say that the upstream files were not checked.
 
 #### Scenario: New entry at a new pin
 - **WHEN** the pin moves and GitLab adds an entry file
