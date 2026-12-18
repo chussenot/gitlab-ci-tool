@@ -21,7 +21,9 @@ In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the 
 - **THEN** `errors` holds the `when` error, `uncertain_errors` is absent, and the tool exits 1
 
 ### Requirement: The CI Lint format prints the jobs key
-`check --format gitlab` SHALL print, after `includes`, the `jobs` key of the CI Lint API as it answers with `include_jobs=true` on a static check. On exit 0 it SHALL hold one object per build of `Result#builds`, grouped by stage in the order of `stages`, with the keys `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure` and `needs` in that order; the three scripts and `tag_list` SHALL be `[]` when the job has none, and the other keys `null`. On exit 1 it SHALL be `[]`. On exit 2 the key SHALL be absent.
+`check --format gitlab` SHALL print, after `includes`, the `jobs` key of the CI Lint API as it answers with `include_jobs=true` on a static check: one object per build of `Result#builds` on exit 0, grouped by stage in the order of `stages`; `[]` on exit 1; no key on exit 2.
+
+Each object SHALL hold, in this order, `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure` and `needs`. The three scripts and `tag_list` SHALL be `[]` when the job has none, and the other keys `null`.
 
 #### Scenario: Valid configuration
 - **WHEN** `check --format gitlab` runs on `stages: [b, a]` with a job `first` in stage `a` and a job `second` in stage `b`
