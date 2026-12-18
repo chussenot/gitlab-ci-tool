@@ -175,7 +175,7 @@ absent string `""`, an absent list `[]`.
 | `pointer` | The same as a JSON Pointer: `/build/image` |
 | `kind` | The tree kind: `str`, `int`, `seq`, `map`, … |
 | `value` | The value in Ruby's `inspect` form: `"\"golang:1.25\""` |
-| `enclosing` | Steps applied to a collection around the value that carried it along (a `!reference` or an alias): `{"of": <path>, …<step>}` |
+| `enclosing` | Steps applied to a collection around the value that carried it along (a `!reference`, an alias, or an entry's in-place `normalize` such as `retry:when`): `{"of": <path>, …<step>}` |
 | `origins` | Where the value was written: `[<origin>]` |
 | `steps` | The operations on its way, outermost first: `[<step>]` |
 | `overrides` | What it replaced: `[<override>]` |

@@ -125,7 +125,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 	}
 	compared := map[int]int{}
 	skipped := map[string]int{}
-	withIncludes := 0
+	withIncludes, movedUncertain := 0, 0
 	for _, file := range files {
 		c, err := compat.LoadCase(opts.Root, file, pin)
 		if err != nil {
@@ -176,13 +176,36 @@ func TestLintEqualsRecordings(t *testing.T) {
 		if !data.Complete && !strings.Contains(got.stdout, `"not_checked":["`) {
 			t.Errorf("%s: incomplete analysis (exit %d) without a not_checked entry\n%s", c.Path, got.code, got.stdout)
 		}
-		if !data.Complete || (got.code != 0 && got.code != 1) {
-			skipped["incomplete or exit 2/3"]++
-			continue
-		}
 		have, err := compat.ParseValue([]byte(got.stdout))
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", c.Path, err, got.stdout)
+		}
+		if !data.Complete || got.code == 2 {
+			// Design D8: an incomplete analysis puts in errors only what GitLab reports too.
+			recErrs, _ := rec.Get("errors")
+			gitlab := map[string]bool{}
+			for _, e := range recErrs.Items {
+				gitlab[e.Str] = true
+			}
+			errs, _ := have.Get("errors")
+			for _, e := range errs.Items {
+				if !gitlab[e.Str] {
+					t.Errorf("%s: incomplete analysis, errors holds %q, which GitLab does not report\n%s", c.Path, e.Str, got.stdout)
+				}
+			}
+			if unc, ok := have.Get("uncertain_errors"); ok {
+				for _, e := range unc.Items {
+					if !gitlab[e.Str] {
+						movedUncertain++
+					}
+				}
+			}
+		} else if strings.Contains(got.stdout, `"uncertain_errors"`) {
+			t.Errorf("%s: complete analysis and exit %d with uncertain_errors\n%s", c.Path, got.code, got.stdout)
+		}
+		if !data.Complete || (got.code != 0 && got.code != 1) {
+			skipped["incomplete or exit 2/3"]++
+			continue
 		}
 		if d := compat.Diff(lintFromRecording(t, rec), normalizeAddresses(have)); d != "" {
 			t.Errorf("%s: %s\n%s", c.Path, d, got.stdout)
@@ -192,10 +215,10 @@ func TestLintEqualsRecordings(t *testing.T) {
 			withIncludes++
 		}
 	}
-	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 {
+	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || movedUncertain < 20 {
 		t.Errorf("compared %v (exit code: cases), skipped %v: the corpus or the engine changed", compared, skipped)
 	}
-	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes), skipped %v", compared[0], compared[1], withIncludes, skipped)
+	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes; %d errors GitLab does not report kept out of errors), skipped %v", compared[0], compared[1], withIncludes, movedUncertain, skipped)
 }
 
 // objectAddress is the address in a Ruby object's default inspect, as the

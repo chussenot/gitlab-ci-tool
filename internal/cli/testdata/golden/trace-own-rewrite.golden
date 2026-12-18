@@ -1,0 +1,46 @@
+exit: 0
+--- stdout ---
+job a at .gitlab-ci.yml:1:1
+own file .gitlab-ci.yml
+  script[0] = "x"
+    written at  .gitlab-ci.yml:2:12
+  image = {name: "alpine"}
+    written at  .gitlab-ci.yml:3:10
+    via         normalize at .gitlab-ci.yml:3:10 {Entry::Image}
+  services[0] = {name: "pg"}
+    written at  .gitlab-ci.yml:4:14
+    via         normalize at .gitlab-ci.yml:4:14 {Entry::Service}
+  retry.max = 1
+    within      a.retry: normalize at .gitlab-ci.yml:5:10 {Entry::FullRetry}
+    written at  .gitlab-ci.yml:5:16
+    via         coerce at .gitlab-ci.yml:5:16 {"1" by rule int to !!int}
+  retry.when[0] = "always"
+    within      a.retry.when: normalize at .gitlab-ci.yml:5:25 {Entry::FullRetry}
+    within      a.retry: normalize at .gitlab-ci.yml:5:10 {Entry::FullRetry}
+    written at  .gitlab-ci.yml:5:25
+  allow_failure.exit_codes[0] = 3
+    within      a.allow_failure.exit_codes: normalize at .gitlab-ci.yml:6:31 {Entry::AllowFailure}
+    within      a.allow_failure: normalize at .gitlab-ci.yml:6:18 {Entry::AllowFailure}
+    written at  .gitlab-ci.yml:6:31
+    via         coerce at .gitlab-ci.yml:6:31 {"3" by rule int to !!int}
+  artifacts.reports.junit[0] = "a.xml"
+    within      a.artifacts.reports.junit: normalize at .gitlab-ci.yml:7:32 {Entry::Reports}
+    within      a.artifacts.reports: normalize at .gitlab-ci.yml:7:24 {Entry::Reports}
+    within      a.artifacts: normalize at .gitlab-ci.yml:7:14 {Entry::Artifacts}
+    written at  .gitlab-ci.yml:7:32
+GitLab implicit defaults
+  ignore = false
+    inject    ignored? (lib/gitlab/ci/config/entry/job.rb:231-237)
+  job_variables = {}
+    inject    default variables {} (lib/gitlab/ci/config/entry/variables.rb:13-15)
+    via         normalize {Entry::Variables}
+  only = {refs: ["branches", "tags"]}
+    inject    default only: of a job (lib/gitlab/ci/config/entry/policy.rb:14)
+    via         normalize {Entry::ComplexPolicy}
+  root_variables_inheritance = true
+    inject    declared default true (lib/gitlab/ci/config/entry/inherit.rb:19-25)
+  scheduling_type = :stage
+    inject    scheduling_type (lib/gitlab/ci/config/entry/job.rb:210)
+  stage = "test"
+    inject    default stage (lib/gitlab/ci/config/entry/stage.rb:17-19)
+--- stderr ---

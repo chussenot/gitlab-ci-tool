@@ -187,8 +187,9 @@ itself, then the keys that came through its `extends` chain.
 $ gitlab-ci-tool trace --job build
 job build at .gitlab-ci.yml:2:1
 own file .gitlab-ci.yml
-  image = "golang:1.25"
+  image = {name: "golang:1.25"}
     written at  .gitlab-ci.yml:4:10
+    via         normalize at .gitlab-ci.yml:4:10 {Entry::Image}
     overrides   "alpine" (by extends)
       written at  templates/base.yml:2:10
       include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
@@ -228,7 +229,8 @@ GitLab implicit defaults
     inject    default stage (lib/gitlab/ci/config/entry/stage.rb:17-19)
 ```
 
-`image` and `extends` are the job's own. `tags` and `script` come from the base through
+`image` and `extends` are the job's own; `image` shows as GitLab's image entry reads it,
+`{name: ...}`, through a `normalize` step. `tags` and `script` come from the base through
 `extends build → .go-template → .base-template`. Every value written in a file carries a
 file, a line and a column. The last group is what GitLab adds when it reads the job: no
 file wrote `stage: test`, GitLab's implicit default did, and the trace names the rule.

@@ -19,8 +19,8 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
 | `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). A later stage (`injected`, `normalized`) is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
-| `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
-| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain, `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
+| `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
+| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
 | `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
@@ -59,11 +59,12 @@ error, so that a script written against the API can read it. The exit code is th
 | Key | Value |
 |---|---|
 | `valid` | `true` only when `check` exits 0 |
-| `errors` | The errors of the GitLab view, in order |
+| `errors` | The certain errors of the GitLab view, in order |
 | `warnings` | The warnings of the GitLab view, in order, at most 25 (GitLab's `Warnings::MAX_LIMIT`) |
 | `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) |
 | `includes` | One object per include, keys `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`; `null` when `merged_yaml` is. `blob`, `raw`, `context_project` and `context_sha` name the GitLab instance, project and commit, which the tool does not know: they are always `null` |
 | `not_checked` | Only when the analysis is incomplete, which is always the case on exit 2 and can be on exit 1 (`errors` may then lack errors GitLab reports): one string per diagnostic that made the analysis incomplete (an unsupported feature, an unreadable source), in order, never empty. On exit 2 `valid` is `false` even when `errors` is empty |
+| `uncertain_errors` | Only when not empty, which happens only on an incomplete analysis: the errors of the GitLab view that come after something not checked, in order. GitLab may or may not report them (for example `jobs config should contain at least one visible job` when every job comes from a skipped template), so they are kept out of `errors` |
 
 The API's `jobs` key (`include_jobs`) is not printed. The API reads the content as
 CI Lint does, so `--format gitlab` implies `--mode lint`. An explicit `--mode pipeline`
@@ -84,8 +85,9 @@ $ gitlab-ci-tool check --format gitlab
 | 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
 | 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
 
-`dump --stage merged` prints nothing when the GitLab view holds an error: GitLab has no
-merged configuration then.
+`dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
+error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
+the merged configuration and exits 1.
 
 ## What `check` does not check
 
