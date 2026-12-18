@@ -54,7 +54,7 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 9. Emulate the in-place value rewrites (gct-auo.1)
 
-- [ ] 9.1 Apply the `artifacts:reports`, `retry` and `allow_failure:exit_codes` rewrites to the GitLab-view `merged` when stage 6 is valid, with `normalize` derivations, and remove `internal/entryrewrite`'s guard; verify the recorded case and that the 40 withheld templates compare on `merged`
+- [x] 9.1 Apply the `artifacts:reports`, `retry` and `allow_failure:exit_codes` rewrites to the GitLab-view `merged` when stage 6 is valid, with `normalize` derivations, and remove `internal/entryrewrite`'s guard; verify the recorded case and that the 40 withheld templates compare on `merged`
 
 ## 10. Calibrate tier 1 against tier 2 (gct-5na)
 
@@ -68,9 +68,9 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 12. Wire stage 6 into the engine and the CLI (gct-mn1)
 
-- [ ] 12.1 Run stages 6 and 8 in the engine after `merged`, register the `KEY` and `LOG` codes and regenerate the diagnostics page; verify provenance invariants on every case
-- [ ] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
-- [ ] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
+- [x] 12.1 Run stages 6 and 8 in the engine after `merged`, register the `KEY` and `LOG` codes and regenerate the diagnostics page; verify provenance invariants on every case
+- [x] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
+- [x] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
 
 ## 12b. Implement check --format gitlab (gct-auo.9)
 

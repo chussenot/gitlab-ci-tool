@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: a job: chosen stage test does not exist; available stages are .pre, build, .post
+
+Extended view
+-------------
+  .gitlab-ci.yml:3:3: error LOG001: a job: chosen stage test does not exist; available stages are .pre, build, .post
+
+The configuration is invalid.
+--- stderr ---

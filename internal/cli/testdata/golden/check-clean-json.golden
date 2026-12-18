@@ -1,14 +1,14 @@
-exit: 2
+exit: 0
 --- stdout ---
 {
   "schema": "gitlab-ci-tool/v1",
   "command": "check",
   "data": {
-    "verdict": "incomplete",
-    "exit_code": 2,
-    "keyword_validation": "not-implemented",
+    "verdict": "valid",
+    "exit_code": 0,
     "complete": true,
-    "gitlab_view": []
+    "gitlab_view": [],
+    "not_checked": []
   },
   "diagnostics": []
 }

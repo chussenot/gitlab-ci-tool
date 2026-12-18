@@ -29,7 +29,18 @@ func mapOf(kv ...any) *tree.Node {
 
 func job(kv ...any) *tree.Node { return mapOf(kv...) }
 
-func TestKeys(t *testing.T) {
+// keys is the sorted, distinct job-relative key paths ("artifacts:reports")
+// of paths(merged).
+func keys(merged *tree.Node) []string {
+	var found []string
+	for _, p := range paths(merged) {
+		found = append(found, p.GitLab()[len(p.At(0).Key())+1:])
+	}
+	slices.Sort(found)
+	return slices.Compact(found)
+}
+
+func TestPaths(t *testing.T) {
 	str := func(s string) *tree.Node { return tree.NewStr(s, meta()) }
 	for name, tc := range map[string]struct {
 		merged *tree.Node
@@ -56,8 +67,8 @@ func TestKeys(t *testing.T) {
 			[]string{"artifacts:reports", "retry:when"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := Keys(tc.merged); !slices.Equal(got, tc.want) {
-				t.Errorf("Keys = %v, want %v", got, tc.want)
+			if got := keys(tc.merged); !slices.Equal(got, tc.want) {
+				t.Errorf("keys = %v, want %v", got, tc.want)
 			}
 		})
 	}

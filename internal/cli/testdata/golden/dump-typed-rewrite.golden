@@ -1,12 +1,13 @@
-exit: 2
+exit: 0
 --- stdout ---
 ---
 job:
   script: x
   retry:
-    when: always
+    when:
+    - always
   artifacts:
     reports:
-      junit: a
+      junit:
+      - a
 --- stderr ---
--: warning TOOL001: GitLab rewrites artifacts:reports, retry:when in place when it validates the entries of the configuration, and entry validation is not implemented yet: the merged configuration can differ from GitLab's merged YAML there

@@ -66,8 +66,9 @@ const (
 	// value. Detail: DefaultDetail.
 	OpDefault
 	// OpInheritVariables: a job received a global variable. Input: the
-	// global variable. Shadowed: the job-level value, if any. Detail:
-	// InheritVariablesDetail.
+	// value the job ends with: the global variable, or the job-level value
+	// that overrides a global it would have received, which is then
+	// Shadowed. Detail: InheritVariablesDetail.
 	OpInheritVariables
 	// OpNormalize: a shorthand expanded to its canonical form
 	// (image: x → {name: x}). Input: the shorthand. Detail: NormalizeDetail.

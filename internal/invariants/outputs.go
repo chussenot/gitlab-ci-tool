@@ -49,9 +49,9 @@ func Outputs(res *engine.Result) []byte {
 		j, err := render.MergedJSON(m)
 		fmt.Fprintf(&b, "== merged json (err %v)\n%s\n", err, j)
 	}
-	if n := len(res.Snapshots); n > 0 {
-		j, err := render.ProvenanceJSON(res.Snapshots[n-1].Root, docs)
-		fmt.Fprintf(&b, "== provenance json (err %v)\n%s\n", err, j)
+	for _, sn := range res.Snapshots[max(0, len(res.Snapshots)-2):] {
+		j, err := render.ProvenanceJSON(sn.Root, docs)
+		fmt.Fprintf(&b, "== provenance json %s (err %v)\n%s\n", sn.Stage, err, j)
 	}
 	if res.Graph != nil {
 		for _, in := range res.Graph.Includes() {

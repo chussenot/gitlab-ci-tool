@@ -1,0 +1,28 @@
+exit: 2
+--- stdout ---
+---
+stages:
+- ".pre"
+- build
+- test
+- deploy
+- ".post"
+variables: {}
+workflow:
+  rules:
+  name:
+  auto_cancel:
+jobs:
+  a:
+    name: :a
+    stage: test
+    rules:
+    - if: $X == "1"
+    job_variables: {}
+    root_variables_inheritance: true
+    script:
+    - echo
+    ignore: false
+    scheduling_type: :stage
+--- stderr ---
+.gitlab-ci.yml:3:16: warning TOOL001: jobs:a:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here

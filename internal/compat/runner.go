@@ -18,7 +18,11 @@ type Status string
 
 // The statuses of a case in the per-case results file.
 const (
-	StatusPass            Status = "pass"
+	StatusPass Status = "pass"
+	// StatusPassO2: every compared field matches and only the fields of a
+	// later observation point (stages and jobs, Result#builds at O3) are not
+	// compared (entry-parity spec).
+	StatusPassO2          Status = "pass-at-o2"
 	StatusFail            Status = "fail"
 	StatusKnownDifference Status = "known-difference"
 	StatusNotImplemented  Status = "not-implemented"
@@ -246,6 +250,10 @@ func Run(opts Options, engine Engine) (*Report, error) {
 	return rep, nil
 }
 
+// laterStages are the fields of observation point O3 (Result#builds): a case
+// whose other fields all match passes at O2.
+const laterStages = FieldStages | FieldJobs
+
 // replay decides the status of one case. A case passes only when every
 // recorded field was compared and matched; a mismatch on any compared field
 // fails it, whatever the other fields; otherwise it is not implemented. A
@@ -299,6 +307,8 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 		r.Status = StatusNotImplemented
 	case missing != 0 && kd.ID != "":
 		return staleKD("its compared fields match and " + strings.Join(missing.Names(), ", ") + " is not compared yet")
+	case missing != 0 && missing&^laterStages == 0:
+		r.Status, r.NotCompared = StatusPassO2, missing.Names()
 	case missing != 0:
 		r.Status, r.NotCompared = StatusNotImplemented, missing.Names()
 	case kd.ID != "":
@@ -362,6 +372,8 @@ func RunAllWith(t *testing.T, engine Engine, opts Options) {
 				}
 			case StatusNotImplemented:
 				t.Skip("not implemented")
+			case StatusPassO2:
+				t.Skip("passes at O2: " + strings.Join(c.NotCompared, ", ") + " not compared yet")
 			}
 		})
 	}

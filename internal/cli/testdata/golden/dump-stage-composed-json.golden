@@ -1,0 +1,49 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "variables": {},
+    "workflow": {
+      "rules": null,
+      "name": null,
+      "auto_cancel": null
+    },
+    "jobs": {
+      "build": {
+        "name": {"$sym": "build"},
+        "stage": "test",
+        "extends": ".go-template",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "make"
+        ],
+        "image": {
+          "name": "golang:1.25"
+        },
+        "tags": [
+          "docker"
+        ],
+        "ignore": false,
+        "scheduling_type": {"$sym": "stage"}
+      }
+    }
+  },
+  "diagnostics": []
+}
+--- stderr ---

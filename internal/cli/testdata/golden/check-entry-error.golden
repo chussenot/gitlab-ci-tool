@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: jobs:a when should be one of: on_success, on_failure, always, manual, delayed
+
+Extended view
+-------------
+  .gitlab-ci.yml:3:9: error KEY006: jobs:a when should be one of: on_success, on_failure, always, manual, delayed
+
+The configuration is invalid.
+--- stderr ---

@@ -1,0 +1,33 @@
+exit: 0
+--- stdout ---
+job a at .gitlab-ci.yml:6:1
+own file .gitlab-ci.yml
+  variables.H = "own"
+    written at  .gitlab-ci.yml:8:8
+  inherit.variables[0] = "G"
+    written at  .gitlab-ci.yml:10:17
+  inherit.variables[1] = "H"
+    written at  .gitlab-ci.yml:10:20
+  script[0] = "x"
+    written at  .gitlab-ci.yml:11:12
+inherited from default:
+  image = {name: "d"}
+    written at  .gitlab-ci.yml:5:10
+    via         default {key image}
+    via         normalize at .gitlab-ci.yml:5:10 {Entry::Image}
+received global variables
+  variables.G = "1"
+    written at  .gitlab-ci.yml:2:6
+    via         inherit-variables {variable G}
+    via         normalize at .gitlab-ci.yml:2:6 {Entry::SimpleVariable}
+GitLab implicit defaults
+  ignore = false
+    inject    ignored? (lib/gitlab/ci/config/entry/job.rb:231-237)
+  only = {refs: ["branches", "tags"]}
+    inject    default only: of a job (lib/gitlab/ci/config/entry/policy.rb:14)
+    via         normalize {Entry::ComplexPolicy}
+  scheduling_type = :stage
+    inject    scheduling_type (lib/gitlab/ci/config/entry/job.rb:210)
+  stage = "test"
+    inject    default stage (lib/gitlab/ci/config/entry/stage.rb:17-19)
+--- stderr ---
