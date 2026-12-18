@@ -192,3 +192,34 @@ entries:
   - go: internal/entry/keyword/stage.go
     upstream:
       - path: lib/gitlab/ci/config/entry/stage.rb
+  - go: internal/entry/keyword/root.go
+    note: Default, Includes, Commands, Image, Services and Caches are placeholders until their beads merge
+    upstream:
+      - path: lib/gitlab/ci/config/entry/root.rb
+  - go: internal/entry/keyword/jobs.go
+    note: Job.matching?, Bridge.matching? and visible? only; the Job and Bridge classes are placeholders
+    upstream:
+      - path: lib/gitlab/ci/config/entry/jobs.rb
+      - path: lib/gitlab/ci/config/entry/job.rb
+        lines: 176-182
+      - path: lib/gitlab/ci/config/entry/bridge.rb
+        lines: 58-66
+  - go: internal/entry/keyword/hidden.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/hidden.rb
+  - go: internal/entry/keyword/workflow.go
+    note: Rules is a placeholder until its bead merges
+    upstream:
+      - path: lib/gitlab/ci/config/entry/workflow.rb
+  - go: internal/entry/keyword/auto_cancel.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/auto_cancel.rb
+      - path: app/models/ci/pipeline_metadata.rb
+        lines: 11-20
+  - go: internal/entry/keyword/variables.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/variables.rb
+  - go: internal/entry/keyword/variable.go
+    note: "options of a kind where Ruby raises (exclude? on an Integer, a String against a non-String value) report nothing"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/variable.rb
