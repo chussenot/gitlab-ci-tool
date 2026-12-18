@@ -37,7 +37,7 @@ include.local.nested | Nested includes, per-file loading | slice 1
 include.merge-order | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | slice 1
 include.limits | 150 includes (no de-duplication), total size | slice 1
 include.modes | Lint (raw content) vs pipeline (synthetic wrapper include) | slice 1
-include.local.wildcard | `*`, `**` in local paths (`File.fnmatch`) | slice 4
+include.local.wildcard | `*`, `**` in local paths (`File.fnmatch`) | slice 1
 include.variables | `$VAR` expansion in locations | slice 4
 include.rules | `include:rules` (`if`, `exists`, `changes`) | slice 4
 include.inputs | `include:inputs` | slice 4

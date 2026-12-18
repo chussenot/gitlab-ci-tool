@@ -71,7 +71,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Composition matches, validation pending (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Partial (4 of 9 cases pass; 5 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Partial (3 of 6 cases pass; 3 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (2 of 9 cases pass; 7 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (2 of 9 cases pass; 7 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |

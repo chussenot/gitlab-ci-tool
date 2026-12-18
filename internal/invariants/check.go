@@ -49,7 +49,7 @@ func (v Violation) String() string {
 }
 
 // sliceOps are the operations the local-composition slice may record
-// (openspec add-local-composition, provenance: "The slice records ten
+// (openspec/specs/provenance, from change add-local-composition: "The slice records ten
 // operations").
 var sliceOps = map[prov.Op]bool{
 	prov.OpParse: true, prov.OpCoerce: true, prov.OpAlias: true, prov.OpYAMLMerge: true,

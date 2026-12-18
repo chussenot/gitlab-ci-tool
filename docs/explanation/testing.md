@@ -6,7 +6,10 @@ audience: contributors
 
 # Testing strategy
 
-> Status: **design (Phase 0)**. Defines how compatibility is demonstrated. Oracle choice is
+> Status: **partly implemented (slice 1)**. Implemented: the unit, stage golden, CLI golden,
+> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
+> and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
+> scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
 > recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
 > [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
 

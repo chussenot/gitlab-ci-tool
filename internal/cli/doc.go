@@ -1,5 +1,5 @@
 // Package cli implements the gitlab-ci-tool commands (docs/explanation/
-// architecture.md §7, openspec change add-local-composition, spec cli). It is
+// architecture.md §7, openspec/specs/cli (archived change add-local-composition)). It is
 // layer L5: it wires the engine, render and explain together, and with source
 // it is the only package that does I/O (it reads the working tree through
 // source.NewWorktree and writes the streams it is given).
