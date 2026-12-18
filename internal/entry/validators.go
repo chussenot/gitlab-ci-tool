@@ -9,7 +9,6 @@ import (
 	"encoding/hex"
 	"math/big"
 	"regexp"
-	"regexp/syntax"
 	"strconv"
 	"strings"
 
@@ -232,7 +231,10 @@ func ArrayOfIntegersOrInteger() Check {
 // Regexp is `regexp: true`: a `/pattern/flags` string RE2 compiles.
 func Regexp() Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		if !validRegexp(v) {
+		switch valid, certain := validRegexp(v); {
+		case !certain:
+			p.n.skip(p.ctx, attr, v, re2Skip)
+		case !valid:
 			p.add(diag.KEYFormat, attr, "must be a regular expression with re2 syntax", v)
 		}
 	})
@@ -241,17 +243,27 @@ func Regexp() Check {
 // ArrayOfStringsOrRegexps is `array_of_strings_or_regexps: true`.
 func ArrayOfStringsOrRegexps() Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		ok := isKind(v, tree.KindSeq) && all(v, func(it *tree.Node) bool {
+		ok, undecided := isKind(v, tree.KindSeq), false
+		for _, it := range seqItems(v) {
 			if !isString(it) {
-				return false
+				ok = false
+			} else if matchesRegexpSyntax(it) {
+				valid, certain := validRegexp(it)
+				ok = ok && (valid || !certain)
+				undecided = undecided || !certain
 			}
-			return !matchesRegexpSyntax(it) || validRegexp(it)
-		})
-		if !ok {
+		}
+		switch {
+		case !ok:
 			p.add(diag.KEYType, attr, "should be an array of strings or regular expressions using re2 syntax", v)
+		case undecided:
+			p.n.skip(p.ctx, attr, v, re2Skip)
 		}
 	})
 }
+
+// re2Skip is the check of a regular expression re2Verdict does not decide.
+var re2Skip = Skip("entry.regexp", "a regular expression whose RE2 syntax the tool cannot decide (a non-ASCII group name, more than 1000 nested groups, a very large pattern)")
 
 // ArrayOfStringsOrString is `array_of_strings_or_string: true` (symbols count
 // as strings).
@@ -706,22 +718,20 @@ func matchesRegexpSyntax(v *tree.Node) bool {
 }
 
 // validRegexp is RegexpValidator#validate_regexp: RubySyntax.matches_syntax?
-// and an RE2 compile of "(?flags)pattern".
-// shortcut: Go's regexp/syntax stands in for the re2 gem; the two differ on
-// rare constructs (\C, some Unicode classes). Upgrade with a recorded case.
-func validRegexp(v *tree.Node) bool {
+// and an RE2 compile of "(?flags)pattern". certain is false when re2Verdict
+// does not decide.
+func validRegexp(v *tree.Node) (valid, certain bool) {
 	if !isString(v) {
-		return false
+		return false, true
 	}
 	s, _ := v.Text()
 	m := rubySyntaxRE.FindStringSubmatch(s)
 	if m == nil {
-		return false
+		return false, true
 	}
 	pattern := m[1]
 	if m[2] != "" {
 		pattern = "(?" + m[2] + ")" + pattern
 	}
-	_, err := syntax.Parse(pattern, syntax.Perl)
-	return err == nil
+	return re2Verdict(pattern)
 }

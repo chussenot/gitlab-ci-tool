@@ -64,6 +64,7 @@ stages.edge | `.pre` / `.post` | slice 1
 ## Entry tree (stage 6)
 entry.framework | Validation passes, gating, message format (lowercasing, locations) | slice 2
 entry.classification | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | slice 2
+entry.regexp | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | slice 3
 default.inheritance | Top-level → `default:`, shared-object inheritance, error duplication | slice 2
 inherit | `inherit:default`, `inherit:variables` | slice 2
 implicit-defaults | `stage: test`, implicit `only` | slice 2

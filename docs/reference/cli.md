@@ -108,6 +108,12 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
 - CI expressions: `rules:if`, `include:rules:if`, `only:variables` (`expr`);
 - Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
+- a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
+  decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
+  groups, or a pattern so large (more than 100,000 bytes, or repetitions of large classes
+  such as `\pL{100}`) that it comes near the size at which RE2 refuses to compile it.
+  Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
+  names of `\p{...}` included, which are not those of Go's `regexp`;
 - `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
 - includes the tool does not resolve: `template`, `remote`, `project`, `component`,
   `artifact`, `include:rules`, and variables in an include location (`include.*`);
