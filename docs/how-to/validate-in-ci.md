@@ -77,13 +77,13 @@ pipeline:
 the API can read it:
 
 ```console
-$ gitlab-ci-tool check --format gitlab --mode lint
+$ gitlab-ci-tool check --format gitlab
 {"valid":false,"errors":["build job: chosen stage test does not exist; available stages are .pre, build, .post"],"warnings":[],"merged_yaml":"---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: test\n  script:\n  - make\n","includes":[]}
 ```
 
-- Pass `--mode lint` to get the API's messages byte for byte; the default `pipeline` mode
-  prefixes some errors with `` `.gitlab-ci.yml`: ``.
-- On exit 2 the object also has `not_checked`, and `valid` is `false` although `errors` is
+- The format implies `--mode lint`, so the messages are the API's byte for byte. With an
+  explicit `--mode pipeline` some errors are prefixed with `` `.gitlab-ci.yml`: ``.
+- On exit 2 the object also has a non-empty `not_checked`, and `valid` is `false` although `errors` is
   empty. Read the exit code, not only `valid`, to tell the two apart.
 - Four fields of each `includes` item (`blob`, `raw`, `context_project`, `context_sha`) are
   always `null`: they name a GitLab instance and project, which the tool cannot know offline.

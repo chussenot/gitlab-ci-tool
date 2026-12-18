@@ -34,7 +34,7 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.StringVar(&c.dir, "C", ".", "repository root")
 	fs.StringVar(&c.file, "f", "", "entry file")
 	fs.StringVar(&c.file, "file", "", "entry file")
-	fs.StringVar(&c.mode, "mode", "pipeline", "pipeline or lint")
+	fs.StringVar(&c.mode, "mode", "", "pipeline or lint")
 	fs.StringVar(&c.format, "format", "", "output format")
 	fs.Var(&c.settings, "setting", "NAME=VALUE")
 	fs.Var(&c.flags, "feature-flag", "NAME=BOOL")
@@ -95,6 +95,12 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	}
 	if entry == "" {
 		entry = include.DefaultEntry
+	}
+	if c.mode == "" { // the CI Lint answer is read as CI Lint reads it
+		c.mode = "pipeline"
+		if c.format == "gitlab" {
+			c.mode = "lint"
+		}
 	}
 	mode, err := include.ParseMode(c.mode)
 	if err != nil {

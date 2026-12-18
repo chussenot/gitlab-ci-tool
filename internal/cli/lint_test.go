@@ -11,7 +11,8 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 )
 
-// TestLintEqualsGitLabAPI compares check --format gitlab --mode lint with the
+// TestLintEqualsGitLabAPI compares check --format gitlab (which implies
+// --mode lint) with the
 // answers of a GitLab 19.7.0-ee instance's CI Lint API (POST
 // /projects/:id/ci/lint with the fixture's .gitlab-ci.yml as content),
 // recorded in testdata/gitlab-lint. On exit 0 and 1 the bytes are the API's;
@@ -29,7 +30,7 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := runIn(t, fixture(name), "check", "--format", "gitlab", "--mode", "lint")
+			got := runIn(t, fixture(name), "check", "--format", "gitlab")
 			switch got.code {
 			case 0, 1:
 				if got.stdout != string(api) {
@@ -75,6 +76,9 @@ func TestLintValidOnlyOnExit0(t *testing.T) {
 			_, nc := r["not_checked"]
 			if valid := string(r["valid"]) == "true"; valid != (got.code == 0) || nc != (got.code == 2) {
 				t.Errorf("%s %s: exit %d, valid %v, not_checked present %v", e.Name(), mode, got.code, valid, nc)
+			}
+			if got.code == 2 && string(r["not_checked"]) == "[]" {
+				t.Errorf("%s %s: exit 2 with an empty not_checked", e.Name(), mode)
 			}
 			if _, jobs := r["jobs"]; jobs || got.stderr != "" {
 				t.Errorf("%s %s: jobs key or stderr: %s", e.Name(), mode, transcript(got))

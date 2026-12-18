@@ -71,20 +71,8 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 		r.Includes = &incs
 	}
 	if code == diag.ExitIncomplete {
-		nc := toolNotChecked(s)
+		nc := notChecked(s)
 		r.NotChecked = &nc
 	}
 	return json.Marshal(r)
-}
-
-// toolNotChecked is notChecked restricted to TOOL diagnostics, as the
-// spec of check --format gitlab says.
-func toolNotChecked(s *session) []string {
-	out := []string{}
-	for _, d := range s.res.Diags.All() {
-		if d.Code.Info().Incomplete && d.Code.Mnemonic() == "TOOL" {
-			out = append(out, d.Message)
-		}
-	}
-	return out
 }

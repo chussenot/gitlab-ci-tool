@@ -167,7 +167,9 @@ is omitted, not approximated: it is `Result#builds`, which arrives in slice 3.
 
 `valid` is true only when `check` exits 0. When the analysis is incomplete (exit 2),
 `valid` is false and a tool-specific key `not_checked` lists what was not checked, one
-string per `TOOL` diagnostic, in diagnostic order. The key is present only on exit 2, so
+string per diagnostic that makes the analysis incomplete (an unsupported feature, an
+unreadable source), in diagnostic order, so the list is never empty. The format implies
+`--mode lint`, the entry point the API uses, unless `--mode` is given. The key is present only on exit 2, so
 an answer without it is a complete one. Alternative considered: refusing the format on
 exit 2. Rejected because a script that reads only `valid` already fails safe with
 `valid: false`, and one that wants the reason can read `not_checked`; a refusal gives

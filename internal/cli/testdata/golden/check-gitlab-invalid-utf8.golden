@@ -1,4 +1,4 @@
 exit: 2
 --- stdout ---
-{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":[]}
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["Content is not valid UTF-8"]}
 --- stderr ---
