@@ -152,6 +152,35 @@ func TestContextDigest(t *testing.T) {
 	if _, err := ContextDigest([]byte("{")); err == nil {
 		t.Error("bad JSON: want an error")
 	}
+	// A masked value is not digested (no offline guessing oracle); its key,
+	// its flag and an unmasked value are.
+	digest := func(s string) string {
+		d, err := ContextDigest([]byte(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	masked := digest(`{"variables": [{"key": "T", "value": "guess-one-1", "masked": true}]}`)
+	if other := digest(`{"variables": [{"key": "T", "value": "guess-two-2", "masked": true}]}`); masked != other {
+		t.Errorf("a masked value changed the digest: %s, %s", masked, other)
+	}
+	// Keys match as the context's reader matches them: in any case.
+	if digest(`{"Variables": [{"key": "T", "VALUE": "guess-two-2", "Masked": true}]}`) != digest(`{"Variables": [{"key": "T", "Masked": true}]}`) {
+		t.Error("a masked value under keys in another case changed the digest")
+	}
+	if masked != digest(`{"variables": [{"key": "T", "masked": true}]}`) {
+		t.Error("the digest of a masked variable is not that of its key and flag")
+	}
+	for _, s := range []string{`{"variables": [{"key": "U", "value": "guess-one-1", "masked": true}]}`,
+		`{"variables": [{"key": "T", "value": "guess-one-1", "masked": false}]}`} {
+		if digest(s) == masked {
+			t.Errorf("%s: same digest as another key or an unmasked value", s)
+		}
+	}
+	if digest(`{"variables": [{"key": "T", "value": "a"}]}`) == digest(`{"variables": [{"key": "T", "value": "b"}]}`) {
+		t.Error("an unmasked value did not change the digest")
+	}
 }
 
 func TestStale(t *testing.T) {

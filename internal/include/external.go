@@ -83,18 +83,23 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 	return child
 }
 
-// masked is req as keyed, shown and locked: the values of lvl's masked
-// variables masked, in every form (vars.Scrub: the project is lowercased
-// before it gets here). Only the network source sees the values.
-func masked(req lock.Request, lvl *level) lock.Request {
-	return req.Masked(func(s string) string { return vars.Scrub(s, lvl.vars) })
-}
-
 // lockGet asks the external source for req on behalf of f. A Get error is
 // recorded as its SRC diagnostic and f is not followed; the entry is kept
 // on f's edge otherwise.
+//
+// A request any field of which was expanded from a masked variable is never
+// made (ADR-0014, amendment of 2026-12-18): the value would go to the
+// network and into the lockfile. The include is not checked (TOOL001), and
+// the message shows it as written.
 func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry, []byte, bool) {
-	e, b, err := p.opts.External.Get(p.ctx, masked(req, lvl))
+	if names := f.loc.maskedVars(lvl.vars); len(names) > 0 {
+		f.status = EdgeUnsupported
+		p.unsupported("include.masked-variable", f.loc, fmt.Sprintf(
+			"%s include %s uses the masked variable %s: it is not resolved, as that would send the value over the network and write it to %s",
+			f.kind, f.loc.writtenForm(lvl), strings.Join(names, ", "), lock.FileName))
+		return nil, nil, false
+	}
+	e, b, err := p.opts.External.Get(p.ctx, req)
 	if err != nil {
 		f.status = EdgeUnsupported
 		p.add(p.lockDiag(err, f.loc, lvl, f.shown))
@@ -120,7 +125,7 @@ func (p *processor) lockDiag(err error, l *location, lvl *level, shown string) d
 // treeFiles lists the files of the project of lvl, a project other than the
 // analysed one, from its locked project-tree entry.
 func (p *processor) treeFiles(lvl *level) ([]string, error) {
-	e, b, err := p.opts.External.Get(p.ctx, masked(lock.ProjectTree(lvl.project, lvl.sha), lvl))
+	e, b, err := p.opts.External.Get(p.ctx, lock.ProjectTree(lvl.project, lvl.sha))
 	if err != nil {
 		return nil, err
 	}
@@ -154,9 +159,10 @@ func (p *processor) fetchForeignLocal(f *file, lvl *level) (*source.Fetched, boo
 }
 
 // projectName and projectRef are File::Project's project_name (the first
-// element of an Array, to_s, downcased) and ref_name (HEAD when absent).
-func (p *processor) projectName(f *file) string {
-	name := f.loc.get("project")
+// element of an Array, to_s, downcased) and ref_name (HEAD when absent) of
+// the location l.
+func (p *processor) projectName(l *location) string {
+	name := l.get("project")
 	if name != nil && name.Kind() == tree.KindSeq {
 		if name.Len() == 0 {
 			name = nil
@@ -167,15 +173,15 @@ func (p *processor) projectName(f *file) string {
 	return strings.ToLower(rubyToS(name, p.opts.Profile.RubyAtLeast("3.4")))
 }
 
-func (p *processor) projectRef(f *file) string {
-	if r := f.loc.get("ref"); r != nil {
+func (p *processor) projectRef(l *location) string {
+	if r := l.get("ref"); r != nil {
 		return rubyToS(r, p.opts.Profile.RubyAtLeast("3.4"))
 	}
 	return "HEAD"
 }
 
 // projectExtra is File::Project#metadata's extra: the masked project name
-// and ref.
+// and ref, derived from the location's display.
 func (p *processor) projectExtra(f *file, lvl *level) *tree.Map {
 	inject := func(reason string) tree.Meta {
 		return tree.Meta{Deriv: prov.Inject(prov.StageIncluded, prov.InjectDetail{Reason: reason, Upstream: "lib/gitlab/ci/config/external/file/project.rb:41"})}
@@ -186,23 +192,24 @@ func (p *processor) projectExtra(f *file, lvl *level) *tree.Map {
 		}
 		return tree.NewStr(value, inject(name+" defaults to "+value))
 	}
+	view := f.loc.view()
 	b := tree.NewMapBuilder(2)
-	b.Set(tree.NewSym("project", inject("include metadata key")), str("project", vars.Scrub(p.projectName(f), lvl.vars)))
-	b.Set(tree.NewSym("ref", inject("include metadata key")), str("ref", vars.Scrub(p.projectRef(f), lvl.vars)))
+	b.Set(tree.NewSym("project", inject("include metadata key")), str("project", vars.Mask(p.projectName(view), lvl.vars)))
+	b.Set(tree.NewSym("ref", inject("include metadata key")), str("ref", vars.Mask(p.projectRef(view), lvl.vars)))
 	return b.Freeze()
 }
 
 // fetchProject is File::Project#validate_context! and
 // #validate_content_presence! on the locked request.
 func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
-	name, ref := p.projectName(f), p.projectRef(f)
+	name, ref := p.projectName(f.loc), p.projectRef(f.loc)
 	e, b, ok := p.lockGet(f, lvl, lock.ProjectFile(name, ref, f.location))
 	if !ok {
 		return nil, false
 	}
-	// GitLab masks the name after downcasing it, so a mixed-case value
-	// escapes its mask; Scrub masks the lowercased form too.
-	mName, mRef := vars.Scrub(name, lvl.vars), vars.Scrub(ref, lvl.vars)
+	// No masked variable went into name or ref (lockGet): MaskSecret masks
+	// only a value written as it is.
+	mName, mRef := vars.Mask(name, lvl.vars), vars.Mask(ref, lvl.vars)
 	fail := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab+" (lock entry "+e.Key+")"))
 		return nil, false
@@ -291,8 +298,8 @@ func (p *processor) fetchComponent(f *file, lvl *level) (*source.Fetched, bool) 
 	}
 	switch {
 	case e.Outcome == lock.ComponentError && e.Failure != nil:
-		// FetchService's error_prefix names the address unmasked; the tool
-		// never prints a masked value, so it shows the masked form.
+		// FetchService's error_prefix names the address unmasked; no masked
+		// variable went into it (lockGet).
 		msg := fmt.Sprintf("Component '%s' - %s", f.shown, e.Failure.Message)
 		f.errs = append(f.errs, p.fileDiag(diag.INCComponent, f, lvl, msg, msg+" (lock entry "+e.Key+")"))
 		return nil, false

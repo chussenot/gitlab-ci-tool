@@ -26,7 +26,11 @@
 //     against the files a source.Lister lists, without the including file
 //     itself) and the VariablesExpander (a string include is expanded twice,
 //     as the Normalizer expands it too); unset variables read are listed in
-//     one LINT008 info diagnostic, and masked values are masked in messages;
+//     one LINT008 info diagnostic. Every string shown for a location is
+//     derived from its view: the same expansion with masked values in their
+//     MaskSecret form (param.shown); identity checks compare the real
+//     location. An external include a masked variable went into is never
+//     requested (lockGet: TOOL001 include.masked-variable);
 //   - the Matcher: exactly one of local, project, remote, template, artifact,
 //     component, with GitLab's two messages (the location printed with
 //     to_json);

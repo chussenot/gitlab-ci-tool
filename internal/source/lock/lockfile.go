@@ -76,38 +76,6 @@ type Request struct {
 	File    string // project-file
 	Address string // component
 	Name    string // template
-
-	// unmasked is the request before Masked, which only a Resolver is
-	// given; nil when r was not masked.
-	unmasked *Request
-	// mask is the masking Masked applied, applied again to what resolving r
-	// returns.
-	mask func(string) string
-}
-
-// Masked returns r with mask applied to each field: GitLab's MaskSecret form
-// of the masked variables' values, which keys, diagnostics and the lockfile
-// hold. The real request stays with it for the Resolver only (Unmasked).
-func (r Request) Masked(mask func(string) string) Request {
-	u := r.Unmasked()
-	return Request{Type: r.Type, URL: mask(r.URL), Project: mask(r.Project), Ref: mask(r.Ref), File: mask(r.File),
-		Address: mask(r.Address), Name: mask(r.Name), unmasked: &u, mask: mask}
-}
-
-// Unmasked is the request before Masked: what is sent over the network.
-func (r Request) Unmasked() Request {
-	if r.unmasked == nil {
-		return r
-	}
-	return *r.unmasked
-}
-
-// hide is the masking of r applied to s.
-func (r Request) hide(s string) string {
-	if r.mask == nil {
-		return s
-	}
-	return r.mask(s)
 }
 
 // Remote is the request of a remote: include.
@@ -564,7 +532,12 @@ func Digest(b []byte) string {
 }
 
 // ContextDigest is the context_digest of a --context file: the digest of its
-// JSON re-encoded with sorted keys and no insignificant space.
+// JSON re-encoded with sorted keys and no insignificant space, without the
+// value of a variable marked masked (its key and the flag stay). A digest of
+// the values would let anyone holding the lockfile test guesses of a weak
+// secret offline; no locked content depends on them (a request built from a
+// masked variable is never made), so the lockfile is not stale when one
+// changes.
 func ContextDigest(data []byte) (string, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
@@ -572,6 +545,7 @@ func ContextDigest(data []byte) (string, error) {
 	if err := dec.Decode(&v); err != nil {
 		return "", err
 	}
+	dropMaskedValues(v)
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
@@ -579,4 +553,30 @@ func ContextDigest(data []byte) (string, error) {
 		return "", err
 	}
 	return Digest(bytes.TrimSuffix(b.Bytes(), []byte("\n"))), nil
+}
+
+// dropMaskedValues deletes, from each item of the context's variables, the
+// value of a masked one. Keys match as encoding/json matches the context's
+// fields (case-insensitively); an item with any masked key set to true
+// loses every value key.
+func dropMaskedValues(v any) {
+	top, _ := v.(map[string]any)
+	for k, list := range top {
+		if !strings.EqualFold(k, "variables") {
+			continue
+		}
+		items, _ := list.([]any)
+		for _, it := range items {
+			m, _ := it.(map[string]any)
+			masked := false
+			for k, x := range m {
+				masked = masked || strings.EqualFold(k, "masked") && x == true
+			}
+			for k := range m {
+				if masked && strings.EqualFold(k, "value") {
+					delete(m, k)
+				}
+			}
+		}
+	}
 }

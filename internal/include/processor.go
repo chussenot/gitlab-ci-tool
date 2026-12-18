@@ -92,10 +92,12 @@ type level struct {
 
 // link is one step of an include chain.
 type link struct {
-	location string
-	doc      prov.DocID
-	entry    prov.Span
-	path     prov.Path
+	// location is the file as displayed; real is its identity (the
+	// resolved location), which only comparisons read.
+	location, real string
+	doc            prov.DocID
+	entry          prov.Span
+	path           prov.Path
 }
 
 // file is one File::Local (or another File class) of an include list.
@@ -352,6 +354,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 		Index:     f.index,
 		Kind:      f.kind,
 		Location:  f.shown,
+		real:      f.location,
 		Written:   f.loc.written(f.kind, lvl),
 		Variables: f.loc.refs,
 		Status:    EdgeFailed,
@@ -359,7 +362,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 	}
 	switch f.kind {
 	case source.KindLocal:
-		e.Extra = f.loc.extra()
+		e.Extra = f.loc.view().extra()
 	case source.KindProject:
 		e.Extra = p.projectExtra(f, lvl)
 	case source.KindTemplate, source.KindRemote, source.KindComponent:
@@ -375,7 +378,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 	if f.kind == source.KindLocal {
 		cycle := false
 		for _, l := range lvl.chain {
-			if l.location == f.shown {
+			if l.real == f.location {
 				cycle = true
 				break
 			}
@@ -383,7 +386,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 		key := ""
 		switch {
 		case cycle:
-			key = "cycle:" + lvl.chain[len(lvl.chain)-1].location + "\x00" + f.shown
+			key = "cycle:" + lvl.chain[len(lvl.chain)-1].real + "\x00" + f.location
 			if !p.reported[key] {
 				p.reported[key] = true
 				names := make([]string, 0, len(lvl.chain)+1)
@@ -396,8 +399,8 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 					WithRelated(chainRelated(lvl.chain)...).
 					WithMessagef("%s includes itself: %s; GitLab expands the cycle until the limit of %d includes", f.shown, strings.Join(names, " → "), p.opts.Profile.MaxIncludes))
 			}
-		case p.seen(f.shown):
-			key = "dup:" + f.shown
+		case p.seen(f.location):
+			key = "dup:" + f.location
 			if !p.reported[key] {
 				p.reported[key] = true
 				p.add(diag.New(diag.LINTDuplicateInclude, f.loc.path, spanPtr(f.loc.span)).
@@ -412,11 +415,12 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 	return len(p.graph.Edges) - 1
 }
 
-// seen reports whether a local file at location is already in the expandset.
+// seen reports whether a local file at location (its identity, not its
+// display) is already in the expandset.
 func (p *processor) seen(location string) bool {
 	n := 0
 	for _, e := range p.graph.Edges {
-		if e.Kind == source.KindLocal && e.Status != EdgeSkipped && e.Location == location {
+		if e.Kind == source.KindLocal && e.Status != EdgeSkipped && e.real == location {
 			n++
 		}
 	}
@@ -477,7 +481,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	child := p.childLevel(f, lvl, fetched)
 	child.doc, child.edge = doc.ID, f.edge
 	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
-		link{location: f.shown, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+		link{location: f.shown, real: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
 
 	var node *tree.Node
 	var ds []diag.Diagnostic
@@ -564,10 +568,15 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 	if lvl.project != "" {
 		return p.fetchForeignLocal(f, lvl)
 	}
+	tainted := len(f.loc.maskedVars(lvl.vars)) > 0
 	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
 	if err != nil {
-		// The resolver's error names the path as read: the masked values in it.
-		msg := vars.Scrub(err.Error(), lvl.vars)
+		// The resolver's error names the real path: for a location built from
+		// a masked variable only its class is shown.
+		msg := err.Error()
+		if tainted {
+			msg = errorClass(err)
+		}
 		switch {
 		case errors.Is(err, source.ErrRead):
 			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %s", f.shown, msg)))
@@ -585,8 +594,16 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 		}
 		return nil, false
 	}
-	// The document is named as GitLab's metadata names it (masked_location).
-	fetched.Location, fetched.Display = f.shown, vars.Scrub(fetched.Display, lvl.vars)
+	// The document is named as GitLab's metadata names it (masked_location),
+	// its display path derived from that name when a masked value went in.
+	if tainted {
+		prefix, ok := strings.CutSuffix(fetched.Display, fetched.Location)
+		if !ok {
+			prefix = ""
+		}
+		fetched.Display = prefix + f.shown
+	}
+	fetched.Location = f.shown
 	if source.Blank(fetched.Bytes) {
 		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
 			fmt.Sprintf("Local file `%s` is empty!", f.shown),
@@ -599,6 +616,16 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.shown, string(fetched.Bytes)))
 	}
 	return fetched, true
+}
+
+// errorClass is the failure class of a source error, without its detail.
+func errorClass(err error) string {
+	for _, c := range []error{source.ErrNotFound, source.ErrEscapesRoot, source.ErrNotRegular, source.ErrRead, source.ErrNotCanonical, source.ErrUnsupported} {
+		if errors.Is(err, c) {
+			return c.Error()
+		}
+	}
+	return "could not be read"
 }
 
 // correlationID stands for the request's correlation id (Labkit) in

@@ -24,7 +24,7 @@ A lockfile that does not parse, lacks a required field, holds an unknown field, 
 | `lockfile_version` | `1`. Incremented by any change an older reader would misread |
 | `tool` | The version of the tool that wrote the file, as `version` prints it. Never compared |
 | `gitlab` | `{"version", "edition", "commit"}` of the pinned GitLab the entries were resolved for |
-| `context_digest` | `sha256:<hex>` of the `--context` file given to `lock` (re-encoded with sorted keys, no insignificant space), or `null` without one |
+| `context_digest` | `sha256:<hex>` of the `--context` file given to `lock` (re-encoded with sorted keys, no insignificant space, without the `value` of a `masked` variable), or `null` without one |
 | `generated_at` | RFC 3339 UTC time, to the second, of the last write. Never compared |
 | `entries` | The entries, possibly `[]` |
 
@@ -43,12 +43,12 @@ A lockfile that does not parse, lacks a required field, holds an unknown field, 
 | `assumptions` | Server checks assumed to pass offline: `["download_code"]` on `project-file`, `project-tree` and `component`, `[]` otherwise |
 | `resolved_at` | RFC 3339 UTC time of the resolution. Never compared |
 
-The value of a variable the `--context` file marks `masked` is never written: wherever it
-appears in `key`, `request`, `resolved` or `failure`, the file holds GitLab's masked form
-(`[MASKED]` followed by `x` up to the value's byte length), the form every diagnostic shows,
-and `check` finds the entry by it. The value is masked in its other forms too: lowercased
-(a `project:` path, which GitLab downcases), uppercased and percent-encoded. Only `lock
---allow-network` sends the real value.
+An include any field of which was expanded from a variable the `--context` file marks
+`masked` (a remote URL; a project, ref or file; a component address; a local file of another
+project) is never requested and never locked, by `check` or `lock`, with or without
+`--allow-network`: it is reported not checked (`TOOL001`, feature `include.masked-variable`,
+exit 2), named as written. So no entry holds a masked value in any form
+([ADR-0014](../explanation/decisions/0014-lockfile-format.md), amendment of 2026-12-18).
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
 attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, and a

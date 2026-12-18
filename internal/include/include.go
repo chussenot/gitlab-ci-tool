@@ -268,7 +268,7 @@ func (p *processor) lintRoot() *tree.Node {
 	}
 	doc := p.opts.Registry.Register(source.NewDocument(source.KindRoot, fetched))
 	p.graph.Root, p.graph.HasRoot = doc.ID, true
-	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}, vars: p.opts.Variables}
+	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, real: entry, doc: doc.ID}}, vars: p.opts.Variables}
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if al, ok := p.opts.Loader.(ArgsLoader); ok {

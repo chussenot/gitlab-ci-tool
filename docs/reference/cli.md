@@ -122,10 +122,16 @@ but the token variable of `lock --allow-network`.
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
-`variables` are the configuration variables include locations and `include:rules` read; a
-masked value is masked in every message, in every output and in the lockfile, also where it
-appears lowercased, uppercased or percent-encoded (a project path, a URL in a transport
-error). A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
+`variables` are the configuration variables include locations and `include:rules` read. A
+`masked` value never appears in an output or a file the tool writes, in any form: an
+external include (remote, project, component, or a local file of another project) whose
+location, project, ref or address uses a masked variable is never requested nor locked and
+is reported not checked (`TOOL001`, feature `include.masked-variable`, exit 2), named as
+written; a local include still resolves, and every name the tool prints for it (messages,
+`includes`, `dump --provenance`) is the location expanded with the masked value in GitLab's
+`MaskSecret` form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked
+variable names each file it matched by that pattern; `where-used` still finds such a file by
+its path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
 and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
 message names the variable, not its value. `changed_paths` is the push's changed files for
 `rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),

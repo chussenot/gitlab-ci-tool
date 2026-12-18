@@ -42,11 +42,15 @@ The first top-level field SHALL be `lockfile_version`, the integer `1`. The seco
 - **THEN** it starts with `"lockfile_version": 1` and `"tool": "<version>"` (golden `lock-fresh`)
 
 ### Requirement: gitlab and context_digest record what the entries were resolved for
-The third top-level field SHALL be `gitlab`, an object with `version` (such as `19.7.0`), `edition` (`ce` or `ee`) and `commit` (40 lowercase hex digits) of the pinned profile. The fourth SHALL be `context_digest`: `sha256:` and 64 lowercase hex digits of the `--context` file re-encoded with sorted keys and no insignificant space, or null when `lock` ran without one.
+The third top-level field SHALL be `gitlab`, an object with `version` (such as `19.7.0`), `edition` (`ce` or `ee`) and `commit` (40 lowercase hex digits) of the pinned profile. The fourth SHALL be `context_digest`: `sha256:` and 64 lowercase hex digits of the `--context` file re-encoded with sorted keys and no insignificant space, without the `value` of a variable marked `masked`, or null when `lock` ran without one.
 
 #### Scenario: No context
 - **WHEN** `lock --allow-network` runs without `--context`
 - **THEN** the lockfile holds `"context_digest": null` and the pinned `gitlab` object (golden `lock-fresh`)
+
+#### Scenario: A masked value is not digested
+- **WHEN** two context files differ only in the value of a masked variable
+- **THEN** their `context_digest` is the same
 
 ### Requirement: generated_at and entries close the top level
 The fifth top-level field SHALL be `generated_at`, the RFC 3339 UTC time, to the second, of the last write; it SHALL never be compared. The sixth SHALL be `entries`, the array of entries, possibly empty.
@@ -185,6 +189,10 @@ An entry no request of the analysis used SHALL be reported as an `info` diagnost
 #### Scenario: Nested request
 - **WHEN** a remote file, once locked, includes another remote file
 - **THEN** one `lock --allow-network` run locks both
+
+#### Scenario: Request built from a masked variable
+- **WHEN** `lock --allow-network` runs on a project include `Grp/$TOKEN`, `TOKEN` masked
+- **THEN** no request is sent, no entry is written, and `lock` exits 2 with `TOOL001`
 
 ### Requirement: lock resolves only with --allow-network
 Requests not kept SHALL be resolved through the `http` source (remote) and the `gitlab` source (project files, project trees, components) only when `--allow-network` is given; templates SHALL be locked from the bundle. Without `--allow-network`, each request needing the network SHALL be a `SRC` error naming it; `--offline` with `--allow-network` SHALL be a usage error.

@@ -9,10 +9,11 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
-// secrets is the last line of defence for masked variables. Each site that
-// prints a location masks it as GitLab does (MaskSecret), but a value that
-// was transformed before the site saw it (lowercased, percent-encoded in a
-// transport error) escaped that mask more than once. Everything Main writes
+// secrets is defence in depth for masked variables, not the mechanism that
+// keeps them out: an include built from a masked variable is never sent to
+// the lock (so its value reaches no request and no lockfile), and what the
+// tool prints about a local one is derived from its masked expansion
+// (include). Should a site still let a value through, everything Main writes
 // to stdout and stderr, and the lockfile lock writes, passes through scrub,
 // which replaces every masked value of the --context in every form
 // vars.Scrub knows.
@@ -29,16 +30,18 @@ func (s *secrets) add(ctx evalctx.Context) {
 
 func (s *secrets) scrub(text string) string { return vars.Scrub(text, s.vars) }
 
-// scrubLock returns f with every entry scrubbed. The include processor keys
-// entries by the masked request already, so this changes nothing a later
-// check looks up; an entry a site failed to mask is written masked, and is
-// then not found (SRC007, incomplete) rather than leaked.
+// scrubLock returns f with every entry scrubbed. No entry holds a masked
+// value, so this changes nothing a later check looks up; were one to, it
+// would be written scrubbed, and then not found (SRC007, incomplete) rather
+// than leaked.
 func (s *secrets) scrubLock(f *lock.File) *lock.File {
 	c := *f
 	c.Entries = nil
 	for _, e := range f.Entries {
 		ec := *e
-		ec.Key, ec.Request = s.scrub(e.Key), e.Request.Masked(s.scrub)
+		r := e.Request
+		ec.Key, ec.Request = s.scrub(e.Key), lock.Request{Type: r.Type, URL: s.scrub(r.URL), Project: s.scrub(r.Project),
+			Ref: s.scrub(r.Ref), File: s.scrub(r.File), Address: s.scrub(r.Address), Name: s.scrub(r.Name)}
 		if e.Failure != nil {
 			ec.Failure = &lock.Failure{Status: e.Failure.Status, Message: s.scrub(e.Failure.Message)}
 		}

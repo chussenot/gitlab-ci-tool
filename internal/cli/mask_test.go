@@ -3,18 +3,30 @@ package cli
 import (
 	"encoding/json"
 	"io/fs"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 )
 
-// leakedForms are the forms of secret that must appear in no output: the
-// value, its lowercase and uppercase, each also path- and query-escaped.
+// leakedForms are the forms of secret that must appear in no output, compared
+// case-insensitively: the value, without its leading slashes, and each of
+// its path segments of 4 characters or more, each also path- and
+// query-escaped.
 func leakedForms(secret string) []string {
+	pieces := []string{secret, strings.TrimLeft(secret, "/")}
+	for _, seg := range strings.Split(secret, "/") {
+		if len(seg) >= 4 {
+			pieces = append(pieces, seg)
+		}
+	}
 	var forms []string
-	for _, s := range []string{secret, strings.ToLower(secret), strings.ToUpper(secret)} {
+	for _, s := range pieces {
 		forms = append(forms, s, url.PathEscape(s), url.QueryEscape(s), (&url.URL{Path: s}).EscapedPath())
 	}
 	return forms
@@ -23,18 +35,107 @@ func leakedForms(secret string) []string {
 // leaks names the forms of secret text holds.
 func leaks(secret, text string) []string {
 	var found []string
+	text = strings.ToLower(text)
 	for _, f := range leakedForms(secret) {
-		if strings.Contains(text, f) {
+		if strings.Contains(text, strings.ToLower(f)) {
 			found = append(found, f)
 		}
 	}
 	return found
 }
 
+// recorder is a transport that records every request and answers from net
+// (or refuses, when net is nil).
+type recorder struct {
+	net  http.RoundTripper
+	mu   sync.Mutex
+	urls []string
+}
+
+func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	r.mu.Lock()
+	r.urls = append(r.urls, req.Method+" "+req.URL.String())
+	r.mu.Unlock()
+	if r.net == nil {
+		return (&countingTransport{}).RoundTrip(req)
+	}
+	return r.net.RoundTrip(req)
+}
+
+// writeMaskedContext writes ctx.json into dir with the masked variables vs (name,
+// value pairs).
+func writeMaskedContext(t *testing.T, dir string, vs ...string) {
+	t.Helper()
+	var list []map[string]any
+	for i := 0; i+1 < len(vs); i += 2 {
+		list = append(list, map[string]any{"key": vs[i], "value": vs[i+1], "masked": true})
+	}
+	ctx, err := json.Marshal(map[string]any{"schema": "gitlab-ci-tool/context/v1", "variables": list})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ctx.json"), ctx, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// everyCommand runs every command on dir with ctx.json, rt as lock's
+// transport, and returns the results by command line.
+func everyCommand(t *testing.T, dir string, rt http.RoundTripper, extra ...[]string) map[string]result {
+	t.Helper()
+	steps := [][]string{
+		{"check"}, {"check", "--format", "json"}, {"check", "--format", "gitlab"},
+		{"includes"}, {"includes", "--format", "json"}, {"includes", "--format", "dot"},
+		{"dump", "--format", "json"}, {"dump", "--provenance"},
+		{"explain", "job.script"}, {"explain", "inc.script"}, {"trace", "--job", "inc"},
+		{"lock"}, {"lock", "--allow-network"}, {"check"},
+	}
+	out := map[string]result{}
+	for _, args := range append(steps, extra...) {
+		env := Env{Version: "test"}
+		if len(args) > 1 && args[1] == "--allow-network" {
+			env.Transport = rt
+		}
+		out[strings.Join(args, " ")] = runEnv(t, dir, env, append(args, "--context", "ctx.json")...)
+	}
+	return out
+}
+
+// noLeak fails when an output of runs, a file under dir but ctx.json, or a
+// request rec received holds a form of a secret.
+func noLeak(t *testing.T, dir string, runs map[string]result, rec *recorder, secrets ...string) {
+	t.Helper()
+	for _, secret := range secrets {
+		for cmd, got := range runs {
+			if l := leaks(secret, got.stdout+got.stderr); l != nil {
+				t.Errorf("%s: output holds %q:\n%s", cmd, l, transcript(got))
+			}
+		}
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || d.Name() == "ctx.json" || strings.HasSuffix(path, ".yml") {
+				return err
+			}
+			if l := leaks(secret, readFile(t, path)); l != nil {
+				t.Errorf("%s holds %q", path, l)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec != nil {
+			if l := leaks(secret, strings.Join(rec.urls, "\n")); l != nil {
+				t.Errorf("a request held %q: %q", l, rec.urls)
+			}
+		}
+	}
+}
+
 // TestMaskedValueNeverPrinted: for masked secrets of every shape and a masked
 // variable in every include position, no command prints the value or a form
-// derived from it (case-folded, percent-encoded), and no file the tool
-// writes holds one. A value GitLab would refuse to mask is a usage error.
+// derived from it, and no file the tool writes holds one. An external include
+// built from it is never requested (exit 2); a local one resolves. A value
+// GitLab would refuse to mask is a usage error.
 func TestMaskedValueNeverPrinted(t *testing.T) {
 	t.Setenv("GITLAB_TOKEN", "")
 	secrets := []struct {
@@ -48,79 +149,167 @@ func TestMaskedValueNeverPrinted(t *testing.T) {
 		{"percent", "pct%41Secret99", false},
 		{"short", "Q7", false},
 	}
-	positions := []struct{ name, include string }{
-		{"remote-path", "  - remote: https://example.com/$TOKEN/ci.yml\n"},
-		{"remote-query", "  - remote: https://example.com/ci?t=$TOKEN&f=a.yml\n"},
-		{"project-path", "  - project: Grp/$TOKEN\n    file: a.yml\n"},
-		{"project-ref", "  - project: grp/lib\n    ref: $TOKEN\n    file: a.yml\n"},
-		{"project-file", "  - project: grp/lib\n    file: ci/$TOKEN.yml\n"},
-		{"component", "  - component: gitlab.com/grp/$TOKEN/build@1.0.0\n"},
-		{"local-missing", "  - local: ci/$TOKEN.yml\n"},
-		{"local-found", "  - local: found/$TOKEN.yml\n"},
+	positions := []struct {
+		name, include string
+		external      bool
+	}{
+		{"remote-path", "  - remote: https://example.com/$TOKEN/ci.yml\n", true},
+		{"remote-query", "  - remote: https://example.com/ci?t=$TOKEN&f=a.yml\n", true},
+		{"project-path", "  - project: Grp/$TOKEN\n    file: a.yml\n", true},
+		{"project-ref", "  - project: grp/lib\n    ref: $TOKEN\n    file: a.yml\n", true},
+		{"project-file", "  - project: grp/lib\n    file: ci/$TOKEN.yml\n", true},
+		{"component", "  - component: gitlab.com/grp/$TOKEN/build@1.0.0\n", true},
+		{"local-missing", "  - local: ci/$TOKEN.yml\n", false},
+		{"local-found", "  - local: found/$TOKEN.yml\n", false},
 	}
 	for _, sc := range secrets {
 		for _, pos := range positions {
 			t.Run(sc.name+"/"+pos.name, func(t *testing.T) {
 				dir := writeCI(t, "include:\n"+pos.include+"job:\n  script: echo\n")
-				found := filepath.Join(dir, "found", sc.value+".yml")
-				if err := os.MkdirAll(filepath.Dir(found), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(found, []byte("inc:\n  script: echo inc\n"), 0o644); err != nil {
-					t.Fatal(err)
-				}
-				ctx, err := json.Marshal(map[string]any{"schema": "gitlab-ci-tool/context/v1",
-					"variables": []map[string]any{{"key": "TOKEN", "value": sc.value, "masked": true}}})
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(dir, "ctx.json"), ctx, 0o644); err != nil {
-					t.Fatal(err)
-				}
-				for _, step := range []struct {
-					args []string
-					net  bool
-				}{
-					{[]string{"check"}, false},
-					{[]string{"check", "--format", "json"}, false},
-					{[]string{"check", "--format", "gitlab"}, false},
-					{[]string{"includes"}, false},
-					{[]string{"includes", "--format", "json"}, false},
-					{[]string{"includes", "--format", "dot"}, false},
-					{[]string{"dump", "--format", "json"}, false},
-					{[]string{"dump", "--provenance"}, false},
-					{[]string{"explain", "job.script"}, false},
-					{[]string{"explain", "inc.script"}, false},
-					{[]string{"trace", "--job", "inc"}, false},
-					{[]string{"lock"}, false},
-					{[]string{"lock", "--allow-network"}, true},
-					{[]string{"check"}, false},
-				} {
-					env := Env{Version: "test"}
-					if step.net {
-						env.Transport = &countingTransport{}
-					}
-					got := runEnv(t, dir, env, append(step.args, "--context", "ctx.json")...)
-					if l := leaks(sc.value, got.stdout+got.stderr); l != nil {
-						t.Errorf("%s: output holds %q:\n%s", strings.Join(step.args, " "), l, transcript(got))
-					}
+				writeFiles(t, dir, map[string]string{"found/" + sc.value + ".yml": "inc:\n  script: echo inc\n"})
+				writeMaskedContext(t, dir, "TOKEN", sc.value)
+				rec := &recorder{}
+				runs := everyCommand(t, dir, rec)
+				noLeak(t, dir, runs, rec, sc.value)
+				for cmd, got := range runs {
 					if !sc.maskable && (got.code != ExitUsage || !strings.Contains(got.stderr, "cannot be masked")) {
-						t.Errorf("%s: a value GitLab cannot mask: want a usage error, got:\n%s", strings.Join(step.args, " "), transcript(got))
+						t.Errorf("%s: a value GitLab cannot mask: want a usage error, got:\n%s", cmd, transcript(got))
 					}
 				}
-				err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-					if err != nil || d.IsDir() || d.Name() == "ctx.json" {
-						return err
+				if !sc.maskable {
+					return
+				}
+				if pos.external {
+					if len(rec.urls) != 0 {
+						t.Errorf("requests sent: %q", rec.urls)
 					}
-					if l := leaks(sc.value, readFile(t, path)); l != nil {
-						t.Errorf("%s holds %q", path, l)
+					for _, cmd := range []string{"check", "lock", "lock --allow-network"} {
+						if got := runs[cmd]; got.code != 2 || !strings.Contains(got.stdout+got.stderr, "uses the masked variable TOKEN") {
+							t.Errorf("%s: want exit 2 and the masked-variable TOOL001:\n%s", cmd, transcript(got))
+						}
 					}
-					return nil
-				})
-				if err != nil {
-					t.Fatal(err)
+					f, err := lock.Read(dir)
+					if err != nil || f == nil || len(f.Entries) != 0 {
+						t.Errorf("lockfile: %v, %v", f, err)
+					}
+				}
+				if pos.name == "local-found" {
+					if got := runs["trace --job inc"]; got.code != 0 {
+						t.Errorf("the local include did not resolve:\n%s", transcript(got))
+					}
 				}
 			})
 		}
+	}
+}
+
+// TestMaskedProvenance: the derived forms three reviews found, one case each.
+// An external include built from a masked variable is not requested, not
+// locked and not checked (exit 2); a local one resolves, and every string
+// about it is derived from its masked expansion. Identity checks compare the
+// files, not their displays.
+func TestMaskedProvenance(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	type want struct {
+		check    int      // check's exit code after lock --allow-network
+		contains []string // in check's output
+		absent   []string // in no output
+	}
+	cases := []struct {
+		name   string
+		vars   []string // masked name, value pairs
+		ci     string
+		files  map[string]string
+		routes map[string]string
+		extra  [][]string
+		want   want
+	}{
+		{name: "1-project-file-leading-slash", vars: []string{"TOKEN", "/ci/sEcretName.yml"},
+			ci:     "include:\n  - project: grp/lib\n    file: $TOKEN\n",
+			routes: map[string]string{"GET " + api + "/projects/grp%2Flib": `{"id":7,"path_with_namespace":"grp/lib"}`},
+			want:   want{check: 2, contains: []string{"uses the masked variable TOKEN", `{"project":"grp/lib","file":"$TOKEN"}`}}},
+		{name: "1-local-leading-slash", vars: []string{"TOKEN", "/ci/sEcretName.yml"},
+			ci:   "include:\n  - local: $TOKEN\n",
+			want: want{check: 1, contains: []string{"Local file `[MASKED]xxxxxxxxxx` does not exist!"}}},
+		{name: "2-component-path", vars: []string{"TOKEN", "mygroup/secret-lib/build"},
+			ci:   "include:\n  - component: gitlab.com/$TOKEN@1.0.0\n",
+			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}}},
+		{name: "3-project-canonical-case", vars: []string{"TOKEN", "secret-Proj99"},
+			ci: "include:\n  - project: grp/$TOKEN\n    file: a.yml\n",
+			routes: map[string]string{
+				"GET " + api + "/projects/grp%2Fsecret-proj99":                       `{"id":7,"path_with_namespace":"Grp/Secret-proj99"}`,
+				"GET " + api + "/projects/7/repository/commits/HEAD":                 `{"id":"` + shaV1 + `"}`,
+				"GET " + api + "/projects/7/repository/commits/" + shaV1:             `{"id":"` + shaV1 + `"}`,
+				"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1: "lib:\n  script: echo\n"},
+			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}}},
+		{name: "4-local-directory-prefix", vars: []string{"TOKEN", "seCretA/seCretB"},
+			ci: "include:\n  - local: ci/$TOKEN/a.yml\n", files: map[string]string{"ci/seCretA": "not a directory\n"},
+			want: want{check: 1, contains: []string{"Local file `ci/[MASKED]xxxxxxx/a.yml` does not exist!"},
+				absent: []string{"is not a directory"}}},
+		{name: "5-remote-authority", vars: []string{"TOKEN", "secret-host.invalid"},
+			ci:   "include:\n  - remote: https://$TOKEN/ci.yml\n",
+			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}, absent: []string{"no such host"}}},
+		{name: "6-nested-local-of-masked-project", vars: []string{"TOKEN", "Secret-proj99"},
+			ci: "include:\n  - project: Grp/$TOKEN\n    file: a.yml\n",
+			routes: map[string]string{
+				"GET " + api + "/projects/grp%2Fsecret-proj99":                            `{"id":7,"path_with_namespace":"Grp/Secret-proj99"}`,
+				"GET " + api + "/projects/7/repository/commits/HEAD":                      `{"id":"` + shaV1 + `"}`,
+				"GET " + api + "/projects/7/repository/commits/" + shaV1:                  `{"id":"` + shaV1 + `"}`,
+				"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1:      "include: common.yml\nlib:\n  extends: .c\n",
+				"GET " + api + "/projects/7/repository/files/common.yml/raw?ref=" + shaV1: ".c:\n  script: echo\n"},
+			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}}},
+		{name: "wildcard-matches-show-the-pattern", vars: []string{"TOKEN", "/sEcretWild"},
+			ci:    "include: ci$TOKEN/*.yml\n",
+			files: map[string]string{"ci/sEcretWild/a.yml": "a:\n  script: echo\n", "ci/sEcretWild/b.yml": "b:\n  script: echo\n"},
+			want:  want{check: 0, absent: []string{"LINT007"}}},
+		{name: "low-equal-length-no-false-cycle", vars: []string{"A", "aaaaSecret1", "B", "bbbbSecret2"},
+			ci: "include:\n  - local: $A.yml\n",
+			files: map[string]string{"aaaaSecret1.yml": "include:\n  - local: $B.yml\na:\n  script: echo\n",
+				"bbbbSecret2.yml": "b:\n  script: echo\n"},
+			extra: [][]string{{"where-used", "aaaaSecret1.yml"}},
+			want:  want{check: 0, absent: []string{"LINT006", "LINT007"}}},
+		{name: "low-equal-length-no-false-duplicate", vars: []string{"A", "aaaaSecret1", "B", "bbbbSecret2"},
+			ci:    "include:\n  - local: $A.yml\n  - local: $B.yml\n",
+			files: map[string]string{"aaaaSecret1.yml": "a:\n  script: echo\n", "bbbbSecret2.yml": "b:\n  script: echo\n"},
+			want:  want{check: 0, absent: []string{"LINT006", "LINT007"}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, tc.ci+"job:\n  script: echo\n")
+			writeFiles(t, dir, tc.files)
+			writeMaskedContext(t, dir, tc.vars...)
+			net := &fakeNet{routes: tc.routes}
+			rec := &recorder{net: net}
+			runs := everyCommand(t, dir, rec, tc.extra...)
+			var secrets []string
+			for i := 1; i < len(tc.vars); i += 2 {
+				secrets = append(secrets, tc.vars[i])
+			}
+			noLeak(t, dir, runs, rec, secrets...)
+			if tc.want.check == 2 && len(rec.urls) != 0 {
+				t.Errorf("requests sent: %q", rec.urls)
+			}
+			got := runs["check"]
+			if got.code != tc.want.check {
+				t.Errorf("check: exit %d, want %d:\n%s", got.code, tc.want.check, transcript(got))
+			}
+			for _, s := range tc.want.contains {
+				if !strings.Contains(got.stdout+got.stderr, s) {
+					t.Errorf("check: no %q in:\n%s", s, transcript(got))
+				}
+			}
+			for cmd, r := range runs {
+				for _, s := range tc.want.absent {
+					if strings.Contains(r.stdout+r.stderr, s) {
+						t.Errorf("%s: %q in:\n%s", cmd, s, transcript(r))
+					}
+				}
+			}
+			for _, args := range tc.extra {
+				if r := runs[strings.Join(args, " ")]; r.code != 0 {
+					t.Errorf("%s: exit %d:\n%s", strings.Join(args, " "), r.code, transcript(r))
+				}
+			}
+		})
 	}
 }

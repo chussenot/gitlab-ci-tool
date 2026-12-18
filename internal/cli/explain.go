@@ -247,6 +247,13 @@ func whereUsedTarget(s *session, loc string) (explain.Target, error) {
 			name, line = loc[:i], int32(n)
 		}
 	}
+	// A file whose name holds a masked value is displayed masked; its path
+	// still finds it.
+	if s.res.Graph != nil {
+		if id, ok := s.res.Graph.LocalDoc(name); ok {
+			return explain.Target{Doc: id, Line: line}, nil
+		}
+	}
 	var names []string
 	for _, d := range s.res.Registry.Docs() {
 		if s.names(d.ID) == name || d.Location == name {

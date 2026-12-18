@@ -41,7 +41,9 @@ tool. `artifact:` includes are not locked; GitLab rejects them outside a child p
    external request. If the configuration reads CI variables in include locations or
    `include:rules`, pass the same `--context FILE` you will give `check`
    ([context file](../reference/cli.md#context-file)): the lockfile records which context it
-   was resolved for.
+   was resolved for. An external include whose location uses a variable the context marks
+   `masked` is never locked, so it is never checked: keep secrets out of include locations,
+   or accept an incomplete result (exit 2) for those includes.
 
 2. Check that the analysis is now complete:
 

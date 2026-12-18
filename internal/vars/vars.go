@@ -150,11 +150,26 @@ func Mask(s string, c Collection) string {
 	return s
 }
 
+// Shown is c with the value of each masked variable replaced by its
+// MaskSecret form: expanding with it gives the display of a location
+// expanded with c, derived without ever holding the values.
+func (c Collection) Shown() Collection {
+	out := make(Collection, len(c))
+	for i, v := range c {
+		if v.Masked {
+			v.Value = Mask(v.Value, Collection{v})
+		}
+		out[i] = v
+	}
+	return out
+}
+
 // Scrub is Mask, then the same mask over the forms a value takes once
 // transformed on its way to an output: lowercased (a project path),
 // uppercased, and percent-encoded as a URL path segment, a URL path or a
-// query (a transport error's URL). GitLab's MaskSecret replaces the literal
-// only; the tool must never print a masked value in any form.
+// query (a transport error's URL). It is defence in depth only: what the
+// tool prints about a location is derived from the location's masked
+// expansion (Shown), never masked after the fact.
 func Scrub(s string, c Collection) string {
 	s = Mask(s, c)
 	for _, v := range c {

@@ -77,8 +77,12 @@ type Edge struct {
 	Kind source.Kind
 	// Location is the location as GitLab names it in include metadata: for a
 	// local include the path with leading slashes removed, not otherwise
-	// normalised; variables expanded and masked values masked.
+	// normalised; variables expanded, and a masked variable's value in its
+	// MaskSecret form: derived from the masked expansion, never the value.
 	Location string
+	// real is the location the include resolved, which identity checks
+	// compare (two masked values of one length display alike). Never shown.
+	real string
 	// Written is the location as written, before variable expansion, when it
 	// differs from Location; "" otherwise.
 	Written string
@@ -218,4 +222,16 @@ func (g *Graph) Includes() []Include {
 		out = append(out, in)
 	}
 	return out
+}
+
+// LocalDoc returns the document a loaded include of location, as resolved
+// (not as displayed), brought in: where-used finds a file whose displayed
+// name holds a masked value by its path.
+func (g *Graph) LocalDoc(location string) (prov.DocID, bool) {
+	for _, e := range g.Edges {
+		if e.Child != nil && e.Kind == source.KindLocal && e.real == location {
+			return *e.Child, true
+		}
+	}
+	return 0, false
 }
