@@ -26,9 +26,10 @@ A feature is in one of five states:
 
 The matrix below is **generated from fixture results** by `tools/compatgen` (`mise run compat-matrix`) and
 cannot be edited by hand ([testing.md §2.4](../explanation/testing.md#24-the-compatibility-matrix-is-generated-not-asserted)).
-`merged` is compared exactly, key order included, except under the key paths GitLab's typed entries rewrite
-in place (`artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes`, `release:assets`):
-those are masked on both sides until stage 6 exists, and every other part of `merged` is still compared.
+`merged` is compared exactly, key order included. GitLab's typed entries rewrite some keys of a job in place
+when its value is read (`artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes`):
+the runner reproduces those rewrites from the entry stage, and masks one on both sides only where the entry
+stage does not build the job or keyword yet; every other part of `merged` is still compared.
 
 Every result is relative to one GitLab version, one edition (CE or EE) and one set of feature
 flags and instance settings, recorded in each fixture's `stamp`.
@@ -160,7 +161,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Not implemented (116 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Not implemented (116 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 

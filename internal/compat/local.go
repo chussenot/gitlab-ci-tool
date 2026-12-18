@@ -8,9 +8,12 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/entryrewrite"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -26,9 +29,11 @@ import (
 //     field is computed (valid false, the error, no warnings, merged, stages,
 //     jobs and includes null, yaml_error from the error when it is a syntax
 //     error).
-//   - Otherwise merged (Config#to_hash after edge stages), includes and
-//     yaml_error (null: stage 1 is the only source of syntax errors) are
-//     computed. valid, errors, warnings, stages and jobs are not: typed
+//   - Otherwise merged (Config#to_hash after edge stages, with the in-place
+//     rewrites of the entries Config#jobs reads, from running Entry::Root on
+//     it: keyword.InPlace), includes and yaml_error (null: stage 1 is the
+//     only source of syntax errors) are computed. A rewritten path the entry
+//     stage does not settle (a TOOL diagnostic at or above it) is masked. valid, errors, warnings, stages and jobs are not: typed
 //     composition (Entry::Root#compose!) may still reject the configuration
 //     or warn, and composes the stages and jobs.
 //
@@ -96,12 +101,20 @@ func (LocalEngine) Run(c *Case) Observed {
 	if merged == nil {
 		return unsupported
 	}
-	mv, ok := treeValue(merged)
+	// The engine does not run the entry stage yet (gct-mn1): run Root here for
+	// the rewrites GitLab's entries make in merged, and mask what it cannot
+	// settle.
+	er := entry.Run(keyword.Root, merged, entry.Options{Profile: prof})
+	var tools []prov.Path
+	for _, d := range er.Tools {
+		tools = append(tools, d.Path)
+	}
+	masked := entryrewrite.Unsettled(merged, tools)
+	mv, ok := treeValue(keyword.InPlace(merged, er))
 	if !ok {
 		return unsupported
 	}
 	claimed := FieldYAMLError | FieldMerged | FieldIncludes
-	masked := entryrewrite.Keys(merged)
 	incs := res.Graph.Includes()
 	items := make([]Value, len(incs))
 	str := func(s string) Value {

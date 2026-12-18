@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 var testPin = Pin{Version: "19.7.0", Tag: "v19.7.0-ee", Edition: "ee"}
@@ -653,7 +655,7 @@ func TestCompareMaskedPaths(t *testing.T) {
 	}
 	exp := &Expected{Merged: merged("a", "x")}
 	run := func(got Value) []string {
-		return Compare(exp, Observed{Implemented: FieldMerged, Merged: got, MaskedPaths: []string{"artifacts:reports"}}).Mismatches
+		return Compare(exp, Observed{Implemented: FieldMerged, Merged: got, MaskedPaths: []prov.Path{prov.KeyPath("j", "artifacts", "reports")}}).Mismatches
 	}
 	if m := run(merged("b", "x")); len(m) != 0 {
 		t.Errorf("difference under a masked path must not fail: %v", m)

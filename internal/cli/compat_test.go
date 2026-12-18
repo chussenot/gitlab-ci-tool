@@ -74,8 +74,9 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 			continue
 		}
 		obs := compat.LocalEngine{}.Run(c)
-		// A masked case's merged differs from GitLab's by design: dump warns and exits 2.
-		if obs.Unsupported || len(obs.MaskedPaths) > 0 || !obs.Implemented.Has(compat.FieldMerged) || !obs.Merged.Equal(c.Expected.Merged) {
+		// dump does not run the entry stage yet (gct-mn1): on a case whose jobs GitLab's
+		// entries may rewrite in place it warns and exits 2.
+		if obs.Unsupported || rewritable(c.Expected.Merged) || !obs.Implemented.Has(compat.FieldMerged) || !obs.Merged.Equal(c.Expected.Merged) {
 			skipped++
 			continue
 		}
@@ -117,4 +118,22 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 		t.Errorf("only %d recorded cases compared (%d skipped): the corpus or the engine changed", compared, skipped)
 	}
 	t.Logf("compared %d recorded cases, skipped %d", compared, skipped)
+}
+
+// rewritable reports whether a job (not hidden) of merged holds a path GitLab's
+// entries may rewrite in place (internal/entryrewrite).
+func rewritable(merged compat.Value) bool {
+	for _, m := range merged.Members {
+		if strings.HasPrefix(m.Key, ".") {
+			continue
+		}
+		for _, p := range [][2]string{{"artifacts", "reports"}, {"allow_failure", "exit_codes"}, {"retry", "when"}, {"retry", "exit_codes"}} {
+			if v, ok := m.Value.Get(p[0]); ok {
+				if _, ok := v.Get(p[1]); ok {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
