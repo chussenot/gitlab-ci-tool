@@ -22,6 +22,49 @@ projects:
           ---
           build:
             script: echo $[[ component.name ]] $[[ component.sha ]] $[[ component.version ]] $[[ component.reference ]]
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "component localhost/my-group/components/build@main",
+      "type": "component",
+      "request": {
+        "address": "localhost/my-group/components/build@main"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/components",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "",
+        "reference": "main",
+        "step": "ref"
+      },
+      "digest": "sha256:ba9c9bccb173900b8fd193cdf0f2da2adbcfb34473d948616d60699d5dcc7ad4",
+      "size": 172,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/ba9c9bccb173900b8fd193cdf0f2da2adbcfb34473d948616d60699d5dcc7ad4 --
+spec:
+  component: [name, sha, version, reference]
+---
+build:
+  script: echo $[[ component.name ]] $[[ component.sha ]] $[[ component.version ]] $[[ component.reference ]]
 -- expected/gitlab-src@v19.7.0-ee.json --
 {
   "stamp": {

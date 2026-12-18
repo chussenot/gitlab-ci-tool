@@ -31,7 +31,7 @@ module Tier2
     rec_name = files.keys.find { |n| n.start_with?('expected/gitlab-src@') && !n.include?('+ruby-') } # the default Ruby's
     Case.new(
       name: path.delete_prefix("#{root}/"),
-      files: files.reject { |n, _| %w[case.yaml external.yaml].include?(n) || n.start_with?('expected/') },
+      files: files.reject { |n, _| %w[case.yaml external.yaml].include?(n) || n.start_with?('expected/') || n.match?(Txtar::LOCK_MEMBER) },
       external: files['external.yaml'],
       entry: kase['entry'] || '.gitlab-ci.yml', mode: kase['mode'] || 'pipeline',
       settings: kase['settings'] || {}, feature_flags: kase['feature_flags'] || {},

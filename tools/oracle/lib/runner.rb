@@ -60,7 +60,7 @@ module OracleRunner
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
       kase = read_case(files)
-      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE].include?(name) || name.start_with?('expected/') }
+      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
       world = begin
         OracleFake::World.new(repo, kase['entry'], read_external(files))

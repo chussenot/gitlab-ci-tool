@@ -43,8 +43,9 @@ const oracleFQDN = "localhost"
 
 // ExternalSource is the lock.Source the case's external.yaml stands for: a
 // lock.Session, with no previous lockfile, whose resolver answers from the
-// declared world, in memory, so that remote, project and component
-// includes compose the way lock and check compose them.
+// declared world, in memory, with a clock fixed at the epoch. It is what
+// GenerateLock locks; the replay reads the committed lockfile instead
+// (LockedSource).
 func (c *Case) ExternalSource() (lock.Source, error) {
 	w, err := parseWorld(c.External)
 	if err != nil {
@@ -63,7 +64,7 @@ func parseWorld(text string) (*world, error) {
 		return nil, fmt.Errorf("external.yaml: %s", ds[len(ds)-1].Message)
 	}
 	root := doc.Raw()
-	if root == nil {
+	if root == nil || root.Kind() == tree.KindNull { // a document of comments only
 		return w, nil
 	}
 	if root.Kind() != tree.KindMap {
