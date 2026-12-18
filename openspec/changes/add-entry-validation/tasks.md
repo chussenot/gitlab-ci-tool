@@ -60,17 +60,23 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 - [ ] 10.1 Script a run of the corpus through a GitLab EE container's CI Lint comparing `valid`, `errors`, `warnings`, `merged_yaml` and `includes`; verify zero unexplained differences and document the explained ones in the oracle how-to
 
-## 11. Wire stage 6 into the engine and the CLI (gct-mn1)
+## 11. Implement the stage-8 checks of the core keywords (gct-auo.8)
 
-- [ ] 11.1 Run stage 6 in the engine after `merged`, register the `KEY` codes and regenerate the diagnostics page; verify provenance invariants on every case
-- [ ] 11.2 Implement `dump --stage composed`, the stage-6 wording and exit codes of `check`, and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
-- [ ] 11.3 Compare `warnings`, `composed` and entry `errors` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
+- [ ] 11.1 Port the stage, needs and environment checks of `YamlProcessor#run_logical_validations!` (with the EE reserved-stage check) into `internal/logic`, first error in the GitLab view and every error in the extended view as `LOG` diagnostics; verify the `logic.stages`, `logic.needs` and `logic.environment` cases of slice 2, messages byte-exact
+- [ ] 11.2 Port `YamlProcessor::Dag` (Ruby `TSort`: self-dependency, then the first strongly connected component in push order); verify the `logic.dag` cases and the scenarios of the `logical-validation` spec
+- [ ] 11.3 Report the stage-8 checks of later-slice keywords through their stage-6 `TOOL` diagnostics and mark `LOG` diagnostics not certain after any `TOOL`; verify a `dependencies` case exits 2 and a `rules:if` case reports its need error as not certain
 
-## 12. Document the slice (gct-e5q)
+## 12. Wire stage 6 into the engine and the CLI (gct-mn1)
 
-- [ ] 12.1 Update docs/reference/cli.md (`dump --stage composed`, `check` in slice 2) and the keyword and diagnostic references with the docs-curator agent; verify `mise run check-docs` and `mise run docs-build` pass and the matrix shows every core keyword's real status
+- [ ] 12.1 Run stages 6 and 8 in the engine after `merged`, register the `KEY` and `LOG` codes and regenerate the diagnostics page; verify provenance invariants on every case
+- [ ] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
+- [ ] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
+
+## 13. Document the slice (gct-e5q)
+
+- [ ] 13.1 Update docs/reference/cli.md (`dump --stage composed`, `check` in slice 2) and the keyword and diagnostic references with the docs-curator agent; verify `mise run check-docs` and `mise run docs-build` pass and the matrix shows every core keyword's real status
 
 ## Workflow follow-up
 
 - Close the exit gate `gct-c1p` once its criteria are observed on main.
-- Archive this change after review; its eight specs become `openspec/specs/`.
+- Archive this change after review; its nine specs become `openspec/specs/`.

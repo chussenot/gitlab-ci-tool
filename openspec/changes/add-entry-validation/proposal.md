@@ -43,8 +43,10 @@ behaviour stated here was read from the Ruby at the pinned version (19.7.0-ee,
   not have yet (CI expressions, Onigmo regexps, JSON schemas), produces a `TOOL`
   diagnostic and an incomplete result. It is never approximated.
 
-`check` still never exits 0 in this slice: GitLab's validity includes the logical
-validation of stage 8, which is slice 3 (design D1).
+- The four logical (stage-8) checks GitLab runs on core keywords after a valid entry stage:
+  the chosen stage exists, needed jobs exist in the same or an earlier stage, an `on_stop`
+  job stops the same environment, and `needs` has no cycle. With them, `check` exits 0 on a
+  configuration GitLab accepts when nothing out of scope was met (design D1).
 
 ## Capabilities
 
@@ -59,6 +61,7 @@ validation of stage 8, which is slice 3 (design D1).
 - `entry-assets`: `image`, `services`, `cache`, `artifacts` and `environment`.
 - `default-inheritance`: `default:`, `inherit:` and implicit defaults, with provenance.
 - `entry-stage`: stage 6 in the engine, the CLI and the merged snapshot.
+- `logical-validation`: the stage-8 checks of the core keywords, their order and messages.
 - `entry-parity`: how O2 is recorded, compared and calibrated.
 
 ### Modified Capabilities
@@ -71,9 +74,9 @@ error (`entry-stage` spec). It adds a field to the oracle protocol of `add-compa
 ## Impact
 
 - New packages `internal/entry` (framework, layer L1) and `internal/entry/keyword`
-  (entries, layer L2), and `internal/rubycompat/duration` (L0); `internal/archtest` gains
-  them. `internal/engine` and `internal/cli` run and print stage 6.
-- `internal/diag` registers the `KEY` codes; `docs/reference/diagnostics.md` is
+  (entries, layer L2), `internal/rubycompat/duration` (L0) and `internal/logic` (stage 8, L2);
+  `internal/archtest` gains them. `internal/engine` and `internal/cli` run and print stage 6.
+- `internal/diag` registers the `KEY` and `LOG` codes; `docs/reference/diagnostics.md` is
   regenerated. `internal/entryrewrite` and its guard are replaced by the emulated rewrites.
 - `tools/oracle` records `composed`; the compat runner compares it; new cases under
   `testdata/compat/entry/` and `testdata/compat/keyword/`, mined from GitLab's entry specs.
