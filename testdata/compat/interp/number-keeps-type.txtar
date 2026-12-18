@@ -1,0 +1,63 @@
+A whole-value block of a number input keeps the number.
+area: interp
+features: [header.spec, interp.blocks]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    x:
+      type: number
+      default: 3
+---
+job:
+  script: echo
+  timeout: 1 hour
+  retry: $[[ inputs.x ]]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T13:06:01Z"
+  },
+  "valid": false,
+  "errors": [
+    "retry config must be less than or equal to 2"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "timeout": "1 hour",
+      "retry": 3
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  timeout: 1 hour\n  retry: 3\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

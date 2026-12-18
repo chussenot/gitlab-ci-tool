@@ -57,32 +57,32 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Not implemented | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (4 of 172 cases pass) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented (6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
-| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
+| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Partial (4 of 45 cases pass) | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Not implemented | slice 4 |
-| `interp.limits` | Block count, node count, node size, interpolated size | Not implemented | slice 4 |
+| `interp.limits` | Block count, node count, node size, interpolated size | Partial (3 of 7 cases pass) | slice 4 |
 | `spec.include` | Header-level includes for inputs | Not implemented | slice 4 |
 
 ### Includes (stage 2)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Implemented | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (66 of 67 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
-| `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
+| `include.limits` | 150 includes (no de-duplication), total size | Partial (10 of 11 cases pass) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Implemented | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (24 of 27 cases pass) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
-| `include.template` | `template:` from the pinned version's bundle | Not implemented | slice 4 |
-| `include.project` | `project:` / `file:` / `ref:` through the lockfile | Not implemented | slice 4 |
-| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Not implemented | slice 4 |
+| `include.template` | `template:` from the pinned version's bundle | Partial (1 of 30 cases pass) | slice 4 |
+| `include.project` | `project:` / `file:` / `ref:` through the lockfile | Partial (5 of 7 cases pass) | slice 4 |
+| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (1 of 7 cases pass) | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Not implemented | slice 4 |
-| `include.artifact` | `artifact:` + `job:` (child pipelines) | Not implemented | slice 4 (recorded artifact only) |
+| `include.artifact` | `artifact:` + `job:` (child pipelines) | Partial (4 of 10 cases pass) | slice 4 (recorded artifact only) |
 
 ### Composition before validation (stages 3–5)
 

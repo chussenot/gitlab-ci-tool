@@ -1,0 +1,51 @@
+A string default on a number input.
+area: inputs
+features: [header.spec, inputs.types, inputs.defaults]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    x:
+      type: number
+      default: five
+---
+job:
+  script: echo $[[ inputs.x ]]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T13:06:00Z"
+  },
+  "valid": false,
+  "errors": [
+    "`x` input: default value is not a number"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}
