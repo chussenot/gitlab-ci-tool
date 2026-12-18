@@ -135,18 +135,18 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Partial (19 of 20 cases pass, 19 at O2; 1 of 20 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Partial (6 of 11 cases pass, 6 at O2; 5 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (44 of 59 cases pass, 44 at O2; 15 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (88 of 245 cases pass, 83 at O2; 157 of 245 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (112 of 412 cases pass, 107 at O2; 300 of 412 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
-| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
-| `logic.stages` | Job stage must exist and not be a reserved policy stage | Partial (6 of 6 cases pass, 6 at O2; needs a valid and an invalid case) | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Partial (19 of 38 cases pass, 19 at O2; 19 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
-| `logic.environment` | `on_stop`, `pages:publish` checks | Partial (7 of 8 cases pass, 7 at O2; 1 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`pages:publish`: slice 3) |
-| `logic.dag` | Circular `needs` | Partial (2 of 2 cases pass, 2 at O2; needs a valid and an invalid case) | slice 2 |
+| `normalize.parallel` | `parallel: N` | Partial (3 of 22 cases pass, 3 at O2; 19 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Composition matches, validation pending (44 of 44 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.stages` | Job stage must exist and not be a reserved policy stage | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (55 of 89 cases pass, 55 at O2; 34 of 89 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.environment` | `on_stop`, `pages:publish` checks | Partial (11 of 16 cases pass, 11 at O2; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`pages:publish`: slice 3) |
+| `logic.dag` | Circular `needs` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 
 ### Pipeline-creation simulation (`simulate`, needs a context)
 
