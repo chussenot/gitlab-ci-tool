@@ -49,7 +49,7 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 	}
 	// GitLab has no merged configuration nor include metadata once Config raised.
 	if merged := s.res.Merged(); merged != nil {
-		y, err := render.MergedYAML(merged)
+		y, err := render.MergedYAML(merged, s.prof)
 		if err != nil {
 			return nil, failf("cannot render merged_yaml: %v", err)
 		}
@@ -58,7 +58,7 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 		for _, in := range s.res.Graph.Includes() {
 			extra := []byte("{}")
 			if in.Extra != nil {
-				if extra, err = render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()})); err != nil {
+				if extra, err = render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), s.prof); err != nil {
 					return nil, failf("cannot render the include metadata: %v", err)
 				}
 			}
