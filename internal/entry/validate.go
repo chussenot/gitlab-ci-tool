@@ -40,6 +40,12 @@ type pass struct {
 	tainted    bool // a custom validation read a value the tool skipped
 }
 
+// ruby34 reports whether the profile's Ruby is 3.4 (ADR-0011).
+func (p *pass) ruby34() bool { return p.n.Profile().RubyAtLeast("3.4") }
+
+// toS is Ruby's to_s under the profile's Ruby.
+func (p *pass) toS(v *tree.Node) string { return toSRuby(v, p.ruby34()) }
+
 // msg returns the check's message: option, or def.
 func (p *pass) msg(def string) string {
 	if p.message != "" {

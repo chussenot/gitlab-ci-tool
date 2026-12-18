@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -207,7 +208,7 @@ func TestFixtures(t *testing.T) {
 			}
 			exp := loadExpected(t, file)
 			in := build()
-			out, ds := Resolve(in)
+			out, ds := Resolve(in, gitlabversion.Profile{})
 			var l diag.List
 			l.AddAll(ds...)
 			view := l.GitLabView()
@@ -347,7 +348,7 @@ func normJSON(t *testing.T, raw json.RawMessage) string {
 // List, and the GitLab view's messages.
 func run(t *testing.T, root *tree.Node) (*tree.Node, []diag.Diagnostic, []string) {
 	t.Helper()
-	out, ds := Resolve(root)
+	out, ds := Resolve(root, gitlabversion.Profile{})
 	checkTree(t, out)
 	var l diag.List
 	l.AddAll(ds...)
@@ -366,7 +367,7 @@ func TestErrors(t *testing.T) {
 		want string // GitLab message; "" for none
 	}{
 		{"map payload", m("job", m("script", refOf(m(str("job"), str(".t"), str("key"), str("script"))))),
-			diag.REFInvalid, `!reference {"job" => ".t", "key" => "script"} is not valid`},
+			diag.REFInvalid, `!reference {"job"=>".t", "key"=>"script"} is not valid`},
 		{"empty map payload", m("job", m("script", refOf(m()))), diag.REFInvalid, `!reference [] is not valid`},
 		{"bare tag", m("job", m("script", refOf(str("")))), diag.REFInvalid, `!reference [] is not valid`},
 		{"blank scalar", m("job", m("script", refOf(str(" \u00a0")))), diag.REFInvalid, `!reference [] is not valid`},
@@ -446,7 +447,7 @@ func TestValues(t *testing.T) {
 func TestKeyNotResolved(t *testing.T) {
 	k := ref(".a")
 	in := m(".a", 1, "job", m(k, 2))
-	out, ds := Resolve(in)
+	out, ds := Resolve(in, gitlabversion.Profile{})
 	if len(ds) != 0 {
 		t.Fatalf("diagnostics = %v", ds)
 	}
@@ -460,7 +461,7 @@ func TestProvenance(t *testing.T) {
 	target := seq("echo a")
 	r := ref(".setup", "script")
 	in := m(".setup", m("script", target), "job", m("script", r, "other", seq("x")))
-	out, _ := Resolve(in)
+	out, _ := Resolve(in, gitlabversion.Profile{})
 	job, _ := out.Get("job")
 	got, _ := job.Get("script")
 	d := got.Derivation()
@@ -496,7 +497,7 @@ func TestProvenance(t *testing.T) {
 
 	// A chain: the outer derivation's input is the inner reference's.
 	in = m(".a", m("s", "x"), ".b", ref(".a", "s"), "job", ref(".b"))
-	out, _ = Resolve(in)
+	out, _ = Resolve(in, gitlabversion.Profile{})
 	b, _ := out.Get(".b")
 	j, _ := out.Get("job")
 	if in := j.Derivation().Inputs(); len(in) != 2 || in[0] != b.Derivation() {
@@ -575,7 +576,19 @@ func TestTooDeep(t *testing.T) {
 }
 
 func TestNil(t *testing.T) {
-	if out, ds := Resolve(nil); out != nil || ds != nil {
-		t.Error("Resolve(nil) is not nil")
+	if out, ds := Resolve(nil, gitlabversion.Profile{}); out != nil || ds != nil {
+		t.Error("Resolve(nil, gitlabversion.Profile{}) is not nil")
+	}
+}
+
+// The message inspects the payload as the profile's Ruby does (ADR-0011).
+func TestInvalidMapRuby34(t *testing.T) {
+	prof, err := gitlabversion.DefaultProfile().WithSetting(gitlabversion.SettingRuby, "3.4.13")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, ds := Resolve(m("job", m("script", refOf(m(str("b"), str("c"))))), prof)
+	if len(ds) != 1 || ds[0].GitLab != `!reference {"b" => "c"} is not valid` {
+		t.Fatalf("diagnostics = %v", ds)
 	}
 }

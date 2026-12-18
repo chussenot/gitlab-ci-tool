@@ -105,8 +105,9 @@ func TestMiniYAML(t *testing.T) {
 }
 
 func TestParsePin(t *testing.T) {
-	p, err := ParsePin("version: \"19.7.0\"\ntag: v19.7.0-ee\ncommit: abc\nedition: ee\nruby: \"3.4\"\n")
-	if err != nil || p.ExpectedName() != "expected/gitlab-src@v19.7.0-ee.json" {
+	p, err := ParsePin("version: \"19.7.0\"\ntag: v19.7.0-ee\ncommit: abc\nedition: ee\nruby: \"3.3 3.4\"\n")
+	if err != nil || p.ExpectedName() != "expected/gitlab-src@v19.7.0-ee.json" || strings.Join(p.Rubies, ",") != "3.3,3.4" ||
+		p.VariantName("3.4") != "expected/gitlab-src@v19.7.0-ee+ruby-3.4.json" {
 		t.Fatalf("%+v %v", p, err)
 	}
 	_, err = ParsePin("version: 1\nedition: xx\n")
@@ -276,18 +277,54 @@ func TestParseCaseErrors(t *testing.T) {
 // refused, like one for another version.
 func TestParseCaseStampCommitAndRuby(t *testing.T) {
 	pin := testPin
-	pin.Commit, pin.Ruby = "abc123", "3.4.13"
+	pin.Commit, pin.Rubies = "abc123", []string{"3.3.14", "3.4.13"}
 	stamped := func(commit, ruby string) string {
 		return archive(rec(`{"stamp":{"gitlab_version":"19.7.0","edition":"ee","gitlab_commit":"` + commit + `","ruby":"` + ruby + `"},"valid":true,"errors":[],"warnings":[]}`))
 	}
-	if _, err := ParseCase(stamped("abc123", "3.4.13"), pin); err != nil {
+	if _, err := ParseCase(stamped("abc123", "3.3.14"), pin); err != nil {
 		t.Errorf("matching stamp: %v", err)
 	}
-	if _, err := ParseCase(stamped("def456", "3.4.13"), pin); err == nil || !strings.Contains(err.Error(), "stamp.gitlab_commit") {
+	if _, err := ParseCase(stamped("def456", "3.3.14"), pin); err == nil || !strings.Contains(err.Error(), "stamp.gitlab_commit") {
 		t.Errorf("other commit: err = %v", err)
 	}
-	if _, err := ParseCase(stamped("abc123", "3.3.6"), pin); err == nil || !strings.Contains(err.Error(), "stamp.ruby") {
-		t.Errorf("other ruby: err = %v", err)
+	// The default recording is the default Ruby's.
+	for _, ruby := range []string{"3.3.6", "3.4.13"} {
+		if _, err := ParseCase(stamped("abc123", ruby), pin); err == nil || !strings.Contains(err.Error(), "stamp.ruby") {
+			t.Errorf("ruby %s: err = %v", ruby, err)
+		}
+	}
+}
+
+// A case carries a second recording for a Ruby whose answer differs
+// (ADR-0011); replayed under that Ruby, the case is compared with it.
+func TestParseCaseRubyVariant(t *testing.T) {
+	pin := testPin
+	pin.Rubies = []string{"3.3.14", "3.4.13"}
+	body := func(ruby, msg string) string {
+		return `{"stamp":{"ruby":"` + ruby + `"},"valid":false,"errors":["` + msg + `"],"warnings":[]}`
+	}
+	variant := "-- " + pin.VariantName("3.4.13") + " --\n" + body("3.4.13", "b") + "\n"
+	c, err := ParseCase(archive(rec(body("3.3.14", "a"))+variant), pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Expected.Errors[0] != "a" || c.ForRuby("3.4.13").Expected.Errors[0] != "b" || c.ForRuby("3.4.13").Ruby != "3.4.13" {
+		t.Errorf("default %v, variant %v", c.Expected.Errors, c.ForRuby("3.4.13").Expected.Errors)
+	}
+	d, err := ParseCase(archive(rec(body("3.3.14", "a"))), pin)
+	if err != nil || d.ForRuby("3.4.13").Expected != d.Expected {
+		t.Errorf("no variant: %v", err)
+	}
+	if _, err := ParseCase(archive(variant), pin); err == nil || !strings.Contains(err.Error(), "without") {
+		t.Errorf("variant alone: %v", err)
+	}
+	wrong := "-- " + pin.VariantName("3.4.13") + " --\n" + body("3.3.14", "b") + "\n"
+	if _, err := ParseCase(archive(rec(body("3.3.14", "a"))+wrong), pin); err == nil || !strings.Contains(err.Error(), "stamp.ruby") {
+		t.Errorf("variant stamped 3.3.14: %v", err)
+	}
+	if _, err := ParseCase(header+"-- case.yaml --\nsettings:\n  ruby: 3.4.13\n-- .gitlab-ci.yml --\na: 1\n", pin); err == nil ||
+		!strings.Contains(err.Error(), "not a case setting") {
+		t.Errorf("settings ruby: %v", err)
 	}
 }
 

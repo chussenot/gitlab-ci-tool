@@ -29,7 +29,7 @@ func AllowedKeys(keys ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
 		var unknown []string
 		for _, k := range keysOf(v) {
-			if s := toS(k); !contains(keys, s) {
+			if s := p.toS(k); !contains(keys, s) {
 				unknown = append(unknown, s)
 			}
 		}
@@ -53,7 +53,7 @@ func disallowedKeys(ignoreNil bool, keys []string) Check {
 		if isKind(v, tree.KindMap) {
 			for k, val := range v.Map().All() {
 				if (!ignoreNil || !isNil(val)) && symIn(k, keys) {
-					present = append(present, toS(k))
+					present = append(present, p.toS(k))
 				}
 			}
 		}
@@ -101,7 +101,7 @@ func MutuallyExclusiveKeys(keys ...string) Check {
 		var present []string
 		for _, k := range keysOf(v) {
 			if symIn(k, keys) {
-				present = append(present, toS(k))
+				present = append(present, p.toS(k))
 			}
 		}
 		if len(present) > 1 {
@@ -113,8 +113,8 @@ func MutuallyExclusiveKeys(keys ...string) Check {
 // AllowedValues is `allowed_values: [...]`: the value's to_s must be listed.
 func AllowedValues(values ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		if !contains(values, toS(v)) {
-			p.add(diag.KEYUnknownValue, attr, "unknown value: "+toS(v), v)
+		if !contains(values, p.toS(v)) {
+			p.add(diag.KEYUnknownValue, attr, "unknown value: "+p.toS(v), v)
 		}
 	})
 }
@@ -133,7 +133,7 @@ func AllowedArrayValues(values ...string) Check {
 			}
 		}
 		if len(unknown) > 0 {
-			p.add(diag.KEYUnknownValue, attr, "contains unknown values: "+join(unknown, ", "), v)
+			p.add(diag.KEYUnknownValue, attr, "contains unknown values: "+join(unknown, ", ", p.ruby34()), v)
 		}
 	})
 }
@@ -212,7 +212,7 @@ func Key() Check {
 			p.add(diag.KEYType, attr, "should be a string or symbol", v)
 			return
 		}
-		switch path := cgiUnescape(toS(v)); {
+		switch path := cgiUnescape(p.toS(v)); {
 		case strings.Contains(path, "/"):
 			p.add(diag.KEYFormat, attr, `cannot contain the "/" character`, v)
 		case path == "." || path == "..":
@@ -347,7 +347,7 @@ func PortNamePresentAndUnique() Check {
 		for _, it := range v.ItemSlice() {
 			if isKind(it, tree.KindMap) {
 				if name, ok := it.Get("name"); ok && !isNil(name) && !isFalse(name) {
-					names = append(names, downcase(toS(name)))
+					names = append(names, downcase(p.toS(name)))
 				}
 			}
 		}
@@ -495,7 +495,7 @@ func Duration(o DurationOpts) Check {
 		limit = durationFloat(l)
 	}
 	return each(func(p *pass, attr string, v *tree.Node) {
-		if o.Variable && variablesRE.MatchString(toS(v)) {
+		if o.Variable && variablesRE.MatchString(p.toS(v)) {
 			return
 		}
 		s, str := "", isString(v) // nil (an absent attribute) is not a String

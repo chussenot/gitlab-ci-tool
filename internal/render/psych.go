@@ -1,4 +1,5 @@
-// Port of Psych 5.2.2 lib/psych/visitors/yaml_tree.rb (Ruby stdlib, not GitLab code).
+// Port of Psych 5.2.2 lib/psych/visitors/yaml_tree.rb (Ruby stdlib, not GitLab code),
+// and of Psych 5.1.2's where it differs (the Ruby 3.3 profile, ADR-0011).
 
 package render
 
@@ -14,7 +15,7 @@ import (
 // stringKey is Object#to_s for a hash key, which is what deep_stringify_keys
 // applies to every key. binary is true for a binary String key, which stays
 // binary.
-func stringKey(k *tree.Node) (text string, binary bool, err error) {
+func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) {
 	k = k.Resolve()
 	switch k.Kind() {
 	case tree.KindStr:
@@ -42,7 +43,7 @@ func stringKey(k *tree.Node) (text string, binary bool, err error) {
 	case tree.KindSeq, tree.KindMap:
 		// Array#to_s and Hash#to_s are inspect; a Reference inside is
 		// written with its instance variables, which cannot be reproduced.
-		if s, ok := tree.Inspect(k); ok {
+		if s, ok := tree.Inspect(k, ruby34); ok {
 			return s, false, nil
 		}
 	}
@@ -61,8 +62,8 @@ func intString(n *tree.Node) string {
 // Config#merged_yaml does first: deep_stringify_keys. Keys that stringify to
 // the same text collapse onto the first one's position with the last value
 // (Hash#transform_keys).
-func lower(n *tree.Node) (*node, error) {
-	out, err := lowerValue(n.Resolve())
+func lower(n *tree.Node, ruby34 bool) (*node, error) {
+	out, err := lowerValue(n.Resolve(), ruby34)
 	if err == nil && isLeaf(out) {
 		out.src = n
 	}
@@ -80,7 +81,7 @@ func isLeaf(nd *node) bool {
 	return true
 }
 
-func lowerValue(n *tree.Node) (*node, error) {
+func lowerValue(n *tree.Node, ruby34 bool) (*node, error) {
 	switch n.Kind() {
 	case tree.KindNull:
 		return &node{scalar: scalarEvent{tag: "tag:yaml.org,2002:null", plain: true, style: styleAny}}, nil
@@ -111,14 +112,14 @@ func lowerValue(n *tree.Node) (*node, error) {
 		return plainScalar(":" + s), nil
 	case tree.KindStr:
 		s, _ := n.Str()
-		return stringScalar(s, false)
+		return stringScalar(s, false, ruby34)
 	case tree.KindBytes:
 		b, _ := n.Bytes()
-		return stringScalar(string(b), true)
+		return stringScalar(string(b), true, ruby34)
 	case tree.KindSeq:
 		out := &node{kind: nodeSeq}
 		for _, it := range n.Items() {
-			c, err := lower(it)
+			c, err := lower(it, ruby34)
 			if err != nil {
 				return nil, err
 			}
@@ -129,15 +130,15 @@ func lowerValue(n *tree.Node) (*node, error) {
 		out := &node{kind: nodeMap}
 		index := map[string]int{} // lookup only; never ranged over
 		for k, v := range n.Map().All() {
-			text, binary, err := stringKey(k)
+			text, binary, err := stringKey(k, ruby34)
 			if err != nil {
 				return nil, err
 			}
-			kn, err := stringScalar(text, binary)
+			kn, err := stringScalar(text, binary, ruby34)
 			if err != nil {
 				return nil, err
 			}
-			vn, err := lower(v)
+			vn, err := lower(v, ruby34)
 			if err != nil {
 				return nil, err
 			}
@@ -158,8 +159,10 @@ func plainScalar(s string) *node {
 	return &node{scalar: scalarEvent{value: s, plain: true, style: styleAny}}
 }
 
-// stringScalar is YAMLTree#visit_String.
-func stringScalar(s string, binaryEncoding bool) (*node, error) {
+// stringScalar is YAMLTree#visit_String, of Psych 5.2.2 (Ruby 3.4) when
+// ruby34 is set, else of Psych 5.1.2 (Ruby 3.3), which leaves "Y" and "N"
+// plain.
+func stringScalar(s string, binaryEncoding, ruby34 bool) (*node, error) {
 	if !utf8.ValidString(s) && !binaryEncoding {
 		return nil, fmt.Errorf("%w: a string that is not valid UTF-8", errUnrepresentable)
 	}
@@ -178,12 +181,12 @@ func stringScalar(s string, binaryEncoding bool) (*node, error) {
 		ev.style = styleSingle
 		ev.tag = "tag:yaml.org,2002:str"
 		ev.plain, ev.quoted = false, false
-	case s == "y" || s == "Y" || s == "n" || s == "N":
+	case s == "y" || s == "n" || ruby34 && (s == "Y" || s == "N"):
 		ev.style = styleDouble
 	case startsWithNonWordNoQuote(s):
 		ev.style = styleDouble
 	default:
-		isStr, err := tokenizesAsString(s)
+		isStr, err := tokenizesAsString(s, ruby34)
 		if err != nil {
 			return nil, err
 		}

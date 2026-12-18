@@ -52,7 +52,7 @@ func Inclusion(values ...string) Check {
 // the Go equivalent of the Ruby regexp (\A and \z, not ^ and $).
 func Format(re *regexp.Regexp) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		if !re.MatchString(toS(v)) {
+		if !re.MatchString(p.toS(v)) {
 			p.add(diag.KEYFormat, attr, p.msg("is invalid"), v)
 		}
 	})
@@ -173,12 +173,12 @@ var (
 // order whatever the order given.
 func Numericality(onlyInteger bool, bounds ...Bound) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		num, ok := parseNumber(v)
+		num, ok := parseNumber(v, p.ruby34())
 		if !ok {
 			p.add(diag.KEYNumber, attr, p.msg("is not a number"), v)
 			return
 		}
-		if onlyInteger && !integerRE.MatchString(toS(v)) {
+		if onlyInteger && !integerRE.MatchString(p.toS(v)) {
 			p.add(diag.KEYNumber, attr, p.msg("must be an integer"), v)
 			return
 		}
@@ -192,8 +192,9 @@ func Numericality(onlyInteger bool, bounds ...Bound) Check {
 	})
 }
 
-// parseNumber is NumericalityValidator#parse_as_number, as is_number? sees it.
-func parseNumber(v *tree.Node) (number, bool) {
+// parseNumber is NumericalityValidator#parse_as_number, as is_number? sees it,
+// with Kernel#Float of Ruby 3.4 when ruby34 is set, else of Ruby 3.3.
+func parseNumber(v *tree.Node, ruby34 bool) (number, bool) {
 	switch {
 	case isKind(v, tree.KindInt):
 		i, _ := v.BigInt()
@@ -210,7 +211,7 @@ func parseNumber(v *tree.Node) (number, bool) {
 		if hexadecimalRE.MatchString(s) {
 			return number{}, false
 		}
-		f, ok := kernelFloat(s)
+		f, ok := kernelFloat(s, ruby34)
 		return number{f: f}, ok
 	}
 	// Kernel.Float raises TypeError on nil, true, false, Arrays and Hashes.

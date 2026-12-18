@@ -116,7 +116,9 @@ func cgScalarCases(t *testing.T, golden string) []cgCase {
 
 // cgSettings reads `# settings: name=value ...` from a docs input.
 func cgSettings(text []byte) gitlabversion.Profile {
-	p := gitlabversion.DefaultProfile()
+	// Recorded under Ruby 3.4.13 (record.rb); Ruby 3.3's scalar rules are
+	// checked by TestTokenizeRuby33 and the compatibility corpus.
+	p, _ := gitlabversion.DefaultProfile().WithSetting(gitlabversion.SettingRuby, "3.4.13")
 	line, _, _ := strings.Cut(string(text), "\n")
 	rest, ok := strings.CutPrefix(line, "# settings:")
 	if !ok {

@@ -67,6 +67,9 @@ type Options struct {
 	KnownDifferencesFile string // default <Root>/known-differences.yaml
 	ResultsFile          string // where to write the per-case results; empty: nowhere
 	RequireRecorded      bool   // an unrecorded case fails
+	// Ruby is the Ruby of the pin the cases are replayed for: each case's
+	// recording for it (Case.ForRuby). "" is the default Ruby.
+	Ruby string
 }
 
 // DefaultOptions finds the module root from the test's working directory and
@@ -234,6 +237,9 @@ func Run(opts Options, engine Engine) (*Report, error) {
 			rep.Cases = append(rep.Cases, CaseResult{Case: rel, Features: []string{}, Status: StatusFail, Detail: "invalid case: " + err.Error()})
 			continue
 		}
+		if opts.Ruby != "" {
+			c = c.ForRuby(opts.Ruby)
+		}
 		rep.Cases = append(rep.Cases, replay(c, engine, knownBy[c.Path]))
 	}
 	sort.Slice(rep.Cases, func(i, j int) bool { return rep.Cases[i].Case < rep.Cases[j].Case })
@@ -349,6 +355,23 @@ func RunAllWith(t *testing.T, engine Engine, opts Options) {
 	for _, p := range rep.Problems {
 		t.Error(p)
 	}
+	report(t, rep, opts)
+	// Every other Ruby of the pin (ADR-0011): the same cases, each against its
+	// recording for that Ruby; the results file stays the default Ruby's.
+	for _, ruby := range rep.Pin.Rubies[min(1, len(rep.Pin.Rubies)):] {
+		o := opts
+		o.Ruby, o.ResultsFile = ruby, ""
+		r, err := Run(o, engine)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Run("ruby-"+ruby, func(t *testing.T) { report(t, r, o) })
+	}
+}
+
+// report turns each case result into a subtest.
+func report(t *testing.T, rep *Report, opts Options) {
+	t.Helper()
 	for _, c := range rep.Cases {
 		t.Run(strings.TrimSuffix(c.Case, ".txtar"), func(t *testing.T) {
 			switch c.Status {

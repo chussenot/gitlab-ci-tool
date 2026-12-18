@@ -5,7 +5,9 @@ package yamlx
 // Gitlab::Utils::DeepSize over the loaded value, with an estimate of
 // ObjectSpace.memsize_of for each Ruby object (Ruby 3.4.13, 64-bit,
 // variable-width allocation), measured against the oracle
-// (testdata/golden/*.jsonl, field memsize).
+// (testdata/golden/*.jsonl, field memsize). shortcut: Ruby 3.3.14 differs by
+// 2-5% on the same goldens, inside the limit's margin, and is not modelled;
+// model it if a case near max_yaml_size_bytes differs between the Rubies.
 //
 // DeepSize adds memsize_of(object) for every value and every hash key it
 // meets, aliases at every occurrence, and raises as soon as the sum exceeds

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -44,9 +45,9 @@ func Outputs(res *engine.Result) []byte {
 		fmt.Fprintf(&b, "== stage %s\n%s", sn.Stage, render.StageYAMLProvenance(sn.Root, names))
 	}
 	if m := res.Merged(); m != nil {
-		y, err := render.MergedYAML(m)
+		y, err := render.MergedYAML(m, gitlabversion.Profile{})
 		fmt.Fprintf(&b, "== merged_yaml (err %v)\n%s", err, y)
-		j, err := render.MergedJSON(m)
+		j, err := render.MergedJSON(m, gitlabversion.Profile{})
 		fmt.Fprintf(&b, "== merged json (err %v)\n%s\n", err, j)
 	}
 	if n := len(res.Snapshots); n > 0 {

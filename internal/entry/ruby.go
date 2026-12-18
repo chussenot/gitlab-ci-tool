@@ -54,24 +54,28 @@ func blank(n *tree.Node) bool {
 	return false
 }
 
-// toS is Ruby's to_s, as string interpolation calls it.
-func toS(n *tree.Node) string {
+// toS is Ruby's to_s, as string interpolation calls it, of the default Ruby
+// (a Hash is inspected as Ruby 3.3 does); toSRuby is that of the profile's.
+func toS(n *tree.Node) string { return toSRuby(n, false) }
+
+// toSRuby is Ruby's to_s, a Hash inspected as Ruby 3.4 does when ruby34 is set.
+func toSRuby(n *tree.Node, ruby34 bool) string {
 	if isNil(n) {
 		return ""
 	}
-	return tree.KeyString(n)
+	return tree.KeyStringRuby(n, ruby34)
 }
 
 // join is Ruby's Array#join(sep): nested arrays are joined recursively with
 // the same separator, nil is "", everything else is to_s.
-func join(items []*tree.Node, sep string) string {
+func join(items []*tree.Node, sep string, ruby34 bool) string {
 	parts := make([]string, 0, len(items))
 	for _, it := range items {
 		if isKind(it, tree.KindSeq) {
-			parts = append(parts, join(it.ItemSlice(), sep))
+			parts = append(parts, join(it.ItemSlice(), sep, ruby34))
 			continue
 		}
-		parts = append(parts, toS(it))
+		parts = append(parts, toSRuby(it, ruby34))
 	}
 	return strings.Join(parts, sep)
 }
@@ -208,12 +212,16 @@ func (x number) cmp(y int64) int {
 	return new(big.Float).SetFloat64(x.f).Cmp(new(big.Float).SetInt64(y))
 }
 
-// kernelFloat is Ruby 3.4's Kernel#Float on a String: decimal or scientific
-// notation (".5", "1." and "1.e5" included), surrounding whitespace, and
-// underscores each between two digits; out of range is ±Infinity. Hexadecimal
-// is handled by the caller; Ruby rejects the other prefixes, Inf and NaN.
-func kernelFloat(s string) (float64, bool) {
+// kernelFloat is Kernel#Float on a String: decimal or scientific notation
+// (".5" included; "1." and "1.e5" only on Ruby 3.4, when ruby34 is set: Ruby
+// 3.3 wants a digit after the point), surrounding whitespace, and underscores
+// each between two digits; out of range is ±Infinity. Hexadecimal is handled
+// by the caller; Ruby rejects the other prefixes, Inf and NaN.
+func kernelFloat(s string, ruby34 bool) (float64, bool) {
 	s = strings.Trim(s, " \t\n\v\f\r")
+	if i := strings.IndexByte(s, '.'); !ruby34 && i >= 0 && (i == len(s)-1 || !isDigit(s[i+1])) {
+		return 0, false
+	}
 	for i := 0; i < len(s); i++ {
 		if s[i] == '_' && (i == 0 || i == len(s)-1 || !isDigit(s[i-1]) || !isDigit(s[i+1])) {
 			return 0, false

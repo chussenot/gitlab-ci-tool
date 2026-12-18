@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
@@ -27,14 +28,14 @@ func erasure(t *testing.T, root *tree.Node) []byte {
 	if render.StageYAML(s) != render.StageYAML(root) {
 		t.Errorf("StageYAML changes when provenance is stripped:\n%s\nvs\n%s", render.StageYAML(root), render.StageYAML(s))
 	}
-	if y1, e1 := render.MergedYAML(root); true {
-		y2, e2 := render.MergedYAML(s)
+	if y1, e1 := render.MergedYAML(root, gitlabversion.Profile{}); true {
+		y2, e2 := render.MergedYAML(s, gitlabversion.Profile{})
 		if y1 != y2 || (e1 == nil) != (e2 == nil) {
 			t.Errorf("MergedYAML changes when provenance is stripped (%v, %v):\n%s\nvs\n%s", e1, e2, y1, y2)
 		}
 	}
-	j1, e1 := render.MergedJSON(root)
-	j2, e2 := render.MergedJSON(s)
+	j1, e1 := render.MergedJSON(root, gitlabversion.Profile{})
+	j2, e2 := render.MergedJSON(s, gitlabversion.Profile{})
 	if !bytes.Equal(j1, j2) || (e1 == nil) != (e2 == nil) {
 		t.Errorf("MergedJSON changes when provenance is stripped (%v, %v):\n%s\nvs\n%s", e1, e2, j1, j2)
 	}
@@ -86,7 +87,7 @@ func TestErasure(t *testing.T) {
 				return
 			}
 			want := in.c.Expected.Merged
-			orig, err := render.MergedJSON(m)
+			orig, err := render.MergedJSON(m, gitlabversion.Profile{})
 			if err != nil {
 				return
 			}

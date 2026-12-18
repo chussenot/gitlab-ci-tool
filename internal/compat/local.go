@@ -56,6 +56,12 @@ func (LocalEngine) Run(c *Case) Observed {
 		fs[f.Name] = []byte(f.Data)
 	}
 	prof := gitlabversion.DefaultProfile()
+	if c.Ruby != "" {
+		var err error
+		if prof, err = prof.WithSetting(gitlabversion.SettingRuby, c.Ruby); err != nil {
+			return unsupported
+		}
+	}
 	keys := make([]string, 0, len(c.Settings))
 	for k := range c.Settings {
 		keys = append(keys, k)
@@ -110,7 +116,7 @@ func (LocalEngine) Run(c *Case) Observed {
 		tools = append(tools, d.Path)
 	}
 	masked := entryrewrite.Unsettled(merged, tools)
-	mv, ok := treeValue(keyword.InPlace(merged, er))
+	mv, ok := treeValue(keyword.InPlace(merged, er), prof)
 	if !ok {
 		return unsupported
 	}
@@ -126,7 +132,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	for i, in := range incs {
 		extra := NewObject()
 		if in.Extra != nil {
-			if extra, ok = treeValue(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()})); !ok {
+			if extra, ok = treeValue(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), prof); !ok {
 				return unsupported
 			}
 		}
@@ -150,8 +156,8 @@ func (LocalEngine) Run(c *Case) Observed {
 
 // treeValue renders n as the oracle writes values (render.MergedJSON), false
 // when render cannot.
-func treeValue(n *tree.Node) (Value, bool) {
-	b, err := render.MergedJSON(n)
+func treeValue(n *tree.Node, prof gitlabversion.Profile) (Value, bool) {
+	b, err := render.MergedJSON(n, prof)
 	if err != nil {
 		return Value{}, false
 	}

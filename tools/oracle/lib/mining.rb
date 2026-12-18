@@ -365,7 +365,7 @@ module Mining
     moved = {}
     paths.each do |path|
       archive = Txtar.parse(File.binread(path))
-      json = archive.files.find { |n, _| n.start_with?('expected/') }&.last or next
+      json = archive.files.find { |n, _| n.start_with?('expected/') && !n.include?('+ruby-') }&.last or next
       ids = logic_features(JSON.parse(json, max_nesting: false).fetch('errors'))
       next if ids.empty?
 
@@ -381,7 +381,7 @@ module Mining
     cov = Hash.new { |h, k| h[k] = [0, 0] }
     paths.each do |path|
       archive = Txtar.parse(File.binread(path))
-      json = archive.files.find { |n, _| n.start_with?('expected/') }&.last or next
+      json = archive.files.find { |n, _| n.start_with?('expected/') && !n.include?('+ruby-') }&.last or next
       valid = JSON.parse(json, max_nesting: false).fetch('valid')
       ids = archive.comment[/^features: \[(.*)\]$/, 1].split(', ')
       ids.each { |i| cov[i][valid ? 0 : 1] += 1 }

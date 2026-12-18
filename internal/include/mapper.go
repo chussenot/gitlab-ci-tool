@@ -187,7 +187,7 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 		}
 		p.add(p.entryDiag(diag.INCInvalidEntry, l, lvl).
 			WithGitLab("Each include must be a hash or a string").
-			WithMessagef("include entry %s is neither a hash nor a string", rubyInspect(l.node)))
+			WithMessagef("include entry %s is neither a hash nor a string", rubyInspect(l.node, p.opts.Profile.RubyAtLeast("3.4"))))
 	}
 	return out
 }
@@ -324,12 +324,12 @@ var fileSubkeys = []struct {
 const validSubkeys = "`local`, `project`, `remote`, `template`, `artifact`, `component`"
 
 // matching is File::<Type>#matching? for each file class.
-func matching(l *location, kind source.Kind) bool {
+func matching(l *location, kind source.Kind, ruby34 bool) bool {
 	switch kind {
 	case source.KindLocal:
-		return !rubyBlankString(removeLeadingSlashes(l.get("local")))
+		return !rubyBlankString(removeLeadingSlashes(l.get("local"), ruby34))
 	case source.KindProject:
-		if rubyBlankString(removeLeadingSlashes(l.get("file"))) {
+		if rubyBlankString(removeLeadingSlashes(l.get("file"), ruby34)) {
 			return false
 		}
 		name := l.get("project")
@@ -341,7 +341,7 @@ func matching(l *location, kind source.Kind) bool {
 				name = name.Item(0)
 			}
 		}
-		return !rubyBlankString(strings.ToLower(rubyToS(name)))
+		return !rubyBlankString(strings.ToLower(rubyToS(name, ruby34)))
 	case source.KindRemote:
 		return rubyPresent(l.get("remote"))
 	case source.KindTemplate:
@@ -360,10 +360,11 @@ func rubyBlankString(s string) bool { return strings.TrimFunc(s, unicode.IsSpace
 // match is the Matcher: exactly one file class must match each location.
 func (p *processor) match(locs []*location, lvl *level) []*file {
 	files := make([]*file, 0, len(locs))
+	ruby34 := p.opts.Profile.RubyAtLeast("3.4")
 	for _, l := range locs {
 		var kinds []source.Kind
 		for _, sk := range fileSubkeys {
-			if matching(l, sk.kind) {
+			if matching(l, sk.kind, ruby34) {
 				kinds = append(kinds, sk.kind)
 			}
 		}
@@ -371,9 +372,9 @@ func (p *processor) match(locs []*location, lvl *level) []*file {
 		case 1:
 			f := &file{loc: l, kind: kinds[0], index: len(files), edge: -1}
 			if f.kind == source.KindLocal {
-				f.location = removeLeadingSlashes(l.get("local"))
+				f.location = removeLeadingSlashes(l.get("local"), ruby34)
 			} else {
-				f.location = otherLocation(l, f.kind)
+				f.location = otherLocation(l, f.kind, ruby34)
 			}
 			files = append(files, f)
 		case 0:
@@ -391,18 +392,18 @@ func (p *processor) match(locs []*location, lvl *level) []*file {
 
 // otherLocation is the location of a file class the tool does not resolve,
 // for metadata and messages.
-func otherLocation(l *location, kind source.Kind) string {
+func otherLocation(l *location, kind source.Kind, ruby34 bool) string {
 	switch kind {
 	case source.KindProject:
-		return removeLeadingSlashes(l.get("file"))
+		return removeLeadingSlashes(l.get("file"), ruby34)
 	case source.KindRemote:
-		return rubyToS(l.get("remote"))
+		return rubyToS(l.get("remote"), ruby34)
 	case source.KindTemplate:
-		return rubyToS(l.get("template"))
+		return rubyToS(l.get("template"), ruby34)
 	case source.KindArtifact:
-		return rubyToS(l.get("artifact"))
+		return rubyToS(l.get("artifact"), ruby34)
 	case source.KindComponent:
-		return rubyToS(l.get("component"))
+		return rubyToS(l.get("component"), ruby34)
 	}
 	return ""
 }

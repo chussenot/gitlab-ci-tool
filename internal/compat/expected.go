@@ -25,7 +25,8 @@ type Expected struct {
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
 }
 
-func parseExpected(data []byte, pin Pin) (*Expected, error) {
+// parseExpected reads a recording made under ruby ("": not checked).
+func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 	root, err := ParseValue(data)
 	if err != nil {
 		return nil, err
@@ -99,18 +100,18 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 			return nil, fmt.Errorf("missing field %q", k)
 		}
 	}
-	if err := checkStamp(e.Stamp, pin); err != nil {
+	if err := checkStamp(e.Stamp, pin, ruby); err != nil {
 		return nil, err
 	}
 	return e, nil
 }
 
-func checkStamp(stamp Value, pin Pin) error {
+func checkStamp(stamp Value, pin Pin, ruby string) error {
 	// The commit and the Ruby are checked when the pin names them: a recording
 	// made with --allow-unpinned, or on another Ruby, is not one for this pin.
 	for _, f := range []struct{ key, want string }{
 		{"gitlab_version", pin.Version}, {"edition", pin.Edition},
-		{"gitlab_commit", pin.Commit}, {"ruby", pin.Ruby},
+		{"gitlab_commit", pin.Commit}, {"ruby", ruby},
 	} {
 		k, want := f.key, f.want
 		if want == "" {

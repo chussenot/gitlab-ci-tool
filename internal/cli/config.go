@@ -49,6 +49,7 @@ type session struct {
 	names  render.DocName
 	graph  *explain.Graph
 	format string
+	prof   gitlabversion.Profile
 }
 
 // profile builds the GitLab profile from --setting and --feature-flag.
@@ -120,7 +121,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	}
 	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Stop: stop})
 	t := docTable{reg: res.Registry, graph: res.Graph}
-	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format}, nil
+	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof}, nil
 }
 
 func entryReason(e *source.Error) string {

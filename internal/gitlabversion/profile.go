@@ -3,7 +3,9 @@ package gitlabversion
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 // Names of the GitLab application settings a Profile can override with
@@ -14,6 +16,9 @@ const (
 	SettingCIMaxIncludes          = "ci_max_includes"
 	SettingCIMaxTotalYAMLSizeByte = "ci_max_total_yaml_size_bytes"
 	SettingCIMaxCachesPerJob      = "ci_max_caches_per_job"
+	// SettingRuby is not an application setting: it selects the Ruby the
+	// instance runs, one of Pin.Rubies (ADR-0011).
+	SettingRuby = "ruby"
 )
 
 // Profile holds the limits, settings and feature-flag defaults of the pinned
@@ -61,6 +66,13 @@ type Profile struct {
 	// ci_limit_spec_inputs_count. lib/gitlab/ci/config/header/inputs.rb:10,16.
 	MaxSpecInputs int
 
+	// Ruby is the Ruby version the instance runs, one of Current.Rubies:
+	// by default the first, the released omnibus image's (ADR-0011). What
+	// changed between Ruby versions (Hash#inspect, Psych's scalar rules,
+	// Kernel#Float) follows it; read it through RubyAtLeast. "" is the
+	// default.
+	Ruby string
+
 	// FeatureFlags holds the default of every flag the config code reads, keyed
 	// by flag name. Read it through FeatureFlag, never write it directly.
 	FeatureFlags map[string]bool
@@ -103,6 +115,7 @@ func DefaultProfile() Profile {
 		MaxInterpolationBlocks:  10000,
 		InterpolationSizeFactor: 10,
 		MaxSpecInputs:           500,
+		Ruby:                    Current.Rubies[0],
 		FeatureFlags:            maps.Clone(defaultFlags),
 	}
 }
@@ -111,22 +124,35 @@ func DefaultProfile() Profile {
 type UnknownSettingError struct{ Name string }
 
 func (e *UnknownSettingError) Error() string {
-	return fmt.Sprintf("unknown setting %q (known: %s, %s, %s, %s, %s)", e.Name,
+	return fmt.Sprintf("unknown setting %q (known: %s, %s, %s, %s, %s, %s)", e.Name,
 		SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte,
-		SettingCIMaxCachesPerJob)
+		SettingCIMaxCachesPerJob, SettingRuby)
 }
 
-// InvalidSettingError reports a value that is not a positive integer.
+// InvalidSettingError reports a value that is not a positive integer, or for
+// SettingRuby not a Ruby of the pin.
 type InvalidSettingError struct{ Name, Value string }
 
 func (e *InvalidSettingError) Error() string {
+	if e.Name == SettingRuby {
+		return fmt.Sprintf("setting %s: %q is not a Ruby of the pin (%s)", e.Name, e.Value, strings.Join(Current.Rubies, ", "))
+	}
 	return fmt.Sprintf("setting %s: %q is not a positive integer", e.Name, e.Value)
 }
 
 // WithSetting returns a copy with the named application setting overridden. The
-// value is a positive decimal integer (bytes for the size settings). It returns
-// *UnknownSettingError or *InvalidSettingError, and leaves the receiver intact.
+// value is a positive decimal integer (bytes for the size settings), or for
+// SettingRuby one of Current.Rubies. It returns *UnknownSettingError or
+// *InvalidSettingError, and leaves the receiver intact.
 func (p Profile) WithSetting(name, value string) (Profile, error) {
+	if name == SettingRuby {
+		if !slices.Contains(Current.Rubies, value) {
+			return p, &InvalidSettingError{Name: name, Value: value}
+		}
+		out := p.clone()
+		out.Ruby = value
+		return out, nil
+	}
 	switch name {
 	case SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte,
 		SettingCIMaxCachesPerJob:
@@ -177,6 +203,26 @@ func (p Profile) FeatureFlag(name string) bool { return p.FeatureFlags[name] }
 // times MaxYAMLSizeBytes.
 func (p Profile) MaxInterpolatedBytes() int64 {
 	return int64(p.InterpolationSizeFactor) * p.MaxYAMLSizeBytes
+}
+
+// RubyAtLeast reports whether the profile's Ruby is version (major.minor,
+// e.g. "3.4") or later. The empty Ruby is the default one.
+func (p Profile) RubyAtLeast(version string) bool {
+	r := p.Ruby
+	if r == "" {
+		r = Current.Rubies[0]
+	}
+	have, want := rubyMinor(r), rubyMinor(version)
+	return have[0] > want[0] || have[0] == want[0] && have[1] >= want[1]
+}
+
+func rubyMinor(v string) [2]int {
+	f := strings.Split(v, ".")
+	var out [2]int
+	for i := 0; i < 2 && i < len(f); i++ {
+		out[i], _ = strconv.Atoi(f[i])
+	}
+	return out
 }
 
 func (p Profile) clone() Profile {

@@ -111,7 +111,7 @@ func stages(t testing.TB, included *tree.Node) *tree.Node {
 	if len(diags) > 0 {
 		t.Fatalf("extends: %v", diags)
 	}
-	ref, diags := reference.Resolve(ext)
+	ref, diags := reference.Resolve(ext, gitlabversion.Profile{})
 	if len(diags) > 0 {
 		t.Fatalf("reference: %v", diags)
 	}

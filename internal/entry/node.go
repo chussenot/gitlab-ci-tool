@@ -331,7 +331,7 @@ func (n *Node) SetConfig(c *tree.Node) { n.config = c }
 func (n *Node) Key() *tree.Node { return n.key }
 
 // KeyName returns the key's to_s, "" without a key.
-func (n *Node) KeyName() string { return toS(n.key) }
+func (n *Node) KeyName() string { return toSRuby(n.key, n.Profile().RubyAtLeast("3.4")) }
 
 // SetKey replaces the key (Caches sets @key = nil); for Init only.
 func (n *Node) SetKey(k *tree.Node) { n.key = k }
@@ -479,14 +479,15 @@ func (n *Node) Location() string {
 	if n.def.Location != nil {
 		return n.def.Location(n)
 	}
+	ruby34 := n.Profile().RubyAtLeast("3.4")
 	name := className(n.def.Name)
 	if !blank(n.key) {
-		name = keyPart(n.key)
+		name = keyPart(n.key, ruby34)
 	}
 	var parts []string
 	for a := n.parent; a != nil; a = a.parent {
 		if !isNil(a.key) {
-			parts = append(parts, keyPart(a.key))
+			parts = append(parts, keyPart(a.key, ruby34))
 		}
 	}
 	for i, j := 0, len(parts)-1; i < j; i, j = i+1, j-1 {
@@ -496,11 +497,11 @@ func (n *Node) Location() string {
 }
 
 // keyPart is a key as Array#join writes it: a nested Array is joined too.
-func keyPart(k *tree.Node) string {
+func keyPart(k *tree.Node, ruby34 bool) string {
 	if isKind(k, tree.KindSeq) {
-		return join(k.ItemSlice(), ":")
+		return join(k.ItemSlice(), ":", ruby34)
 	}
-	return toS(k)
+	return toSRuby(k, ruby34)
 }
 
 // AddWarning is add_warning: the message is located now.

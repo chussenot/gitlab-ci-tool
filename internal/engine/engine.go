@@ -227,7 +227,7 @@ func (r *run) stages() {
 	// Stage 4: !reference.
 	if !r.guard(prov.StageReferenced, func() {
 		var ds []diag.Diagnostic
-		root, ds = reference.Resolve(root)
+		root, ds = reference.Resolve(root, r.prof)
 		res.Diags.AddAll(ds...)
 	}) {
 		return

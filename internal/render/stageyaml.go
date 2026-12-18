@@ -73,7 +73,7 @@ func ProvenanceYAML(root *tree.Node, names DocName) (string, error) {
 	if root == nil {
 		return "", ErrUnrepresentable
 	}
-	n, err := lower(root)
+	n, err := lower(root, false)
 	if err != nil {
 		return "", err
 	}
@@ -151,16 +151,16 @@ func lowerStage(n *tree.Node, inFlow, track bool) *node {
 		if inFlow {
 			out = plainScalar("null")
 		} else {
-			out, _ = lowerValue(n)
+			out, _ = lowerValue(n, false)
 		}
 	case tree.KindBool, tree.KindInt, tree.KindFloat:
-		out, _ = lowerValue(n)
+		out, _ = lowerValue(n, false)
 	case tree.KindSym:
 		s, _ := n.Sym()
 		if utf8.ValidString(s) {
-			out, _ = lowerValue(n)
+			out, _ = lowerValue(n, false)
 		} else {
-			out, _ = stringScalar(s, true)
+			out, _ = stringScalar(s, true, false)
 		}
 	case tree.KindStr:
 		s, _ := n.Str()
@@ -222,10 +222,10 @@ func lowerRef(p *tree.Node) *node {
 // stageString is a String scalar that never fails: a string that is not valid
 // UTF-8 becomes a !binary scalar.
 func stageString(s string, binary bool) *node {
-	if nd, err := stringScalar(s, binary); err == nil {
+	if nd, err := stringScalar(s, binary, false); err == nil {
 		return nd
 	}
-	nd, _ := stringScalar(s, true)
+	nd, _ := stringScalar(s, true, false)
 	return nd
 }
 

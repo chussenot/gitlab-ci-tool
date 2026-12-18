@@ -91,27 +91,6 @@ class Tier2Test < Minitest::Test
     assert_equal ['merged_yaml'], Tier2.compare(kase, api('merged_yaml' => 'other')).first.map(&:field)
   end
 
-  def test_ruby_version_rule_is_narrow
-    # Hash#inspect spacing, only when it is the whole difference.
-    k = kase(recording: { 'valid' => false, 'errors' => ['!reference {"b" => "c"} is not valid'] })
-    diffs, rules = Tier2.compare(k, api('valid' => false, 'errors' => ['!reference {"b"=>"c"} is not valid']))
-    assert_empty diffs
-    assert_equal ['ruby-version'], rules
-    refute_empty Tier2.compare(k, api('valid' => false, 'errors' => ['!reference {"b"=>"d"} is not valid'])).first
-    # Psych 5.2 quotes Y and N in merged_yaml.
-    k = kase(recording: { 'merged_yaml' => "---\np: \"Y\"\nq: 'yes'\n" })
-    assert_empty Tier2.compare(k, api('merged_yaml' => "---\np: Y\nq: 'yes'\n")).first
-    refute_empty Tier2.compare(k, api('merged_yaml' => "---\np: Y\nq: yes\n")).first
-    # Psych 5.1 raises on 0x_ : the whole file is invalid; not for any other file.
-    files = { '.gitlab-ci.yml' => "p: 0x_\n" }
-    k = kase(files: files, recording: { 'valid' => false, 'merged_yaml' => '---', 'errors' => ['jobs p config should implement'] })
-    diffs, rules = Tier2.compare(k, api('valid' => false, 'errors' => ['Invalid YAML syntax'], 'merged_yaml' => nil, 'includes' => nil))
-    assert_empty diffs
-    assert_includes rules, 'ruby-version'
-    k = kase(recording: { 'errors' => ['x'] })
-    refute_empty Tier2.compare(k, api('valid' => false, 'errors' => ['Invalid YAML syntax'])).first
-  end
-
   def test_decode_turns_symbols_into_strings
     assert_equal [{ 'type' => 'local' }], Tier2.decode([{ 'type' => { '$sym' => 'local' } }])
   end

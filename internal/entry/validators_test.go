@@ -291,9 +291,11 @@ func TestValidatorsAgainstGitLab(t *testing.T) {
 		{"allow_blank", entry.Validates("name", entry.Type(entry.ClassString), entry.Format(regexp.MustCompile(`\Aa`))).AllowBlank(), "{name: b}", []string{"jobs:job:k name is invalid"}},
 		{"each_attrs", entry.ValidatesEach([]string{"a", "b"}, entry.Type(entry.ClassString), entry.Presence()), "{a: 1}", []string{"jobs:job:k a should be a string", "jobs:job:k b should be a string", "jobs:job:k b can't be blank"}},
 	}
-	parseOnce := gitlabversion.DefaultProfile().WithFeatureFlag("ci_config_duration_validator_parse_once", true)
+	// Recorded under Ruby 3.4.13; TestValidatorsRuby33 has the rows Ruby 3.3 answers otherwise.
+	ruby34, _ := gitlabversion.DefaultProfile().WithSetting(gitlabversion.SettingRuby, "3.4.13")
+	parseOnce := ruby34.WithFeatureFlag("ci_config_duration_validator_parse_once", true)
 	for _, c := range cases {
-		profiles := []gitlabversion.Profile{gitlabversion.DefaultProfile()}
+		profiles := []gitlabversion.Profile{ruby34}
 		if strings.HasPrefix(c.name, "duration") {
 			profiles = append(profiles, parseOnce)
 		}
@@ -307,6 +309,31 @@ func TestValidatorsAgainstGitLab(t *testing.T) {
 			if !res.Complete() {
 				t.Errorf("%s %s: unexpected TOOL %v", c.name, c.yaml, res.Tools)
 			}
+		}
+	}
+}
+
+// The validator rows whose answer differs under Ruby 3.3.14, the default
+// profile's (ADR-0011): Kernel#Float wants a digit after the point, and a Hash
+// is inspected {:a=>1}. Checked with Ruby 3.3.14 (`Float("1.")` raises,
+// `{a: 1}.to_s`).
+func TestValidatorsRuby33(t *testing.T) {
+	num := entry.Validates("config", entry.Numericality(false, entry.LessThan(3)))
+	for _, c := range []struct {
+		v    entry.Validation
+		yaml string
+		want []string
+	}{
+		{num, "'1.'", []string{"jobs:job:k config is not a number"}},
+		{num, "'1.e5'", []string{"jobs:job:k config is not a number"}},
+		{num, "'.5'", []string{}},
+		{num, "'-1.5e1'", []string{}},
+		{entry.Validates("config", entry.AllowedValues("x", "y")), "{a: 1, b: [{c: 1}]}", []string{"jobs:job:k config unknown value: {:a=>1, :b=>[{:c=>1}]}"}},
+	} {
+		def := &entry.Def{Name: "Probe", Validations: []entry.Validation{c.v}}
+		o := entry.Options{Profile: gitlabversion.DefaultProfile(), Ancestors: []string{"jobs", "job"}, Key: "k"}
+		if got := entry.Run(def, yamlValue(t, c.yaml), o).Messages(); !slices.Equal(got, c.want) {
+			t.Errorf("%s:\n got %q\nwant %q", c.yaml, got, c.want)
 		}
 	}
 }

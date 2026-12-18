@@ -90,7 +90,7 @@ func Construct(piece []byte, opts Options) (*Document, []diag.Diagnostic) {
 	if perr != nil {
 		return nil, []diag.Diagnostic{syntaxDiag(piece, perr, l, opts.Filename)}
 	}
-	c := newConstructor(l)
+	c := newConstructor(l, prof.RubyAtLeast("3.4"))
 	v, f := c.run(root)
 	if f != nil {
 		return nil, []diag.Diagnostic{c.failureDiag(f)}

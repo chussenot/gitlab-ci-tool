@@ -1,9 +1,11 @@
-// Port of Psych 5.2.2 lib/psych/scalar_scanner.rb (Ruby stdlib, not GitLab code).
+// Port of Psych 5.2.2 lib/psych/scalar_scanner.rb (Ruby stdlib, not GitLab code),
+// and of Psych 5.1.2's INTEGER_LEGACY (the Ruby 3.3 profile, ADR-0011).
 
 package render
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -97,6 +99,8 @@ var (
 	reInf   = regexp.MustCompile(`(?i)^(?:\+?\.inf|-\.inf|\.nan)$`)
 	reSexa  = regexp.MustCompile(`^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9]){1,2}(?:\.[0-9_]*)?$`)
 	reFloat = regexp.MustCompile(`^[-+]?(?:[0-9][0-9_,]*)?\.[0-9]*(?:[eE][-+][0-9]+)?$`)
+	// reInt33 is Psych 5.1.2's: a prefix needs no digit ("0_" is 0).
+	reInt33 = regexp.MustCompile(`^(?:[-+]?0b[01_,]+|[-+]?0[0-7_,]+|[-+]?(?:0|[1-9](?:[0-9]|,[0-9]|_[0-9])*)|[-+]?0x[0-9a-fA-F_,]+)$`)
 	reInt   = regexp.MustCompile(`^(?:[-+]?0b[_,]*[01][01_,]*|[-+]?0[_,]*[0-7][0-7_,]*|[-+]?(?:0|[1-9](?:[0-9]|,[0-9]|_[0-9])*)|[-+]?0x[_,]*[0-9a-fA-F][0-9a-fA-F_,]*)$`)
 )
 
@@ -140,7 +144,7 @@ func looksLikeWord(s string) bool {
 // Symbol, a Time or a Date (false). The only strings for which tokenize raises
 // (".e+5" and the like) never get here: they start with a non-word character
 // and are double-quoted first.
-func tokenizesAsString(s string) (bool, error) {
+func tokenizesAsString(s string, ruby34 bool) (bool, error) {
 	if s == "" {
 		return false, nil
 	}
@@ -166,7 +170,14 @@ func tokenizesAsString(s string) (bool, error) {
 		// \A[-+]?\.\Z stays a string.
 		t := strings.TrimLeft(s, "+-")
 		return t == "." && len(s)-len(t) <= 1, nil
-	case reInt.MatchString(s):
+	case ruby34 && reInt.MatchString(s):
+		return false, nil
+	case !ruby34 && reInt33.MatchString(s):
+		// parse_int's Integer() raises on a prefix without digits ("0x_"):
+		// Psych 5.1.2 cannot dump the string.
+		if t := strings.TrimLeft(strings.NewReplacer("_", "", ",", "").Replace(s), "+-"); t == "0x" || t == "0b" {
+			return false, fmt.Errorf("%w: Psych 5.1.2 raises dumping %q", errUnrepresentable, s)
+		}
 		return false, nil
 	}
 	return true, nil

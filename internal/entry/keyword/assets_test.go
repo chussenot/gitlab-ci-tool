@@ -8,6 +8,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -128,7 +129,7 @@ func compareComposed(t *testing.T, f fixture, job, key string, v *tree.Node) {
 	if !ok {
 		return
 	}
-	b, err := render.MergedJSON(v)
+	b, err := render.MergedJSON(v, gitlabversion.Profile{})
 	if err != nil {
 		t.Errorf("%s:%s: render: %v", job, key, err)
 		return

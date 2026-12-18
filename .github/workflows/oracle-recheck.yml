@@ -15,9 +15,17 @@ jobs:
   record-check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Rubies of gitlab-pin.yaml `ruby` (ADR-0011): each image checks its own
+        # Ruby's recordings. Keep this list equal to the pin.
+        ruby: ["3.3.14", "3.4.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The matrix lists the pinned Rubies
+        run: grep -qx 'ruby: "3.3.14 3.4.13"' gitlab-pin.yaml
       - name: Build the oracle image
-        run: docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
+        run: docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=${{ matrix.ruby }} -t gitlab-ci-tool-oracle .
       - name: record --check
         run: docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record --check testdata/compat

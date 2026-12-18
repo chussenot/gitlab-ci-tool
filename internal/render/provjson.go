@@ -189,7 +189,7 @@ func (w *provWriter) node(orig *tree.Node, depth int) error {
 		w.sb.WriteByte('}')
 	default:
 		w.sb.WriteString(head + `"value": `)
-		if err := writeJSON(&w.sb, n, depth); err != nil {
+		if err := writeJSON(&w.sb, n, depth, false); err != nil {
 			return err
 		}
 		w.sb.WriteByte('}')

@@ -3,6 +3,7 @@ package gitlabversion
 import (
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 )
 
@@ -18,7 +19,7 @@ func TestEmbeddedPinMatchesRoot(t *testing.T) {
 
 func TestCurrentPin(t *testing.T) {
 	p := Current
-	if p.Version == "" || p.Tag == "" || p.Edition == "" || p.Ruby == "" || len(p.Commit) != 40 {
+	if p.Version == "" || p.Tag == "" || p.Edition == "" || len(p.Rubies) != 2 || len(p.Commit) != 40 {
 		t.Fatalf("incomplete pin: %+v", p)
 	}
 	if p.ShortCommit() != p.Commit[:12] {
@@ -31,9 +32,9 @@ func TestCurrentPin(t *testing.T) {
 }
 
 func TestParsePin(t *testing.T) {
-	good := "# c\nversion: \"1.2.3\"\ntag: v1.2.3-ce # note\ncommit: abc\nedition: ce\nruby: '3.4'\n"
+	good := "# c\nversion: \"1.2.3\"\ntag: v1.2.3-ce # note\ncommit: abc\nedition: ce\nruby: '3.3 3.4'\n"
 	p, err := parsePin(good)
-	if err != nil || p != (Pin{"1.2.3", "v1.2.3-ce", "abc", "ce", "3.4"}) {
+	if err != nil || !reflect.DeepEqual(p, Pin{"1.2.3", "v1.2.3-ce", "abc", "ce", []string{"3.3", "3.4"}}) {
 		t.Fatalf("parsePin = %+v, %v", p, err)
 	}
 	if got := (Pin{Commit: "abc"}).ShortCommit(); got != "abc" {
@@ -138,5 +139,25 @@ func TestWithFeatureFlag(t *testing.T) {
 	}
 	if !on.WithFeatureFlag("custom", true).FeatureFlag("custom") {
 		t.Error("custom flag not set")
+	}
+}
+
+// The Ruby is a setting of the profile (ADR-0011): the pin's first by default,
+// any other of the pin selectable, nothing else.
+func TestProfileRuby(t *testing.T) {
+	p := DefaultProfile()
+	if p.Ruby != Current.Rubies[0] || p.Ruby != "3.3.14" || p.RubyAtLeast("3.4") || !p.RubyAtLeast("3.3") {
+		t.Fatalf("default Ruby %q", p.Ruby)
+	}
+	if (Profile{}).RubyAtLeast("3.4") {
+		t.Error("the zero profile is not the default Ruby")
+	}
+	q, err := p.WithSetting(SettingRuby, "3.4.13")
+	if err != nil || q.Ruby != "3.4.13" || !q.RubyAtLeast("3.4") || q.RubyAtLeast("3.5") || !q.RubyAtLeast("2.7") || p.Ruby != "3.3.14" {
+		t.Fatalf("WithSetting ruby 3.4.13 = %q, %v", q.Ruby, err)
+	}
+	var inv *InvalidSettingError
+	if _, err := p.WithSetting(SettingRuby, "3.3.6"); !errors.As(err, &inv) || err.Error() != `setting ruby: "3.3.6" is not a Ruby of the pin (3.3.14, 3.4.13)` {
+		t.Errorf("ruby 3.3.6: %v", err)
 	}
 }

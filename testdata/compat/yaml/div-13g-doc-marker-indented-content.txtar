@@ -16,8 +16,8 @@ mode: lint
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_config_fetch_timeout_override": false,
@@ -28,7 +28,7 @@ mode: lint
       "ci_max_total_yaml_size_bytes": 314572800,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:33:39Z"
+    "recorded_at": "2026-12-18T04:10:55Z"
   },
   "valid": false,
   "errors": [

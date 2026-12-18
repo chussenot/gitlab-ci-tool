@@ -21,7 +21,9 @@ import (
 // str.to_s.sub(%r{^/+}, ”). Ruby's ^ anchors at every line start and sub
 // replaces the first match only, so the first run of slashes that starts a
 // line is removed: the leading one for any ordinary path.
-func removeLeadingSlashes(n *tree.Node) string { return removeLeadingSlashesString(rubyToS(n)) }
+func removeLeadingSlashes(n *tree.Node, ruby34 bool) string {
+	return removeLeadingSlashesString(rubyToS(n, ruby34))
+}
 
 // removeLeadingSlashesString is removeLeadingSlashes of a String.
 func removeLeadingSlashesString(s string) string {
@@ -39,8 +41,8 @@ func removeLeadingSlashesString(s string) string {
 
 // rubyToS is Ruby's to_s of a value: a String's content, "" for nil, the
 // literal of a number or boolean, a Symbol's name, and the inspect form of an
-// Array or a Hash (Ruby 3.4 syntax).
-func rubyToS(n *tree.Node) string {
+// Array or a Hash (Ruby 3.4's when ruby34 is set, else Ruby 3.3's).
+func rubyToS(n *tree.Node, ruby34 bool) string {
 	if n == nil {
 		return ""
 	}
@@ -48,14 +50,15 @@ func rubyToS(n *tree.Node) string {
 	case tree.KindNull:
 		return ""
 	case tree.KindSeq, tree.KindMap, tree.KindRef:
-		return rubyInspect(n)
+		return rubyInspect(n, ruby34)
 	}
 	return tree.KeyString(n)
 }
 
-// rubyInspect is Ruby 3.4's inspect: `{a: 1, "b c": 2, "k" => nil}` for a
-// Hash, `[1, "x", :s]` for an Array.
-func rubyInspect(n *tree.Node) string {
+// rubyInspect is Ruby's inspect: `[1, "x", :s]` for an Array, and for a Hash
+// Ruby 3.4's `{a: 1, "b c": 2, "k" => nil}` when ruby34 is set, else Ruby
+// 3.3's `{:a=>1, :"b c"=>2, "k"=>nil}`.
+func rubyInspect(n *tree.Node, ruby34 bool) string {
 	if n == nil {
 		return "nil"
 	}
@@ -77,21 +80,25 @@ func rubyInspect(n *tree.Node) string {
 	case tree.KindSeq:
 		parts := make([]string, 0, n.Len())
 		for _, it := range n.Items() {
-			parts = append(parts, rubyInspect(it))
+			parts = append(parts, rubyInspect(it, ruby34))
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
 	case tree.KindMap:
 		parts := make([]string, 0, n.Len())
 		for k, v := range n.Map().All() {
-			if s, ok := k.Sym(); ok {
+			if s, ok := k.Sym(); ok && ruby34 {
 				if rubySimpleSymbol(s) {
-					parts = append(parts, s+": "+rubyInspect(v))
+					parts = append(parts, s+": "+rubyInspect(v, ruby34))
 				} else {
-					parts = append(parts, rubyInspectString(s)+": "+rubyInspect(v))
+					parts = append(parts, rubyInspectString(s)+": "+rubyInspect(v, ruby34))
 				}
 				continue
 			}
-			parts = append(parts, rubyInspect(k)+" => "+rubyInspect(v))
+			sep := "=>"
+			if ruby34 {
+				sep = " => "
+			}
+			parts = append(parts, rubyInspect(k, ruby34)+sep+rubyInspect(v, ruby34))
 		}
 		if len(parts) == 0 {
 			return "{}"

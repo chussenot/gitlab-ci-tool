@@ -102,15 +102,24 @@ func TestKeyString(t *testing.T) {
 		{sym("job"), "job"},
 		{NewBytes([]byte("b"), syn()), "b"},
 		{seq(str("a"), num(1)), `["a", 1]`},
-		// Ruby 3.4: {a: nil}.to_s, {"x" => 1}.to_s, and a !reference key's to_s.
-		{mapOf(sym("a"), NewNull(syn())), "{a: nil}"},
-		{mapOf(str("x"), num(1)), `{"x" => 1}`},
-		{mapOf(sym("a b"), num(1)), `{"a b": 1}`},
+		// Ruby 3.3, the default: {a: nil}.to_s, {"x" => 1}.to_s, and a
+		// !reference key's to_s.
+		{mapOf(sym("a"), NewNull(syn())), "{:a=>nil}"},
+		{mapOf(str("x"), num(1)), `{"x"=>1}`},
+		{mapOf(sym("a b"), num(1)), `{:"a b"=>1}`},
 		{NewRef(seq(str(".x")), syn()), ReferenceToS},
 	}
 	for _, c := range cases {
 		if got := KeyString(c.n); got != c.want {
 			t.Errorf("KeyString(%v) = %q, want %q", c.n, got, c.want)
+		}
+	}
+	// Ruby 3.4.
+	for n, want := range map[*Node]string{
+		mapOf(sym("a"), NewNull(syn())): "{a: nil}", mapOf(str("x"), num(1)): `{"x" => 1}`, mapOf(sym("a b"), num(1)): `{"a b": 1}`,
+	} {
+		if got := KeyStringRuby(n, true); got != want {
+			t.Errorf("KeyStringRuby(%v, true) = %q, want %q", n, got, want)
 		}
 	}
 }

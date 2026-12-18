@@ -87,14 +87,14 @@ func renderDump(root *tree.Node, stage prov.Stage, withProv, asJSON bool, s *ses
 	case asJSON && withProv:
 		return render.ProvenanceJSON(root, s.table)
 	case asJSON:
-		return render.MergedJSON(jsonSafe(root))
+		return render.MergedJSON(jsonSafe(root), s.prof)
 	case withProv && stage == prov.StageMerged:
 		t, err := render.ProvenanceYAML(root, s.names)
 		return []byte(t), err
 	case withProv:
 		return []byte(render.StageYAMLProvenance(root, s.names)), nil
 	case stage == prov.StageMerged:
-		t, err := render.MergedYAML(root)
+		t, err := render.MergedYAML(root, s.prof)
 		return []byte(t), err
 	default:
 		return []byte(render.StageYAML(root)), nil

@@ -7,7 +7,8 @@
 // extends, as GitLab's Config::Yaml::Tags::Resolver does (called from
 // lib/gitlab/ci/config.rb right after Config::Extendable).
 //
-// It is layer L2: it imports prov, tree, diag and rubycompat/inspect.
+// It is layer L2: it imports prov, tree, diag, gitlabversion and
+// rubycompat/inspect.
 //
 // # Semantics (GitLab 19.7)
 //
@@ -62,6 +63,7 @@ import (
 	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -79,13 +81,14 @@ const tag = "!reference"
 // root is first passed through tree.DeepDup, as Resolver#initialize deep_dups
 // it (keys that are neither Strings nor Symbols move to the end of their
 // hash). Unchanged subtrees are shared with root. Resolve does not modify root.
-func Resolve(root *tree.Node) (*tree.Node, []diag.Diagnostic) {
+// prof gives the Ruby whose Hash#inspect the messages use.
+func Resolve(root *tree.Node, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
 	if root == nil {
 		return nil, nil
 	}
 	// Resolver#initialize: @config = config.deep_dup.
 	root = tree.DeepDup(root)
-	r := &resolver{root: root, sites: map[string]*site{}}
+	r := &resolver{root: root, sites: map[string]*site{}, ruby34: prof.RubyAtLeast("3.4")}
 	out, _ := r.deep(root, loc{})
 	return out, r.diags
 }
@@ -133,6 +136,8 @@ type resolver struct {
 	sites map[string]*site
 	stack []frame
 	diags []diag.Diagnostic
+	// ruby34: messages inspect a Hash as Ruby 3.4 does ({"b" => "c"}).
+	ruby34 bool
 }
 
 // deep is Resolver#deep_resolve. failed reports that n is itself a Ref whose
@@ -194,7 +199,7 @@ func (r *resolver) ref(n *tree.Node, l loc) (*tree.Node, bool) {
 		r.invalid(s, n, payload, l)
 		return s.value, true
 	}
-	pathMsg, _ := inspect.Value(payload) // all Strings: always exact
+	pathMsg, _ := inspect.Value(payload, r.ruby34) // all Strings: always exact
 	target := targetPath(segs)
 	if s.status == inProgress {
 		if !s.reported {
@@ -292,7 +297,7 @@ func (r *resolver) probe(name string, n *tree.Node) *tree.Node {
 // invalid reports REF002 (or TOOL001 when GitLab's message holds an object
 // address) and fails the site.
 func (r *resolver) invalid(s *site, n, payload *tree.Node, l loc) {
-	text, exact := inspect.Value(invalidShown(payload))
+	text, exact := inspect.Value(invalidShown(payload), r.ruby34)
 	var d diag.Diagnostic
 	if exact {
 		d = r.newDiag(diag.REFInvalid, n, l).

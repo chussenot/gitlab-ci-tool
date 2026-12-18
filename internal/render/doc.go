@@ -26,10 +26,12 @@
 // ScalarScanner that decides whether "on", "1.0" or "2001-01-01" would be read
 // back as something else), and libyaml's emitter turns the events into text,
 // choosing the final style and folding at 80 columns (emitter.go). Both are
-// ported rule by rule. The tests compare with text recorded from Ruby 3.4.13
-// (Psych 5.2.2, libyaml 0.2.5): every recorded merged_yaml of testdata/compat,
-// and testdata/render/psych.json, a generated corpus of about 1,700 cases that
-// tools/render/gen_psych_goldens.rb rebuilds. Go tests need no Ruby.
+// ported rule by rule, for both Rubies of the pin (the profile's ruby setting,
+// ADR-0011): Ruby 3.3.14 with Psych 5.1.2 and Ruby 3.4.13 with Psych 5.2.2,
+// both on libyaml 0.2.5. The tests compare with text recorded from each:
+// every recorded merged_yaml of testdata/compat, and testdata/render/psych.json
+// (3.4.13) and psych-ruby-3.3.14.json, a generated corpus of about 1,700 cases
+// that tools/render/gen_psych_goldens.rb rebuilds. Go tests need no Ruby.
 //
 // # Known limits
 //

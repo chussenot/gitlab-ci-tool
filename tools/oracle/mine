@@ -44,7 +44,9 @@ opts[:specs] = DEFAULT_SPECS if opts[:specs].empty?
 pin = YAML.safe_load_file(File.join(ROOT, 'gitlab-pin.yaml'))
 gitlab = File.expand_path(opts[:gitlab])
 ENV['GITLAB_DIR'] = gitlab
-abort("mine: Ruby #{RUBY_VERSION} is running; the pin requires #{pin.fetch('ruby')}") unless RUBY_VERSION == pin.fetch('ruby')
+unless pin.fetch('ruby').split.include?(RUBY_VERSION)
+  abort("mine: Ruby #{RUBY_VERSION} is running; the pin allows only #{pin.fetch('ruby').split.join(' and ')}")
+end
 head = IO.popen(['git', '-C', gitlab, 'rev-parse', 'HEAD'], err: File::NULL, &:read).to_s.strip
 if head != pin.fetch('commit') && !opts[:allow_unpinned]
   abort("mine: #{gitlab} is at #{head.empty? ? 'no git commit' : head}, not the pinned #{pin.fetch('commit')}")
@@ -81,9 +83,10 @@ FileUtils.mkdir_p(opts[:out])
 paths = candidates.map do |c|
   path = File.join(opts[:out], "#{Mining.slug(c)}.txtar")
   text = Mining.archive(c)
-  if File.exist?(path) && (old = Txtar.parse(File.binread(path)).files.find { |n, _| n.start_with?('expected/') })
+  if File.exist?(path)
+    old = Txtar.parse(File.binread(path)).files.select { |n, _| n.start_with?('expected/') }
     fresh = Txtar.parse(text)
-    text = Txtar.format(Txtar::Archive.new(fresh.comment, Txtar.append(fresh.files, old)))
+    text = Txtar.format(Txtar::Archive.new(fresh.comment, old.reduce(fresh.files) { |fs, m| Txtar.append(fs, m) }))
   end
   File.binwrite(path, text)
   path

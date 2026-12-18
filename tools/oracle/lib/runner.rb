@@ -33,8 +33,17 @@ module OracleRunner
       Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
     end
 
-    def expected_name
+    # The recording of the default Ruby (the first of gitlab-pin.yaml `ruby`).
+    def default_name
       "expected/#{ORACLE_ID}@#{pin.fetch('tag')}.json"
+    end
+
+    # The recording of the running Ruby: the default one, or the variant a case carries
+    # where its answer under this Ruby differs (ADR-0011).
+    def expected_name
+      return default_name if RUBY_VERSION == pin.fetch('ruby').split.first
+
+      "expected/#{ORACLE_ID}@#{pin.fetch('tag')}+ruby-#{RUBY_VERSION}.json"
     end
 
     # files: Array of [name, bytes] from the archive. Returns the result Hash.

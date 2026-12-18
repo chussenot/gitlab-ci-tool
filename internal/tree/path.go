@@ -11,9 +11,15 @@ import (
 // KeyString returns the string form of a key, as Ruby's to_s writes it and as
 // prov.Path key segments name it: a Sym's name, a Str's or Tmpl's text, a
 // Bytes' content, an Int in decimal, a Float as Ruby's Float#to_s ("1.0",
-// "1.0e+16", "Infinity", "NaN"), "true"/"false", "" for nil, Ruby 3.4's
-// inspect form for collections (see Inspect), and ReferenceToS for a Ref.
-func KeyString(n *Node) string {
+// "1.0e+16", "Infinity", "NaN"), "true"/"false", "" for nil, the inspect form
+// of the default Ruby (3.3, ADR-0011) for collections (see Inspect), and
+// ReferenceToS for a Ref. A GitLab message that writes a key under another
+// Ruby uses KeyStringRuby.
+func KeyString(n *Node) string { return KeyStringRuby(n, false) }
+
+// KeyStringRuby is KeyString with collections inspected as Ruby 3.4 does when
+// ruby34 is set.
+func KeyStringRuby(n *Node, ruby34 bool) string {
 	v := n.val()
 	switch v.kind {
 	case KindNull:
@@ -33,7 +39,7 @@ func KeyString(n *Node) string {
 		return ReferenceToS
 	}
 	// Array#to_s and Hash#to_s are their inspect.
-	s, _ := Inspect(v)
+	s, _ := Inspect(v, ruby34)
 	return s
 }
 

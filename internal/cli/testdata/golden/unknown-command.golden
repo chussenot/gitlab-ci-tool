@@ -25,7 +25,7 @@ Flags of the configuration commands:
   -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
   --mode pipeline|lint  GitLab entry point to reproduce (default pipeline)
   --format FORMAT       output format; text or json for every command
-  --setting NAME=VALUE  override an application setting (repeatable)
+  --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
 
 Exit codes: 0 no error and complete analysis (never check, in this slice),
