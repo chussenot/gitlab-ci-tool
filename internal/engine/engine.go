@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
+	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -69,7 +70,8 @@ type Result struct {
 	// Snapshots holds the root after each stage that ran and produced one,
 	// in stage order: loaded (the entry document), included, extended,
 	// referenced, merged, composed (keyword.Composed: stages, variables,
-	// workflow, jobs).
+	// workflow, jobs), normalized ({stages, jobs}: the normalised jobs, kept
+	// when the normaliser reported no error).
 	Snapshots []Snapshot
 	// Registry holds every document read, indexed by DocID.
 	Registry *source.Registry
@@ -80,6 +82,13 @@ type Result struct {
 	Diags *diag.List
 	// Entry is the entry stage's result (stage 6); nil when it did not run.
 	Entry *entry.Result
+	// Normalized is the normaliser's result (stage 7); nil when it did not
+	// run (the entry stage raised or reported an error).
+	Normalized *normalize.Result
+	// Builds is Result#builds, one build_attributes hash per normalised job
+	// (an Array); nil unless every stage ran and GitLab's result is valid,
+	// or when a job holds a key of EE code (a TOOL diagnostic).
+	Builds *tree.Node
 	// Last is the last stage that ran.
 	Last prov.Stage
 	// Complete is false when an unsupported feature, an unreadable source or
@@ -288,17 +297,88 @@ func (r *run) stages() {
 	}) {
 		return
 	}
-	if c := keyword.Composed(er); c != nil {
-		r.keep(prov.StageComposed, c)
+	comp := keyword.Composed(er)
+	if comp != nil {
+		r.keep(prov.StageComposed, comp)
 	}
 	if r.stopAfter(prov.StageComposed) {
 		return
 	}
 
-	// Stage 7 (Config::Normalizer) leaves the jobs unchanged without
-	// `parallel`, which the entry stage reports as TOOL. Stage 8: the logical
-	// checks; nil when the entry stage raised or has an error.
-	r.guard(prov.StageLogic, func() { res.Diags.AddAll(logic.Validate(er)...) })
+	if er == nil || er.Raised || len(er.Errors) > 0 || er.Root == nil {
+		return
+	}
+
+	// Stage 7: Config::Normalizer, on Config#jobs. GitLab raises its errors,
+	// joined, before the logical checks.
+	jobsEntry := er.Root.Child("jobs")
+	if jobsEntry == nil {
+		return
+	}
+	jobs := jobsEntry.Value()
+	var nr *normalize.Result
+	if !r.guard(prov.StageNormalized, func() { nr = normalize.Run(jobs, r.prof) }) {
+		return
+	}
+	res.Normalized = nr
+	if msg := nr.Message(); msg != "" {
+		seen := map[[2]string]bool{}
+		for _, e := range nr.Errors {
+			sp := e.At.Span()
+			// The jobs of one expansion share the expression: one diagnostic
+			// per message and place.
+			id := [2]string{e.Message, sp.String()}
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			// The first carries GitLab's joined error; the List keeps the
+			// others in the extended view.
+			gl := e.Message
+			if len(seen) == 1 {
+				gl = msg
+			}
+			res.Diags.Add(diag.New(diag.NRMMatrixVariable, jobsEntry.Path().Key(e.Job).Key("needs"), &sp).WithMessage(e.Message).WithGitLab(gl))
+		}
+		return
+	}
+	if c := comp; c != nil {
+		b := tree.NewMapBuilder(2)
+		for k, v := range c.Map().All() {
+			switch s, _ := k.Sym(); s {
+			case "stages":
+				b.Set(k, v)
+			case "jobs":
+				b.Set(k, nr.Jobs)
+			}
+		}
+		r.keep(prov.StageNormalized, b.Node(tree.Meta{Deriv: c.Derivation()}))
+	}
+	if r.stopAfter(prov.StageNormalized) {
+		return
+	}
+
+	// Stage 8: the logical checks, on the normalised jobs.
+	if !r.guard(prov.StageLogic, func() { res.Diags.AddAll(logic.Validate(er, nr.Jobs, nr.Shared)...) }) {
+		return
+	}
+	if r.opts.Stop != prov.StageNone || res.Diags.HasFatal() || nr.Jobs == nil {
+		return
+	}
+	// Result#builds of a valid result, after the logical checks.
+	r.guard(prov.StageLogic, func() {
+		var ds []diag.Diagnostic
+		res.Builds, ds = buildJobs(valueOf(er.Root.Child("stages")), nr.Jobs, jobsEntry.Path())
+		res.Diags.AddAll(ds...)
+	})
+}
+
+// valueOf is the entry's value, nil for no entry.
+func valueOf(e *entry.Node) *tree.Node {
+	if e == nil {
+		return nil
+	}
+	return e.Value()
 }
 
 // Failed is Result.Failed during the run.

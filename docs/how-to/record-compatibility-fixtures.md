@@ -32,7 +32,7 @@ for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/s
 
 `setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
 gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
-`lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, the feature-flag definitions and
+`lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, `config/locales`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
 checkout, refuses a checkout at another commit, and runs `bundle install` into
 `ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
@@ -204,7 +204,7 @@ the cases each applied to. Anything else is unexplained.
 | `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
 | `include-type-file` | The API shows an include of type `project` as `file` |
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
-| `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
+| `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
@@ -237,7 +237,7 @@ Every configuration a spec constructs becomes a candidate; an entry-level input 
 de-duplicated by content, tagged with `features:` ids from the keywords they use, and
 recorded through `oracle record`. A case that records a logical-validation error
 (`logic.*`) is tagged with that id, and one using a keyword of slice 3 or later is tagged
-`keyword.other`: neither counts against the slice 2 keyword ids. Cases with `include:` are
+with that keyword's own id (`keyword.release`, `keyword.trigger`, …): neither counts against the slice 2 keyword ids. Cases with `include:` are
 skipped (the include forms have their own cases), and a small hand-written seed table
 ([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
 one valid and one invalid case. The run fails when a core id lacks either.

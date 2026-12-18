@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge .new when description is specified
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:132
 -- case.yaml --
 mode: lint

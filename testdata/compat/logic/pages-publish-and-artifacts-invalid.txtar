@@ -1,6 +1,6 @@
 publish and pages:publish together.
 area: logic
-features: [logic.environment, keyword.other]
+features: [logic.environment, keyword.pages]
 source: hand-written
 -- case.yaml --
 mode: pipeline

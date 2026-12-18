@@ -32,7 +32,7 @@ var layers = map[string]int{
 	"source": 1, "source/*": 1, "rules": 1, "entry": 1, "entryrewrite": 1, "expr": 1, "vars": 1, "yamlx": 1,
 	// L0
 	"prov": 0, "tree": 0, "diag": 0, "evalctx": 0, "gitlabversion": 0,
-	"rubycompat": 0, "rubycompat/*": 0, "yamlx/libyaml": 0,
+	"rubycompat": 0, "rubycompat/*": 0, "yamlx/libyaml": 0, "jsonschema": 0,
 }
 
 // Unchecked are packages outside the layer table. They may import any table

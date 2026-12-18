@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor workflow attributes with rules and variables parses the workflow:rules configuration
 area: keywords
-features: [keyword.core.root, keyword.core.variables, keyword.core.workflow, keyword.core.job, keyword.core.script, keyword.core]
+features: [keyword.core.root, keyword.core.variables, keyword.core.workflow, keyword.core.job, keyword.core.script, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:479
 -- case.yaml --
 mode: lint

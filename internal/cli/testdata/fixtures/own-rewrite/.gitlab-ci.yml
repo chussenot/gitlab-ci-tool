@@ -1,0 +1,7 @@
+a:
+  script: [x]
+  image: alpine
+  services: [pg]
+  retry: {max: 1, when: always}
+  allow_failure: {exit_codes: 3}
+  artifacts: {reports: {junit: a.xml}}

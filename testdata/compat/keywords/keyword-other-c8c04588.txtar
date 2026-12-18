@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor for pages jobs with valid and invalid publish configurations with_them validates publish configurations and returns errors if there...
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:4320
 -- case.yaml --
 mode: lint

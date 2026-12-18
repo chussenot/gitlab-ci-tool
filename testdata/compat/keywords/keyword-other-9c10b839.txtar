@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when it has dependencies that are not a array of strings returns error about inval...
 area: keywords
-features: [keyword.other]
+features: [logic.needs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:534
 -- case.yaml --
 mode: lint

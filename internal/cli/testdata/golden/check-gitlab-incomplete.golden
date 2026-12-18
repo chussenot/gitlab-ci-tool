@@ -1,4 +1,4 @@
 exit: 2
 --- stdout ---
-{"valid":false,"errors":[],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  release:\n    tag_name: v1\n    description: d\n","includes":[],"not_checked":["jobs:a:release: keyword `release` is not checked (unsupported feature keyword.other): the analysis is incomplete from here"]}
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  inputs:\n    \"n\":\n      type: number\n      default: 1\n","includes":[],"not_checked":["jobs:a inputs: the input typing (types, defaults, options and regexps) is not checked (unsupported feature inputs.types): the analysis is incomplete from here"]}
 --- stderr ---

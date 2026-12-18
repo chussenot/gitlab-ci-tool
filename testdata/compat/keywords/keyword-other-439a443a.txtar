@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when the job has needs and there are dependencies that are not included in needs r...
 area: keywords
-features: [keyword.other]
+features: [logic.needs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:552
 -- case.yaml --
 mode: lint

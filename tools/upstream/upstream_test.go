@@ -101,6 +101,10 @@ func TestUnmappedHeaderFails(t *testing.T) {
 	if probs := Check(root, "", mapped); len(probs) != 0 {
 		t.Errorf("Check: %v", probs)
 	}
+	ee, _ := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p\n    upstream:\n      - path: lib/gitlab/ci/foo.rb\n      - path: ee/lib/ee/foo.rb\n"))
+	if probs := Check(root, "", ee); len(probs) != 1 || !strings.Contains(probs[0], "under ee/") {
+		t.Errorf("an ee/ upstream is not refused: %v", probs)
+	}
 }
 
 // TestRepositoryMap checks the real map and the real internal/ tree: every
@@ -166,5 +170,65 @@ func TestCheckAgainstGitlabAndDiff(t *testing.T) {
 	}
 	if probs := Check(root, "", bad); len(probs) != 1 {
 		t.Errorf("without a checkout only the Go path is checked, got %v", probs)
+	}
+}
+
+// TestGemAndVerbatimSources: a gem: source is checked against Gemfile.lock,
+// and a mapped non-Go file must be a byte-for-byte copy of its upstream.
+func TestGemAndVerbatimSources(t *testing.T) {
+	root, gl := t.TempDir(), t.TempDir()
+	write := func(p, body string) {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(gl, "Gemfile.lock"), "GEM\n  specs:\n    json_schemer (2.4.0)\n      hana (~> 1.3)\n")
+	write(filepath.Join(gl, "lib/s.json"), "{}\n")
+	write(filepath.Join(root, "internal/p/p.go"), "package p\n")
+	write(filepath.Join(root, "internal/p/s.json"), "{}\n")
+	m, err := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: gem:json_schemer-2.4.0/lib/json_schemer/result.rb\n  - go: internal/p/s.json\n    upstream:\n      - path: lib/s.json\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if probs := Check(root, gl, m); len(probs) != 0 {
+		t.Fatalf("clean map: %v", probs)
+	}
+	write(filepath.Join(root, "internal/p/s.json"), "{ }\n")
+	bad, _ := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: gem:json_schemer-2.5.0/lib/json_schemer/result.rb\n      - path: gem:json_schemer/lib/x.rb\n  - go: internal/p/s.json\n    upstream:\n      - path: lib/s.json\n"))
+	if probs := Check(root, gl, bad); len(probs) != 3 {
+		t.Errorf("want 3 problems (unpinned version, malformed gem path, changed copy), got %v", probs)
+	}
+}
+
+func TestInventory(t *testing.T) {
+	root, gl := t.TempDir(), t.TempDir()
+	for p, body := range map[string]string{
+		filepath.Join(root, "tools/upstream/unsupported-entries.txt"): "# c\nee/lib/gitlab/ci/config/entry/x.rb | EE, later\nlib/gitlab/ci/config/entry/a.rb | stale\nee/lib/gitlab/ci/config/entry/y.rb\n",
+		filepath.Join(gl, "lib/gitlab/ci/config/entry/a.rb"):          "",
+		filepath.Join(gl, "lib/gitlab/ci/config/entry/new.rb"):        "",
+		filepath.Join(gl, "ee/lib/gitlab/ci/config/entry/x.rb"):       "",
+	} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: lib/gitlab/ci/config/entry/a.rb\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	probs := strings.Join(Inventory(root, gl, m), "\n")
+	for _, want := range []string{"a.rb is ported", "y.rb\" needs a reason", "entry/new.rb is neither ported", "y.rb is not an entry file"} {
+		if !strings.Contains(probs, want) {
+			t.Errorf("missing %q in\n%s", want, probs)
+		}
+	}
+	if strings.Contains(probs, "x.rb") && !strings.Contains(probs, "y.rb") {
+		t.Errorf("x.rb is listed and present: %s", probs)
 	}
 }

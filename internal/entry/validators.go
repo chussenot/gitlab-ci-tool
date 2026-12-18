@@ -333,10 +333,6 @@ func Scalar() Check {
 // not check yet.
 func Expression() Check { return Skip("expr", "CI expression syntax") }
 
-// JSONSchema is `json_schema: {...}`, which the tool does not check: what
-// names the schema ("the image:docker schema").
-func JSONSchema(feature, what string) Check { return Skip(feature, what) }
-
 // PortNamePresentAndUnique is `port_name_present_and_unique: true`.
 func PortNamePresentAndUnique() Check {
 	return each(func(p *pass, attr string, v *tree.Node) {

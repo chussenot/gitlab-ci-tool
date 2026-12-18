@@ -1,4 +1,4 @@
 exit: 1
 --- stdout ---
-{"valid":false,"errors":["Local file `x.yml` does not exist!"],"warnings":[],"merged_yaml":null,"includes":null}
+{"valid":false,"errors":["Local file `x.yml` does not exist!"],"warnings":[],"merged_yaml":null,"includes":null,"jobs":[]}
 --- stderr ---

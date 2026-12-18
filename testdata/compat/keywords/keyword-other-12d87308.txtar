@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when job is a pages job with a custom name when pages entry is a boolean is valid
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:825
 -- case.yaml --
 mode: lint

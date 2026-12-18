@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Policy when using complex policy when specifying invalid kubernetes policy reports an error about invalid policy
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/policy_spec.rb:109
 -- case.yaml --
 mode: lint

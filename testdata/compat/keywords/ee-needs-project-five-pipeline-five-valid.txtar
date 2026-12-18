@@ -1,0 +1,359 @@
+EE needs: five cross-project needs and five cross-pipeline needs.
+area: keywords
+features: [keyword.core.needs]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+a:
+  script: echo
+b:
+  script: echo
+  needs:
+    - project: group/p1
+      job: x
+      ref: main
+    - project: group/p2
+      job: x
+      ref: main
+    - project: group/p3
+      job: x
+      ref: main
+    - project: group/p4
+      job: x
+      ref: main
+    - project: group/p5
+      job: x
+      ref: main
+    - pipeline: $P1
+      job: x
+    - pipeline: $P2
+      job: x
+    - pipeline: $P3
+      job: x
+    - pipeline: $P4
+      job: x
+    - pipeline: $P5
+      job: x
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T09:20:53Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a": {
+      "script": "echo"
+    },
+    "b": {
+      "script": "echo",
+      "needs": [
+        {
+          "project": "group/p1",
+          "job": "x",
+          "ref": "main"
+        },
+        {
+          "project": "group/p2",
+          "job": "x",
+          "ref": "main"
+        },
+        {
+          "project": "group/p3",
+          "job": "x",
+          "ref": "main"
+        },
+        {
+          "project": "group/p4",
+          "job": "x",
+          "ref": "main"
+        },
+        {
+          "project": "group/p5",
+          "job": "x",
+          "ref": "main"
+        },
+        {
+          "pipeline": "$P1",
+          "job": "x"
+        },
+        {
+          "pipeline": "$P2",
+          "job": "x"
+        },
+        {
+          "pipeline": "$P3",
+          "job": "x"
+        },
+        {
+          "pipeline": "$P4",
+          "job": "x"
+        },
+        {
+          "pipeline": "$P5",
+          "job": "x"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\na:\n  script: echo\nb:\n  script: echo\n  needs:\n  - project: group/p1\n    job: x\n    ref: main\n  - project: group/p2\n    job: x\n    ref: main\n  - project: group/p3\n    job: x\n    ref: main\n  - project: group/p4\n    job: x\n    ref: main\n  - project: group/p5\n    job: x\n    ref: main\n  - pipeline: \"$P1\"\n    job: x\n  - pipeline: \"$P2\"\n    job: x\n  - pipeline: \"$P3\"\n    job: x\n  - pipeline: \"$P4\"\n    job: x\n  - pipeline: \"$P5\"\n    job: x\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "cross_dependencies": [
+          {
+            "project": "group/p1",
+            "job": "x",
+            "ref": "main",
+            "artifacts": true
+          },
+          {
+            "project": "group/p2",
+            "job": "x",
+            "ref": "main",
+            "artifacts": true
+          },
+          {
+            "project": "group/p3",
+            "job": "x",
+            "ref": "main",
+            "artifacts": true
+          },
+          {
+            "project": "group/p4",
+            "job": "x",
+            "ref": "main",
+            "artifacts": true
+          },
+          {
+            "project": "group/p5",
+            "job": "x",
+            "ref": "main",
+            "artifacts": true
+          },
+          {
+            "pipeline": "$P1",
+            "job": "x",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "pipeline": "$P2",
+            "job": "x",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "pipeline": "$P3",
+            "job": "x",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "pipeline": "$P4",
+            "job": "x",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "pipeline": "$P5",
+            "job": "x",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "cross_dependency": [
+            {
+              "project": "group/p1",
+              "job": "x",
+              "ref": "main",
+              "artifacts": true
+            },
+            {
+              "project": "group/p2",
+              "job": "x",
+              "ref": "main",
+              "artifacts": true
+            },
+            {
+              "project": "group/p3",
+              "job": "x",
+              "ref": "main",
+              "artifacts": true
+            },
+            {
+              "project": "group/p4",
+              "job": "x",
+              "ref": "main",
+              "artifacts": true
+            },
+            {
+              "project": "group/p5",
+              "job": "x",
+              "ref": "main",
+              "artifacts": true
+            },
+            {
+              "pipeline": "$P1",
+              "job": "x",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "pipeline": "$P2",
+              "job": "x",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "pipeline": "$P3",
+              "job": "x",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "pipeline": "$P4",
+              "job": "x",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "pipeline": "$P5",
+              "job": "x",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

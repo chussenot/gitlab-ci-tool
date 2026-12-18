@@ -112,14 +112,18 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
   the `package` clause, with one `// Upstream: <gitlab path>` line per GitLab file (a
   `:FROM-TO` suffix is allowed). The test in `tools/upstream` fails when such a path is not
   listed for that file, or for a directory containing it, in the map.
+- A path `gem:<name>-<version>/<path in the gem>` names a file of a gem GitLab depends on
+  (the `json_schemer` port); with a checkout, the check verifies that GitLab's `Gemfile.lock`
+  pins that version. A mapped file that is not Go (a vendored schema) is a verbatim copy; with
+  a checkout, the check compares its bytes with the upstream file.
 
 | Command | Does |
 |---|---|
-| `mise run upstream-check` | Checks that every mapped Go path exists and no `// Upstream:` header is unmapped. Upstream files are not checked without a checkout. |
+| `mise run upstream-check` | Checks that every mapped Go path exists, no `// Upstream:` header is unmapped, and every line of `tools/upstream/unsupported-entries.txt` (an entry class the tool does not port, with its reason) is not also mapped. Upstream files are not checked without a checkout. |
 | `mise run oracle-check` | Slow, not part of `check`. Builds the oracle container (`tools/oracle/Dockerfile`) and runs `oracle record --check testdata/compat`: fails, naming the case and field, when a committed recording differs from what GitLab's code answers now. Needs docker; runs weekly as `.github/workflows/oracle-recheck.yml`. |
 | `mise run oracle-tier2-test` | The tier-2 comparison's unit tests (`ruby tools/oracle/test/tier2_test.rb`): fake API responses, no Docker, no gems; not part of `check` because Ruby is not a pinned tool. The run itself, `tools/oracle/tier2 run`, boots the pinned GitLab EE container, lints every case through the CI Lint API and fails on an unexplained difference with tier 1; it needs docker and runs weekly as `.github/workflows/oracle-tier2.yml`. |
 | `mise run pr-artifact -- <pr>` | Publishes the status report (per-slice plan progress, open work, compatibility replay by area) to the pull request's Artifacts tab; the same name updates the artifact, so run it after each push. Needs `gh` with write access to the pull request. |
-| `go run ./tools/upstream check --gitlab DIR` | Also checks that the checkout is at the pin, every mapped upstream file exists and every line range fits. |
+| `go run ./tools/upstream check --gitlab DIR` | Also checks that the checkout is at the pin, every mapped upstream file exists, every line range fits and every entry class file of the pin (`lib/gitlab/ci/config/entry/`, and the names of EE's) is mapped or listed in `unsupported-entries.txt`. |
 | `go run ./tools/upstream diff --gitlab DIR OLD NEW` | Lists the mapped upstream files that changed between two commits (`git diff --name-only`): the review checklist of a re-pin. |
 
 ## Architecture test

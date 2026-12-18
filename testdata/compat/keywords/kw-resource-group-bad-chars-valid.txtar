@@ -1,6 +1,6 @@
 resource_group with a bad character.
 area: keywords
-features: [keyword.other]
+features: [keyword.core.job]
 source: hand-written
 -- case.yaml --
 mode: pipeline

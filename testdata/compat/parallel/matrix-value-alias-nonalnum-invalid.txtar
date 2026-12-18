@@ -1,6 +1,6 @@
 alias that is not alphanumeric.
 area: parallel
-features: [normalize.matrix, keyword.other]
+features: [normalize.matrix, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

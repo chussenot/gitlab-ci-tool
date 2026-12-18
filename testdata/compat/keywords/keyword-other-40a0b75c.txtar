@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Trigger when trigger is for a cross-project pipeline when strategy is provided when strategy is invalid #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/trigger_spec.rb:162
 -- case.yaml --
 mode: lint

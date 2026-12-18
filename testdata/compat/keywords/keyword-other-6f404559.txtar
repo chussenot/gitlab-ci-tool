@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs with a string type and dependency with an array type behaves like returns errors adds a message when an error is en...
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when job is not a pages job if the config contains a publish entry is invalid
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:784
 -- case.yaml --
 mode: lint

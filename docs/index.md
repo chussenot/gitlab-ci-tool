@@ -11,9 +11,10 @@ audience: everyone
 value: which include, `extends` ancestor, `!reference`, anchor or `default:` block
 produced it, and what it overrode. It never runs a pipeline.
 
-**Status:** the Phase 0 study and design are done, and slice 2 works: the binary
+**Status:** the Phase 0 study and design are done, and slice 3 works: the binary
 composes configurations made of local files (includes, `extends`, `!reference`), validates
-the core keywords and explains where every value comes from. `check` reports a
+every keyword, expands `parallel`, runs the logical checks and explains where every value
+comes from. `check` reports a
 configuration as valid only when it checked everything. See the [command line](reference/cli.md) and the
 [GitLab compatibility matrix](reference/gitlab-compatibility.md).
 

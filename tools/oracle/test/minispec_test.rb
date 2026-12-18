@@ -59,7 +59,7 @@ class MiniSpecTest < Minitest::Test
 
   def test_classification
     v = ->(y) { Mining.classify(y).features }
-    assert_equal ['keyword.other'], v.call("job:\n  script: x\n  release: {}\n")
+    assert_equal ['keyword.release'], v.call("job:\n  script: x\n  release: {}\n")
     assert_equal ['header.spec'], v.call("spec:\n  inputs: {}\n---\njob:\n  script: x\n").first(1) # a multi-document file
     assert_equal ['yaml.errors'], v.call("a: [\n")
     assert Mining.classify("include: x\n").skip
@@ -68,7 +68,7 @@ class MiniSpecTest < Minitest::Test
     assert_includes ids, 'keyword.core.stages'
     assert_includes ids, 'keyword.core.hidden-job'
     assert_includes ids, 'keyword.core.image'
-    refute_includes ids, 'keyword.other'
+    refute_includes ids, 'keyword.release'
   end
 
   def test_logic_errors_are_retagged

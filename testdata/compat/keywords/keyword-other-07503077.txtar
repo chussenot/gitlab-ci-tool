@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor::Result #builds when a job has manual_confirmation includes `manual_confirmation`
 area: keywords
-features: [keyword.other]
+features: [keyword.manual-confirmation]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/result_spec.rb:42
 -- case.yaml --
 mode: lint

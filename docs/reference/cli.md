@@ -17,10 +17,10 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | Command | Effect |
 |---|---|
 | `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). A later stage (`injected`, `normalized`) is not implemented: exit 3 |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
-| `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
-| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain, `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
+| `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
+| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
 | `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
@@ -59,20 +59,23 @@ error, so that a script written against the API can read it. The exit code is th
 | Key | Value |
 |---|---|
 | `valid` | `true` only when `check` exits 0 |
-| `errors` | The errors of the GitLab view, in order |
+| `errors` | The certain errors of the GitLab view, in order |
 | `warnings` | The warnings of the GitLab view, in order, at most 25 (GitLab's `Warnings::MAX_LIMIT`) |
 | `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) |
 | `includes` | One object per include, keys `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`; `null` when `merged_yaml` is. `blob`, `raw`, `context_project` and `context_sha` name the GitLab instance, project and commit, which the tool does not know: they are always `null` |
+| `jobs` | The API's `jobs` under `include_jobs=true`, for a static check. On exit 0, one object per job, stage by stage in the order of `stages`, keys `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure`, `needs`; the scripts and `tag_list` are `[]` when the job has none, the other keys `null`. On exit 1, `[]`, as GitLab prints for an invalid configuration. On exit 2 the key is absent: the tool cannot know which jobs GitLab would list |
 | `not_checked` | Only when the analysis is incomplete, which is always the case on exit 2 and can be on exit 1 (`errors` may then lack errors GitLab reports): one string per diagnostic that made the analysis incomplete (an unsupported feature, an unreadable source), in order, never empty. On exit 2 `valid` is `false` even when `errors` is empty |
+| `uncertain_errors` | Only when not empty, which happens only on an incomplete analysis: the errors of the GitLab view that come after something not checked, in order. GitLab may or may not report them (for example `jobs config should contain at least one visible job` when every job comes from a skipped template), so they are kept out of `errors` |
 
-The API's `jobs` key (`include_jobs`) is not printed. The API reads the content as
+`jobs` is always printed as the API does with `include_jobs=true`; there is no flag to
+leave it out. The API reads the content as
 CI Lint does, so `--format gitlab` implies `--mode lint`. An explicit `--mode pipeline`
 is honoured: an error of the include or YAML stages then carries the
 `` `.gitlab-ci.yml`: `` prefix that the API's never does.
 
 ```console
 $ gitlab-ci-tool check --format gitlab
-{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[]}
+{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[],"jobs":[]}
 ```
 
 ## Exit codes
@@ -84,27 +87,45 @@ $ gitlab-ci-tool check --format gitlab
 | 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
 | 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
 
-`dump --stage merged` prints nothing when the GitLab view holds an error: GitLab has no
-merged configuration then.
+`dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
+error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
+the merged configuration and exits 1.
 
 ## What `check` does not check
 
 `check` checks the stages in [Architecture](../explanation/architecture.md): loading,
-includes, `extends`, `!reference`, the entries of the core keywords (`KEY` codes) and the
-logical checks (`LOG001` to `LOG014`: the job's stage exists, `needs` and `dependencies`
-point to jobs in current or prior stages, `environment:on_stop`, cycles in `needs`).
+includes, `extends`, `!reference`, the entries of every keyword (`KEY` codes), the
+expansion of `parallel` and `parallel:matrix`, `needs:parallel:matrix` included (`NRM001`:
+an undefined `$[[ matrix.NAME ]]` in `needs`), the logical checks on the expanded jobs
+(`LOG001` to `LOG016`: the job's stage exists, `needs` and `dependencies` point to jobs in
+current or prior stages, `environment:on_stop`, `pages:publish`, `identity`, cycles in
+`needs`) and GitLab's `Result#builds`, the jobs `check --format gitlab` prints. The EE
+keywords `secrets`, `identity` and `dast_configuration` are checked from recorded EE
+behaviour (`edition: ee`; no CE behaviour is claimed).
 What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not checked`
-(`not_checked` in JSON) and answers with exit 2, never 0:
+(`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
+the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
-- `rules:if` and `only:variables` expressions;
-- Onigmo regular expressions in `rules:changes` and `rules:exists`;
-- keys GitLab validates with a JSON schema: `image:docker`, `image:kubernetes`,
-  `environment:kubernetes` (`managed_resources`, `dashboard`) and `run`;
-- the `parallel` of a need;
-- the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`, `secrets`,
-  `coverage`, the content of `trigger`, `parallel`, `publish`, `identity`,
-  `dast_configuration`, `inputs`, and the other keys of `keyword.other`;
-- includes the tool does not resolve (`remote`, `project`, `template`, `component`).
+- CI expressions: `rules:if`, `include:rules:if`, `only:variables` (`expr`);
+- Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
+- `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
+- includes the tool does not resolve: `template`, `remote`, `project`, `component`,
+  `artifact`, `include:rules`, and variables in an include location (`include.*`);
+- a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
+  `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
+  as GitLab converts it (a non-finite float, a binary string); every other value is checked
+  against GitLab's schema, with GitLab's messages (`keyword.schema`);
+- the cases where GitLab raises a Ruby error on a `release`: a value that is not a hash, a
+  `released_at` that is not a string or is in an ISO 8601 form the tool does not parse, a
+  `ref` that is not a string (`keyword.release`);
+- the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
+  (`keyword.secrets`);
+- `parallel:matrix` value aliases under the feature flag `ci_parallel_matrix_value_alias`
+  (`keyword.parallel`), and the normaliser's needs size limit under the feature flag
+  `ci_check_limits_during_job_normalization` (`normalize.parallel`);
+- a parsed YAML value whose size is too close to `max_yaml_size_bytes` for the tool's
+  estimate to decide (`yaml.limits.parsed-size`), and the few YAML constructs the tool
+  cannot represent (alias cycles, some Ruby tags).
 
 The status of each feature is in the generated [compatibility
 matrix](gitlab-compatibility.md#matrix). To use these answers in a pipeline, see

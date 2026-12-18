@@ -73,12 +73,12 @@ pipeline:
 ## Read the answer in a script
 
 `check --format gitlab` prints one line in the shape of GitLab's CI Lint API answer
-(`valid`, `errors`, `warnings`, `merged_yaml`, `includes`), so a script written against
+(`valid`, `errors`, `warnings`, `merged_yaml`, `includes`, `jobs`), so a script written against
 the API can read it:
 
 ```console
 $ gitlab-ci-tool check --format gitlab
-{"valid":false,"errors":["build job: chosen stage test does not exist; available stages are .pre, build, .post"],"warnings":[],"merged_yaml":"---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: test\n  script:\n  - make\n","includes":[]}
+{"valid":false,"errors":["build job: chosen stage test does not exist; available stages are .pre, build, .post"],"warnings":[],"merged_yaml":"---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: test\n  script:\n  - make\n","includes":[],"jobs":[]}
 ```
 
 - The format implies `--mode lint`, so the messages are the API's byte for byte. With an
@@ -87,6 +87,12 @@ $ gitlab-ci-tool check --format gitlab
   GitLab may report more errors than `errors` lists. On exit 2 it is always there, and
   `valid` is `false` although `errors` may be empty. Read the exit code, not only `valid`,
   to tell the two apart.
+- `errors` holds only the errors the tool is certain of. An error that comes after
+  something not checked, which GitLab may not report, is listed under `uncertain_errors`
+  instead, a key present only when it is not empty. An exit 2 can therefore come with
+  `errors` empty and `uncertain_errors` set.
+- `jobs` is what the API answers with `include_jobs=true`: the jobs on exit 0, `[]` on
+  exit 1, and no key at all on exit 2.
 - Four fields of each `includes` item (`blob`, `raw`, `context_project`, `context_sha`) are
   always `null`: they name a GitLab instance and project, which the tool cannot know offline.
 

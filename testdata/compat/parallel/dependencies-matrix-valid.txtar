@@ -1,6 +1,6 @@
 dependencies on a matrix job is expanded.
 area: parallel
-features: [normalize.matrix, keyword.other, logic.needs]
+features: [normalize.matrix, logic.needs, keyword.parallel, normalize.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -1,6 +1,6 @@
 YAML divergence corpus input 13n-marker-tag-content (yaml.split, yaml.tags).
 area: yaml
-features: [yaml.split, yaml.tags]
+features: [yaml.split, yaml.tags, header.spec]
 source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:233
 -- case.yaml --
 entry: .gitlab-ci.yml

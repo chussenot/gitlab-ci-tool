@@ -1,6 +1,6 @@
 GitLab's own template Pages/Lektor.gitlab-ci.yml, linted as the entry file.
 area: templates
-features: [corpus.gitlab-templates]
+features: [corpus.gitlab-templates, expr]
 source: template:Pages/Lektor.gitlab-ci.yml
 -- case.yaml --
 mode: lint

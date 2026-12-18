@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with when/rules
 area: keywords
-features: [keyword.other]
+features: [expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3271
 -- case.yaml --
 mode: lint

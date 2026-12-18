@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor id_tokens when the target audience is not a string returns a validation error
 area: keywords
-features: [keyword.other]
+features: [keyword.id-tokens]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2381
 -- case.yaml --
 mode: lint

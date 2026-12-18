@@ -1,0 +1,15 @@
+stages: [b, a]
+first:
+  stage: a
+  script: echo
+  needs: [second]
+second:
+  stage: b
+  before_script: [x]
+  script: [y]
+  after_script: [z]
+  tags: [t]
+  only: [main]
+  except: [tags]
+  environment: prod
+  when: manual

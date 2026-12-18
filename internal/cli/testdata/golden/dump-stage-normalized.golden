@@ -1,5 +1,97 @@
-exit: 3
+exit: 0
 --- stdout ---
+---
+stages:
+- ".pre"
+- build
+- test
+- deploy
+- ".post"
+jobs:
+  'build: [aws]':
+    name: 'build: [aws]'
+    stage: build
+    job_variables:
+      PROVIDER: aws
+    root_variables_inheritance: true
+    only:
+      refs:
+      - branches
+      - tags
+    script:
+    - make
+    parallel:
+      matrix:
+      - PROVIDER:
+        - aws
+        - gcp
+      total: 2
+    ignore: false
+    scheduling_type: :stage
+    instance: 1
+  'build: [gcp]':
+    name: 'build: [gcp]'
+    stage: build
+    job_variables:
+      PROVIDER: gcp
+    root_variables_inheritance: true
+    only:
+      refs:
+      - branches
+      - tags
+    script:
+    - make
+    parallel:
+      matrix:
+      - PROVIDER:
+        - aws
+        - gcp
+      total: 2
+    ignore: false
+    scheduling_type: :stage
+    instance: 2
+  test 1/2:
+    name: test 1/2
+    stage: test
+    job_variables: {}
+    root_variables_inheritance: true
+    only:
+      refs:
+      - branches
+      - tags
+    script:
+    - make test
+    parallel:
+      number: 2
+      total: 2
+    ignore: false
+    needs:
+      job:
+      - name: 'build: [gcp]'
+        artifacts: true
+        optional: false
+    scheduling_type: :dag
+    instance: 1
+  test 2/2:
+    name: test 2/2
+    stage: test
+    job_variables: {}
+    root_variables_inheritance: true
+    only:
+      refs:
+      - branches
+      - tags
+    script:
+    - make test
+    parallel:
+      number: 2
+      total: 2
+    ignore: false
+    needs:
+      job:
+      - name: 'build: [gcp]'
+        artifacts: true
+        optional: false
+    scheduling_type: :dag
+    instance: 2
 --- stderr ---
-gitlab-ci-tool: --stage "normalized" is not implemented in this slice; valid stages: loaded, included, extended, referenced, merged, composed
-Run 'gitlab-ci-tool help' for the usage.

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Kubernetes validations managed_resources when managed_resources is a hash enabled with a string
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/kubernetes_spec.rb:257
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Publish validations when publish config value is correct #config returns the publish directory
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/publish_spec.rb:13
 -- case.yaml --
 mode: lint

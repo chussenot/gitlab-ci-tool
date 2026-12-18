@@ -1,6 +1,6 @@
 manual_confirmation integer.
 area: keywords
-features: [keyword.other]
+features: [keyword.manual-confirmation]
 source: hand-written
 -- case.yaml --
 mode: pipeline

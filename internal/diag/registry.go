@@ -136,6 +136,9 @@ const (
 	// KEYInheritConflict: a key is set both at the top level and in default:.
 	KEYInheritConflict Code = "KEY017"
 
+	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
+	NRMMatrixVariable Code = "NRM001"
+
 	// LOGStageUndefined: a job's stage is not one of the stages.
 	LOGStageUndefined Code = "LOG001"
 	// LOGStageReserved: a job's stage is a reserved policy stage (EE).
@@ -164,6 +167,11 @@ const (
 	LOGDependencyUndefined Code = "LOG013"
 	// LOGDependencyStageOrder: a job's dependency is in a later stage, or in none.
 	LOGDependencyStageOrder Code = "LOG014"
+	// LOGPagesPublish: a pages job sets both `publish` and `pages:publish`.
+	LOGPagesPublish Code = "LOG015"
+	// LOGIdentityUnavailable: a job sets `identity: google_cloud`, which a
+	// self-managed instance does not support.
+	LOGIdentityUnavailable Code = "LOG016"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -563,6 +571,15 @@ var registry = []Info{
 		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
 	},
 
+	// NRM: stage 7, normalisation. GitLab joins its errors into one.
+	{
+		Code: NRMMatrixVariable, Name: "NRMMatrixVariable", Severity: SeverityError, Stage: prov.StageNormalized,
+		Title:       "Undefined matrix variable in needs",
+		Description: "A `$[[ matrix.NAME ]]` expression in a job's `needs` names a variable that is not among the job's variables after expansion; the job's needs stay uninterpolated. GitLab reports the distinct messages of every such job as one error, joined by `, `, before its logical checks: the GitLab view holds that joined error on the first diagnostic, the extended view one diagnostic per expression.",
+		GitLab:      "<job> job: '<NAME>' does not exist in matrix configuration",
+		Upstream:    "lib/gitlab/ci/config/interpolation/matrix_interpolator.rb:53",
+	},
+
 	// LOG: stage 8, logical validation. GitLab raises at the first error.
 	{
 		Code: LOGStageUndefined, Name: "LOGStageUndefined", Severity: SeverityError, Stage: prov.StageLogic,
@@ -574,9 +591,8 @@ var registry = []Info{
 	{
 		Code: LOGStageReserved, Name: "LOGStageReserved", Severity: SeverityError, Stage: prov.StageLogic,
 		Title:       "Reserved policy stage",
-		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies.",
+		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar).",
 		GitLab:      "<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies",
-		Upstream:    "ee/lib/ee/gitlab/ci/yaml_processor.rb:28",
 	},
 	{
 		Code: LOGNeedUndefined, Name: "LOGNeedUndefined", Severity: SeverityError, Stage: prov.StageLogic,
@@ -661,6 +677,19 @@ var registry = []Info{
 		Description: "A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages.",
 		GitLab:      "<job> job: dependency <name> is not defined in current or prior stages",
 		Upstream:    "lib/gitlab/ci/yaml_processor.rb:167",
+	},
+	{
+		Code: LOGPagesPublish, Name: "LOGPagesPublish", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Pages publish path given twice",
+		Description: "A job with a `pages:` hash sets `publish` and `pages:publish` both.",
+		GitLab:      "<job> job: use either <job>:publish or <job>:pages:publish",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:200-205",
+	},
+	{
+		Code: LOGIdentityUnavailable, Name: "LOGIdentityUnavailable", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Identity needs Google Cloud support",
+		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
+		GitLab:      "<job> job: The google_cloud_support feature is not available",
 	},
 
 	// TOOL: the tool itself.

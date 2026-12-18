@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Image when configuration is a hash when configuration specifies kubernetes is valid
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/image_spec.rb:207
 -- case.yaml --
 mode: lint

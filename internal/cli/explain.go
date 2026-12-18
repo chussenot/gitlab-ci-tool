@@ -47,11 +47,15 @@ func parseQuery(inv *invocation, name string, nOwn int, extra func(*flag.FlagSet
 	return q, nil
 }
 
-// finalTree returns the merged snapshot, or reports that there is none: the
-// diagnostics are printed and the exit code is the engine's.
+// finalTree returns the merged configuration as dump prints it, with the
+// entry stage's in-place rewrites (engine.Result.Merged), else the merged
+// snapshot, or reports that there is none: the diagnostics are printed and
+// the exit code is the engine's.
 func finalTree(inv *invocation, s *session, command string) (*tree.Node, int, bool) {
-	root, ok := s.res.Snapshot(prov.StageMerged)
-	if ok && root != nil {
+	if root := s.res.Merged(); root != nil {
+		return root, 0, true
+	}
+	if root, ok := s.res.Snapshot(prov.StageMerged); ok && root != nil {
 		return root, 0, true
 	}
 	if s.format == "json" {

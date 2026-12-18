@@ -14,7 +14,7 @@ var defaultAllowedKeys = []string{"before_script", "after_script", "hooks", "cac
 // Default is Entry::Default, the `default:` mapping the jobs inherit from.
 // It takes the top-level before_script, after_script, cache, image and
 // services it does not write itself (the same nodes); a key written in both
-// places raises. hooks and id_tokens are keywords of a later slice.
+// places raises.
 var Default = &entry.Def{
 	Name:     "Default",
 	Upstream: "lib/gitlab/ci/config/entry/default.rb",
@@ -25,7 +25,7 @@ var Default = &entry.Def{
 	Children: []entry.Child{
 		{Key: "before_script", Def: Commands, Inherit: true},
 		{Key: "after_script", Def: Commands, Inherit: true},
-		{Key: "hooks", Def: laterSlice},
+		{Key: "hooks", Def: Hooks},
 		{Key: "cache", Def: Caches, Inherit: true},
 		{Key: "image", Def: Image, Inherit: true},
 		{Key: "services", Def: Services, Inherit: true},
@@ -34,7 +34,7 @@ var Default = &entry.Def{
 		{Key: "retry", Def: Retry},
 		{Key: "tags", Def: Tags},
 		{Key: "artifacts", Def: Artifacts},
-		{Key: "id_tokens", Def: laterSlice},
+		{Key: "id_tokens", Def: IDTokens},
 	},
 	Inherit: defaultOverwrite,
 }

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #builds delayed job entry when delayed is defined has the attributes
 area: keywords
-features: [keyword.other]
+features: [keyword.core.when]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:326
 -- case.yaml --
 mode: lint

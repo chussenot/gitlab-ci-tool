@@ -16,7 +16,7 @@ import (
 // maxNeedNameLength is Ci::BuildNeed::MAX_JOB_NAME_LENGTH.
 const maxNeedNameLength = 255
 
-// reservedStages are EE's Gitlab::Ci::Config::Stages::RESERVED.
+// reservedStages are the stages the recordings ee-reserved-stage-* refuse.
 var reservedStages = []string{".pipeline-policy-pre", ".pipeline-policy-post"}
 
 // job is one entry of Config#jobs.
@@ -32,15 +32,23 @@ type checker struct {
 	jobs   []job
 	byName map[string]*job // @jobs[name.to_sym]: Symbol keys only
 	out    []diag.Diagnostic
+	// shared is normalize.Result.Shared; validated is @validated_needs
+	// (compare_by_identity), nil when the normaliser expanded nothing: each
+	// job then holds its own lists, as in Ruby.
+	shared    map[*tree.Node]*tree.Node
+	validated map[*tree.Node]map[string]bool
 }
 
-// Validate runs run_logical_validations! on the composed configuration of res
-// and returns its diagnostics in GitLab's order: LOG for the errors GitLab
-// raises (the first is GitLab's, the others the extended view's), TOOL for
-// the checks of later-slice keywords. It returns nil when stage 8 does not
-// run: res raised or holds an error. A diagnostic after a TOOL one, or after
-// any when res is incomplete, is not certain.
-func Validate(res *entry.Result) []diag.Diagnostic {
+// Validate runs run_logical_validations! on jobs, the normalised Config#jobs
+// (normalize.Result.Jobs) of the composed configuration of res, and returns
+// its diagnostics in GitLab's order: LOG for the errors GitLab raises (the
+// first is GitLab's, the others the extended view's), TOOL for the checks the
+// tool does not port. shared is normalize.Result.Shared: a needs list shared
+// with an earlier job's is checked once per stage, as YamlProcessor does. It
+// returns nil when stage 8 does not run: res raised or holds an error (the
+// caller does not call it after a normaliser error). A diagnostic after a TOOL
+// one, or after any when res is incomplete, is not certain.
+func Validate(res *entry.Result, jobs *tree.Node, shared map[*tree.Node]*tree.Node) []diag.Diagnostic {
 	if res == nil || res.Root == nil || res.Raised || len(res.Errors) > 0 {
 		return nil
 	}
@@ -50,15 +58,22 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		c.stages = append(c.stages, t)
 	}
 	jobsEntry := res.Root.Child("jobs")
-	if m := mapOf(jobsEntry); m != nil {
+	if jobs != valueOf(jobsEntry) {
+		c.shared, c.validated = shared, map[*tree.Node]map[string]bool{}
+	}
+	if jobs != nil && jobs.Map() != nil {
+		m := jobs.Map()
 		for k, v := range m.All() {
 			name, ok := k.Text()
 			if !ok {
 				name = k.String()
 			}
 			j := job{name: name, value: v}
-			if e := jobsEntry.ChildAt(k); e != nil {
-				j.path, j.cfg = e.Path(), e.Config()
+			if jobsEntry != nil {
+				j.path = jobsEntry.Path().Key(name)
+				if e := jobsEntry.ChildAt(k); e != nil {
+					j.path, j.cfg = e.Path(), e.Config()
+				}
 			}
 			c.jobs = append(c.jobs, j)
 		}
@@ -70,7 +85,7 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 	}
 
 	if res.Root.FeatureFlag("ci_check_limits_during_job_normalization") {
-		// shortcut: the normaliser's needs size limit is not ported; port it with stage 7 (slice 3).
+		// shortcut: the normaliser's needs size limit is not ported (flag off upstream); port it if the flag is ever replayed.
 		c.tool(prov.StageNormalized, prov.Path{}, nil, "normalize.parallel",
 			"the normaliser's needs size limit (feature flag ci_check_limits_during_job_normalization) is not checked")
 	}
@@ -79,7 +94,10 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		c.validateStage(j)
 		c.validateDependencies(j)
 		c.validateNeeds(j)
+		c.validateDynamicChildPipelineDependencies(j)
 		c.validateEnvironment(j)
+		c.validatePagesPublish(j)
+		c.validateIdentity(j)
 	}
 	c.checkCircularDependencies()
 
@@ -93,7 +111,8 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 	return c.out
 }
 
-// validateStage is validate_job_stage!, with EE's reserved-stage check.
+// validateStage is validate_job_stage!, with the reserved-stage check of
+// testdata/compat/logic/ee-reserved-stage-*.txtar.
 func (c *checker) validateStage(j *job) {
 	st := get(j.value, "stage")
 	if !truthy(st) {
@@ -113,15 +132,31 @@ func (c *checker) validateStage(j *job) {
 	}
 }
 
-// validateDependencies is validate_job_dependencies!. A dependency on a job
-// parallel expands is renamed by the normaliser; the entry stage reports
-// parallel as TOOL, so such a result is incomplete before stage 8.
+// validateDependencies is validate_job_dependencies!.
 func (c *checker) validateDependencies(j *job) {
 	deps := get(j.value, "dependencies")
 	at := j.path.Key("dependencies")
 	for i, d := range items(deps) {
 		if !c.validateDependency(j, rubyToS(d), d, at.Index(i), "dependency", false) {
 			return
+		}
+	}
+}
+
+// validateDynamicChildPipelineDependencies is
+// validate_dynamic_child_pipeline_dependencies!: the `job` of each `artifact`
+// include of a trigger is a dependency.
+func (c *checker) validateDynamicChildPipelineDependencies(j *job) {
+	inc := get(get(j.value, "trigger"), "include")
+	if inc == nil {
+		return
+	}
+	at := j.path.Key("trigger").Key("include")
+	for i, it := range items(inc) { // Array(includes): a Hash or a String gives no Hash item
+		if dep := get(it, "job"); truthy(dep) {
+			if !c.validateDependency(j, rubyToS(dep), dep, at.Index(i).Key("job"), "dependency", false) {
+				return
+			}
 		}
 	}
 }
@@ -134,13 +169,26 @@ func (c *checker) validateNeeds(j *job) {
 	}
 }
 
-// validateNeedsSpecification checks the `job` needs of one list. Ruby
-// memoises by list identity for the jobs parallel expands, which the tool
-// reports as TOOL before stage 8.
+// validateNeedsSpecification checks the `job` needs of one list, once per
+// list and stage (@validated_needs).
 func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.Path) {
 	list := get(needs, "job")
 	if !truthy(list) {
 		return
+	}
+	if c.validated != nil {
+		id := list
+		if s, ok := c.shared[list]; ok {
+			id = s
+		}
+		stage := rubyToS(get(j.value, "stage"))
+		if c.validated[id] == nil {
+			c.validated[id] = map[string]bool{}
+		}
+		if c.validated[id][stage] {
+			return
+		}
+		c.validated[id][stage] = true
 	}
 	var names []string
 	for _, n := range items(list) {
@@ -228,6 +276,30 @@ func (c *checker) validateEnvironment(j *job) {
 	c.errorAt(diag.LOGOnStopAction, at, sp, "%s job: on_stop job %s needs to have action stop defined", j.name, onStop)
 }
 
+// validatePagesPublish is validate_job_pages_publish!.
+func (c *checker) validatePagesPublish(j *job) {
+	pages := get(j.value, "pages")
+	if pages == nil || pages.Map() == nil {
+		return
+	}
+	_, hasPublish := j.value.Get("publish")
+	if _, nested := pages.Get("publish"); hasPublish && nested {
+		c.errorAt(diag.LOGPagesPublish, j.path.Key("pages"), spanOf(pages, j.cfg),
+			"%s job: use either %s:publish or %s:pages:publish", j.name, j.name, j.name)
+	}
+}
+
+// validateIdentity refuses `identity: google_cloud`, as a self-managed
+// instance does. The recordings identity-and-*-error and
+// identity-google-cloud-not-saas place it after the pages check of the job.
+func (c *checker) validateIdentity(j *job) {
+	if id := get(j.value, "identity"); id != nil && isGoogleCloud(id) {
+		c.error(diag.LOGIdentityUnavailable, j, "identity", id, "%s job: The google_cloud_support feature is not available", j.name)
+	}
+}
+
+func isGoogleCloud(id *tree.Node) bool { s, ok := str(id); return ok && s == "google_cloud" }
+
 // stageIndex is @stages.index(stage), -1 for nil.
 func (c *checker) stageIndex(s string) int {
 	for i, x := range c.stages {
@@ -266,13 +338,6 @@ func valueOf(e *entry.Node) *tree.Node {
 		return nil
 	}
 	return e.Value()
-}
-
-func mapOf(e *entry.Node) *tree.Map {
-	if v := valueOf(e); v != nil {
-		return v.Map()
-	}
-	return nil
 }
 
 // get is hash[key] for a Symbol key: nil when n is not a Hash or has no key.

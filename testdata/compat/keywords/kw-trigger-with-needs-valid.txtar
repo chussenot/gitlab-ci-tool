@@ -1,6 +1,6 @@
 a bridge job with needs.
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: hand-written
 -- case.yaml --
 mode: pipeline

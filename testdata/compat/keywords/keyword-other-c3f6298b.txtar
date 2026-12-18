@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Dependencies dependencies to builds defined as symbols
 area: keywords
-features: [keyword.other]
+features: [logic.needs]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2799
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Jobs validations when entry config value is correct #valid? is valid
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/jobs_spec.rb:50
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Two matrix entries add up.
 area: parallel
-features: [normalize.matrix, keyword.other]
+features: [normalize.matrix, keyword.parallel, normalize.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

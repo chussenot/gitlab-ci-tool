@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor::Result #uses_keyword? when checking for :only keyword when the :only keyword is not present in any job
 area: keywords
-features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.rules, keyword.core]
+features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.rules, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/result_spec.rb:281
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Needs validations when needs:parallel:matrix value is incorrect #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/needs_spec.rb:175
 -- case.yaml --
 mode: lint

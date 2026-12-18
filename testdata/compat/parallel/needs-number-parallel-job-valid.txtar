@@ -1,6 +1,6 @@
 needs of a parallel: N job lists build 1/3..3/3.
 area: parallel
-features: [normalize.parallel, keyword.other, logic.needs]
+features: [normalize.parallel, logic.needs, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

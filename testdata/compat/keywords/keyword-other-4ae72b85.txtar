@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge .new when bridge configuration contains trigger, when, extends, stage, only, except, and variables
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:182
 -- case.yaml --
 mode: lint

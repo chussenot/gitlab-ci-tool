@@ -1,6 +1,6 @@
 parallel on a trigger job.
 area: parallel
-features: [normalize.parallel, keyword.other]
+features: [normalize.parallel, keyword.parallel, keyword.trigger]
 source: hand-written
 -- case.yaml --
 mode: pipeline

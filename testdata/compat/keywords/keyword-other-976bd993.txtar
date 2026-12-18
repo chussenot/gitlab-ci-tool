@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job #artifacts_with_pages_publish_path aggregate_failures with_them
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:1013
 -- case.yaml --
 mode: lint

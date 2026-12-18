@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Policy when using complex policy when using invalid variables expressions regexp reports an error about invalid expression
 area: keywords
-features: [keyword.core.only-except, keyword.core]
+features: [keyword.core.only-except, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/policy_spec.rb:168
 -- case.yaml --
 mode: lint

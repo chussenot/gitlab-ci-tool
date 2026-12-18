@@ -44,7 +44,7 @@ the envelope, so standard output holds the whole result.
 |---|---|
 | `code` | The [diagnostic code](diagnostics.md), for example `SRC001` |
 | `severity` | `error`, `warning` or `info` |
-| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed` or `logic` |
+| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized` or `logic` |
 | `message` | The tool's wording |
 | `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition |
 | `reported` | `true` when it is part of the GitLab view |
@@ -175,7 +175,7 @@ absent string `""`, an absent list `[]`.
 | `pointer` | The same as a JSON Pointer: `/build/image` |
 | `kind` | The tree kind: `str`, `int`, `seq`, `map`, … |
 | `value` | The value in Ruby's `inspect` form: `"\"golang:1.25\""` |
-| `enclosing` | Steps applied to a collection around the value that carried it along (a `!reference` or an alias): `{"of": <path>, …<step>}` |
+| `enclosing` | Steps applied to a collection around the value that carried it along (a `!reference`, an alias, or an entry's in-place `normalize` such as `retry:when`): `{"of": <path>, …<step>}` |
 | `origins` | Where the value was written: `[<origin>]` |
 | `steps` | The operations on its way, outermost first: `[<step>]` |
 | `overrides` | What it replaced: `[<override>]` |

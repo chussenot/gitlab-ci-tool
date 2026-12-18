@@ -48,6 +48,9 @@ module OracleBoot
     # config/initializers/chronic_duration.rb (its only line): production raises on a
     # bad duration, which is what makes `timeout: 'a1'` "should be a duration".
     ChronicDuration.raise_exceptions = true
+    # config/application.rb puts config/locales on the I18n load path: en.yml
+    # renames the storage units (64 KiB, not 64 KB) and other default messages.
+    I18n.load_path << File.join(gitlab_dir, 'config/locales/en.yml')
     require 'gitlab_ci_config'
     # rails_autoload.rb pushes relative directories (lib, ee/lib): GitLab runs it from
     # the checkout root.

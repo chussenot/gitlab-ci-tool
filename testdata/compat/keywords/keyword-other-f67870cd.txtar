@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Needs validations when needs:parallel:matrix value is correct with a complex config #valid?
 area: keywords
-features: [logic.needs]
+features: [logic.needs, normalize.matrix]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/needs_spec.rb:221
 -- case.yaml --
 mode: lint

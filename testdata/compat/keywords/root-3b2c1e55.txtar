@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor workflow attributes with rules and auto_cancel parses workflow_rules
 area: keywords
-features: [keyword.core.root, keyword.core.workflow, keyword.core.job, keyword.core.script, keyword.core]
+features: [keyword.core.root, keyword.core.workflow, keyword.core.job, keyword.core.script, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:613
 -- case.yaml --
 mode: lint

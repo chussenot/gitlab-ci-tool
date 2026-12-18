@@ -1,6 +1,6 @@
 needs hash form on a parallel: N job.
 area: parallel
-features: [normalize.parallel, keyword.other, logic.needs]
+features: [normalize.parallel, logic.needs, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

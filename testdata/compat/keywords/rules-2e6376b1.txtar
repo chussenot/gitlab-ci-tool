@@ -1,6 +1,6 @@
 rules with an if clause are valid.
 area: keywords
-features: [keyword.core.rules, keyword.core]
+features: [keyword.core.rules, keyword.core, expr]
 source: hand-written
 -- case.yaml --
 mode: lint

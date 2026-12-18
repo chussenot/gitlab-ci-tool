@@ -17,7 +17,9 @@ import (
 // /projects/:id/ci/lint with the fixture's .gitlab-ci.yml as content),
 // recorded in testdata/gitlab-lint. On exit 0 and 1 the bytes are the API's;
 // on exit 2 GitLab says valid where the tool cannot, so only valid and
-// not_checked differ.
+// not_checked differ and jobs is absent. The answers were recorded with
+// include_jobs=true, so jobs is
+// compared too.
 func TestLintEqualsGitLabAPI(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join(testdata, "gitlab-lint", "*.json"))
 	if err != nil || len(files) == 0 {
@@ -45,6 +47,7 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 					t.Errorf("exit 2 without valid false and a not_checked entry:\n%s", got.stdout)
 				}
 				delete(have, "not_checked")
+				delete(want, "jobs") // not printed when the analysis is incomplete
 				have["valid"] = want["valid"]
 				w, _ := json.Marshal(want)
 				h, _ := json.Marshal(have)
@@ -55,6 +58,32 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 				t.Fatalf("exit %d\n%s", got.code, transcript(got))
 			}
 		})
+	}
+}
+
+// TestLintJobs pins the bytes of jobs on one job using every key. They follow
+// yaml_processor_result_to_jobs in lib/gitlab/ci/lint.rb; no answer of a live
+// instance with include_jobs is recorded, so this is unverified against one.
+func TestLintJobs(t *testing.T) {
+	dir := t.TempDir()
+	ci := "stages: [b, a]\n" +
+		"first:\n  stage: a\n  script: echo\n  needs: [second]\n" +
+		"second:\n  stage: b\n  before_script: [x]\n  script: [y]\n  after_script: [z]\n  tags: [t]\n" +
+		"  only: [main]\n  except: [tags]\n  environment: prod\n  when: manual\n"
+	if err := os.WriteFile(filepath.Join(dir, ".gitlab-ci.yml"), []byte(ci), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := runIn(t, dir, "check", "--format", "gitlab")
+	var r struct{ Jobs json.RawMessage }
+	if err := json.Unmarshal([]byte(got.stdout), &r); err != nil {
+		t.Fatalf("exit %d: %v\n%s", got.code, err, transcript(got))
+	}
+	want := `[{"name":"second","stage":"b","before_script":["x"],"script":["y"],"after_script":["z"],"tag_list":["t"],` +
+		`"only":{"refs":["main"]},"except":{"refs":["tags"]},"environment":"prod","when":"manual","allow_failure":true,"needs":null},` +
+		`{"name":"first","stage":"a","before_script":[],"script":["echo"],"after_script":[],"tag_list":[],` +
+		`"only":{"refs":["branches","tags"]},"except":null,"environment":null,"when":"on_success","allow_failure":false,"needs":[{"name":"second","artifacts":true,"optional":false}]}]`
+	if string(r.Jobs) != want {
+		t.Errorf("exit %d, jobs\n%s\nwant\n%s", got.code, r.Jobs, want)
 	}
 }
 
@@ -80,8 +109,10 @@ func TestLintValidOnlyOnExit0(t *testing.T) {
 			if nc && string(r["not_checked"]) == "[]" {
 				t.Errorf("%s %s: exit %d with an empty not_checked", e.Name(), mode, got.code)
 			}
-			if _, jobs := r["jobs"]; jobs || got.stderr != "" {
-				t.Errorf("%s %s: jobs key or stderr: %s", e.Name(), mode, transcript(got))
+			// jobs: the list on exit 0, [] on exit 1, absent on exit 2.
+			jobs, has := r["jobs"]
+			if has != (got.code != 2) || (got.code == 1 && string(jobs) != "[]") || got.stderr != "" {
+				t.Errorf("%s %s: exit %d, wrong jobs key or stderr: %s", e.Name(), mode, got.code, transcript(got))
 			}
 		}
 	}
@@ -90,7 +121,8 @@ func TestLintValidOnlyOnExit0(t *testing.T) {
 // TestLintEqualsRecordings materialises every recorded compatibility case,
 // runs check --format gitlab on it and, for every case check answers with a
 // complete analysis and exit 0 or 1, requires valid, errors, warnings,
-// merged_yaml and includes to be the recording's. Of includes, type, location
+// merged_yaml, includes and jobs to be the recording's (jobs is the
+// recording's Result#builds as lib/gitlab/ci/lint.rb reshapes them). Of includes, type, location
 // and extra are compared; blob, raw, context_project and context_sha name the
 // oracle's project, which the tool does not know, and must be null (the
 // compat runner compares the tool's own computation of them at tier 1).
@@ -125,7 +157,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 	}
 	compared := map[int]int{}
 	skipped := map[string]int{}
-	withIncludes := 0
+	withIncludes, withJobs, movedUncertain := 0, 0, 0
 	for _, file := range files {
 		c, err := compat.LoadCase(opts.Root, file, pin)
 		if err != nil {
@@ -176,26 +208,58 @@ func TestLintEqualsRecordings(t *testing.T) {
 		if !data.Complete && !strings.Contains(got.stdout, `"not_checked":["`) {
 			t.Errorf("%s: incomplete analysis (exit %d) without a not_checked entry\n%s", c.Path, got.code, got.stdout)
 		}
-		if !data.Complete || (got.code != 0 && got.code != 1) {
-			skipped["incomplete or exit 2/3"]++
-			continue
+		if strings.Contains(got.stdout, `"not_checked":[]`) {
+			t.Errorf("%s: an empty not_checked (it is never empty)\n%s", c.Path, got.stdout)
 		}
 		have, err := compat.ParseValue([]byte(got.stdout))
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", c.Path, err, got.stdout)
 		}
+		if !data.Complete || got.code == 2 {
+			// Design D8: an incomplete analysis puts in errors only what GitLab reports too.
+			recErrs, _ := rec.Get("errors")
+			gitlab := map[string]bool{}
+			for _, e := range recErrs.Items {
+				gitlab[e.Str] = true
+			}
+			errs, _ := have.Get("errors")
+			for _, e := range errs.Items {
+				if !gitlab[e.Str] {
+					t.Errorf("%s: incomplete analysis, errors holds %q, which GitLab does not report\n%s", c.Path, e.Str, got.stdout)
+				}
+			}
+			if unc, ok := have.Get("uncertain_errors"); ok {
+				for _, e := range unc.Items {
+					if !gitlab[e.Str] {
+						movedUncertain++
+					}
+				}
+			}
+		} else if strings.Contains(got.stdout, `"uncertain_errors"`) {
+			t.Errorf("%s: complete analysis and exit %d with uncertain_errors\n%s", c.Path, got.code, got.stdout)
+		}
+		if _, has := have.Get("jobs"); has != (got.code == 0 || got.code == 1) {
+			t.Errorf("%s: exit %d, jobs present %v\n%s", c.Path, got.code, has, got.stdout)
+		}
+		if !data.Complete || (got.code != 0 && got.code != 1) {
+			skipped["incomplete or exit 2/3"]++
+			continue
+		}
 		if d := compat.Diff(lintFromRecording(t, rec), normalizeAddresses(have)); d != "" {
 			t.Errorf("%s: %s\n%s", c.Path, d, got.stdout)
 		}
 		compared[got.code]++
+		if jobs, _ := have.Get("jobs"); len(jobs.Items) > 0 {
+			withJobs++
+		}
 		if incs, _ := have.Get("includes"); len(incs.Items) > 0 {
 			withIncludes++
 		}
 	}
-	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 {
+	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || withJobs < 300 || movedUncertain < 15 {
 		t.Errorf("compared %v (exit code: cases), skipped %v: the corpus or the engine changed", compared, skipped)
 	}
-	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes), skipped %v", compared[0], compared[1], withIncludes, skipped)
+	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes; %d errors GitLab does not report kept out of errors), skipped %v", compared[0], compared[1], withIncludes, movedUncertain, skipped)
 }
 
 // objectAddress is the address in a Ruby object's default inspect, as the
@@ -266,5 +330,70 @@ func lintFromRecording(t *testing.T, rec compat.Value) compat.Value {
 		compat.Member{Key: "warnings", Value: warnings},
 		compat.Member{Key: "merged_yaml", Value: field("merged_yaml")},
 		compat.Member{Key: "includes", Value: includes},
+		compat.Member{Key: "jobs", Value: lintJobsFromRecording(rec)},
 	)
+}
+
+// lintJobsFromRecording is yaml_processor_result_to_jobs on the recorded
+// Result#stages and Result#builds: [] unless valid, symbols as JSON prints
+// them.
+func lintJobsFromRecording(rec compat.Value) compat.Value {
+	jobs := []compat.Value{}
+	if valid, _ := rec.Get("valid"); !valid.Bool {
+		return compat.NewArray()
+	}
+	stages, _ := rec.Get("stages")
+	builds, _ := rec.Get("jobs")
+	dig := func(v compat.Value, toA bool, path ...string) compat.Value {
+		for _, k := range path {
+			v, _ = v.Get(k)
+		}
+		if toA && v.Kind != compat.Array {
+			return compat.NewArray()
+		}
+		return symsAsStrings(v)
+	}
+	for _, stage := range stages.Items {
+		for _, b := range builds.Items {
+			if st, _ := b.Get("stage"); !st.Equal(stage) {
+				continue
+			}
+			jobs = append(jobs, compat.NewObject(
+				compat.Member{Key: "name", Value: dig(b, false, "name")},
+				compat.Member{Key: "stage", Value: stage},
+				compat.Member{Key: "before_script", Value: dig(b, true, "options", "before_script")},
+				compat.Member{Key: "script", Value: dig(b, true, "options", "script")},
+				compat.Member{Key: "after_script", Value: dig(b, true, "options", "after_script")},
+				compat.Member{Key: "tag_list", Value: dig(b, true, "tag_list")},
+				compat.Member{Key: "only", Value: dig(b, false, "only")},
+				compat.Member{Key: "except", Value: dig(b, false, "except")},
+				compat.Member{Key: "environment", Value: dig(b, false, "environment")},
+				compat.Member{Key: "when", Value: dig(b, false, "when")},
+				compat.Member{Key: "allow_failure", Value: dig(b, false, "allow_failure")},
+				compat.Member{Key: "needs", Value: dig(b, false, "needs_attributes")},
+			))
+		}
+	}
+	return compat.NewArray(jobs...)
+}
+
+// symsAsStrings is v as to_json prints it: a Symbol is a String.
+func symsAsStrings(v compat.Value) compat.Value {
+	switch v.Kind {
+	case compat.Sym:
+		return compat.NewString(v.Str)
+	case compat.Array:
+		items := make([]compat.Value, len(v.Items))
+		for i, it := range v.Items {
+			items[i] = symsAsStrings(it)
+		}
+		v.Items = items
+	case compat.Object:
+		members := make([]compat.Member, len(v.Members))
+		for i, m := range v.Members {
+			members[i] = compat.Member{Key: m.Key, Value: symsAsStrings(m.Value)}
+		}
+		v.Members = members
+	}
+	return v
 }

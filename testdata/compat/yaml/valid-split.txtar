@@ -1,6 +1,6 @@
 A header document and a content document, with a %YAML 1.1 directive, in a valid config: the content is the configuration.
 area: yaml
-features: [yaml.split]
+features: [yaml.split, header.spec]
 source: hand-written
 -- case.yaml --
 mode: lint

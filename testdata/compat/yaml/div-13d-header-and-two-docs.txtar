@@ -1,6 +1,6 @@
 YAML divergence corpus input 13d-header-and-two-docs (yaml.split).
 area: yaml
-features: [yaml.split]
+features: [yaml.split, header.spec]
 source: corpus:tools/yaml-divergence/gen/gen_corpus.rb:223
 -- case.yaml --
 entry: .gitlab-ci.yml

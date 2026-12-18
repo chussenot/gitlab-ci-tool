@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs with a Hash type and dependencies with a string type that are mismatching behaves like returns errors adds a messag...
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

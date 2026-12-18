@@ -1,6 +1,6 @@
 A hash as a value without value/alias.
 area: parallel
-features: [normalize.matrix, keyword.other]
+features: [normalize.matrix, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

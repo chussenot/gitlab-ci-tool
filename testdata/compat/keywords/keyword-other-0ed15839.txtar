@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Product::Parallel with numeric config when job is specified #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/product/parallel_spec.rb:60
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor id_tokens when defined with a target audience returns the target audience with the id_tokens
 area: keywords
-features: [keyword.other]
+features: [keyword.id-tokens]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2369
 -- case.yaml --
 mode: lint

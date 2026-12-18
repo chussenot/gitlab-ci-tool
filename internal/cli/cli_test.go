@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -78,7 +79,12 @@ var goldenCases = []goldenCase{
 	{"dump-stage-composed-provenance", "threefile", []string{"dump", "--stage", "composed", "--provenance"}, 0},
 	{"dump-stage-composed-invalid", "entry-error", []string{"dump", "--stage", "composed"}, 1},
 	{"dump-stage-composed-incomplete", "expression", []string{"dump", "--stage", "composed"}, 2},
-	{"dump-stage-normalized", "threefile", []string{"dump", "--stage", "normalized"}, 3},
+	{"dump-stage-normalized", "parallel", []string{"dump", "--stage", "normalized"}, 0},
+	{"dump-stage-normalized-json", "parallel", []string{"dump", "--stage", "normalized", "--format", "json"}, 0},
+	{"dump-stage-normalized-provenance", "parallel", []string{"dump", "--stage", "normalized", "--provenance"}, 0},
+	{"dump-stage-normalized-invalid", "matrix-error", []string{"dump", "--stage", "normalized"}, 1},
+	{"dump-stage-normalized-incomplete", "expression", []string{"dump", "--stage", "normalized"}, 2},
+	{"check-matrix-error", "matrix-error", []string{"check"}, 1},
 	{"dump-stage-unknown", "threefile", []string{"dump", "--stage", "nope"}, 3},
 	{"dump-file-flag", "local-chain", []string{"dump", "-f", "ci/b.yml"}, 0},
 	{"dump-file-arg", "local-chain", []string{"dump", "ci/a.yml"}, 0},
@@ -103,6 +109,8 @@ var goldenCases = []goldenCase{
 	{"explain-reference-route", "reference-route", []string{"explain", "viaextends.script"}, 0},
 	{"explain-two-routes", "two-routes", []string{"explain", "job.image"}, 0},
 	{"explain-nested-reference", "nested-reference", []string{"explain", "job.script"}, 0},
+	{"explain-own-rewrite", "own-rewrite", []string{"explain", "a.retry.when"}, 0},
+	{"dump-own-rewrite", "own-rewrite", []string{"dump"}, 0},
 
 	// trace
 	{"trace-build", "threefile", []string{"trace", "--job", "build"}, 0},
@@ -111,6 +119,7 @@ var goldenCases = []goldenCase{
 	{"trace-reference-route", "reference-route", []string{"trace", "--job", "viaextends"}, 0},
 	{"trace-two-routes", "two-routes", []string{"trace", "--job", "job"}, 0},
 	{"trace-inherited", "inherited", []string{"trace", "--job", "a"}, 0},
+	{"trace-own-rewrite", "own-rewrite", []string{"trace", "--job", "a"}, 0},
 	{"trace-unknown-job", "threefile", []string{"trace", "--job", "nope"}, 3},
 	{"trace-no-job", "threefile", []string{"trace"}, 3},
 
@@ -132,7 +141,8 @@ var goldenCases = []goldenCase{
 	{"check-logical-error", "logical-error", []string{"check"}, 1},
 	{"check-expression", "expression", []string{"check"}, 2},
 	{"check-expression-json", "expression", []string{"check", "--format", "json"}, 2},
-	{"check-release", "release", []string{"check"}, 2},
+	{"check-release", "release", []string{"check"}, 0},
+	{"check-inputs", "inputs", []string{"check"}, 2},
 	{"check-missing-include", "missing-include", []string{"check"}, 1},
 	{"check-missing-include-json", "missing-include", []string{"check", "--format", "json"}, 1},
 	{"check-typed-rewrite", "typed-rewrite", []string{"check"}, 0},
@@ -144,7 +154,7 @@ var goldenCases = []goldenCase{
 	{"check-gitlab-entry-error", "entry-error", []string{"check", "--format", "gitlab"}, 1},
 	{"check-gitlab-failed", "missing-include", []string{"check", "--format", "gitlab"}, 1},
 	{"check-gitlab-warnings", "warnings", []string{"check", "--format", "gitlab"}, 0},
-	{"check-gitlab-incomplete", "release", []string{"check", "--format", "gitlab"}, 2},
+	{"check-gitlab-incomplete", "inputs", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
 	// usage
@@ -195,5 +205,25 @@ func TestGolden(t *testing.T) {
 				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, transcript(got))
 			}
 		})
+	}
+}
+
+// TestExplainShowsOwnRewrite: explain reads the merged configuration dump
+// prints, so a job's own retry:when shows the entry's in-place rewrite and its
+// normalize derivation, as an inherited one does (gct-auo.17).
+func TestExplainShowsOwnRewrite(t *testing.T) {
+	dir := fixture("own-rewrite")
+	if got := runIn(t, dir, "dump"); !strings.Contains(got.stdout, "    when:\n    - always\n") {
+		t.Fatalf("dump does not wrap retry:when:\n%s", transcript(got))
+	}
+	got := runIn(t, dir, "explain", "a.retry.when")
+	if !strings.HasPrefix(got.stdout, `a.retry.when = ["always"]`) || !strings.Contains(got.stdout, "composed normalize") {
+		t.Errorf("explain a.retry.when, want [\"always\"] with a normalize derivation:\n%s", transcript(got))
+	}
+	got = runIn(t, dir, "trace", "--job", "a")
+	for _, want := range []string{`image = {name: "alpine"}`, `services[0] = {name: "pg"}`, "within      a.retry.when: normalize"} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("trace --job a lacks %q:\n%s", want, transcript(got))
+		}
 	}
 }

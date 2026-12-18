@@ -1,0 +1,141 @@
+JSON schema: image:docker with platform and user.
+area: keywords
+features: [keyword.core.image]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+j:
+  script: x
+  image:
+    name: alpine
+    docker:
+      platform: linux/amd64
+      user: dave
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T08:40:31Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "j": {
+      "script": "x",
+      "image": {
+        "name": "alpine",
+        "docker": {
+          "platform": "linux/amd64",
+          "user": "dave"
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\nj:\n  script: x\n  image:\n    name: alpine\n    docker:\n      platform: linux/amd64\n      user: dave\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "alpine",
+          "executor_opts": {
+            "docker": {
+              "platform": "linux/amd64",
+              "user": "dave"
+            }
+          }
+        },
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "j": {
+        "name": {
+          "$sym": "j"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "image": {
+          "name": "alpine",
+          "executor_opts": {
+            "docker": {
+              "platform": "linux/amd64",
+              "user": "dave"
+            }
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

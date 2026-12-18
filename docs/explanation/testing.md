@@ -6,7 +6,7 @@ audience: contributors
 
 # Testing strategy
 
-> Status: **partly implemented (slice 2)**. Implemented: the unit, stage golden, CLI golden,
+> Status: **partly implemented (slice 3)**. Implemented: the unit, stage golden, CLI golden,
 > compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
 > and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
 > scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
@@ -113,10 +113,9 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 - **Not implemented**: no case matches on the fields computed. A single case reports *not implemented* when it matches on every field the tool
   computes but the recording holds a field the tool does not compare. A case passes only when
   every recorded field is compared and equal ([fixture format](../reference/fixture-format.md#comparison)).
-  A valid configuration records `valid`, `stages`, `jobs` and the rest. Since slice 2 the tool
-  computes all of them except `stages` and `jobs` (GitLab's `Result#builds`, slice 3): a case
-  that matches on every other field is **pass-at-o2**, and the feature is at best
-  **Implemented at O2**.
+  A valid configuration records `valid`, `stages`, `jobs` and the rest. Since slice 3 the tool
+  computes all of them, `stages` and `jobs` (GitLab's `Result#builds`, O3) included; a case it
+  does not claim in full names its reason (`blocked_by`).
 - **Partial**: some cases pass, or known differences exist (listed).
 - **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
   the feature (it does not silently approximate).

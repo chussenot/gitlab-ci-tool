@@ -1,0 +1,69 @@
+JSON schema: run: a git step reference without rev.
+area: keywords
+features: [keyword.schema]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+j:
+  run:
+    - name: a
+      step:
+        git:
+          url: u
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T08:40:32Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:j run value at `/0/step` is not a string",
+    "jobs:j run object at `/0/step/git` is missing required properties: rev",
+    "jobs:j run object property at `/0/step/git` is a disallowed additional property",
+    "jobs:j run object at `/0/step` is missing required properties: oci",
+    "jobs:j run object property at `/0/step` is a disallowed additional property",
+    "jobs:j run object at `/0` is missing required properties: script"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "j": {
+      "run": [
+        {
+          "name": "a",
+          "step": {
+            "git": {
+              "url": "u"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nj:\n  run:\n  - name: a\n    step:\n      git:\n        url: u\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

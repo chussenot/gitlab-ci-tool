@@ -2,8 +2,9 @@ exit: 0
 --- stdout ---
 job build at .gitlab-ci.yml:2:1
 own file .gitlab-ci.yml
-  image = "golang:1.25"
+  image = {name: "golang:1.25"}
     written at  .gitlab-ci.yml:4:10
+    via         normalize at .gitlab-ci.yml:4:10 {Entry::Image}
     overrides   "alpine" (by extends)
       written at  templates/base.yml:2:10
       include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])

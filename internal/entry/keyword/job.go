@@ -1,5 +1,4 @@
 // Upstream: lib/gitlab/ci/config/entry/job.rb
-// Upstream: ee/lib/ee/gitlab/ci/config/entry/job.rb
 
 package keyword
 
@@ -14,16 +13,13 @@ import (
 
 const jobUpstream = "lib/gitlab/ci/config/entry/job.rb"
 
-// laterSlice is the class of a job keyword of a later slice (hooks,
-// coverage, release, parallel, id_tokens, publish, pages, inputs and EE's
-// dast_configuration, identity and secrets): reported, not checked.
-var laterSlice = entry.Unsupported("keyword.other")
-
 // jobAllowedWhen is Job::ALLOWED_WHEN.
 var jobAllowedWhen = []string{"on_success", "on_failure", "always", "manual", "delayed"}
 
-// jobAllowedKeys is Job.allowed_keys (ALLOWED_KEYS + EE_ALLOWED_KEYS) +
-// PROCESSABLE_ALLOWED_KEYS.
+// jobAllowedKeys is Job.allowed_keys (ALLOWED_KEYS) + PROCESSABLE_ALLOWED_KEYS.
+// dast_configuration, identity and secrets are the EE keys: each is accepted
+// in a recorded fixture (ee-dast-both-profiles, kw-identity-invalid,
+// secrets-vault-valid), and the oracle runs EE.
 var jobAllowedKeys = append([]string{"tags", "script", "image", "services", "start_in", "artifacts",
 	"cache", "dependencies", "before_script", "after_script", "hooks",
 	"coverage", "retry", "parallel", "timeout", "inputs",
@@ -58,20 +54,19 @@ var Job = &entry.Def{
 		entry.Validates("dependencies", entry.ArrayOfStrings()).AllowNil(),
 		entry.Validates("allow_failure", entry.HashOrBoolean()).AllowNil(),
 		entry.Validates("manual_confirmation", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("run", entry.JSONSchema("keyword.other", "`run` against the ci_job_definition_run_steps schema")).AllowNil(),
+		entry.Validates("run", entry.JSONSchema("keyword.schema", "ci_job_definition_run_steps", 0)).AllowNil(),
 		entry.Validates("start_in", entry.Duration(entry.DurationOpts{Limit: "1 week"})).If(delayed),
 		entry.Validates("start_in", entry.Absence()).If(func(n *entry.Node) bool { return n.Has("rules") || !delayed(n) }),
 		entry.Validates("publish", entry.Absence().WithMessage("can only be used within a `pages` job")).
 			Unless(func(n *entry.Node) bool { return isKind(n.Config(), tree.KindMap) && pagesJob(n) }),
 		entry.Validate(jobDependenciesInNeeds).On(entry.Composed),
-		// The `inputs` check (Ci::Inputs::Builder) reads inputs_value, a
-		// keyword of a later slice reported by its own TOOL diagnostic.
+		entry.Validate(jobInputsBuilt).On(entry.Composed),
 	),
 	Children: append(processableChildren(),
 		entry.Child{Key: "before_script", Def: Commands, Inherit: true},
 		entry.Child{Key: "script", Def: Commands},
 		entry.Child{Key: "after_script", Def: Commands, Inherit: true},
-		entry.Child{Key: "hooks", Def: laterSlice, Inherit: true},
+		entry.Child{Key: "hooks", Def: Hooks, Inherit: true},
 		entry.Child{Key: "cache", Def: Caches, Inherit: true},
 		entry.Child{Key: "image", Def: Image, Inherit: true},
 		entry.Child{Key: "services", Def: Services, Inherit: true},
@@ -80,22 +75,40 @@ var Job = &entry.Def{
 		entry.Child{Key: "tags", Def: Tags, Inherit: true},
 		entry.Child{Key: "artifacts", Def: Artifacts, Inherit: true},
 		entry.Child{Key: "needs", Def: Needs, Metadata: map[string]any{"allowed_needs": []string{"job", "cross_dependency"}}},
-		entry.Child{Key: "coverage", Def: laterSlice},
-		entry.Child{Key: "release", Def: laterSlice},
-		entry.Child{Key: "parallel", Def: laterSlice},
+		entry.Child{Key: "coverage", Def: Coverage},
+		entry.Child{Key: "release", Def: Release},
+		entry.Child{Key: "parallel", Def: Parallel},
 		entry.Child{Key: "allow_failure", Def: AllowFailure},
-		entry.Child{Key: "id_tokens", Def: laterSlice, Inherit: true},
-		entry.Child{Key: "publish", Def: laterSlice},
-		entry.Child{Key: "pages", Def: laterSlice},
-		entry.Child{Key: "inputs", Def: laterSlice},
-		entry.Child{Key: "dast_configuration", Def: laterSlice}, // EE
-		entry.Child{Key: "identity", Def: laterSlice},           // EE
-		entry.Child{Key: "secrets", Def: laterSlice},            // EE
+		entry.Child{Key: "id_tokens", Def: IDTokens, Inherit: true},
+		entry.Child{Key: "publish", Def: Publish},
+		entry.Child{Key: "pages", Def: Pages},
+		entry.Child{Key: "inputs", Def: JobInputs},
+		entry.Child{Key: "dast_configuration", Def: DastConfiguration},
+		entry.Child{Key: "identity", Def: Identity},
+		entry.Child{Key: "secrets", Def: Secrets},
 	),
 	Compose: processableCompose,
 	Inherit: processableInherit,
 	After:   processableAfter,
 	Value:   jobValue,
+}
+
+// jobInputsBuilt is Job's `validate on: :composed` that builds the inputs:
+// more than 50 are an error; otherwise Ci::Inputs::Builder checks each
+// default against its type, which the tool leaves to the input typing of
+// slice 4 (a TOOL diagnostic).
+func jobInputsBuilt(v *entry.V) {
+	if !v.Defined("inputs") {
+		return
+	}
+	iv := v.ChildValue("inputs")
+	switch {
+	case iv == nil: // inputs_value is nil: GitLab builds no inputs
+	case iv.Len() > 50:
+		v.Add("inputs", "has too many entries (maximum 50)")
+	default:
+		v.Check("inputs", entry.Skip("inputs.types", "the input typing (types, defaults, options and regexps)"))
+	}
 }
 
 // jobDependenciesInNeeds is Job's first `validate on: :composed`: the
@@ -208,7 +221,7 @@ func jobValue(n *entry.Node) *tree.Node {
 		kv{"manual_confirmation", n.Attr("manual_confirmation")},
 		kv{"run", n.Attr("run")},
 		kv{"inputs", childValue(n, "inputs")},
-		kv{"dast_configuration", childValue(n, "dast_configuration")}, // EE
+		kv{"dast_configuration", childValue(n, "dast_configuration")},
 		kv{"identity", childValue(n, "identity")},
 		kv{"secrets", childValue(n, "secrets")},
 	)

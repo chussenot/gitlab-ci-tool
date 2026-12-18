@@ -22,8 +22,7 @@ func imageableValidations() []entry.Validation {
 		entry.Validates("config", entry.DisallowedKeys("ports")).Unless(withImagePorts),
 		entry.Validates("name", entry.Type(entry.ClassString), entry.Presence()),
 		entry.Validates("entrypoint", entry.ArrayOfStrings()).AllowNil(),
-		entry.Validates("executor_opts", entry.JSONSchema("json-schema",
-			"the executor_opts JSON schema (image:docker, image:kubernetes)")).AllowNil(),
+		entry.Validates("executor_opts", entry.JSONSchema("keyword.schema", "executor_opts", 0)).AllowNil(),
 	}
 }
 

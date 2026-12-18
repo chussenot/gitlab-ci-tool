@@ -1,6 +1,6 @@
 dependencies keyword.
 area: keywords
-features: [keyword.other]
+features: [logic.needs]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -46,7 +46,7 @@ func TestExitCodes(t *testing.T) {
 		{"two entries is 3", "threefile", []string{"check", "a.yml", "b.yml"}, 3},
 		{"entry given twice is 3", "threefile", []string{"check", "-f", "a.yml", "b.yml"}, 3},
 		{"version with an argument is 3", "threefile", []string{"version", "x"}, 3},
-		{"later stage is 3", "threefile", []string{"dump", "--stage", "normalized"}, 3},
+		{"later stage is 3", "threefile", []string{"dump", "--stage", "injected"}, 3},
 		{"-C to a missing directory is 3", "threefile", []string{"check", "-C", "no/such/dir"}, 3},
 		{"entry outside the root is 3", "threefile", []string{"check", "../x.yml"}, 3},
 	}
@@ -63,7 +63,7 @@ func TestExitCodes(t *testing.T) {
 // TestCheckReportsValidOnlyOnExit0: check says "valid" exactly when it exits
 // 0, and otherwise says what was not checked or that it is invalid.
 func TestCheckReportsValidOnlyOnExit0(t *testing.T) {
-	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "release"} {
+	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "inputs"} {
 		for _, format := range []string{"text", "json"} {
 			got := runIn(t, fixture(fx), "check", "--format", format)
 			valid := strings.Contains(got.stdout, "is valid") || strings.Contains(got.stdout, `"verdict": "valid"`)

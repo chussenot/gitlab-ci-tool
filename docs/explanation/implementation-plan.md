@@ -6,8 +6,8 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 and 1 are built** (pull requests #4 to #6), and slice 2 is built but not
-> closed: its exit gate (`gct-c1p`) is open. See [section 3.7](#37-status) and
+> Status: **slices 0 to 2 are built and closed**, and slice 3 is built but not closed: its
+> exit gate (`gct-o0b`) is open. See [section 3.7](#37-status) and
 > [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
@@ -150,8 +150,9 @@ must not report "valid" for something it has not validated. Slice 2 lifts it (se
 ### 3.7 Status
 
 Built: `prov`, `tree`, `diag`, `source`, `yamlx` (with the vendored libyaml port), `include`
-(local only), `extends`, `reference`, `edgestages`, `engine` (stages 1-5, recovery, the
-GitLab view), `render`, `explain` and the commands `check`, `dump`, `includes`, `explain`,
+(local only), `extends`, `reference`, `edgestages`, `entry` (stage 6, every keyword),
+`jsonschema`, `normalize` (stage 7), `logic` (stage 8), `engine` (stages 1-8, recovery, the
+GitLab view, `Result#builds`), `render`, `explain` and the commands `check`, `dump`, `includes`, `explain`,
 `trace`, `where-used` and `version` ([reference](../reference/cli.md),
 [tutorial](../tutorials/first-provenance.md)).
 
@@ -160,8 +161,9 @@ exit criteria 1 and 2 reworded (see the bead). Until slice 2 the generated matri
 `extends.*` valid cases as not implemented, because a case passes only when every recorded
 field is compared and a valid configuration records `valid`, `stages` and `jobs`
 ([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Slice 2
-compares `valid`, `errors` and `warnings`, so those cases now pass at O2; `stages` and `jobs`
-wait for slice 3.
+compared `valid`, `errors` and `warnings`, so those cases passed at O2; slice 3 compares
+`stages` and `jobs` (O3), and a case now passes only with them. The slice 2 exit gate
+(`gct-c1p`) is closed; the slice 3 exit gate (`gct-o0b`) is open.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

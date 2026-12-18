@@ -241,7 +241,8 @@ func valueText(n *tree.Node) string {
 
 // Enclosing is a step applied to a collection that encloses a value and
 // carried it along without deriving it again: a !reference or an alias whose
-// result holds the value. The value's own derivation does not show it.
+// result holds the value, or an entry's in-place rewrite (normalize) that
+// wrapped it, such as retry:when. The value's own derivation does not show it.
 type Enclosing struct {
 	// Of is the path of the enclosing collection.
 	Of prov.Path `json:"of"`
@@ -269,13 +270,14 @@ func (g *Graph) enclosing(root *tree.Node, p prov.Path) []Enclosing {
 	return out
 }
 
-// transports returns the reference and alias derivations on the main line
-// of d (d, then its first input, and so on), outermost first. A reference is
-// followed by the steps (extends, <<) that carried its tag to its position.
+// transports returns the reference, alias and normalize derivations on the
+// main line of d (d, then its first input, and so on), outermost first. A
+// reference is followed by the steps (extends, <<) that carried its tag to
+// its position.
 func transports(d *prov.Derivation) []*prov.Derivation {
 	var out []*prov.Derivation
 	for d != nil && !d.IsLeaf() {
-		if op := d.Op(); op == prov.OpReference || op == prov.OpAlias {
+		if op := d.Op(); op == prov.OpReference || op == prov.OpAlias || op == prov.OpNormalize {
 			out = append(out, d)
 		}
 		if in := d.Inputs(); d.Op() == prov.OpReference && len(in) > 1 {

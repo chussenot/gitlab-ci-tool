@@ -1,6 +1,6 @@
 GitLab's own template Security/Dependency-Scanning.gitlab-ci.yml, linted as the entry file.
 area: templates
-features: [corpus.gitlab-templates]
+features: [corpus.gitlab-templates, include.template]
 source: template:Security/Dependency-Scanning.gitlab-ci.yml
 -- case.yaml --
 mode: lint

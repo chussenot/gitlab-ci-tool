@@ -1,0 +1,95 @@
+EE keyword identity: google_cloud inherited through extends.
+area: keywords
+features: [keyword.identity]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+.base:
+  identity: google_cloud
+deploy:
+  script: [echo]
+  extends: .base
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T09:03:31Z"
+  },
+  "valid": false,
+  "errors": [
+    "deploy job: The google_cloud_support feature is not available"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".base": {
+      "identity": "google_cloud"
+    },
+    "deploy": {
+      "identity": "google_cloud",
+      "script": [
+        "echo"
+      ],
+      "extends": ".base"
+    }
+  },
+  "merged_yaml": "---\n\".base\":\n  identity: google_cloud\ndeploy:\n  identity: google_cloud\n  script:\n  - echo\n  extends: \".base\"\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "test",
+        "extends": ".base",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        },
+        "identity": "google_cloud"
+      }
+    }
+  },
+  "includes": []
+}

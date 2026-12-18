@@ -11,10 +11,6 @@ import (
 var rootAllowedKeys = []string{"default", "include", "before_script", "image", "services",
 	"after_script", "variables", "stages", "cache", "workflow"}
 
-// includes stands for Entry::Includes: stage 2 removes `include`, so it is
-// never specified here.
-var includes = entry.Unsupported("include.local")
-
 // emptyHash is the `default: {}` of Root's default and workflow entries.
 func emptyHash() *tree.Node {
 	return entry.Inject(tree.ErasedMap{}, "declared default {}", "lib/gitlab/ci/config/entry/root.rb:28-30")
@@ -32,7 +28,7 @@ var Root = &entry.Def{
 	},
 	Children: []entry.Child{
 		{Key: "default", Def: Default, Default: emptyHash},
-		{Key: "include", Def: includes, Reserved: true},
+		{Key: "include", Def: Includes, Reserved: true},
 		{Key: "before_script", Def: Commands, Reserved: true},
 		{Key: "image", Def: Image, Reserved: true},
 		{Key: "services", Def: Services, Reserved: true},

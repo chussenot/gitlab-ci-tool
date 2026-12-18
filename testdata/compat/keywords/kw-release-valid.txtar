@@ -1,6 +1,6 @@
 release with tag and description.
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: hand-written
 -- case.yaml --
 mode: pipeline

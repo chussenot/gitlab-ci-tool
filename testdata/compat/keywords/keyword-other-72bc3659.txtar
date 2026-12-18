@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor::Result #uses_keyword? when checking for :run keyword when the :run keyword is present in a job
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/result_spec.rb:275
 -- case.yaml --
 mode: lint

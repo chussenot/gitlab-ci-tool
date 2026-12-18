@@ -17,8 +17,9 @@ each of them. Comparing two neighbouring stages shows exactly what the second on
 | `referenced` | `!reference` tags replaced by their targets |
 | `merged` | `.pre` and `.post` added around `stages:`, then GitLab's in-place rewrites of `retry`, `allow_failure` and `artifacts:reports`: GitLab's `merged_yaml`, the default |
 | `composed` | The entry stage (stage 6): the typed configuration, with `default:` inherited and implicit defaults added |
+| `normalized` | Normalisation (stage 7): `stages` and the jobs, each `parallel` job replaced by its generated jobs (`test 1/2`), `needs` and `dependencies` rewritten to name them |
 
-Later stages (`injected`, `normalized`) are not implemented: the command exits 3.
+The `injected` stage is not implemented: the command exits 3.
 
 ## Compare two stages
 

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Product::Parallel with invalid config when it is not an integer behaves like invalid config #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/product/parallel_spec.rb:13
 -- case.yaml --
 mode: lint

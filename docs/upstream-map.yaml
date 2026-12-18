@@ -12,6 +12,12 @@
 #         - path: lib/gitlab/ci/config/entry/image.rb
 #           lines: 10-48                        # optional, 1-based, inclusive
 #
+# A path `gem:<name>-<version>/<path in the gem>` names a file of a gem GitLab
+# depends on; with a checkout, the check verifies that GitLab's Gemfile.lock pins
+# that version (the gem's files are not in the checkout). A `go:` path that is not
+# a Go file, with one upstream path, is a verbatim copy; with a checkout, the
+# check compares its bytes with the upstream file.
+#
 version: 1
 entries:
   - go: internal/engine/engine.go
@@ -21,6 +27,17 @@ entries:
         lines: 200-253
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 21-38
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 64-75
+  - go: internal/engine/builds.go
+    note: "build_attributes, build_options and build_execution_config over the normalised jobs, with transform_to_array; a job key of EE code gives TOOL (its attributes come from EE recordings only)"
+    upstream:
+      - path: lib/gitlab/ci/yaml_processor/result.rb
+        lines: 50-55
+      - path: lib/gitlab/ci/yaml_processor/result.rb
+        lines: 152-218
+      - path: lib/gitlab/ci/variables/helpers.rb
+        lines: 17-27
   - go: internal/entry/keyword/composed.go
     note: "the readers of Config the pipeline builder calls; the {stages, variables, workflow, jobs} grouping is the tool's own"
     upstream:
@@ -121,7 +138,7 @@ entries:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 22-22
   - go: internal/cli/lint.go
-    note: "the CI Lint answer of check --format gitlab; jobs is omitted, the include identity fields are null and not_checked is the tool's own"
+    note: "the CI Lint answer of check --format gitlab; jobs is the static check's (yaml_processor_result_to_jobs), absent on exit 2; the include identity fields are null and not_checked is the tool's own"
     upstream:
       - path: lib/api/entities/ci/lint/result.rb
       - path: lib/api/entities/ci/lint/result/include.rb
@@ -319,12 +336,11 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/processable.rb
   - go: internal/entry/keyword/job.go
-    note: "keywords of later slices are reported as TOOL; the inputs composed check is not run"
+    note: "the EE keys (dast_configuration, identity, secrets) are entries implemented from recordings, see internal/entry/keyword/{secrets,identity,dast_configuration}.go; the inputs composed check is not run"
     upstream:
       - path: lib/gitlab/ci/config/entry/job.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/job.rb
   - go: internal/entry/keyword/bridge.go
-    note: "structure only: trigger and parallel are reported as TOOL (slice 3)"
+    note: "the structure; trigger and parallel are their own entries"
     upstream:
       - path: lib/gitlab/ci/config/entry/bridge.rb
   - go: internal/entry/keyword/commands.go
@@ -355,12 +371,28 @@ entries:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
-    note: "stage, dependencies, needs and on_stop checks with EE's reserved-stage check; trigger:include, pages:publish, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs, trigger:include, on_stop and pages:publish checks; the reserved-stage and identity checks of EE are implemented from recordings (testdata/compat/logic/ee-reserved-stage-*.txtar, testdata/compat/keywords/identity-*.txtar); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs (once per shared list and stage), trigger:include, on_stop and pages:publish checks on the normalised jobs, with EE's reserved-stage check; EE's identity check and the needs size limit are TOOL; the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
-        lines: 64-199
-      - path: ee/lib/ee/gitlab/ci/yaml_processor.rb
-        lines: 17-29
+        lines: 64-205
+  - go: internal/normalize/normalize.go
+    note: "normalize_jobs, normalize_job, needs and dependencies rewriting with the shared needs lists, value-alias matching; the needs size limit (ci_check_limits_during_job_normalization) is not checked and job_name_mappings (EE policies) is not ported"
+    upstream:
+      - path: lib/gitlab/ci/config/normalizer.rb
+  - go: internal/normalize/strategy.go
+    note: "Factory, NumberStrategy, MatrixStrategy and MatrixValue as one instance type"
+    upstream:
+      - path: lib/gitlab/ci/config/normalizer/factory.rb
+      - path: lib/gitlab/ci/config/normalizer/number_strategy.rb
+      - path: lib/gitlab/ci/config/normalizer/matrix_strategy.rb
+      - path: lib/gitlab/ci/config/normalizer/matrix_value.rb
+  - go: internal/normalize/interpolate.go
+    note: "MatrixInterpolator with Normalizer#apply_matrix_interpolation, and String#gsub's replacement escapes"
+    upstream:
+      - path: lib/gitlab/ci/config/interpolation/matrix_interpolator.rb
+      - path: lib/gitlab/ci/config/normalizer.rb
+        lines: 95-112
   - go: internal/logic/dag.go
     note: "Dag with Ruby's TSort (each_strongly_connected_component_from), stopping at the first cycle"
     upstream:
@@ -368,14 +400,13 @@ entries:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 207-218
   - go: internal/entry/keyword/needs.go
+    note: "the limit on cross-project needs comes from recordings: testdata/compat/keywords/ee-needs-project-*.txtar"
     upstream:
       - path: lib/gitlab/ci/config/entry/needs.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/needs.rb
   - go: internal/entry/keyword/need.go
-    note: "a need's parallel is reported as TOOL (slice 3)"
+    note: "the bridge and cross-project needs come from recordings: testdata/compat/keywords/ee-needs-*.txtar"
     upstream:
       - path: lib/gitlab/ci/config/entry/need.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/need.rb
   - go: internal/entry/keyword/rules.go
     upstream:
       - path: lib/gitlab/ci/config/entry/rules.rb
@@ -395,3 +426,86 @@ entries:
     note: "the syntax of variables expressions is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/policy.rb
+  - go: internal/jsonschema/jsonschema.go
+    note: "json_schemer 2.4.0 (MIT, David Harsha), only the keywords, classic output and templates the vendored schemas use (ADR-0012)"
+    upstream:
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/schema.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/result.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/location.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/core.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/applicator.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/validation.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft7/vocab.rb
+  - go: internal/jsonschema/schemas.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/imageable/executor_opts.json
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/dashboard.json
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/managed_resources.json
+      - path: app/validators/json_schemas/ci_job_definition_run_steps.json
+  - go: internal/jsonschema/schemas/executor_opts.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/imageable/executor_opts.json
+  - go: internal/jsonschema/schemas/dashboard.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/dashboard.json
+  - go: internal/jsonschema/schemas/managed_resources.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/managed_resources.json
+  - go: internal/jsonschema/schemas/ci_job_definition_run_steps.json
+    upstream:
+      - path: app/validators/json_schemas/ci_job_definition_run_steps.json
+  - go: internal/entry/jsonschema.go
+    note: "JsonSchemaValidator with detail_errors and hash_conversion; Oj's rails-mode dump is reproduced for the size limit, not byte for byte"
+    upstream:
+      - path: app/validators/json_schema_validator.rb
+  - go: internal/entry/keyword/release.go
+    note: "a release that is not a hash is reported as TOOL; released_at is decided for the extended calendar form only"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/release.rb
+      - path: lib/gitlab/ci/config/entry/release/assets.rb
+      - path: lib/gitlab/ci/config/entry/release/assets/links.rb
+      - path: lib/gitlab/ci/config/entry/release/assets/link.rb
+      - path: app/models/commit.rb
+      - path: lib/gitlab/git_ref_validator.rb
+  - go: internal/entry/keyword/pages.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/pages.rb
+      - path: lib/gitlab/ci/config/entry/publish.rb
+  - go: internal/entry/keyword/coverage.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/coverage.rb
+  - go: internal/entry/keyword/hooks.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/hooks.rb
+  - go: internal/entry/keyword/id_token.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/id_token.rb
+      - path: lib/gitlab/config/entry/composable_hash.rb
+  - go: internal/entry/keyword/job_input.go
+    note: "structure only: the typing of defaults (Ci::Inputs::Builder) is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/job_input.rb
+      - path: lib/gitlab/ci/config/entry/base_input.rb
+      - path: lib/ci/inputs/builder.rb
+      - path: lib/gitlab/config/entry/composable_hash.rb
+  - go: internal/entry/keyword/trigger.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/trigger.rb
+      - path: lib/gitlab/ci/config/entry/trigger/forward.rb
+  - go: internal/entry/keyword/include.go
+    note: "the Includes and Include entries of trigger:include and the root include: structure; the syntax of a rule's if is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/includes.rb
+      - path: lib/gitlab/ci/config/entry/include.rb
+      - path: lib/gitlab/ci/config/entry/include/rules.rb
+      - path: lib/gitlab/ci/config/entry/include/rules/rule.rb
+      - path: lib/gitlab/ci/config/entry/concerns/base_include.rb
+      - path: lib/gitlab/ci/config/entry/concerns/base_includes.rb
+  - go: internal/entry/keyword/parallel.go
+    note: "value aliases (ci_parallel_matrix_value_alias on) are reported as TOOL; MatrixValue is declared and never built"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/product/parallel.rb
+      - path: lib/gitlab/ci/config/entry/product/matrix.rb
+      - path: lib/gitlab/ci/config/entry/product/variables.rb
+      - path: lib/gitlab/ci/config/entry/product/matrix_value.rb
