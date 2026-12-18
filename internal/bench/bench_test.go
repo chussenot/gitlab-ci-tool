@@ -12,12 +12,12 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
-	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // small is a realistic few-job configuration: a local include, a hidden base,
@@ -159,7 +159,7 @@ func BenchmarkStage(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				for _, d := range docs {
-					if n, ds := yamlx.LoadFile(d, prof); n == nil {
+					if n, ds := interp.LoadFile(d, prof); n == nil {
 						b.Fatal(ds)
 					}
 				}

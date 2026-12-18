@@ -14,10 +14,10 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
-	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 const moduleRoot = "../.."
@@ -50,7 +50,7 @@ func runCase(t *testing.T, c *compat.Case) *include.Result {
 		Mode:     mode,
 		Resolver: fs,
 		// The real loader: fakeLoader does not symbolise `:include:`-style keys.
-		Loader:  include.LoaderFunc(func(d *source.Document) (*tree.Node, []diag.Diagnostic) { return yamlx.LoadFile(d, prof) }),
+		Loader:  include.LoaderFunc(func(d *source.Document) (*tree.Node, []diag.Diagnostic) { return interp.LoadFile(d, prof) }),
 		Profile: prof,
 	})
 }

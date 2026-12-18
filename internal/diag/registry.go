@@ -109,6 +109,37 @@ const (
 	// not set in the evaluation context.
 	LINTUnsetVariables Code = "LINT008"
 
+	// INPHeader: the `spec:` header is invalid.
+	INPHeader Code = "INP001"
+	// INPInputsNotHash: the inputs given to a file are not a hash.
+	INPInputsNotHash Code = "INP002"
+	// INPInputsWithoutHeader: inputs are given to a file without a `spec:` header.
+	INPInputsWithoutHeader Code = "INP003"
+	// INPInputSpec: an input has an unknown `type:`.
+	INPInputSpec Code = "INP004"
+	// INPInputRequired: an input without a default is given no value.
+	INPInputRequired Code = "INP005"
+	// INPInputType: an input's value does not have the input's type.
+	INPInputType Code = "INP006"
+	// INPInputOptions: an input's value is not one of its options, or its
+	// type takes no options.
+	INPInputOptions Code = "INP007"
+	// INPInputRegex: an input's value does not match its regex, the regex is
+	// invalid, or its type takes no regex.
+	INPInputRegex Code = "INP008"
+	// INPUnknownInputs: values are given for inputs the header does not declare.
+	INPUnknownInputs Code = "INP009"
+	// INPAccess: a `$[[ ]]` block reads something that does not exist.
+	INPAccess Code = "INP010"
+	// INPFunction: a `$[[ ]]` block's function is unknown or fails.
+	INPFunction Code = "INP011"
+	// INPTooManyBlocks: a file has more than 10 000 distinct `$[[ ]]` blocks.
+	INPTooManyBlocks Code = "INP012"
+	// INPConfigTooLarge: interpolation visits more than 500 000 values.
+	INPConfigTooLarge Code = "INP013"
+	// INPNodeTooLarge: a string of a file to interpolate is over 1 MiB.
+	INPNodeTooLarge Code = "INP014"
+
 	// KEYUnknownKeys: an entry has keys it does not allow (allowed_keys).
 	KEYUnknownKeys Code = "KEY001"
 	// KEYDisallowedKeys: an entry has keys a condition forbids (disallowed_keys).
@@ -474,6 +505,105 @@ var registry = []Info{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
 		Description: "An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+	},
+
+	// INP: stage 1, per file. GitLab checks the header, then the inputs, then
+	// the blocks, stops at the first group that fails and reports its first
+	// three messages joined by ", " as the file's one error: the GitLab view
+	// holds that joined error on the group's first diagnostic, the extended
+	// view one diagnostic per message.
+	{
+		Code: INPHeader, Name: "INPHeader", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Invalid `spec:` header",
+		Description: "The header document fails a check of GitLab's `Header::Root`, `Spec`, `Inputs`, `Input`, `Rules`, `Rule` or `Component` entry: an unknown key, a value of the wrong type, `rules` with `options` or `default`, a rule without a default. The file is not interpolated.",
+		GitLab:      "<location> <message>",
+		Upstream:    "lib/gitlab/ci/config/interpolation/interpolator.rb:51",
+	},
+	{
+		Code: INPInputsNotHash, Name: "INPInputsNotHash", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "Inputs are not a hash",
+		GitLab:   "Given inputs must be a hash",
+		Upstream: "lib/gitlab/ci/config/interpolation/interpolator.rb:42",
+	},
+	{
+		Code: INPInputsWithoutHeader, Name: "INPInputsWithoutHeader", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "Inputs given to a file without a header",
+		GitLab:   "Given inputs not defined in the `spec` section of the included configuration file",
+		Upstream: "lib/gitlab/ci/config/interpolation/interpolator.rb:46",
+	},
+	{
+		Code: INPInputSpec, Name: "INPInputSpec", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Unknown input type",
+		Description: "An input's `type:` is none of the four types; with `type: null` no type matches either.",
+		GitLab:      "unknown input specification for `<name>` (valid types: array, boolean, number, string)",
+		Upstream:    "lib/ci/inputs/builder.rb:95",
+	},
+	{
+		Code: INPInputRequired, Name: "INPInputRequired", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Required input not provided",
+		Description: "An input has no `default:` (and no rule with one) and the file is given no value for it.",
+		GitLab:      "`<name>` input: required value has not been provided",
+		Upstream:    "lib/ci/inputs/base_input.rb:36",
+	},
+	{
+		Code: INPInputType, Name: "INPInputType", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Input value of the wrong type",
+		Description: "The default or the given value of a number, boolean or array input, after GitLab's JSON coercion of its `to_s`, is not of that type: the message ends `a number`, `a boolean` or `an array`.",
+		GitLab:      "`<name>` input: <default or provided> value is not a number",
+		Upstream:    "lib/ci/inputs/number_input.rb:16",
+	},
+	{
+		Code: INPInputOptions, Name: "INPInputOptions", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Input value not among its options",
+		Description: "The value is not one of the input's `options` (compared as strings for a string input, with `==` for a number, item by item for an array), or a boolean input declares `options`.",
+		GitLab:      "`<name>` input: `<value>` cannot be used because it is not in the list of allowed options",
+		Upstream:    "lib/ci/inputs/string_input.rb:36",
+	},
+	{
+		Code: INPInputRegex, Name: "INPInputRegex", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Input value does not match its regex",
+		Description: "A string input's value does not match its RE2 `regex` (unanchored), the regex does not compile, or an input of another type declares `regex`.",
+		GitLab:      "`<name>` input: <default or provided> value does not match required RegEx pattern",
+		Upstream:    "lib/ci/inputs/string_input.rb:49",
+	},
+	{
+		Code: INPUnknownInputs, Name: "INPUnknownInputs", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "Unknown input arguments",
+		GitLab:   "unknown input arguments: <names>",
+		Upstream: "lib/gitlab/ci/config/interpolation/inputs.rb:41",
+	},
+	{
+		Code: INPAccess, Name: "INPAccess", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Invalid interpolation access",
+		Description: "A block's access path is not `<context>.<name>`, names a context or input that does not exist, indexes a value that is not an array or past its end, or is over 1 024 bytes. Interpolation stops at the first invalid block.",
+		GitLab:      "unknown interpolation provided: `<key>` in `<access>`",
+		Upstream:    "lib/gitlab/ci/config/interpolation/access.rb:67",
+	},
+	{
+		Code: INPFunction, Name: "INPFunction", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Invalid interpolation function",
+		Description: "A block names an unknown function, more than three, `split` before the last place, or a function that fails on its value (for example `truncate` on a number).",
+		GitLab:      "error in `<function>` function: <message>",
+		Upstream:    "lib/gitlab/ci/config/interpolation/functions/base.rb:42",
+	},
+	{
+		Code: INPTooManyBlocks, Name: "INPTooManyBlocks", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "Too many interpolation blocks",
+		GitLab:   "too many interpolation blocks",
+		Upstream: "lib/gitlab/ci/config/interpolation/template.rb:85",
+	},
+	{
+		Code: INPConfigTooLarge, Name: "INPConfigTooLarge", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "Configuration too large to interpolate",
+		Description: "Interpolation visits more than 500 000 values of the content document (a Symbol counts twice, an alias each time it is used).",
+		GitLab:      "config too large",
+		Upstream:    "lib/gitlab/ci/config/interpolation/config.rb:74",
+	},
+	{
+		Code: INPNodeTooLarge, Name: "INPNodeTooLarge", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:    "String too large to interpolate",
+		GitLab:   "config node too large",
+		Upstream: "lib/gitlab/ci/config/interpolation/config.rb:77",
 	},
 
 	// KEY: stage 6, the entries. GitLab collects every error, in its own order.

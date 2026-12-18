@@ -169,17 +169,21 @@ func TestUnsupportedIsIncomplete(t *testing.T) {
 	}
 }
 
-func TestHeaderIsUnsupported(t *testing.T) {
-	r := run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs: {}\n---\njob:\n  script: x\n")}, engine.Options{})
-	if r.Complete {
-		t.Error("a spec: header gave a complete result")
+// TestHeaderIsInterpolated: a file with a spec: header is interpolated in
+// stage 1; what the tool does not reproduce (spec:include) is not checked.
+func TestHeaderIsInterpolated(t *testing.T) {
+	r := run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs:\n    v:\n      default: x\n---\njob:\n  script: echo $[[ inputs.v ]]\n")}, engine.Options{})
+	n, _ := r.Snapshot(prov.StageLoaded)
+	if !r.Complete || n.String() != `{job: {script: "echo x"}}` {
+		t.Errorf("complete=%v loaded=%v diags=%v", r.Complete, n, r.Diags.All())
 	}
+	r = run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  include: [a.yml]\n---\njob:\n  script: x\n")}, engine.Options{})
 	found := false
 	for _, d := range r.Diags.All() {
-		found = found || d.Feature == "header.spec"
+		found = found || d.Feature == "spec.include"
 	}
-	if !found {
-		t.Errorf("no header.spec diagnostic: %v", r.Diags.All())
+	if r.Complete || !found {
+		t.Errorf("complete=%v diags=%v", r.Complete, r.Diags.All())
 	}
 }
 

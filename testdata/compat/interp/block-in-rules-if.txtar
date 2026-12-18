@@ -1,6 +1,6 @@
 A block in a rules:if expression.
 area: interp
-features: [header.spec, interp.blocks]
+features: [header.spec, interp.blocks, expr]
 source: hand-written
 -- case.yaml --
 mode: lint

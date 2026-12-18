@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -23,7 +24,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
-	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // Mode selects which GitLab entry point is reproduced: pipeline creation (the
@@ -221,7 +221,7 @@ func (r *run) stages() {
 	var root *tree.Node
 	loaded := map[prov.DocID]*tree.Node{}
 	loader := include.LoaderFunc(func(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
-		n, ds := yamlx.LoadFile(doc, r.prof)
+		n, ds := interp.LoadFile(doc, r.prof)
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
 		}
@@ -409,7 +409,7 @@ func (r *run) loadEntry() {
 		var f *source.Fetched
 		if f, err = source.Local(r.ctx, r.opts.Resolver, path); err == nil {
 			doc := res.Registry.Register(source.NewDocument(source.KindRoot, f))
-			n, ds := yamlx.LoadFile(doc, r.prof)
+			n, ds := interp.LoadFile(doc, r.prof)
 			res.Diags.AddAll(ds...)
 			if n != nil {
 				r.keep(prov.StageLoaded, n)

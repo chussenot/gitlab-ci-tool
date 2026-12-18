@@ -12,25 +12,26 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// LoadFile is stage 1 for one fetched document, as Ci::Config::Yaml::Loader
-// runs it for every file (the entry and each include): MultiDocYaml's split
-// and checks (Load, over ParsePiece), then the content document, symbolised.
-// It has the contract of include.Loader:
+// LoadUninterpolated is stage 1 for one fetched document up to
+// interpolation, as Ci::Config::Yaml::Loader#load_uninterpolated_yaml runs it
+// for every file (the entry and each include): MultiDocYaml's split and
+// checks (Load, over ParsePiece), then the documents it keeps, symbolised. It
+// returns the spec: header document (nil when the file has none) and the
+// content document; internal/interp interpolates them. The contract is
+// include.Loader's:
 //
-//   - a load failure is returned as a nil root and diagnostics whose last one is
-//     the fatal error, carrying GitLab's unprefixed message; a YAML syntax
-//     error is a diag.YAMLSyntax whose span is libyaml's problem position in
-//     the document;
-//   - a file without any document is the empty Hash, as the loader returns it;
-//   - a file with a spec: header is not loaded: interpolation and inputs are not
-//     implemented, so the result is a nil root and a TOOL001 diagnostic raised
-//     to error severity (feature header.spec), which makes the including file
-//     fail without a GitLab message and the analysis incomplete;
-//   - lints (LINT001 duplicate keys) and warnings come with a loaded root.
+//   - a load failure is returned as nil documents and diagnostics whose last
+//     one is the fatal error, carrying GitLab's unprefixed message; a YAML
+//     syntax error is a diag.YAMLSyntax whose span is libyaml's problem
+//     position in the document;
+//   - a file without any document has the empty Hash as content, as the
+//     loader returns it;
+//   - lints (LINT001 duplicate keys) and warnings of every kept document come
+//     with the loaded documents.
 //
 // prof gives max_yaml_size_bytes and max_yaml_depth; the zero Profile means
 // gitlabversion.DefaultProfile().
-func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
+func LoadUninterpolated(doc *source.Document, prof gitlabversion.Profile) (header, content *tree.Node, ds []diag.Diagnostic) {
 	if prof.MaxYAMLSizeBytes == 0 && prof.MaxYAMLDepth == 0 {
 		prof = gitlabversion.DefaultProfile()
 	}
@@ -44,26 +45,29 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 	}
 	loaded, err := Load(data, prof.MaxYAMLSizeBytes, tracked)
 	if err != nil {
-		return nil, loadFailure(err, loc, last)
+		return nil, nil, loadFailure(err, loc, last)
+	}
+	for _, d := range loaded.Docs {
+		ds = append(ds, d.Lints()...)
 	}
 	if loaded.HasHeader() {
-		d := loaded.Docs[loaded.Header]
-		span := spanPtr(d.Raw().Span())
-		return nil, []diag.Diagnostic{HeaderUnsupported(prov.Path{}, span).WithSeverity(diag.SeverityError)}
-	}
-	var lints []diag.Diagnostic
-	for _, d := range loaded.Docs {
-		lints = append(lints, d.Lints()...)
+		h, hds := loaded.Docs[loaded.Header].Load()
+		ds = append(ds, hds...)
+		if h == nil {
+			return nil, nil, ds
+		}
+		header = h
 	}
 	if loaded.Content < 0 {
 		start := prov.PointSpan(loc.Pos(0))
-		return tree.NewMap(nil, tree.Meta{Span: start, Deriv: prov.Parse(start, prov.ParseDetail{Tag: "!!map"})}), lints
+		return header, tree.NewMap(nil, tree.Meta{Span: start, Deriv: prov.Parse(start, prov.ParseDetail{Tag: "!!map"})}), ds
 	}
-	root, ds := loaded.Docs[loaded.Content].Load()
-	return root, append(lints, ds...)
+	root, cds := loaded.Docs[loaded.Content].Load()
+	return header, root, append(ds, cds...)
 }
 
-// loadFailure turns an error of Load into the diagnostics LoadFile returns.
+// loadFailure turns an error of Load into the diagnostics LoadUninterpolated
+// returns.
 func loadFailure(err error, loc *Locator, last *Piece) []diag.Diagnostic {
 	var fe *FormatError
 	var ce *ConstructError

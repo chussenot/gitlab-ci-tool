@@ -44,32 +44,32 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Partial (24 of 27 cases pass) | slice 1 |
+| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Implemented | slice 1 |
 | `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Implemented | slice 1 |
 | `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (13 of 15 cases pass) | slice 1 |
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (9 of 10 cases pass) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Implemented | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Implemented | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
-| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 3 cases pass) | slice 1 (Partial at best) |
+| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (4 of 175 cases pass) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented (6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
-| `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
-| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Partial (4 of 46 cases pass) | slice 4 |
-| `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Not implemented | slice 4 |
-| `interp.limits` | Block count, node count, node size, interpolated size | Partial (3 of 7 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (155 of 175 cases pass) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (57 of 80 cases pass; 6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `inputs.defaults` | Defaults, rules-selected defaults | Partial (33 of 35 cases pass) | slice 4 |
+| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Partial (44 of 46 cases pass) | slice 4 |
+| `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Partial (28 of 31 cases pass) | slice 4 |
+| `interp.limits` | Block count, node count, node size, interpolated size | Partial (6 of 7 cases pass) | slice 4 |
 | `spec.include` | Header-level includes for inputs | Not implemented | slice 4 |
 
 ### Includes (stage 2)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (66 of 67 cases pass) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Implemented | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
@@ -77,7 +77,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Partial (26 of 27 cases pass) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Partial (11 of 13 cases pass) | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (43 of 45 cases pass) | slice 4 |
-| `include.inputs` | `include:inputs` | Not implemented | slice 4 |
+| `include.inputs` | `include:inputs` | Partial (3 of 26 cases pass) | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Partial (29 of 31 cases pass) | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Partial (6 of 13 cases pass) | slice 4 |
 | `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (3 of 12 cases pass) | slice 4 |
@@ -176,7 +176,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (133 of 134 cases pass) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Implemented | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 

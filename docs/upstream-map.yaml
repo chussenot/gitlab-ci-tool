@@ -44,9 +44,60 @@ entries:
       - path: lib/gitlab/ci/config.rb
         lines: 109-153
   - go: internal/yamlx/file.go
-    note: "one file through MultiDocYaml and the content document; a spec: header (interpolation, inputs) is reported unsupported"
+    note: "load_uninterpolated_yaml: one file through MultiDocYaml, its header and content documents"
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
+  - go: internal/interp/load.go
+    note: "Loader#load and Interpolator#interpolate! without include inputs (include:inputs is reported unsupported); a block in a file without a header is a LINT002 warning of the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/yaml/loader.rb
+      - path: lib/gitlab/ci/config/interpolation/interpolator.rb
+  - go: internal/interp/header.go
+    note: "Header::Root and its entries; spec:include and rule conditions are reported unsupported"
+    upstream:
+      - path: lib/gitlab/ci/config/header/root.rb
+      - path: lib/gitlab/ci/config/header/spec.rb
+      - path: lib/gitlab/ci/config/header/inputs.rb
+      - path: lib/gitlab/ci/config/header/input.rb
+      - path: lib/gitlab/ci/config/header/input/rules.rb
+      - path: lib/gitlab/ci/config/header/input/rules/rule.rb
+      - path: lib/gitlab/ci/config/header/component.rb
+      - path: lib/gitlab/ci/config/entry/base_input.rb
+  - go: internal/interp/inputs.go
+    note: "Ci::Inputs::Builder and the four input types; a rule with an `if:` is reported unsupported"
+    upstream:
+      - path: lib/ci/inputs/builder.rb
+      - path: lib/ci/inputs/base_input.rb
+      - path: lib/ci/inputs/string_input.rb
+      - path: lib/ci/inputs/number_input.rb
+      - path: lib/ci/inputs/boolean_input.rb
+      - path: lib/ci/inputs/array_input.rb
+      - path: lib/ci/inputs/rules_evaluator.rb
+      - path: lib/gitlab/ci/config/interpolation/inputs.rb
+  - go: internal/interp/coerce.go
+    note: "BaseInput#coerced_value's Gitlab::Json.parse (Oj in :rails mode) for the inputs it reproduces exactly; Oj's lenient forms and long decimals are reported unsupported"
+    upstream:
+      - path: lib/ci/inputs/base_input.rb
+      - path: gems/gitlab-utils/lib/gitlab/json.rb
+  - go: internal/interp/template.go
+    note: "Template, Config#replace!, Block, Access and Context; the interpolated-size limit (a feature flag) is reported unsupported"
+    upstream:
+      - path: lib/gitlab/ci/config/interpolation/template.rb
+      - path: lib/gitlab/ci/config/interpolation/config.rb
+      - path: lib/gitlab/ci/config/interpolation/block.rb
+      - path: lib/gitlab/ci/config/interpolation/access.rb
+      - path: lib/gitlab/ci/config/interpolation/context.rb
+  - go: internal/interp/functions.go
+    note: "the functions at the pin; expand_vars with a variable reference is reported unsupported (the project's variables are not known)"
+    upstream:
+      - path: lib/gitlab/ci/config/interpolation/functions_stack.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/base.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/truncate.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/expand_vars.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/posix_escape.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/split.rb
+      - path: lib/gitlab/ci/config/interpolation/functions/default.rb
+      - path: lib/expand_variables.rb
   - go: internal/extends/extends.go
     note: recovery after the first error and provenance are the tool's own; Ruby inspect only for names it renders exactly
     upstream:
