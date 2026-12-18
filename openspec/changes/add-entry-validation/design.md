@@ -44,7 +44,7 @@ Constraints:
   (`rules:changes:regexp`, `rules:exists:regexp`) and JSON-schema keys
   (`image:docker`, `image:kubernetes`, `environment:kubernetes:managed_resources`,
   `environment:kubernetes:dashboard`): reported, not checked.
-- `check --format gitlab`: it stays not implemented (slice-1 design D4).
+- The `jobs` array of the CI Lint format: it needs `Result#builds` (slice 3) and is omitted (D10).
 - De-duplicating or rewording GitLab's messages in the GitLab view.
 
 ## Decisions
@@ -156,6 +156,23 @@ the constant `ChronicDuration.output(Project::MAX_BUILD_TIMEOUT)`, `"1 mo 10 hrs
 secs"` (2 629 746 s); the port does not need `output`. A limit comparison is GitLab's
 `value.from_now < limit.from_now`: two successive clock reads, so a value equal to the
 limit passes; the port compares with `<=` and a recorded case pins it.
+
+### D10. `check --format gitlab` answers in the CI Lint shape and fails safe
+
+The plan deferred the format from slice 1 to this slice. `check --format gitlab` prints one
+JSON object with the keys of GitLab's CI Lint API that the tool can answer exactly: `valid`,
+`errors`, `warnings`, `merged_yaml` and `includes`, all taken from the GitLab view. `jobs`
+is omitted, not approximated: it is `Result#builds`, which arrives in slice 3.
+
+`valid` is true only when `check` exits 0. When the analysis is incomplete (exit 2),
+`valid` is false and a tool-specific key `not_checked` lists what was not checked, one
+string per `TOOL` diagnostic, in diagnostic order. The key is present only on exit 2, so
+an answer without it is a complete one. Alternative considered: refusing the format on
+exit 2. Rejected because a script that reads only `valid` already fails safe with
+`valid: false`, and one that wants the reason can read `not_checked`; a refusal gives
+neither the errors found so far. The cost is that `valid: false` with empty `errors` is an
+answer GitLab never gives; `not_checked` is what tells it apart. The exit codes are those
+of D1, whatever the format.
 
 ## Risks / Trade-offs
 

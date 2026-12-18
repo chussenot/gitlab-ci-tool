@@ -72,6 +72,11 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 - [ ] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
 - [ ] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
 
+## 12b. Implement check --format gitlab (gct-auo.9)
+
+- [ ] 12b.1 Print the CI Lint object (`valid`, `errors`, `warnings`, `merged_yaml`, `includes`, no `jobs`) from the GitLab view; verify goldens for a valid configuration, a certain error and warnings against the recorded GitLab strings
+- [ ] 12b.2 On exit 2 print `valid: false` with `not_checked`, one entry per `TOOL` diagnostic; verify `valid` is never true on exit 2 and `not_checked` is absent on exits 0 and 1
+
 ## 13. Document the slice (gct-e5q)
 
 - [ ] 13.1 Update docs/reference/cli.md (`dump --stage composed`, `check` in slice 2) and the keyword and diagnostic references with the docs-curator agent; verify `mise run check-docs` and `mise run docs-build` pass and the matrix shows every core keyword's real status

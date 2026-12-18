@@ -39,7 +39,7 @@ Each distinct entry condition SHALL have a registered `KEY` code; warnings SHALL
 - **THEN** `jobs` is null and the tool exits 1
 
 ### Requirement: check reports validity only when every check ran
-`check` SHALL print the entry and logical diagnostics in both views. It SHALL exit 1 when the GitLab view holds a certain error. It SHALL report the configuration as valid and exit 0 only when stages 1 to 8 ran, no diagnostic is `TOOL`, and the GitLab view holds no error. Otherwise it SHALL say which parts were not checked, SHALL NOT report the configuration as valid, and SHALL exit 2. `check --format gitlab` SHALL still answer that the CI Lint format is not implemented.
+`check` SHALL print the entry and logical diagnostics in both views. It SHALL exit 1 when the GitLab view holds a certain error. It SHALL report the configuration as valid and exit 0 only when stages 1 to 8 ran, no diagnostic is `TOOL`, and the GitLab view holds no error. Otherwise it SHALL say which parts were not checked, SHALL NOT report the configuration as valid, and SHALL exit 2.
 
 #### Scenario: Entry error
 - **WHEN** `check` runs on a job with `when: bogus`
@@ -89,3 +89,18 @@ When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:asse
 #### Scenario: Templates no longer withheld
 - **WHEN** the compat runner compares GitLab's templates
 - **THEN** the templates using these keys are compared on `merged`, and no template is withheld for them
+
+### Requirement: check --format gitlab prints the CI Lint answer
+`check --format gitlab` SHALL print one JSON object with the keys `valid`, `errors`, `warnings`, `merged_yaml` and `includes`, in the shape of GitLab's CI Lint API, taken from the GitLab view. It SHALL NOT print a `jobs` key. `valid` SHALL be true only when `check` exits 0. When `check` exits 2, `valid` SHALL be false and the object SHALL carry a key `not_checked`, a list with one string per `TOOL` diagnostic in diagnostic order; `not_checked` SHALL be absent otherwise. The exit code SHALL be the one `check` gives in any other format.
+
+#### Scenario: Valid configuration
+- **WHEN** `check --format gitlab` runs on `build: {script: [echo]}`
+- **THEN** it prints `valid: true`, empty `errors` and `warnings`, no `not_checked` and no `jobs` key, and exits 0
+
+#### Scenario: Certain error
+- **WHEN** `check --format gitlab` runs on a job with `when: bogus`
+- **THEN** `valid` is false, `errors` holds `jobs:a when should be one of: on_success, on_failure, always, manual, delayed`, `not_checked` is absent, and the tool exits 1
+
+#### Scenario: Incomplete analysis
+- **WHEN** `check --format gitlab` runs on a configuration whose only problem is a `release:` keyword
+- **THEN** `valid` is false, `errors` is empty, `not_checked` has one entry naming `release`, and the tool exits 2
