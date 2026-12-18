@@ -221,6 +221,7 @@ func TestNoNetwork(t *testing.T) {
 	for _, args := range [][]string{
 		{"check"}, {"check", "--offline"}, {"dump"}, {"includes"}, {"explain", "build.script"},
 		{"trace", "--job", "build"}, {"where-used", ".gitlab-ci.yml"}, {"lock"}, {"lock", "--offline"},
+		{"diff", ".gitlab-ci.yml", ".gitlab-ci.yml"},
 	} {
 		runEnv(t, dir, env, args...)
 	}

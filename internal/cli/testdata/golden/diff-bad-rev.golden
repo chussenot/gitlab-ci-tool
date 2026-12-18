@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --rev "HEAD": want A..B, two revisions
+Run 'gitlab-ci-tool help' for the usage.

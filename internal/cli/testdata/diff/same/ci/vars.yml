@@ -1,0 +1,2 @@
+variables:
+  GO: "1.25"

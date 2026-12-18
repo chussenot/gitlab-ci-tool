@@ -1,0 +1,9 @@
+exit: 1
+--- stdout ---
+a: a.yml (valid)
+b: broken.yml (invalid)
+
+Not compared: b failed: `broken.yml`: (<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11
+--- stderr ---
+b: broken.yml
+  diff/jobs/broken.yml:3:1: error YAML001: (<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11

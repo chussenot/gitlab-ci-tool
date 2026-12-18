@@ -49,6 +49,11 @@ func TestExitCodes(t *testing.T) {
 		{"later stage is 3", "threefile", []string{"dump", "--stage", "injected"}, 3},
 		{"-C to a missing directory is 3", "threefile", []string{"check", "-C", "no/such/dir"}, 3},
 		{"entry outside the root is 3", "threefile", []string{"check", "../x.yml"}, 3},
+		{"diff of two valid sides is 0, even when they differ", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml"}, 0},
+		{"diff with an incomplete side is 2", "", []string{"diff", "-C", "diff/jobs", "a.yml", "expr.yml"}, 2},
+		{"diff with an invalid side is 1, over an incomplete one", "", []string{"diff", "-C", "diff/jobs", "expr.yml", "broken.yml"}, 1},
+		{"diff with -f and two sides is 3", "", []string{"diff", "-C", "diff/jobs", "-f", "a.yml", "a.yml", "b.yml"}, 3},
+		{"diff --format gitlab is 3", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml", "--format", "gitlab"}, 3},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

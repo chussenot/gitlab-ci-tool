@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"math"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -19,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/gitrepo"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 )
 
@@ -42,6 +45,9 @@ type config struct {
 	// lockfile (nil when there is none), the context and the profile; nil
 	// means a lock.Reader. lock sets it to build its Session.
 	newSource func(*lock.File, evalctx.Context, gitlabversion.Profile) lock.Source
+	// rev is the commit diff --rev reads the configuration, the lockfile and
+	// the store from; nil reads the working tree at dir.
+	rev *gitrepo.Repo
 }
 
 // register declares the shared flags on fs.
@@ -146,16 +152,31 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		}
 	}
 	ectx.Profile = prof
-	lf, err := lock.Read(c.dir)
-	if err != nil {
-		return nil, failf("%v", err)
+	var (
+		resolver source.Resolver
+		lf       *lock.File
+		lockDir  = c.dir
+	)
+	if c.rev != nil {
+		resolver = c.rev
+		if lf, lockDir, err = revLock(inv.ctx, c.rev); err != nil {
+			return nil, err
+		}
+		if lockDir != "" {
+			defer func() { _ = os.RemoveAll(lockDir) }()
+		}
+	} else {
+		if lf, err = lock.Read(c.dir); err != nil {
+			return nil, failf("%v", err)
+		}
+		wt, err := source.NewWorktree(c.dir)
+		if err != nil {
+			return nil, failf("-C %s: %v", c.dir, errors.Unwrap(err))
+		}
+		defer func() { _ = wt.Close() }()
+		resolver = wt
 	}
-	wt, err := source.NewWorktree(c.dir)
-	if err != nil {
-		return nil, failf("-C %s: %v", c.dir, errors.Unwrap(err))
-	}
-	defer func() { _ = wt.Close() }()
-	if _, err := source.Local(inv.ctx, wt, entry); err != nil {
+	if _, err := source.Local(inv.ctx, resolver, entry); err != nil {
 		var se *source.Error
 		if errors.As(err, &se) && (errors.Is(err, source.ErrNotFound) || errors.Is(err, source.ErrEscapesRoot) ||
 			errors.Is(err, source.ErrNotCanonical) || errors.Is(err, source.ErrNotRegular)) {
@@ -167,9 +188,9 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	if c.newSource != nil {
 		src = c.newSource(lf, ectx, prof)
 	} else {
-		src = lock.NewReader(c.dir, lf, c.locked && c.stale(lf) != "")
+		src = lock.NewReader(lockDir, lf, c.locked && c.stale(lf) != "")
 	}
-	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Context: &ectx, Stop: stop})
+	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop})
 	t := docTable{reg: res.Registry, graph: res.Graph}
 	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {
@@ -333,4 +354,41 @@ func exitFor(s *session) int { return s.res.ExitCode }
 // envelope writes data wrapped in the JSON envelope of command.
 func envelope(inv *invocation, s *session, command string, data []byte) {
 	_, _ = inv.stdout.Write(render.JSONEnvelope(command, data, s.res.Diags.All(), s.names))
+}
+
+// revLock reads the lockfile of the commit rev (nil when it has none) and
+// copies the store objects its entries name into a temporary directory, the
+// store the run reads (lock.Reader reads a directory); the caller removes
+// it. dir is "" when there is no lockfile.
+func revLock(ctx context.Context, rev *gitrepo.Repo) (lf *lock.File, dir string, err error) {
+	f, err := source.Local(ctx, rev, lock.FileName)
+	if errors.Is(err, source.ErrNotFound) {
+		return nil, "", nil
+	}
+	if err != nil {
+		return nil, "", failf("%s at %s: %v", lock.FileName, rev.Commit, err)
+	}
+	if lf, err = lock.Parse(f.Bytes); err != nil {
+		return nil, "", failf("%v", &lock.FormatError{Path: lock.FileName, Msg: err.Error()})
+	}
+	if dir, err = os.MkdirTemp("", "gitlab-ci-tool-store-"); err != nil {
+		return nil, "", failf("%v", err)
+	}
+	for _, e := range lf.Entries {
+		name := path.Join(lock.StoreDir, strings.TrimPrefix(e.Digest, "sha256:"))
+		obj, err := source.Local(ctx, rev, name)
+		if e.Digest == "" || err != nil {
+			continue // a missing object is the reader's SRC error
+		}
+		full := filepath.Join(dir, filepath.FromSlash(name))
+		err = os.MkdirAll(filepath.Dir(full), 0o700)
+		if err == nil {
+			err = os.WriteFile(full, obj.Bytes, 0o600)
+		}
+		if err != nil {
+			_ = os.RemoveAll(dir)
+			return nil, "", failf("%v", err)
+		}
+	}
+	return lf, dir, nil
 }
