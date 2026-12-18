@@ -176,6 +176,9 @@ func TestLintEqualsRecordings(t *testing.T) {
 		if !data.Complete && !strings.Contains(got.stdout, `"not_checked":["`) {
 			t.Errorf("%s: incomplete analysis (exit %d) without a not_checked entry\n%s", c.Path, got.code, got.stdout)
 		}
+		if strings.Contains(got.stdout, `"not_checked":[]`) {
+			t.Errorf("%s: an empty not_checked (it is never empty)\n%s", c.Path, got.stdout)
+		}
 		have, err := compat.ParseValue([]byte(got.stdout))
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", c.Path, err, got.stdout)

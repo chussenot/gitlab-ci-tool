@@ -47,14 +47,14 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Partial (24 of 27 cases pass, 15 at O2) | slice 1 |
 | `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
-| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (14 of 15 cases pass, 6 at O2) | slice 1 |
+| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (13 of 15 cases pass, 6 at O2) | slice 1 |
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (9 of 10 cases pass, 4 at O2) | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
-| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (2 of 3 cases pass) | slice 1 (Partial at best) |
+| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 3 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass, 3 at O2; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented at O2 (stages, jobs not compared yet) | slice 1 |

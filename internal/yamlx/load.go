@@ -176,7 +176,7 @@ func (d *Document) checkRaw() []diag.Diagnostic {
 			x = x.WithMessagef("the parsed value takes about %d bytes in Ruby, more than max_yaml_size_bytes (%d)", total.size, limit)
 			x.Certain = float64(total.size) > float64(limit)*(1+sizeMargin)
 		}
-		return append(out, x)
+		return d.withSizeDoubt(out, x, limit, total.size)
 	case sizeTooDeep:
 		x := diag.New(diag.YAMLDepth, prov.Path{}, d.rootSpan()).
 			WithGitLab(msgParsedTooBig)
@@ -188,7 +188,7 @@ func (d *Document) checkRaw() []diag.Diagnostic {
 		// The verdict depends on the size estimate up to where the depth
 		// limit was met.
 		x.Certain = total.size <= int64(float64(limit)*(1-sizeMargin)) || total.size >= infSize
-		return append(out, x)
+		return d.withSizeDoubt(out, x, limit, total.size)
 	}
 	if float64(total.size) >= float64(limit)*(1-sizeMargin) {
 		out = append(out, diag.Unsupported("yaml.limits.parsed-size", prov.StageLoaded, prov.Path{}, d.rootSpan()).
@@ -206,6 +206,20 @@ func (d *Document) checkRaw() []diag.Diagnostic {
 			WithMessage("a YAML alias cycle: a collection contains itself through an alias to an enclosing anchor; GitLab accepts it here, the tool cannot represent it"))
 	}
 	return out
+}
+
+// withSizeDoubt appends the size or depth error x and, before it when the
+// estimate could not settle it (not Certain), the TOOL diagnostic that says what is undecided, so
+// that `check` reports the analysis as incomplete (not_checked is never empty
+// when the verdict is uncertain).
+func (d *Document) withSizeDoubt(out []diag.Diagnostic, x diag.Diagnostic, limit int64, size int64) []diag.Diagnostic {
+	if x.Certain {
+		return append(out, x)
+	}
+	// The TOOL diagnostic comes first: the List then records x as uncertain
+	// by its own rule, and x stays the last diagnostic.
+	return append(out, diag.Unsupported("yaml.limits.parsed-size", prov.StageLoaded, prov.Path{}, d.rootSpan()).
+		WithMessagef("the parsed value takes about %d bytes in Ruby, too close to max_yaml_size_bytes (%d) for the estimate to decide whether GitLab rejects it", size, limit), x)
 }
 
 func kindPhrase(n *tree.Node) string {
