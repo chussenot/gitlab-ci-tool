@@ -1,6 +1,7 @@
 package online
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -146,12 +147,27 @@ func TestPublic(t *testing.T) {
 	}
 }
 
+// Answers recorded from GitLab 19.7.0-ee (tier 2, 2026-12-18), the shapes
+// the fakes below serve.
+const (
+	// ciCatalogResource of a project that is not a catalog resource (or
+	// does not exist, or is not visible).
+	gqlNotCatalog = `{"errors":[{"message":"The resource that you are attempting to access does not exist or you don't have permission to perform this action","locations":[{"line":2,"column":3}],"path":["ciCatalogResource"]}],"data":{"ciCatalogResource":null}}`
+	// ciCatalogBundledResource on an instance without bundles, or with the
+	// ci_catalog_bundled_components flag off.
+	gqlNoBundle = `{"data":{"ciCatalogBundledResource":null}}`
+	// A repository read by a guest of a private project.
+	rest403 = `403 {"message":"403 Forbidden"}`
+)
+
 // fakeGitLab answers the API calls of the gitlab source from routes keyed by
-// "METHOD escaped-path?query"; GraphQL goes to graphql.
+// "METHOD escaped-path?query"; GraphQL goes to graphql, or to bundle for the
+// bundled-resource query.
 type fakeGitLab struct {
 	t       *testing.T
 	routes  map[string]string
 	graphql func(vars map[string]any) string
+	bundle  string
 	tokens  []string
 }
 
@@ -159,13 +175,21 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.tokens = append(f.tokens, r.Header.Get("Private-Token"))
 	if r.Method == http.MethodPost && r.URL.Path == "/api/graphql" {
 		var body struct {
+			Query     string         `json:"query"`
 			Variables map[string]any `json:"variables"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			f.t.Errorf("graphql body: %v", err)
 		}
+		if strings.Contains(body.Query, "ciCatalogBundledResource") {
+			if body.Variables["serverFqdn"] != fqdn {
+				f.t.Errorf("bundle query for server %v", body.Variables["serverFqdn"])
+			}
+			fmt.Fprint(w, cmp.Or(f.bundle, gqlNoBundle))
+			return
+		}
 		if f.graphql == nil {
-			fmt.Fprint(w, `{"data":{"ciCatalogResource":null}}`)
+			fmt.Fprint(w, gqlNotCatalog)
 			return
 		}
 		fmt.Fprint(w, f.graphql(body.Variables))
@@ -180,8 +204,11 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if code, rest, isStatus := strings.Cut(body, " "); isStatus && code == "500" {
-		w.WriteHeader(http.StatusInternalServerError)
+	if code, rest, isStatus := strings.Cut(body, " "); isStatus && (code == "500" || code == "403" || code == "301") {
+		if code == "301" {
+			w.Header().Set("Location", "https://"+r.Host+rest)
+		}
+		w.WriteHeader(map[string]int{"500": 500, "403": 403, "301": 301}[code])
 		fmt.Fprint(w, rest)
 		return
 	}
@@ -200,7 +227,10 @@ const project7 = `{"id":7,"path_with_namespace":"Group/Lib"}`
 func TestProjectFile(t *testing.T) {
 	f, s := newFake(t, map[string]string{
 		"GET /api/v4/projects/group%2Flib":                                   project7,
-		"GET /api/v4/projects/group%2Fmoved":                                 project7, // the API follows the redirect
+		"GET /api/v4/projects/group%2Fmoved":                                 "301 /api/v4/projects/7", // recorded: 301 to the id
+		"GET /api/v4/projects/7":                                             project7,
+		"GET /api/v4/projects/group%2Fguest":                                 `{"id":4,"path_with_namespace":"group/guest"}`,
+		"GET /api/v4/projects/4/repository/commits/v1":                       rest403,
 		"GET /api/v4/projects/7/repository/commits/v1":                       `{"id":"` + sha1 + `"}`,
 		"GET /api/v4/projects/7/repository/files/ci%2Fa.yml/raw?ref=" + sha1: "a: 1\n",
 		"GET /api/v4/projects/7/repository/files/blank.yml/raw?ref=" + sha1:  " \n",
@@ -217,6 +247,8 @@ func TestProjectFile(t *testing.T) {
 	}{
 		{lock.ProjectFile("nobody/lib", "v1", "a.yml"), lock.ProjectNotFound},
 		{lock.ProjectFile("group/moved", "v1", "ci/a.yml"), lock.ProjectNotFound},
+		// download_code denied: "not found or access denied", not the ref.
+		{lock.ProjectFile("group/guest", "v1", "ci/a.yml"), lock.ProjectNotFound},
 		{lock.ProjectFile("group/lib", "v2", "a.yml"), lock.RefNotFound},
 		{lock.ProjectFile("group/lib", "-v1", "a.yml"), lock.RefNotFound},
 		{lock.ProjectFile("group/lib", "v1", "nope.yml"), lock.FileNotFound},
@@ -267,7 +299,7 @@ func TestProjectTree(t *testing.T) {
 func catalog(versions ...string) func(map[string]any) string {
 	return func(vars map[string]any) string {
 		if vars["fullPath"] != "Group/Lib" {
-			return `{"data":{"ciCatalogResource":null}}`
+			return gqlNotCatalog
 		}
 		var nodes []string
 		for i, v := range versions {
@@ -284,6 +316,10 @@ func catalog(versions ...string) func(map[string]any) string {
 func TestComponent(t *testing.T) {
 	routes := map[string]string{
 		"GET /api/v4/projects/group%2Flib":               project7,
+		"GET /api/v4/projects/group%2Fold":               "301 /api/v4/projects/7",
+		"GET /api/v4/projects/7":                         project7,
+		"GET /api/v4/projects/group%2Fguest":             `{"id":4,"path_with_namespace":"group/guest"}`,
+		"GET /api/v4/projects/4/releases/r1":             rest403,
 		"GET /api/v4/projects/7/releases/r1":             `{"tag_name":"r1","commit":{"id":"` + sha1 + `"}}`,
 		"GET /api/v4/projects/7/repository/commits/main": `{"id":"` + sha2 + `"}`,
 	}
@@ -299,6 +335,8 @@ func TestComponent(t *testing.T) {
 	}{
 		{"gitlab.example/group/lib/build@r1", "release", "", sha1, "templates/build.yml"},
 		{"gitlab.example/group/lib/deploy@main", "ref", "", sha2, "templates/deploy/template.yml"},
+		// A renamed project is found through its redirect.
+		{"gitlab.example/group/old/build@r1", "release", "", sha1, "templates/build.yml"},
 	} {
 		res := resolve(t, s, lock.Component(tc.address))
 		r := res.Resolved
@@ -309,7 +347,7 @@ func TestComponent(t *testing.T) {
 	for _, tc := range []struct{ address, msg string }{
 		{"other.example/group/lib/build@r1", msgNotSupported},
 		{"gitlab.example/group/lib/build", msgNotSupported},
-		{"gitlab.example/nobody/lib/build@r1", msgNotFound},
+		{"gitlab.example/build@r1", msgNotFound}, // no project path
 		{"gitlab.example/group/lib/build@~latest", msgLatest},
 		{"gitlab.example/group/lib/build@1.2", msgPartial},
 		{"gitlab.example/group/lib/build@nope", msgNotFound},
@@ -320,6 +358,20 @@ func TestComponent(t *testing.T) {
 			t.Errorf("%s: %+v, want %q", tc.address, res, tc.msg)
 		}
 	}
+
+	// What GitLab answers depends on what the token's user cannot see: a
+	// project it cannot see (or that does not exist), a repository it cannot
+	// read, a bundled component.
+	for _, address := range []string{"gitlab.example/nobody/lib/build@r1", "gitlab.example/group/guest/build@r1"} {
+		if _, err := s.Resolve(context.Background(), lock.Component(address)); err == nil || !strings.Contains(err.Error(), msgDenied) {
+			t.Errorf("%s: %v, want an error naming both answers", address, err)
+		}
+	}
+	f.bundle = `{"data":{"ciCatalogBundledResource":{"fullPath":"group/lib"}}}`
+	if _, err := s.Resolve(context.Background(), lock.Component("gitlab.example/group/lib/build@r1")); err == nil || !strings.Contains(err.Error(), "bundled") {
+		t.Errorf("a bundled component: %v, want an error", err)
+	}
+	f.bundle = ""
 
 	f.graphql = catalog("v1.0.0", "1.2.0", "1.10.0-rc.1", "2.0.0")
 	for _, tc := range []struct{ ref, version, sha string }{

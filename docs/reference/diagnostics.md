@@ -324,6 +324,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 | `LINT007` | info | File included more than once | – |
 | `LINT008` | info | Variables not set in the context | – |
 | `LINT009` | info | Remote include cache has no effect offline | – |
+| `LINT010` | info | Component reference floats | – |
 
 - **`LINT001`** (`diag.LINTDuplicateKey`): A mapping repeats a key (including `a:` and `:a:`, which collide after symbolisation). GitLab keeps the last value at the first key's position, silently.
 - **`LINT002`** (`diag.LINTInterpolationWithoutHeader`): Without a header GitLab does not interpolate, so the block stays literal text.
@@ -334,6 +335,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 - **`LINT007`** (`diag.LINTDuplicateInclude`): GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.
 - **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
 - **`LINT009`** (`diag.LINTRemoteCache`): `cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.
+- **`LINT010`** (`diag.LINTFloatingComponent`): A component's version is `~latest`, a partial version (`1`, `1.2`), or a branch or tag that resolved as a git ref rather than through a catalog version or a release. GitLab resolves it again on every pipeline, so it can name another commit after `lock` pinned it; the analysis reads the pinned commit, named with the date it was resolved. `lock --update` resolves it again. A full version resolved through the catalog or a release, and a full commit SHA, are not reported (ADR-0013). Upstream: `lib/gitlab/ci/components/instance_path.rb:55-64`.
 
 ## `TOOL`
 

@@ -154,9 +154,13 @@ host, a body over `max_yaml_size_bytes`, an HTTP 5xx, a timeout or a connection 
 `SRC013` error and never an entry; an HTTP 4xx is locked as GitLab's error. Proxies are
 not used.
 
-`lock` does not look up the GitLab-maintained components an instance bundles
-([ADR-0013](../explanation/decisions/0013-component-version-resolution.md), step 3): it
-records such an address as `content not found`.
+A component is resolved as the token's user, in GitLab's order
+([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's
+answer depends on what that user cannot see (a project it cannot see or whose code it
+cannot read, which the API does not tell from a missing project) or the path names a
+GitLab-maintained bundled component, the component is a `SRC013` error, not a guessed
+entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
+`check` as the advisory `LINT010`.
 
 ## diff
 

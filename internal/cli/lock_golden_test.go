@@ -26,13 +26,18 @@ func (f *fakeNet) RoundTrip(req *http.Request) (*http.Response, error) {
 	status, body := http.StatusNotFound, `{"message":"404 Not found"}`
 	if req.Method == http.MethodPost && req.URL.Path == "/api/graphql" {
 		var q struct {
+			Query     string         `json:"query"`
 			Variables map[string]any `json:"variables"`
 		}
 		if err := json.NewDecoder(req.Body).Decode(&q); err != nil {
 			return nil, err
 		}
-		status, body = http.StatusOK, `{"data":{"ciCatalogResource":null}}`
-		if b, ok := f.catalog[fmt.Sprint(q.Variables["fullPath"])]; ok {
+		// The answers GitLab 19.7.0-ee gives without bundles, and for a
+		// project that is not a catalog resource.
+		status, body = http.StatusOK, `{"errors":[{"message":"The resource that you are attempting to access does not exist or you don't have permission to perform this action","locations":[{"line":2,"column":3}],"path":["ciCatalogResource"]}],"data":{"ciCatalogResource":null}}`
+		if strings.Contains(q.Query, "ciCatalogBundledResource") {
+			body = `{"data":{"ciCatalogBundledResource":null}}`
+		} else if b, ok := f.catalog[fmt.Sprint(q.Variables["fullPath"])]; ok {
 			body = b
 		}
 	} else if b, ok := f.routes[req.Method+" "+req.URL.String()]; ok {
@@ -72,6 +77,9 @@ func lockNet() *fakeNet {
 			"GET " + api + "/projects/9/repository/files/ci%2Fb.yml/raw?ref=" + shaV1:                         "tree-b:\n  script: echo b\n",
 			"GET " + api + "/projects/9/repository/tree?ref=" + shaV1 + "&recursive=true&per_page=100&page=1": `[{"path":"a.yml","type":"blob"},{"path":"ci","type":"tree"},{"path":"ci/b.yml","type":"blob"},{"path":"ci/c.txt","type":"blob"}]`,
 			"GET " + api + "/projects/group%2Fcomp":                                                           `{"id":8,"path_with_namespace":"group/comp"}`,
+			"GET " + api + "/projects/group%2Fplain":                                                          `{"id":10,"path_with_namespace":"group/plain"}`,
+			"GET " + api + "/projects/10/repository/commits/main":                                             `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/10/repository/files/templates%2Fbuild.yml/raw?ref=" + shaV1:             "plain-build:\n  script: echo plain\n",
 			"GET " + api + "/projects/8/repository/files/templates%2Fbuild.yml/raw?ref=" + shaComp: "spec:\n  component: [name, version, reference]\n---\n" +
 				"comp-build:\n  script: echo $[[ component.name ]] $[[ component.version ]] $[[ component.reference ]]\n",
 		},
@@ -100,6 +108,10 @@ func TestLockGoldens(t *testing.T) {
 		{"lock-project-tree", "include:\n  - project: group/tree\n    file: a.yml\n", []string{"--allow-network"}, "", nil},
 		{"lock-includes-json", "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n  - component: gitlab.com/group/comp/build@1.2\n",
 			[]string{"--allow-network"}, "", []string{"includes", "--format", "json"}},
+		// A branch floats (LINT010); a project the token's user cannot see is
+		// not resolved, whatever GitLab would answer (ADR-0013).
+		{"lock-component-branch", "include:\n  - component: gitlab.com/group/plain/build@main\n", []string{"--allow-network"}, "", nil},
+		{"lock-component-not-visible", "include:\n  - component: gitlab.com/group/hidden/build@1.0.0\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
 		{"lock-network-disabled", "include: https://example.com/ci.yml\njob:\n  script: echo\n", nil, "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

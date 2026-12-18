@@ -154,6 +154,9 @@ const (
 	LINTUnsetVariables Code = "LINT008"
 	// LINTRemoteCache: a remote include's cache: has no effect offline.
 	LINTRemoteCache Code = "LINT009"
+	// LINTFloatingComponent: a locked component reference can resolve to
+	// another commit later.
+	LINTFloatingComponent Code = "LINT010"
 
 	// INPHeader: the `spec:` header is invalid.
 	INPHeader Code = "INP001"
@@ -678,6 +681,12 @@ var registry = []Info{
 		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,
 		Title:       "Remote include cache has no effect offline",
 		Description: "`cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.",
+	},
+	{
+		Code: LINTFloatingComponent, Name: "LINTFloatingComponent", Severity: SeverityInfo,
+		Title:       "Component reference floats",
+		Description: "A component's version is `~latest`, a partial version (`1`, `1.2`), or a branch or tag that resolved as a git ref rather than through a catalog version or a release. GitLab resolves it again on every pipeline, so it can name another commit after `lock` pinned it; the analysis reads the pinned commit, named with the date it was resolved. `lock --update` resolves it again. A full version resolved through the catalog or a release, and a full commit SHA, are not reported (ADR-0013).",
+		Upstream:    "lib/gitlab/ci/components/instance_path.rb:55-64",
 	},
 
 	// INP: stage 1, per file. GitLab checks the header, then the inputs, then
