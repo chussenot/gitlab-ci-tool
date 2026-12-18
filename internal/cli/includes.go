@@ -9,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -107,7 +108,11 @@ func (v *includeView) edgeText(e include.Edge) string {
 	if e.Status == include.EdgeSkipped { // not in the resolved list: its entry's path
 		return fmt.Sprintf("%s, line %d", e.Path.Dotted(), e.Entry.Start.Line)
 	}
-	return fmt.Sprintf("include[%d], line %d", e.Index, e.Entry.Start.Line)
+	text := fmt.Sprintf("include[%d], line %d", e.Index, e.Entry.Start.Line)
+	if e.Lock != nil && len(e.Lock.Assumptions) > 0 {
+		text += ", assumes " + strings.Join(e.Lock.Assumptions, ", ")
+	}
+	return text
 }
 
 func (v *includeView) target(i int) string {
@@ -206,6 +211,28 @@ type jsonEdge struct {
 	Reason *string `json:"reason"`
 	// Inputs are the entry's include:inputs, null when it has none.
 	Inputs []jsonInput `json:"inputs"`
+	// Assumptions are the server checks the lock entry assumed to pass
+	// offline (download_code), null when there are none or no lock entry.
+	Assumptions []string `json:"assumptions"`
+	// The members below come from the lock entry's resolved fields and are
+	// null when it has none: Requested is the reference as written (a
+	// component's text after @, a project include's ref), Step the
+	// component's resolution step, Version its catalog version.
+	Requested       *string `json:"requested"`
+	Step            *string `json:"step"`
+	Version         *string `json:"version"`
+	ResolvedProject *string `json:"resolved_project"`
+	ResolvedSHA     *string `json:"resolved_sha"`
+	// ResolvedPath is the component's template path or the project file.
+	ResolvedPath *string `json:"resolved_path"`
+}
+
+// orNull is s as a JSON string, null when empty.
+func orNull(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // jsonVariable is a variable an include location read; origin is where its
@@ -266,6 +293,22 @@ func (v *includeView) json() jsonIncludes {
 			je.Inputs = []jsonInput{}
 			for k, val := range e.Inputs.Map().All() {
 				je.Inputs = append(je.Inputs, jsonInput{Name: tree.KeyString(k), Line: val.Span().Start.Line, Col: val.Span().Start.Col})
+			}
+		}
+		if l := e.Lock; l != nil {
+			if len(l.Assumptions) > 0 {
+				je.Assumptions = l.Assumptions
+			}
+			r := l.Resolved
+			je.Requested = orNull(r["reference"])
+			if l.Type == lock.TypeProjectFile {
+				je.Requested = orNull(l.Request.Ref)
+			}
+			je.Step, je.Version = orNull(r["step"]), orNull(r["version"])
+			je.ResolvedProject, je.ResolvedSHA = orNull(r["project"]), orNull(r["sha"])
+			je.ResolvedPath = orNull(r["path"])
+			if l.Type == lock.TypeProjectFile {
+				je.ResolvedPath = orNull(r["file"])
 			}
 		}
 		out.Edges = append(out.Edges, je)

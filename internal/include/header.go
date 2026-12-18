@@ -36,9 +36,17 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	p.opts.Diags, p.failed, p.incomplete, p.aborted = main, failed, incomplete, aborted
 
 	hasErr := false
+	var cause *diag.Diagnostic
 	for _, d := range captured.All() {
 		if d.IsError() {
 			hasErr = true
+			if info, ok := diag.Lookup(d.Code); ok && info.Incomplete && cause == nil {
+				// An unlocked or altered file: its own diagnostic says why the
+				// header is not resolved. Related is left out, the caller adds
+				// the declaring file's chain.
+				c := diag.New(d.Code, d.Path, d.Span).WithStage(d.Stage).WithMessage(d.Message)
+				cause = &c
+			}
 			continue
 		}
 		p.add(d)
@@ -47,7 +55,7 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 		return interp.HeaderResult{Err: d.GitLab, Code: diag.INPHeaderInclude}
 	}
 	if hasErr || captured.Incomplete() {
-		return interp.HeaderResult{Unsure: true}
+		return interp.HeaderResult{Unsure: true, Cause: cause}
 	}
 	inline, _ := spec.Get("inputs")
 	if len(files) == 0 {

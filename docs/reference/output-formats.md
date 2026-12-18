@@ -160,7 +160,8 @@ the `include:` item, its index in the list), `null` for the root.
 
 An edge has `parent` (document id), `child` (document id, `null` when nothing was loaded),
 `kind`, `location`, `status`, `index` (position in the parent's include list), `path`
-(`include` or `include[1]`), `line`, `col`, `reason` and `inputs`. `status` is `loaded`, `failed`
+(`include` or `include[1]`), `line`, `col`, `reason`, `inputs` and, after them, `assumptions`,
+`requested`, `step`, `version`, `resolved_project`, `resolved_sha` and `resolved_path`. `status` is `loaded`, `failed`
 (`reason` is GitLab's message), `unsupported` (`reason` says why the tool did not follow
 it; the result is incomplete) or `skipped` (dropped by `include:rules`; `child` is `null`,
 `index` is `-1`, and `rule` names the deciding rule, `rules[0]`, or is absent when no rule
@@ -168,7 +169,21 @@ matched). `reason` is `null` for a loaded edge. An edge whose location was writt
 variables also has `written`, the location as written, and `variables`, one
 `{"name", "set", "origin": "context"}` per variable it read. `inputs` lists the entry's
 `include:inputs`, `{"name", "line", "col"}` per input with the position of its value, and is
-`null` when the entry passes none. A file of a header's `spec:include` is an edge too: its
+`null` when the entry passes none.
+
+The last seven members come from the edge's [lock entry](lockfile.md#entry-types), the one
+the content was read from (a `project`, `remote` or `component` include, and a `local`
+include made by such a file), and are `null` when there is none or the entry does not have
+the field. `assumptions` lists the server checks the entry assumes to pass offline
+(`["download_code"]`), `null` when none. `requested` is the reference as written: a
+component's text after `@`, a project file's `ref` (the SHA for a local include made by a
+project file). `step` and `version` are a component's resolution step and catalog version
+(`null` without a release). `resolved_project`, `resolved_sha` and `resolved_path` are the
+project, commit and file the content came from: for a component its template path, for a
+project file its `file`. `includes` text shows the assumptions after the line,
+`(include[0], line 2, assumes download_code)`.
+
+A file of a header's `spec:include` is an edge too: its
 parent is the file that declares the header, its `path` is `spec.include[0]`.
 
 ## 5. `explain`

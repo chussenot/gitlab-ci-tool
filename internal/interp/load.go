@@ -68,6 +68,9 @@ type HeaderResult struct {
 	// Unsure is set when the tool cannot tell what the processor does (an
 	// include it does not resolve): the file is not checked.
 	Unsure bool
+	// Cause, with Unsure, is the diagnostic that says why (an unlocked file's
+	// SRC007): it is reported in place of the TOOL001 spec.include.
+	Cause *diag.Diagnostic
 }
 
 // Load is stage 1 for one fetched document, Yaml::Loader#load:
@@ -107,7 +110,7 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 type result struct {
 	root  *tree.Node
 	errs  []failure
-	tools []diag.Diagnostic // the header's TOOL diagnostics
+	tools []diag.Diagnostic // the header's TOOL diagnostics, or the one that stopped its spec:include
 	tool  *unsure
 }
 
@@ -164,6 +167,8 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		}
 		hr := inc(spec)
 		switch {
+		case hr.Unsure && hr.Cause != nil:
+			return result{tools: []diag.Diagnostic{*hr.Cause}}
 		case hr.Unsure:
 			return result{tool: &unsure{"spec.include", "spec:include of a file the tool does not resolve", spanOf(h.include)}}
 		case hr.Err != "":

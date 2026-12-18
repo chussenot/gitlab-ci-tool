@@ -90,14 +90,17 @@ func TestLockGoldens(t *testing.T) {
 		name, ci string
 		args     []string
 		explain  string
+		extra    []string // a further command, run last
 	}{
-		{"lock-remote", "include: https://example.com/ci.yml\n", []string{"--allow-network"}, ""},
-		{"lock-remote-404", "include: https://example.com/missing.yml\njob:\n  script: echo\n", []string{"--allow-network"}, ""},
-		{"lock-project-file", "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n", []string{"--allow-network"}, "lib-job.image"},
-		{"lock-project-ref-not-found", "include:\n  - project: group/lib\n    ref: nope\n    file: a.yml\n", []string{"--allow-network"}, ""},
-		{"lock-component", "include:\n  - component: gitlab.com/group/comp/build@1.2\n", []string{"--allow-network"}, "comp-build.script"},
-		{"lock-project-tree", "include:\n  - project: group/tree\n    file: a.yml\n", []string{"--allow-network"}, ""},
-		{"lock-network-disabled", "include: https://example.com/ci.yml\njob:\n  script: echo\n", nil, ""},
+		{"lock-remote", "include: https://example.com/ci.yml\n", []string{"--allow-network"}, "", nil},
+		{"lock-remote-404", "include: https://example.com/missing.yml\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		{"lock-project-file", "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n", []string{"--allow-network"}, "lib-job.image", nil},
+		{"lock-project-ref-not-found", "include:\n  - project: group/lib\n    ref: nope\n    file: a.yml\n", []string{"--allow-network"}, "", nil},
+		{"lock-component", "include:\n  - component: gitlab.com/group/comp/build@1.2\n", []string{"--allow-network"}, "comp-build.script", nil},
+		{"lock-project-tree", "include:\n  - project: group/tree\n    file: a.yml\n", []string{"--allow-network"}, "", nil},
+		{"lock-includes-json", "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n  - component: gitlab.com/group/comp/build@1.2\n",
+			[]string{"--allow-network"}, "", []string{"includes", "--format", "json"}},
+		{"lock-network-disabled", "include: https://example.com/ci.yml\njob:\n  script: echo\n", nil, "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeCI(t, tc.ci)
@@ -115,6 +118,9 @@ func TestLockGoldens(t *testing.T) {
 			step("includes")
 			if tc.explain != "" {
 				step("explain", tc.explain)
+			}
+			if tc.extra != nil {
+				step(tc.extra...)
 			}
 			golden := filepath.Join(testdata, "golden", tc.name+".golden")
 			if *update {

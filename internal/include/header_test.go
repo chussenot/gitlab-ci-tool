@@ -130,14 +130,19 @@ func TestHeaderIncludeErrors(t *testing.T) {
 	}
 }
 
-// TestHeaderIncludeNotChecked: what the tool does not resolve, and the
-// caller's-context behaviour of the flag turned off, stop the file as TOOL.
+// TestHeaderIncludeNotChecked: what the tool does not resolve stops the file:
+// an unlocked remote as SRC007 (the same code as outside a header), the
+// caller's-context behaviour of the flag turned off as TOOL001 spec.include.
 func TestHeaderIncludeNotChecked(t *testing.T) {
 	off := gitlabversion.DefaultProfile().WithFeatureFlag("ci_spec_include_own_context", false)
 	for name, opts := range map[string][]runOpt{
 		"remote":   nil,
 		"flag off": {func(o *include.Options) { o.Profile = off }},
 	} {
+		code := diag.TOOLUnsupported
+		if name == "remote" {
+			code = diag.SRCNotLocked
+		}
 		t.Run(name, func(t *testing.T) {
 			inc := "https://example.com/in.yml"
 			if name == "flag off" {
@@ -147,9 +152,15 @@ func TestHeaderIncludeNotChecked(t *testing.T) {
 				".gitlab-ci.yml": "spec:\n  include: [" + inc + "]\n---\nj: {script: x}\n",
 				"in.yml":         "inputs: {}\n",
 			}, opts...)
-			found := false
+			found, tools := false, 0
 			for _, d := range res.Diags.All() {
-				found = found || d.Feature == "spec.include"
+				found = found || d.Code == code
+				if d.Feature == "spec.include" {
+					tools++
+				}
+			}
+			if (name == "remote") == (tools > 0) {
+				t.Errorf("TOOL001 spec.include reported %d times\n%s", tools, dumpDiags(res.Diags))
 			}
 			if res.Complete || !found || len(gitlabErrors(res.Diags)) > 0 {
 				t.Errorf("complete=%v\n%s", res.Complete, dumpDiags(res.Diags))

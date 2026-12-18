@@ -236,8 +236,11 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   differently) (`inputs.types`); interpolation with the feature flags
   `ci_inputs_default_interpolation`, `ci_limit_interpolated_config_size` or
   `ci_validate_spec_input_rules` turned on (`inputs.defaults`, `interp.limits`);
-- a header's `spec:include` of a file the tool does not resolve, such as an unlocked
-  remote or project file (`spec.include`);
+- a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
+  component or one read with the feature flag `ci_spec_include_own_context` off
+  (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
+  missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
+  `spec.include` entry;
 - a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
   content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`
   (`SRC010`): see [Lock external includes](../how-to/lock-external-includes.md);

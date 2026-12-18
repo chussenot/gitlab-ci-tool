@@ -171,8 +171,8 @@ func TestUnsupportedIsIncomplete(t *testing.T) {
 }
 
 // TestHeaderIsInterpolated: a file with a spec: header is interpolated in
-// stage 1; what the tool does not reproduce (a remote spec:include) is not
-// checked.
+// stage 1; what the tool does not reproduce (an unlocked remote spec:include,
+// SRC007) is not checked.
 func TestHeaderIsInterpolated(t *testing.T) {
 	r := run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs:\n    v:\n      default: x\n---\njob:\n  script: echo $[[ inputs.v ]]\n")}, engine.Options{})
 	n, _ := r.Snapshot(prov.StageLoaded)
@@ -182,7 +182,7 @@ func TestHeaderIsInterpolated(t *testing.T) {
 	r = run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  include: [https://example.com/a.yml]\n---\njob:\n  script: x\n")}, engine.Options{})
 	found := false
 	for _, d := range r.Diags.All() {
-		found = found || d.Feature == "spec.include"
+		found = found || d.Code == diag.SRCNotLocked
 	}
 	if r.Complete || !found {
 		t.Errorf("complete=%v diags=%v", r.Complete, r.Diags.All())
