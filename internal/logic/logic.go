@@ -80,6 +80,7 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		c.validateDependencies(j)
 		c.validateNeeds(j)
 		c.validateEnvironment(j)
+		c.validatePagesPublish(j)
 	}
 	c.checkCircularDependencies()
 
@@ -226,6 +227,19 @@ func (c *checker) validateEnvironment(j *job) {
 		return
 	}
 	c.errorAt(diag.LOGOnStopAction, at, sp, "%s job: on_stop job %s needs to have action stop defined", j.name, onStop)
+}
+
+// validatePagesPublish is validate_job_pages_publish!.
+func (c *checker) validatePagesPublish(j *job) {
+	pages := get(j.value, "pages")
+	if pages == nil || pages.Map() == nil {
+		return
+	}
+	_, hasPublish := j.value.Get("publish")
+	if _, nested := pages.Get("publish"); hasPublish && nested {
+		c.errorAt(diag.LOGPagesPublish, j.path.Key("pages"), spanOf(pages, j.cfg),
+			"%s job: use either %s:publish or %s:pages:publish", j.name, j.name, j.name)
+	}
 }
 
 // stageIndex is @stages.index(stage), -1 for nil.

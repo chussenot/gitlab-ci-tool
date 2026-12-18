@@ -205,6 +205,7 @@ Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 | `LOG012` | error | Circular needs | `The pipeline has circular dependencies: topological sort failed: [<names>]` |
 | `LOG013` | error | Undefined dependency | `<job> job: undefined dependency: <name>` |
 | `LOG014` | error | Dependency in a later stage | `<job> job: dependency <name> is not defined in current or prior stages` |
+| `LOG015` | error | Pages publish path given twice | `<job> job: use either <job>:publish or <job>:pages:publish` |
 
 - **`LOG001`** (`diag.LOGStageUndefined`): A job's stage, written or the implicit `test`, is not in `stages` (`.pre` and `.post` included). GitLab raises at the first logical error: the GitLab view holds only the first, the extended view every one. Upstream: `lib/gitlab/ci/yaml_processor.rb:92`.
 - **`LOG002`** (`diag.LOGStageReserved`): A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies. Upstream: `ee/lib/ee/gitlab/ci/yaml_processor.rb:28`.
@@ -220,6 +221,7 @@ Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 - **`LOG012`** (`diag.LOGCycle`): The job needs form a cycle: the first strongly connected component of several jobs TSort completes, names in Ruby inspect form. Upstream: `lib/gitlab/ci/yaml_processor/dag.rb:21`.
 - **`LOG013`** (`diag.LOGDependencyUndefined`): A job's `dependencies` names a job that is not in the configuration; hidden jobs do not count. Checked after the job's stage and before its needs. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
 - **`LOG014`** (`diag.LOGDependencyStageOrder`): A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.
+- **`LOG015`** (`diag.LOGPagesPublish`): A job with a `pages:` hash sets `publish` and `pages:publish` both. Upstream: `lib/gitlab/ci/yaml_processor.rb:200-205`.
 
 ## `RUL`
 

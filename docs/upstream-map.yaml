@@ -355,10 +355,10 @@ entries:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
-    note: "stage, dependencies, needs and on_stop checks with EE's reserved-stage check; trigger:include, pages:publish, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs, on_stop and pages:publish checks with EE's reserved-stage check; trigger:include, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
-        lines: 64-199
+        lines: 64-205
       - path: ee/lib/ee/gitlab/ci/yaml_processor.rb
         lines: 17-29
   - go: internal/logic/dag.go
@@ -395,3 +395,33 @@ entries:
     note: "the syntax of variables expressions is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/policy.rb
+  - go: internal/entry/keyword/release.go
+    note: "a release that is not a hash is reported as TOOL; released_at is decided for the extended calendar form only"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/release.rb
+      - path: lib/gitlab/ci/config/entry/release/assets.rb
+      - path: lib/gitlab/ci/config/entry/release/assets/links.rb
+      - path: lib/gitlab/ci/config/entry/release/assets/link.rb
+      - path: app/models/commit.rb
+      - path: lib/gitlab/git_ref_validator.rb
+  - go: internal/entry/keyword/pages.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/pages.rb
+      - path: lib/gitlab/ci/config/entry/publish.rb
+  - go: internal/entry/keyword/coverage.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/coverage.rb
+  - go: internal/entry/keyword/hooks.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/hooks.rb
+  - go: internal/entry/keyword/id_token.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/id_token.rb
+      - path: lib/gitlab/config/entry/composable_hash.rb
+  - go: internal/entry/keyword/job_input.go
+    note: "structure only: the typing of defaults (Ci::Inputs::Builder) is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/job_input.rb
+      - path: lib/gitlab/ci/config/entry/base_input.rb
+      - path: lib/ci/inputs/builder.rb
+      - path: lib/gitlab/config/entry/composable_hash.rb

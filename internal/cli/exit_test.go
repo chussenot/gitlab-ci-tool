@@ -63,7 +63,7 @@ func TestExitCodes(t *testing.T) {
 // TestCheckReportsValidOnlyOnExit0: check says "valid" exactly when it exits
 // 0, and otherwise says what was not checked or that it is invalid.
 func TestCheckReportsValidOnlyOnExit0(t *testing.T) {
-	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "release"} {
+	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "inputs"} {
 		for _, format := range []string{"text", "json"} {
 			got := runIn(t, fixture(fx), "check", "--format", format)
 			valid := strings.Contains(got.stdout, "is valid") || strings.Contains(got.stdout, `"verdict": "valid"`)

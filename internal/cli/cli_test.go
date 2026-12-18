@@ -132,7 +132,8 @@ var goldenCases = []goldenCase{
 	{"check-logical-error", "logical-error", []string{"check"}, 1},
 	{"check-expression", "expression", []string{"check"}, 2},
 	{"check-expression-json", "expression", []string{"check", "--format", "json"}, 2},
-	{"check-release", "release", []string{"check"}, 2},
+	{"check-release", "release", []string{"check"}, 0},
+	{"check-inputs", "inputs", []string{"check"}, 2},
 	{"check-missing-include", "missing-include", []string{"check"}, 1},
 	{"check-missing-include-json", "missing-include", []string{"check", "--format", "json"}, 1},
 	{"check-typed-rewrite", "typed-rewrite", []string{"check"}, 0},
@@ -144,7 +145,7 @@ var goldenCases = []goldenCase{
 	{"check-gitlab-entry-error", "entry-error", []string{"check", "--format", "gitlab"}, 1},
 	{"check-gitlab-failed", "missing-include", []string{"check", "--format", "gitlab"}, 1},
 	{"check-gitlab-warnings", "warnings", []string{"check", "--format", "gitlab"}, 0},
-	{"check-gitlab-incomplete", "release", []string{"check", "--format", "gitlab"}, 2},
+	{"check-gitlab-incomplete", "inputs", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
 	// usage

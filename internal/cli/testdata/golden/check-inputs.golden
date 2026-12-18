@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:4:5: warning TOOL001: jobs:a inputs: the input typing (types, defaults, options and regexps) is not checked (unsupported feature inputs.types): the analysis is incomplete from here
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - jobs:a inputs: the input typing (types, defaults, options and regexps) is not checked (unsupported feature inputs.types): the analysis is incomplete from here
+--- stderr ---
