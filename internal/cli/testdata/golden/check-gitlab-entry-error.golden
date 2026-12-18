@@ -1,4 +1,4 @@
 exit: 1
 --- stdout ---
-{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[]}
+{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[],"jobs":[]}
 --- stderr ---

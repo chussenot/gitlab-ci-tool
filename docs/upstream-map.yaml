@@ -138,7 +138,7 @@ entries:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 22-22
   - go: internal/cli/lint.go
-    note: "the CI Lint answer of check --format gitlab; jobs is omitted, the include identity fields are null and not_checked is the tool's own"
+    note: "the CI Lint answer of check --format gitlab; jobs is the static check's (yaml_processor_result_to_jobs), absent on exit 2; the include identity fields are null and not_checked is the tool's own"
     upstream:
       - path: lib/api/entities/ci/lint/result.rb
       - path: lib/api/entities/ci/lint/result/include.rb

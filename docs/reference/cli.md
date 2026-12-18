@@ -63,17 +63,19 @@ error, so that a script written against the API can read it. The exit code is th
 | `warnings` | The warnings of the GitLab view, in order, at most 25 (GitLab's `Warnings::MAX_LIMIT`) |
 | `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) |
 | `includes` | One object per include, keys `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`; `null` when `merged_yaml` is. `blob`, `raw`, `context_project` and `context_sha` name the GitLab instance, project and commit, which the tool does not know: they are always `null` |
+| `jobs` | The API's `jobs` under `include_jobs=true`, for a static check. On exit 0, one object per job, stage by stage in the order of `stages`, keys `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure`, `needs`; the scripts and `tag_list` are `[]` when the job has none, the other keys `null`. On exit 1, `[]`, as GitLab prints for an invalid configuration. On exit 2 the key is absent: the tool cannot know which jobs GitLab would list |
 | `not_checked` | Only when the analysis is incomplete, which is always the case on exit 2 and can be on exit 1 (`errors` may then lack errors GitLab reports): one string per diagnostic that made the analysis incomplete (an unsupported feature, an unreadable source), in order, never empty. On exit 2 `valid` is `false` even when `errors` is empty |
 | `uncertain_errors` | Only when not empty, which happens only on an incomplete analysis: the errors of the GitLab view that come after something not checked, in order. GitLab may or may not report them (for example `jobs config should contain at least one visible job` when every job comes from a skipped template), so they are kept out of `errors` |
 
-The API's `jobs` key (`include_jobs`) is not printed. The API reads the content as
+`jobs` is always printed as the API does with `include_jobs=true`; there is no flag to
+leave it out. The API reads the content as
 CI Lint does, so `--format gitlab` implies `--mode lint`. An explicit `--mode pipeline`
 is honoured: an error of the include or YAML stages then carries the
 `` `.gitlab-ci.yml`: `` prefix that the API's never does.
 
 ```console
 $ gitlab-ci-tool check --format gitlab
-{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[]}
+{"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[],"jobs":[]}
 ```
 
 ## Exit codes

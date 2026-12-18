@@ -136,6 +136,21 @@ every feature the tool reports a `TOOL` for, so the matrix row of a slice-2 keyw
 counting cases blocked by a slice-3 or later feature. Alternative rejected: documentation only,
 which leaves the matrix rows of slice-2 keywords reporting failures that belong elsewhere.
 
+### D10. `check --format gitlab` prints `jobs`, by exit code
+
+Decided by the owner on 2026-12-18 (bead `gct-t3a.3`). The key is always the API's under
+`include_jobs=true`, there is no flag: `Lint#yaml_processor_result_to_jobs` applied to
+`Result#stages` and `Result#builds` (D6), so twelve keys per job (`name`, `stage`,
+`before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`,
+`when`, `allow_failure`, `needs`), stage by stage. On exit 1 it is `[]`, as GitLab's for an
+invalid result, also when the analysis is incomplete: a certain error makes GitLab's result
+invalid. On exit 2 the key is absent: GitLab may list jobs the tool cannot build, and an
+absent key cannot be mistaken for "no job". The dry-run shape (`dry_run_convert_to_jobs`,
+without `only`, `except` and `needs`) is out of scope with pipeline simulation. The corpus
+checks the key against the recorded `Result#builds` reshaped as `lint.rb` does; no answer of
+a live instance with `include_jobs` is recorded, so the JSON printing of the API itself is
+verified only for the other keys.
+
 ## Risks / Trade-offs
 
 - [`json_schemer` messages are hard to reproduce for every schema] → ADR-0012 ports the
@@ -156,8 +171,5 @@ regenerated. No user data to migrate.
 
 ## Open Questions
 
-- Whether `check --format gitlab` should gain the CI Lint `jobs` key (the API's
-  `include_jobs`, a different shape from `Result#builds`). D10 of slice 2 deferred it to this
-  slice; no bead covers it, and leaving it out changes no other part of this change.
 - Whether job `inputs` typing should come forward from slice 4 so that `inputs` cases can exit
   0 in this slice.
