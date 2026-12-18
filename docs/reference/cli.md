@@ -6,9 +6,9 @@ audience: users
 
 # Command line
 
-`gitlab-ci-tool` composes a GitLab CI configuration made of local files and explains
-where every value comes from. It never runs a pipeline, and no command but
-[`lock --allow-network`](#lock) uses the network.
+`gitlab-ci-tool` composes a GitLab CI configuration, its local, template and locked
+external includes, and explains where every value comes from. It never runs a pipeline,
+and no command but [`lock --allow-network`](#lock) uses the network.
 `check` runs GitLab's stages 1 to 8, validates the keywords it supports and exits 0 only
 when it checked everything ([What `check` does not check](#what-check-does-not-check)).
 The design is in [Architecture §7](../explanation/architecture.md#7-command-line).
@@ -39,7 +39,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`; `lock` takes only `text`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
@@ -136,9 +136,9 @@ it resolved to and the SHA-256 of its content, which goes to
 `.gitlab-ci-tool/store/sha256/<digest>`. Commit both. Every other command reads them and
 nothing else: an include with no entry, or a store object whose bytes no longer match, is a
 `SRC` error that makes the result incomplete (exit 2); a recorded failure, such as a
-missing project file, is GitLab's error for it (exit 1). The format is in the `lockfile`
-specification of `openspec/changes/add-inputs-includes-lockfile` and
-[ADR-0014](../explanation/decisions/0014-lockfile-format.md).
+missing project file, is GitLab's error for it (exit 1). The format is in
+[Lockfile format](lockfile.md); the steps in
+[Lock external includes](../how-to/lock-external-includes.md).
 
 | Flag | Meaning |
 |---|---|
@@ -154,9 +154,9 @@ host, a body over `max_yaml_size_bytes`, an HTTP 5xx, a timeout or a connection 
 `SRC013` error and never an entry; an HTTP 4xx is locked as GitLab's error. Proxies are
 not used.
 
-In this slice the include stage does not yet read `remote`, `project` and `component`
-includes from the lockfile: they are still reported as not checked (`TOOL001`), so `lock`
-locks the templates a configuration includes and exits 2 when it meets one of them.
+`lock` does not look up the GitLab-maintained components an instance bundles
+([ADR-0013](../explanation/decisions/0013-component-version-resolution.md), step 3): it
+records such an address as `content not found`.
 
 ## diff
 
@@ -231,10 +231,19 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   such as `\pL{100}`) that it comes near the size at which RE2 refuses to compile it.
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
-- `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
-- includes the tool does not resolve: `remote`, `project`, `component` and `artifact`
-  (`include.*`, and `spec.include` for a header's `spec:include`), and the `include:rules`
-  clauses `changes:compare_to` (`rules.changes`) and `exists:project` (`include.rules`);
+- the typing of a job's `inputs:` keyword, and the few input values whose coercion the
+  tool does not reproduce (a binary string, a `!reference`, a `regex` RE2 may treat
+  differently) (`inputs.types`); interpolation with the feature flags
+  `ci_inputs_default_interpolation`, `ci_limit_interpolated_config_size` or
+  `ci_validate_spec_input_rules` turned on (`inputs.defaults`, `interp.limits`);
+- a header's `spec:include` of a file the tool does not resolve, such as an unlocked
+  remote or project file (`spec.include`);
+- a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
+  content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`
+  (`SRC010`): see [Lock external includes](../how-to/lock-external-includes.md);
+- the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
+  and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
+  other variables (`include.rules`);
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked

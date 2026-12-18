@@ -1,0 +1,123 @@
+---
+title: Lock external includes
+description: Pin the remote, project and component includes of a configuration in a committed lockfile, check it in CI with no network, and update it.
+audience: users
+---
+
+# Lock external includes
+
+`check` and every other analysis command never use the network. A `remote`, `project` or
+`component` include is read from `.gitlab-ci-tool.lock` and its store, which
+`gitlab-ci-tool lock --allow-network` writes. Until it is locked, such an include is not
+followed and `check` exits 2:
+
+```console
+$ gitlab-ci-tool check
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error SRC007: remote https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml)
+```
+
+`template:` includes need no lockfile: they come from the GitLab templates bundled with the
+tool. `artifact:` includes are not locked; GitLab rejects them outside a child pipeline.
+
+## Lock for the first time
+
+1. On a machine that can reach the GitLab instance, from the repository root:
+
+   ```console
+   $ gitlab-ci-tool lock --allow-network
+   .gitlab-ci-tool.lock: 1 entries, written
+   ```
+
+   It follows every include, nested ones and `spec:include` files included, and locks each
+   external request. If the configuration reads CI variables in include locations or
+   `include:rules`, pass the same `--context FILE` you will give `check`
+   ([context file](../reference/cli.md#context-file)): the lockfile records which context it
+   was resolved for.
+
+2. Check that the analysis is now complete:
+
+   ```console
+   $ gitlab-ci-tool check
+   GitLab view
+   -----------
+     nothing reported
+
+   Extended view
+   -------------
+     nothing reported
+
+   The configuration is valid: every stage ran and nothing out of scope was met.
+   ```
+
+   A request GitLab would fail on, such as a missing project file or an HTTP 404, is locked
+   as that failure: `check` then reports GitLab's error and exits 1.
+
+3. Commit `.gitlab-ci-tool.lock` and the `.gitlab-ci-tool/store/` directory. The store holds
+   the locked content; without it every entry is a `SRC008` error.
+
+## Read private projects and components
+
+`lock` reads projects and components through the API of `https://<server_fqdn>`:
+`gitlab.com`, or the `server_fqdn` of the context file. Without a token the requests are
+anonymous. Put a token in an environment variable and name it:
+
+```console
+$ GITLAB_TOKEN=… gitlab-ci-tool lock --allow-network
+$ gitlab-ci-tool lock --allow-network --token-env CI_LOCK_TOKEN
+```
+
+`GITLAB_TOKEN` is the default. The token is sent only to `server_fqdn`, in the
+`PRIVATE-TOKEN` header, and is written to no file, diagnostic or output. Access is that of
+the token's user. For an instance on a private or loopback address, add
+`--allow-private-network`. `lock` uses no proxy.
+
+## Check in CI
+
+Run `check` with `--locked` in the pipeline, with the `--context` given to `lock`, if any:
+
+```console
+$ gitlab-ci-tool check --locked
+```
+
+The job needs no token and no network. `--locked` turns a stale lockfile (resolved for
+another GitLab version or another context) from a warning into an error, and exits 2. A new
+include that nobody locked exits 2 with `SRC007`. Read the exit codes as in
+[Validate a configuration in CI](validate-in-ci.md).
+
+## Update the lockfile
+
+After adding or removing an include, run `lock --allow-network` again. It keeps every
+entry whose stored content still verifies, resolves only the new requests, and removes the
+entries and store objects no include uses:
+
+```console
+$ gitlab-ci-tool lock --allow-network
+.gitlab-ci-tool.lock: 0 entries, written
+```
+
+Without `--allow-network`, `lock` only prunes and re-locks templates; a request that needs
+the network is a `SRC012` error and `lock` exits 2.
+
+A lock entry pins what a branch, `~latest` or partial version pointed to when it was
+resolved; GitLab resolves it again on every pipeline. To follow it, resolve every request
+again:
+
+```console
+$ gitlab-ci-tool lock --allow-network --update
+.gitlab-ci-tool.lock: 1 entries, unchanged
+```
+
+`lock` rewrites the file only when an entry changed, so an unchanged lockfile leaves no diff
+to commit.
+
+The fields of the lockfile are in [Lockfile format](../reference/lockfile.md); the flags of
+`lock` in [Command line](../reference/cli.md#lock).

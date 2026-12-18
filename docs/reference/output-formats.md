@@ -155,7 +155,7 @@ the `include:` item, its index in the list), `null` for the root.
 
 | Member | Meaning |
 |---|---|
-| `documents` | `{"id", "kind", "display", "location"}` per document read, by id |
+| `documents` | `{"id", "kind", "display", "location"}` per document read, by id. `display` is the name positions use: the path of a local file, the URL of a remote one, `template:NAME`, `project:PROJECT@REF:FILE` (a local include made by such a file: `PROJECT@SHA:FILE`, the SHA cut to 12 digits), and for a component `component:ADDRESS (VERSION, step STEP, PROJECT@SHA:PATH)` from its [lock entry](lockfile.md#entry-types) |
 | `edges` | One per `include:` item, in GitLab's processing order |
 
 An edge has `parent` (document id), `child` (document id, `null` when nothing was loaded),

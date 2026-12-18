@@ -19,6 +19,8 @@ Using the tool:
   stages.
 - **[Validate a configuration in CI](validate-in-ci.md)**: gate on `check`, read its exit
   codes, and decide what to do when something was not checked.
+- **[Lock external includes](lock-external-includes.md)**: pin `remote`, `project` and
+  `component` includes in a committed lockfile, check offline in CI, update it.
 
 Working on the project:
 
