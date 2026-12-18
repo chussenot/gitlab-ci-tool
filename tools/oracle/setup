@@ -28,7 +28,7 @@ esac
 
 # The directories the oracle reads. Files outside them (a few service constants) are
 # read with `git show`, so a blobless clone fetches them on demand.
-sparse=(lib ee/lib gems app/models app/validators config/feature_flags ee/config/feature_flags
+sparse=(lib ee/lib gems app/models app/validators config/locales config/feature_flags ee/config/feature_flags
   config/initializers config/initializers_before_autoloader spec/lib/gitlab/ci)
 
 if [ ! -d "$GITLAB_DIR/.git" ]; then

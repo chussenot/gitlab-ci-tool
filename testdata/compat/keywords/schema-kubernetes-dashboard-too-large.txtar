@@ -36,11 +36,11 @@ j:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T08:40:32Z"
+    "recorded_at": "2026-12-18T09:38:54Z"
   },
   "valid": false,
   "errors": [
-    "jobs:j:environment:kubernetes dashboard is too large. maximum size allowed is 64 kb"
+    "jobs:j:environment:kubernetes dashboard is too large. maximum size allowed is 64 kib"
   ],
   "warnings": [],
   "yaml_error": null,

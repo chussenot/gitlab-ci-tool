@@ -31,7 +31,7 @@ func JSONSchema(feature, filename string, sizeLimit int) Check {
 			return
 		}
 		if sizeLimit > 0 && jsonSize(v, p.ruby34()) > sizeLimit {
-			p.add(diag.KEYLength, attr, "is too large. Maximum size allowed is "+strconv.Itoa(sizeLimit/1024)+" KB", v)
+			p.add(diag.KEYLength, attr, "is too large. Maximum size allowed is "+strconv.Itoa(sizeLimit/1024)+" KiB", v)
 			return
 		}
 		errs := schema.Validate(instance)

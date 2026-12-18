@@ -51,7 +51,7 @@ rejected by the schema. A selection:
 | `image: {docker: {platform: <65 × é>}}` | ``... string length at `/docker/platform` is greater than: 64`` (code points, not bytes) |
 | `dashboard: {flux_resource_path: p}` | `jobs:j:environment:kubernetes dashboard object at root is missing required properties: namespace` |
 | `dashboard: x` | `jobs:j:environment:kubernetes dashboard value at root is not an object` |
-| `dashboard: {namespace: <70,000 chars>}` | `jobs:j:environment:kubernetes dashboard is too large. maximum size allowed is 64 kb` (GitLab's size check) |
+| `dashboard: {namespace: <70,000 chars>}` | `jobs:j:environment:kubernetes dashboard is too large. maximum size allowed is 64 kib` (GitLab's size check) |
 | `managed_resources: {enabled: 1, x: 2}` | ``... managed resources value at `/enabled` is not a boolean``, ``... object property at `/x` is a disallowed additional property`` |
 | `run: [{name: 1a, script: echo}]` | ``jobs:j run object at `/0` is missing required properties: step``, ``... : func``, ``jobs:j run string at `/0/name` does not match pattern: ^[a-za-z_][a-za-z0-9_]*$``, ``... object property at `/0/script` is a disallowed additional property``, the pattern error again |
 | `run: [{name: a, step: s, func: f}]` | ``jobs:j run value at `/0` matches `not` schema`` (twice), ``... `/0/step` is a disallowed additional property``, ``... `/0/func` ...``, ``jobs:j run object at `/0` is missing required properties: script`` |
@@ -167,7 +167,7 @@ budget is short; it can be replaced by option 1 later without changing any inter
 - The probe inputs recorded here become fixtures before the code, with the 21 mined cases.
 - A GitLab re-pin re-copies the schema files; a check fails if they differ from the pinned
   checkout. A json_schemer bump in GitLab's lock is a re-port of the touched templates.
-- The `size_limit` check and its message (`is too large. maximum size allowed is 64 kb`) are
+- The `size_limit` check and its message (`is too large. maximum size allowed is 64 kib`) are
   GitLab's, not json_schemer's; they need `number_to_human_size` for 64 KiB only.
 - No new runtime dependency is added and ADR-0002's traceability rule covers
   the port.
