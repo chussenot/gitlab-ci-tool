@@ -3,6 +3,7 @@ package compat
 import (
 	"context"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -18,7 +19,8 @@ import (
 )
 
 // LocalEngine is the real engine (internal/engine: stages 1–5, the entry
-// stage and the logical checks) behind the Engine interface.
+// stage, the normaliser, the logical checks and Result#builds) behind the
+// Engine interface.
 //
 // It claims a field only when the engine computes it:
 //
@@ -34,14 +36,16 @@ import (
 //     or above it) is masked.
 //   - When the entry stage met nothing out of scope (no TOOL), warnings and
 //     composed ({stages, jobs}, null when the entry stage has an error) are
-//     computed too, and valid and errors when the verdict is certain: check
-//     exits 0 (valid, no error) or 1 (invalid, the GitLab view's errors: the
-//     entry stage's, or the first logical error). Stages and jobs
-//     (Result#builds, observation point O3) are not.
+//     computed too, and valid, errors, stages and jobs when the verdict is
+//     certain: check exits 0 (valid, no error; stages is Config#stages and
+//     jobs the engine's Result#builds, observation point O3) or 1 (invalid,
+//     the GitLab view's errors: the entry stage's, the normaliser's or the
+//     first logical error; stages and jobs null).
 //
 // A case that sets variables or feature flags, a result stages 1–5 report
 // incomplete (an unsupported feature, an unreadable source, an internal
-// error) and a value render cannot write are Unsupported.
+// error) and a value render cannot write are Unsupported. Observed.Blocked
+// names why, for every case it does not claim in full.
 type LocalEngine struct{}
 
 // syntaxPosition is the end of a Psych syntax error message.
@@ -50,7 +54,12 @@ var syntaxPosition = regexp.MustCompile(`at line (\d+) column (\d+)$`)
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
 	unsupported := Observed{Unsupported: true}
-	if len(c.FeatureFlags) > 0 || len(c.Variables) > 0 {
+	if len(c.FeatureFlags) > 0 {
+		unsupported.Blocked = []string{"case.feature-flags"}
+		return unsupported
+	}
+	if len(c.Variables) > 0 {
+		unsupported.Blocked = []string{"case.variables"}
 		return unsupported
 	}
 	fs := source.MemFS{}
@@ -61,6 +70,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	if c.Ruby != "" {
 		var err error
 		if prof, err = prof.WithSetting(gitlabversion.SettingRuby, c.Ruby); err != nil {
+			unsupported.Blocked = []string{"case.settings"}
 			return unsupported
 		}
 	}
@@ -72,14 +82,18 @@ func (LocalEngine) Run(c *Case) Observed {
 	for _, k := range keys {
 		var err error
 		if prof, err = prof.WithSetting(k, c.Settings[k]); err != nil {
+			unsupported.Blocked = []string{"case.settings"}
 			return unsupported
 		}
 	}
 	mode, err := include.ParseMode(c.Mode)
 	if err != nil {
+		unsupported.Blocked = []string{"case.mode"}
 		return unsupported
 	}
 	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof})
+	blocked := blockedBy(res.Diags)
+	unsupported.Blocked = blocked
 	if res.ExitCode == diag.ExitError {
 		return unsupported
 	}
@@ -122,6 +136,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	masked := entryrewrite.Unsettled(stage5, tools)
 	mv, ok := treeValue(merged, prof)
 	if !ok {
+		unsupported.Blocked = append(slices.Clip(blocked), "render.merged")
 		return unsupported
 	}
 	claimed := FieldYAMLError | FieldMerged | FieldIncludes
@@ -152,6 +167,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	}
 	obs := Observed{
 		Implemented: claimed,
+		Blocked:     blocked,
 		Merged:      mv,
 		MaskedPaths: masked,
 		Includes:    NewArray(items...),
@@ -176,8 +192,24 @@ func (LocalEngine) Run(c *Case) Observed {
 	case diag.ExitValid:
 		obs.Implemented |= FieldValid | FieldErrors
 		obs.Valid, obs.Errors = true, []string{}
+		if res.Builds == nil {
+			break
+		}
+		jobs, ok := treeValue(res.Builds, prof)
+		if !ok {
+			return unsupported
+		}
+		sn, _ := res.Composed().Get("stages")
+		obs.Stages = []string{}
+		for _, s := range sn.ItemSlice() {
+			t, _ := s.Text()
+			obs.Stages = append(obs.Stages, t)
+		}
+		obs.Implemented |= FieldStages | FieldJobs
+		obs.Jobs = jobs
 	case diag.ExitInvalid:
-		obs.Implemented |= FieldValid | FieldErrors
+		// GitLab's Result has no stages and no jobs when it has errors.
+		obs.Implemented |= FieldValid | FieldErrors | FieldStages | FieldJobs
 		for _, d := range res.Diags.GitLabView() {
 			if d.IsError() {
 				obs.Errors = append(obs.Errors, d.GitLab)
@@ -185,6 +217,27 @@ func (LocalEngine) Run(c *Case) Observed {
 		}
 	}
 	return obs
+}
+
+// blockedBy names what keeps a run from a certain, complete result: the
+// feature id of each TOOL diagnostic and the code of every other
+// incomplete one (an unreadable source, an internal error), in order of
+// first occurrence.
+func blockedBy(ds *diag.List) []string {
+	var out []string
+	for _, d := range ds.All() {
+		why := d.Feature
+		if d.Code != diag.TOOLUnsupported {
+			if !d.Code.Info().Incomplete && d.Code != diag.TOOLInternal {
+				continue
+			}
+			why = string(d.Code)
+		}
+		if !slices.Contains(out, why) {
+			out = append(out, why)
+		}
+	}
+	return out
 }
 
 // treeValue renders n as the oracle writes values (render.MergedJSON), false

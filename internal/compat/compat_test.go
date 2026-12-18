@@ -521,8 +521,8 @@ func TestRunStatuses(t *testing.T) {
 }
 
 // H1: matching compared fields are not a pass while the recording holds a
-// field the engine does not implement, a recorded null included; when only
-// stages and jobs (O3) are left, the case passes at O2.
+// field the engine does not implement, a recorded null included; stages and
+// jobs (O3) included: no case passes at O2.
 func TestRunPartialIsNotImplemented(t *testing.T) {
 	full := `{"stamp":{},"valid":false,"errors":["e"],"warnings":[],"yaml_error":null,"merged":{"a":1},"merged_yaml":"a: 1\n","stages":null,"jobs":null,"includes":[]}`
 	o := writeTree(t, map[string]string{"cases/a.txtar": archive(rec(full))})
@@ -534,7 +534,7 @@ func TestRunPartialIsNotImplemented(t *testing.T) {
 		})
 	}
 	_, m := statusOf(t, o, engine(slice1, false))
-	if r := m["a.txtar"]; r.Status != StatusPassO2 || strings.Join(r.NotCompared, ",") != "stages,jobs" {
+	if r := m["a.txtar"]; r.Status != StatusNotImplemented || strings.Join(r.NotCompared, ",") != "stages,jobs" {
 		t.Fatalf("recorded null stages and jobs, not claimed: %+v", r)
 	}
 	_, m = statusOf(t, o, engine(slice1&^FieldWarnings, false))
