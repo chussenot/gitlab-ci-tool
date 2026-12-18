@@ -3,10 +3,11 @@
 package engine
 
 import (
+	"strings"
+
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
-	"strings"
 )
 
 // resultEntry names the GitLab class in the normalize derivations of the
