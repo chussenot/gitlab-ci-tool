@@ -265,3 +265,18 @@ produced. Details the format page leaves open:
   the stack before about 1500 levels, so deeper configs cannot be recorded.
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.
+
+## Arrange tier-3 access (gitlab.com)
+
+Tier 3 is the gitlab.com probe of [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
+It is not set up yet, and nothing before slice 5 needs it. Only the repository owner can do
+this:
+
+1. On gitlab.com, create a private, empty project to use as a scratch project.
+2. In that project, create a project access token with the `api` scope and the Developer
+   role, with a short expiry.
+3. In this repository's GitHub settings, add two Actions repository secrets:
+   `GITLAB_COM_TOKEN` (the token) and `GITLAB_COM_PROJECT` (the project's numeric id).
+
+The token goes in the secrets only: never in the repository, an issue or a chat. When it
+expires, create a new one and replace the secret.
