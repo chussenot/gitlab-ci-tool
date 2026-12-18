@@ -1,4 +1,4 @@
-package entry
+package untrusted
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// re2Verdict says whether RE2 compiles pattern, as RE2::Regexp.new(pattern,
+// Verdict says whether RE2 compiles pattern, as RE2::Regexp.new(pattern,
 // log_errors: false).ok? of the re2 gem GitLab bundles. Go's regexp/syntax is
 // a port of RE2's parser, so it decides, except where the two are known to
 // differ; each difference was established by probing the pinned gem
@@ -30,7 +30,7 @@ import (
 //
 // certain is false when the verdict is not decided: the caller reports the
 // value as not checked.
-func re2Verdict(pattern string) (valid, certain bool) {
+func Verdict(pattern string) (valid, certain bool) {
 	if !utf8.ValidString(pattern) {
 		return false, false
 	}

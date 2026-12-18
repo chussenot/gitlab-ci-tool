@@ -1,4 +1,4 @@
-package entry
+package untrusted
 
 // re2Groups are the names `\p{Name}` accepts in the RE2 GitLab runs: libre2
 // 2025-11-05, bundled by the re2 gem 2.29.0 of the GitLab 19.7 Gemfile.lock.
