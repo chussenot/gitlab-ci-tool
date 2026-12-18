@@ -68,7 +68,7 @@ A lock entry recording `project-not-found`, `ref-not-found`, `file-not-found` or
 - **THEN** the GitLab view holds ``Project `group/lib` reference `nope` does not exist!`` and `check` exits 1 (fixture `include/project-ref-not-found`)
 
 ### Requirement: remote includes read locked bytes
-A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
+A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status (a 4xx; 408, 425, 429 and 5xx are never recorded) SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
 
 #### Scenario: HTTP 404 recorded
 - **WHEN** the lock records `http-status` 404 for the URL

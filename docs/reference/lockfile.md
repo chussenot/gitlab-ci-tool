@@ -48,14 +48,19 @@ appears in `key`, `request`, `resolved` or `failure`, the file holds GitLab's ma
 (`[MASKED]` followed by `x` up to the value's byte length), the form every diagnostic shows,
 and `check` finds the entry by it. Only `lock --allow-network` sends the real value.
 
-A failure is recorded only when GitLab reports it the same way on every attempt. Timeouts,
-connection errors, HTTP 5xx and refused fetches are never recorded (`SRC013`).
+A failure is recorded only when GitLab would report it with certainty, the same way on every
+attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, and a
+project an anonymous request cannot see or whose repository it cannot read are never
+recorded: the request is not resolved (`SRC013`). With a token, `project-not-found` is
+recorded for a project the token's user cannot see or read, since GitLab's message is the
+same for a missing project and a hidden one; a moved project is `project-not-found` for
+anyone.
 
 ## Entry types
 
 | `type` | Key fields | `request` | `resolved` | Content | Failures |
 |---|---|---|---|---|---|
-| `remote` | URL | `url` | `url` | The response body | `http-status` (`failure.status`: the 4xx code), `empty-response` |
+| `remote` | URL | `url` | `url` | The response body | `http-status` (`failure.status`: the 4xx code, not 408, 425 or 429), `empty-response` |
 | `project-file` | `<project>@<ref>:<file>` | `project` (downcased), `ref` (as written, `HEAD` when absent), `file` (leading slashes removed) | `project`, `sha`, `file` | The file's bytes | `project-not-found`, `ref-not-found`, `file-not-found`, `file-empty` |
 | `project-tree` | `<project>@<ref>` | `project`, `ref` | `project`, `sha` | The tree's blob paths, sorted bytewise, one per line | `project-not-found`, `ref-not-found` |
 | `component` | The expanded address | `address` | `project`, `sha`, `path`, `name`, `version` (empty unless a catalog release), `reference` (the text after `@`), `step` | The template file | `component-error` (`failure.message`: GitLab's text after ``Component '<address>' - ``) |

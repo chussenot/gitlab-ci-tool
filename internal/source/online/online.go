@@ -15,9 +15,10 @@
 // some; the gitlab source sends Token in PRIVATE-TOKEN and never anywhere else.
 //
 // What is locked follows remote.rb: a 4xx is GitLab's error, the same on
-// every attempt (http-status); a 5xx, a timeout or a connection error is
-// transient and is an error, never an entry. GitLab retries those three
-// times; lock tries once and reports them.
+// every attempt (http-status); a 5xx, a 408, 425 or 429 (lock.Transient), a
+// timeout or a connection error depends on the moment and is an error, never
+// an entry. GitLab retries 5xx and transport errors three times; lock tries
+// once and reports them.
 package online
 
 import (
@@ -202,7 +203,7 @@ func (s *Sources) remote(ctx context.Context, raw string) (*lock.Resolution, err
 	switch {
 	case err != nil:
 		return nil, err
-	case code >= 400 && code < 500:
+	case code >= 400 && code < 500 && !lock.Transient(code):
 		return &lock.Resolution{Outcome: lock.HTTPStatus, Failure: &lock.Failure{Status: code}}, nil
 	case code >= 200 && code < 300 && len(body) == 0:
 		// HTTParty reads an empty body as no response (remote.rb:140).

@@ -63,6 +63,9 @@ Forces:
    `http-status`, `component-error`, …) with the parameters GitLab's message needs. Transient
    failures (timeouts, connection errors, HTTP 5xx) are never locked: `lock` reports them and
    leaves the request unresolved.
+   *2026-12-18 (owner decision, gct-f1m.12):* only failures GitLab would report with certainty
+   are locked; HTTP 408, 425 and 429 count as transient, and a project an anonymous request
+   cannot see or read is not resolved (`SRC013`), as ADR-0013 does for components.
 5. **Comparisons exclude time.** `generated_at` and each entry's `resolved_at` are written for
    people and ignored by every comparison; `lock` does not rewrite a file whose other content
    is unchanged.

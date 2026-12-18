@@ -66,6 +66,7 @@ func lockNet() *fakeNet {
 		routes: map[string]string{
 			"GET https://example.com/ci.yml":                                                                  remoteBody,
 			"GET https://example.com/missing.yml":                                                             "404 not found",
+			"GET https://example.com/busy.yml":                                                                "429 slow down",
 			"GET " + api + "/projects/group%2Flib":                                                            `{"id":7,"path_with_namespace":"Group/Lib"}`,
 			"GET " + api + "/projects/7/repository/commits/v1":                                                `{"id":"` + shaV1 + `"}`,
 			"GET " + api + "/projects/7/repository/commits/" + shaV1:                                          `{"id":"` + shaV1 + `"}`,
@@ -95,6 +96,7 @@ func lockNet() *fakeNet {
 // temporary directory, the lockfile it writes, then check and includes
 // reading it, with every request answered in memory.
 func TestLockGoldens(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "") // every request is anonymous
 	for _, tc := range []struct {
 		name, ci string
 		args     []string
@@ -113,6 +115,10 @@ func TestLockGoldens(t *testing.T) {
 		// not resolved, whatever GitLab would answer (ADR-0013).
 		{"lock-component-branch", "include:\n  - component: gitlab.com/group/plain/build@main\n", []string{"--allow-network"}, "", nil},
 		{"lock-component-not-visible", "include:\n  - component: gitlab.com/group/hidden/build@1.0.0\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		// Access- and time-dependent answers are not resolved, not locked:
+		// anonymous, a project GitLab may show the pipeline's user; a 429.
+		{"lock-project-not-visible", "include:\n  - project: group/hidden\n    ref: v1\n    file: a.yml\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		{"lock-remote-429", "include: https://example.com/busy.yml\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
 		{"lock-network-disabled", "include: https://example.com/ci.yml\njob:\n  script: echo\n", nil, "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -152,9 +152,12 @@ missing project file, is GitLab's error for it (exit 1). The format is in
 `lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
 GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
 the lockfile only when its content, timestamps excluded, changed. A redirect to another
-host, a body over `max_yaml_size_bytes`, an HTTP 5xx, a timeout or a connection error is a
-`SRC013` error and never an entry; an HTTP 4xx is locked as GitLab's error. Proxies are
-not used.
+host, a body over `max_yaml_size_bytes`, an HTTP 408, 425, 429 or 5xx, a timeout or a
+connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
+GitLab's error. Without a token, a project the API does not show, or whose repository it
+refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as
+`project-not-found`, GitLab's message for a missing project and a hidden one alike. Proxies
+are not used.
 
 A component is resolved as the token's user, in GitLab's order
 ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's
