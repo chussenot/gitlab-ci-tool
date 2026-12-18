@@ -6,7 +6,7 @@ audience: contributors
 
 # Testing strategy
 
-> Status: **partly implemented (slice 2)**. Implemented: the unit, stage golden, CLI golden,
+> Status: **partly implemented (slice 3)**. Implemented: the unit, stage golden, CLI golden,
 > compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
 > and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
 > scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is

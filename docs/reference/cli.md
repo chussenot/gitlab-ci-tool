@@ -94,28 +94,38 @@ the merged configuration and exits 1.
 ## What `check` does not check
 
 `check` checks the stages in [Architecture](../explanation/architecture.md): loading,
-includes, `extends`, `!reference`, the entries of the core keywords (`KEY` codes), the
-expansion of `parallel` (`NRM001`: an undefined `$[[ matrix.NAME ]]` in `needs`) and the
-logical checks on the expanded jobs (`LOG001` to `LOG015`: the job's stage exists, `needs`
-and `dependencies` point to jobs in current or prior stages, `environment:on_stop`,
-`pages:publish`, cycles in `needs`).
+includes, `extends`, `!reference`, the entries of every keyword (`KEY` codes), the
+expansion of `parallel` and `parallel:matrix`, `needs:parallel:matrix` included (`NRM001`:
+an undefined `$[[ matrix.NAME ]]` in `needs`), the logical checks on the expanded jobs
+(`LOG001` to `LOG016`: the job's stage exists, `needs` and `dependencies` point to jobs in
+current or prior stages, `environment:on_stop`, `pages:publish`, `identity`, cycles in
+`needs`) and GitLab's `Result#builds`, the jobs `check --format gitlab` prints. The EE
+keywords `secrets`, `identity` and `dast_configuration` are checked from recorded EE
+behaviour (`edition: ee`; no CE behaviour is claimed).
 What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not checked`
-(`not_checked` in JSON) and answers with exit 2, never 0:
+(`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
+the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
-- `rules:if` and `only:variables` expressions;
-- Onigmo regular expressions in `rules:changes` and `rules:exists`;
+- CI expressions: `rules:if`, `include:rules:if`, `only:variables` (`expr`);
+- Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
+- `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
+- includes the tool does not resolve: `template`, `remote`, `project`, `component`,
+  `artifact`, `include:rules`, and variables in an include location (`include.*`);
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
-  against GitLab's schema, with GitLab's messages;
-- the `parallel` of a need;
-- what is left of the slice-3 keywords: a `release` that is not a hash, typed job `inputs`,
-  and a valid `parallel` until the normalised jobs are compared (the `keyword.*` and
-  `normalize.*` ids of the matrix);
-- the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record (the
-  EE keywords `secrets`, `identity` and `dast_configuration` are otherwise checked, from
-  recorded EE behaviour: `edition: ee`; no CE behaviour is claimed);
-- includes the tool does not resolve (`remote`, `project`, `template`, `component`).
+  against GitLab's schema, with GitLab's messages (`keyword.schema`);
+- the cases where GitLab raises a Ruby error on a `release`: a value that is not a hash, a
+  `released_at` that is not a string or is in an ISO 8601 form the tool does not parse, a
+  `ref` that is not a string (`keyword.release`);
+- the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
+  (`keyword.secrets`);
+- `parallel:matrix` value aliases under the feature flag `ci_parallel_matrix_value_alias`
+  (`keyword.parallel`), and the normaliser's needs size limit under the feature flag
+  `ci_check_limits_during_job_normalization` (`normalize.parallel`);
+- a parsed YAML value whose size is too close to `max_yaml_size_bytes` for the tool's
+  estimate to decide (`yaml.limits.parsed-size`), and the few YAML constructs the tool
+  cannot represent (alias cycles, some Ruby tags).
 
 The status of each feature is in the generated [compatibility
 matrix](gitlab-compatibility.md#matrix). To use these answers in a pipeline, see
