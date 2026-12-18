@@ -39,6 +39,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
+| `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
 
 Standard output carries only the result. In text mode the diagnostics of every command
 but `check` go to standard error. JSON output is one object with `"schema":
@@ -91,6 +92,25 @@ $ gitlab-ci-tool check --format gitlab
 error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
 the merged configuration and exits 1.
 
+## Context file
+
+`--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
+usage error naming the file and the field (exit 3). The tool reads no environment variable.
+
+```json
+{"schema": "gitlab-ci-tool/context/v1",
+ "variables": [{"key": "DIR", "value": "ci", "masked": false, "file": false}],
+ "inputs": {}, "project": {"full_path": "group/app", "sha": "…"},
+ "server_fqdn": "gitlab.com", "changed_paths": ["ci/a.yml"]}
+```
+
+`variables` are the configuration variables include locations and `include:rules` read; a
+masked value is masked in every message. `changed_paths` is the push's changed files for
+`rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),
+`[]` means nothing changed; `--mode lint` ignores it, as CI Lint has no push. A variable
+read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
+for the context given.
+
 ## What `check` does not check
 
 `check` checks the stages in [Architecture](../explanation/architecture.md): loading,
@@ -108,7 +128,8 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 (`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
-- CI expressions: `rules:if`, `include:rules:if`, `only:variables` (`expr`);
+- the CI expression constructs the tool does not evaluate, such as a regular expression
+  compared with `==` (`expr`);
 - Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
 - a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
   decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
@@ -117,8 +138,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
-- includes the tool does not resolve: `template`, `remote`, `project`, `component`,
-  `artifact`, `include:rules`, and variables in an include location (`include.*`);
+- includes the tool does not resolve: `remote`, `project`, `component`, `artifact` and
+  `include:inputs` (`include.*`), and the `include:rules` clauses `changes:compare_to`
+  (`rules.changes`) and `exists:project` (`include.rules`);
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
