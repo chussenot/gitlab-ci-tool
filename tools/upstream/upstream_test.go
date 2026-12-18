@@ -101,6 +101,10 @@ func TestUnmappedHeaderFails(t *testing.T) {
 	if probs := Check(root, "", mapped); len(probs) != 0 {
 		t.Errorf("Check: %v", probs)
 	}
+	ee, _ := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p\n    upstream:\n      - path: lib/gitlab/ci/foo.rb\n      - path: ee/lib/ee/foo.rb\n"))
+	if probs := Check(root, "", ee); len(probs) != 1 || !strings.Contains(probs[0], "under ee/") {
+		t.Errorf("an ee/ upstream is not refused: %v", probs)
+	}
 }
 
 // TestRepositoryMap checks the real map and the real internal/ tree: every
