@@ -72,3 +72,5 @@ LOG009 LOGOnStopEnvironmentName
 LOG010 LOGOnStopAction
 LOG011 LOGSelfNeed
 LOG012 LOGCycle
+LOG013 LOGDependencyUndefined
+LOG014 LOGDependencyStageOrder

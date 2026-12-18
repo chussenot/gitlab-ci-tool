@@ -65,6 +65,17 @@ func TestScenarios(t *testing.T) {
 			"a job: on_stop job s have different environment name"},
 		{"string environment", `{a: {script: [x], environment: e}, b: {script: [x], environment: {name: e, on_stop: a}}}`,
 			"b job: on_stop job a needs to have action stop defined"},
+		{"dependencies", `{build: {stage: build, script: [x]}, test: {script: [x], dependencies: [build, test]}, deploy: {stage: deploy, script: [x], dependencies: []}}`, ""},
+		{"undefined dependency", `{a: {script: [x], dependencies: [ghost, ghost2]}}`, "a job: undefined dependency: ghost"},
+		{"hidden dependency", `{.h: {script: [x]}, a: {script: [x], dependencies: [.h]}}`, "a job: undefined dependency: .h"},
+		{"later-stage dependency", `{a: {stage: build, script: [x], dependencies: [b]}, b: {stage: test, script: [x]}}`,
+			"a job: dependency b is not defined in current or prior stages"},
+		{"dependency stage missing", `{a: {stage: build, script: [x], dependencies: [b]}, b: {stage: nope, script: [x]}}`,
+			"a job: dependency b is not defined in current or prior stages|b job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post"},
+		{"stage before dependencies", `{a: {stage: nope, script: [x], dependencies: [ghost]}}`,
+			"a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post|a job: undefined dependency: ghost"},
+		{"dependencies before needs", `{a: {script: [x], needs: [b], dependencies: [b]}, b: {stage: deploy, script: [x]}}`,
+			"a job: dependency b is not defined in current or prior stages|a job: need b is not defined in current or prior stages"},
 		{"three-job cycle", `{job_a: {script: [x], needs: [job_c]}, job_b: {script: [x], needs: [job_a]}, job_c: {script: [x], needs: [job_b]}}`,
 			`The pipeline has circular dependencies: topological sort failed: ["job_a", "job_c", "job_b"]`},
 		{"cycle through another job", `{a: {script: [x], needs: [b]}, b: {script: [x], needs: [c]}, c: {script: [x], needs: [b]}}`,
@@ -97,14 +108,14 @@ func TestEntryErrorFirst(t *testing.T) {
 	}
 }
 
-// TestLaterSlice: a dependency is reported as TOOL, and a logical error after
-// it, or after a TOOL of the entry stage, is not certain.
+// TestLaterSlice: a logical error after a TOOL of the entry stage is not
+// certain, and the normaliser's limits are reported as TOOL.
 func TestLaterSlice(t *testing.T) {
-	_, ds := run(t, `{a: {script: [x], dependencies: [ghost]}, b: {stage: nope, script: [x]}}`, gitlabversion.DefaultProfile())
-	if len(ds) != 2 || ds[0].Code != diag.TOOLUnsupported || ds[1].Code != diag.LOGStageUndefined || ds[1].Certain {
-		t.Errorf("dependencies: %v", ds)
+	res, ds := run(t, `{a: {script: [x], parallel: 2}, b: {script: [x], dependencies: [a, ghost]}}`, gitlabversion.DefaultProfile())
+	if res.Complete() || len(ds) != 1 || ds[0].Code != diag.LOGDependencyUndefined || ds[0].Certain {
+		t.Errorf("parallel dependency: complete %v, %v", res.Complete(), ds)
 	}
-	res, ds := run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
+	res, ds = run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
 	if res.Complete() || len(ds) != 1 || ds[0].GitLab != "test job: undefined need: unknown_job" || ds[0].Certain {
 		t.Errorf("rules:if: complete %v, %v", res.Complete(), ds)
 	}

@@ -65,6 +65,7 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 - [x] 11.1 Port the stage, needs and environment checks of `YamlProcessor#run_logical_validations!` (with the EE reserved-stage check) into `internal/logic`, first error in the GitLab view and every error in the extended view as `LOG` diagnostics; verify the `logic.stages`, `logic.needs` and `logic.environment` cases of slice 2, messages byte-exact
 - [x] 11.2 Port `YamlProcessor::Dag` (Ruby `TSort`: self-dependency, then the first strongly connected component in push order); verify the `logic.dag` cases and the scenarios of the `logical-validation` spec
 - [x] 11.3 Report the stage-8 checks of later-slice keywords through their stage-6 `TOOL` diagnostics and mark `LOG` diagnostics not certain after any `TOOL`; verify a `dependencies` case exits 2 and a `rules:if` case reports its need error as not certain
+- [x] 11.4 Port `validate_job_dependencies!` (gct-auo.13): undefined dependency and stage order, after the stage check and before the needs check, and remove its `TOOL`; verify the four recorded dependency errors and the two valid cases match GitLab exactly and a dependency on a `parallel` job stays not certain
 
 ## 12. Wire stage 6 into the engine and the CLI (gct-mn1)
 

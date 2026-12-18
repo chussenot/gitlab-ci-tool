@@ -342,7 +342,7 @@ entries:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
-    note: "stage, needs and on_stop checks with EE's reserved-stage check; dependencies, trigger:include, pages:publish, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs and on_stop checks with EE's reserved-stage check; trigger:include, pages:publish, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 64-199

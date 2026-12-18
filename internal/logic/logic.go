@@ -77,10 +77,7 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 	for i := range c.jobs {
 		j := &c.jobs[i]
 		c.validateStage(j)
-		if deps := get(j.value, "dependencies"); len(items(deps)) > 0 {
-			c.tool(prov.StageLogic, j.path.Key("dependencies"), spanOf(deps, j.cfg), "keyword.other",
-				j.name+": the dependencies are not checked against the jobs and stages (unsupported feature keyword.other)")
-		}
+		c.validateDependencies(j)
 		c.validateNeeds(j)
 		c.validateEnvironment(j)
 	}
@@ -116,6 +113,19 @@ func (c *checker) validateStage(j *job) {
 	}
 }
 
+// validateDependencies is validate_job_dependencies!. A dependency on a job
+// parallel expands is renamed by the normaliser; the entry stage reports
+// parallel as TOOL, so such a result is incomplete before stage 8.
+func (c *checker) validateDependencies(j *job) {
+	deps := get(j.value, "dependencies")
+	at := j.path.Key("dependencies")
+	for i, d := range items(deps) {
+		if !c.validateDependency(j, rubyToS(d), d, at.Index(i), "dependency", false) {
+			return
+		}
+	}
+}
+
 // validateNeeds is validate_job_needs!: the job's needs, then each rule's.
 func (c *checker) validateNeeds(j *job) {
 	c.validateNeedsSpecification(j, get(j.value, "needs"), j.path.Key("needs"))
@@ -137,7 +147,7 @@ func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.P
 		nameNode := get(n, "name")
 		name := rubyToS(nameNode)
 		optional := truthy(get(n, "optional"))
-		if !c.validateDependency(j, name, nameNode, at, optional) {
+		if !c.validateDependency(j, name, nameNode, at, "need", optional) {
 			return
 		}
 		names = append(names, name)
@@ -154,18 +164,22 @@ func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.P
 	}
 }
 
-// validateDependency is validate_job_dependency! for a need. It returns false
-// where Ruby raises.
-func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, at prov.Path, optional bool) bool {
+// validateDependency is validate_job_dependency!, depType "need" or
+// "dependency". It returns false where Ruby raises.
+func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, at prov.Path, depType string, optional bool) bool {
 	sp := spanOf(nameNode, j.cfg)
+	undefined, order := diag.LOGNeedUndefined, diag.LOGNeedStageOrder
+	if depType == "dependency" {
+		undefined, order = diag.LOGDependencyUndefined, diag.LOGDependencyStageOrder
+	}
 	if c.byName[name] == nil {
 		if optional {
 			return true
 		}
-		c.errorAt(diag.LOGNeedUndefined, at, sp, "%s job: undefined need: %s", j.name, name)
+		c.errorAt(undefined, at, sp, "%s job: undefined %s: %s", j.name, depType, name)
 		return false
 	}
-	if utf8.RuneCountInString(name) > maxNeedNameLength {
+	if depType == "need" && utf8.RuneCountInString(name) > maxNeedNameLength {
 		c.errorAt(diag.LOGNeedNameTooLong, at, sp, "%s job: need `%s` name is too long (maximum is %d characters)", j.name, name, maxNeedNameLength)
 		return false
 	}
@@ -178,7 +192,7 @@ func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, a
 	if depIndex >= 0 && depIndex <= jobIndex {
 		return true
 	}
-	c.errorAt(diag.LOGNeedStageOrder, at, sp, "%s job: need %s is not defined in current or prior stages", j.name, name)
+	c.errorAt(order, at, sp, "%s job: %s %s is not defined in current or prior stages", j.name, depType, name)
 	return false
 }
 

@@ -4,14 +4,14 @@
 
 Defines the logical validation (stage 8) of the core keywords, the way
 `YamlProcessor#run_logical_validations!` (`lib/gitlab/ci/yaml_processor.rb`, its EE
-override and `yaml_processor/dag.rb`) runs it at the pinned GitLab: when it runs, its four
-checks (stages, needs, environment, DAG), their messages and their order, and what the
+override and `yaml_processor/dag.rb`) runs it at the pinned GitLab: when it runs, its five
+checks (stages, dependencies, needs, environment, DAG), their messages and their order, and what the
 tool does with the stage-8 checks that belong to later slices.
 
 ## ADDED Requirements
 
 ### Requirement: Logical validation runs after a valid entry stage, in GitLab's order
-Stage 8 SHALL run only when stages 1 to 6 report no GitLab-view error, on `Config#jobs` (hidden jobs excluded, in configuration order) and `Config#stages`, the jobs unchanged by stage 7. For each job in turn it SHALL run the stage check, then the needs check, then the environment check; after every job, the DAG check.
+Stage 8 SHALL run only when stages 1 to 6 report no GitLab-view error, on `Config#jobs` (hidden jobs excluded, in configuration order) and `Config#stages`, the jobs unchanged by stage 7. For each job in turn it SHALL run the stage check, then the dependencies check, then the needs check, then the environment check; after every job, the DAG check.
 
 #### Scenario: Entry error first
 - **WHEN** job `a` has `when: bogus` and `stage: nope`
@@ -78,6 +78,29 @@ The `job` needs of a job, then those of each of its `rules`, SHALL be checked in
 - **WHEN** job `a` has `needs: [{job: ghost, optional: true}]` and there is no job `ghost`
 - **THEN** stage 8 reports nothing for it
 
+### Requirement: A job's dependencies exist in the same or an earlier stage
+The names of a job's `dependencies` SHALL be checked in order, after the job's stage and before its needs, as `validate_job_dependency!` checks a need with the type `dependency`. A name that is not in `Config#jobs` SHALL give `<job> job: undefined dependency: <name>`. A job whose stage is not in `Config#stages` or comes after the job's SHALL give `<job> job: dependency <name> is not defined in current or prior stages`. A dependency's name length SHALL NOT be checked, and an empty list SHALL be valid.
+
+#### Scenario: Valid dependencies
+- **WHEN** job `build` has stage `build`, job `test` has `dependencies: [build, test]` and job `deploy` has `dependencies: []`
+- **THEN** stage 8 reports nothing and GitLab's `valid` is true
+
+#### Scenario: Undefined dependency
+- **WHEN** job `a` has `dependencies: [ghost, ghost2]` and there is no job `ghost` or `ghost2`
+- **THEN** the message is `a job: undefined dependency: ghost`, and the extended view does not report `ghost2`, as GitLab raised at `ghost`
+
+#### Scenario: Hidden job dependency
+- **WHEN** job `a` has `dependencies: [.h]` and `.h` is a hidden job
+- **THEN** the message is `a job: undefined dependency: .h`
+
+#### Scenario: Dependency in a later stage
+- **WHEN** job `a` (stage `build`) has `dependencies: [b]` and job `b` has stage `test`
+- **THEN** the message is `a job: dependency b is not defined in current or prior stages`
+
+#### Scenario: Stage before dependencies, dependencies before needs
+- **WHEN** job `a` has `needs: [b]` and `dependencies: [b]`, and `b` is in a later stage
+- **THEN** the message is `a job: dependency b is not defined in current or prior stages`, and the extended view also reports `a job: need b is not defined in current or prior stages`
+
 ### Requirement: A need is listed once
 After every need of one list passes, a name listed more than once SHALL give `<job> has the following needs duplicated: <names joined by ", ">.`, the names in order of first appearance.
 
@@ -124,11 +147,11 @@ The `job` needs of every job (not rule needs) SHALL be sorted as Ruby's `TSort` 
 - **THEN** the message is `The pipeline has circular dependencies: self-dependency: b`
 
 ### Requirement: Stage-8 checks of later slices are not run
-The stage-8 checks of keywords outside the core set SHALL NOT be run or approximated: `dependencies`, the `job` of a `trigger:include` entry, `pages:publish`, EE `identity`, needs expanded by `parallel` (with their name-length check) and the normaliser's errors. The keyword's stage-6 `TOOL` diagnostic SHALL stand for its check, so the result is incomplete. With `ci_check_limits_during_job_normalization` on in the profile, stage 7 SHALL report a `TOOL` diagnostic.
+The stage-8 checks of keywords outside the core set SHALL NOT be run or approximated: the `job` of a `trigger:include` entry, `pages:publish`, EE `identity`, needs and dependencies expanded by `parallel` (with the needs' name-length check) and the normaliser's errors. The keyword's stage-6 `TOOL` diagnostic SHALL stand for its check, so the result is incomplete. With `ci_check_limits_during_job_normalization` on in the profile, stage 7 SHALL report a `TOOL` diagnostic.
 
-#### Scenario: Undefined dependency
-- **WHEN** job `a` has `dependencies: [ghost]` and nothing else is wrong
-- **THEN** a `TOOL` diagnostic names `dependencies`, no `LOG` diagnostic claims the GitLab error, and `check` exits 2
+#### Scenario: Dependency on a parallel job
+- **WHEN** job `a` has `parallel: 2` and job `b` has `dependencies: [a, ghost]`
+- **THEN** the `TOOL` diagnostic of `parallel` stands for the normaliser's renaming, `b job: undefined dependency: ghost` is reported as not certain, and `check` exits 2
 
 ### Requirement: A logical error is certain only when nothing was skipped
 A `LOG` diagnostic SHALL be certain only when stages 1 to 6 reported no `TOOL` diagnostic: a skipped check could have made GitLab stop at an entry error, or at a stage-8 check of a later slice that comes first. Otherwise it SHALL be reported as not certain.

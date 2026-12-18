@@ -160,6 +160,10 @@ const (
 	LOGSelfNeed Code = "LOG011"
 	// LOGCycle: needs form a cycle of several jobs.
 	LOGCycle Code = "LOG012"
+	// LOGDependencyUndefined: a job's dependencies name a job that does not exist.
+	LOGDependencyUndefined Code = "LOG013"
+	// LOGDependencyStageOrder: a job's dependency is in a later stage, or in none.
+	LOGDependencyStageOrder Code = "LOG014"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -643,6 +647,20 @@ var registry = []Info{
 		Description: "The job needs form a cycle: the first strongly connected component of several jobs TSort completes, names in Ruby inspect form.",
 		GitLab:      "The pipeline has circular dependencies: topological sort failed: [<names>]",
 		Upstream:    "lib/gitlab/ci/yaml_processor/dag.rb:21",
+	},
+	{
+		Code: LOGDependencyUndefined, Name: "LOGDependencyUndefined", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Undefined dependency",
+		Description: "A job's `dependencies` names a job that is not in the configuration; hidden jobs do not count. Checked after the job's stage and before its needs.",
+		GitLab:      "<job> job: undefined dependency: <name>",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:153",
+	},
+	{
+		Code: LOGDependencyStageOrder, Name: "LOGDependencyStageOrder", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Dependency in a later stage",
+		Description: "A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages.",
+		GitLab:      "<job> job: dependency <name> is not defined in current or prior stages",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:167",
 	},
 
 	// TOOL: the tool itself.

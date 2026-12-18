@@ -18,6 +18,14 @@ import (
 // not match GitLab's yet, with the reason.
 var wholeKnown = map[string]string{}
 
+// wholeMustMatch are cases that must match GitLab exactly: those of the
+// stage-8 dependencies check (four errors, two valid).
+var wholeMustMatch = map[string]bool{
+	"keywords/keyword-other-3ecbb224": true, "keywords/keyword-other-a87dafb7": true,
+	"keywords/keyword-other-cb680d2d": true, "keywords/keyword-other-fa1924a0": true,
+	"keywords/keyword-other-740c891d": true, "keywords/keyword-other-c3f6298b": true,
+}
+
 // wholeOutcome compares Entry::Root and the logical validation on a case's
 // merged configuration with GitLab's recording: errors, warnings, composed
 // stages and jobs. It returns "" when they are equal, else the first
@@ -131,6 +139,9 @@ func TestWholeConfigurationAgainstGitLab(t *testing.T) {
 		}
 		logical := logic.Validate(res)
 		why := wholeOutcome(f, res, logical)
+		if wholeMustMatch[name] && (why != "" || !res.Complete() || !logicalComplete(logical)) {
+			t.Errorf("%s: must match GitLab exactly: complete %v, %s", name, res.Complete() && logicalComplete(logical), why)
+		}
 		switch {
 		case !res.Complete() || !logicalComplete(logical):
 			incomplete++
