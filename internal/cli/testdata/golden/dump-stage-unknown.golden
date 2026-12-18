@@ -1,5 +1,5 @@
 exit: 3
 --- stdout ---
 --- stderr ---
-gitlab-ci-tool: --stage "nope" is not a stage; valid stages: loaded, included, extended, referenced, merged, composed
+gitlab-ci-tool: --stage "nope" is not a stage; valid stages: loaded, included, extended, referenced, merged, composed, normalized
 Run 'gitlab-ci-tool help' for the usage.
