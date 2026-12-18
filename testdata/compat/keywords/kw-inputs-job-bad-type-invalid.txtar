@@ -1,6 +1,6 @@
 job-level input with an unknown type.
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs]
 source: hand-written
 -- case.yaml --
 mode: pipeline

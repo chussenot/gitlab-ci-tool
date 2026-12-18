@@ -1,6 +1,6 @@
 hooks:pre_get_sources_script.
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: hand-written
 -- case.yaml --
 mode: pipeline

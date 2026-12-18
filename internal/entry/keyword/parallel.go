@@ -141,7 +141,7 @@ var MatrixVariables = &entry.Def{
 				return
 			}
 			if v.Node().FeatureFlag("ci_parallel_matrix_value_alias") {
-				v.Check("config", entry.Skip("keyword.other", "`parallel:matrix` value aliases"))
+				v.Check("config", entry.Skip("keyword.parallel", "`parallel:matrix` value aliases"))
 				return
 			}
 			v.Add("config", "matrix value aliases are not supported")

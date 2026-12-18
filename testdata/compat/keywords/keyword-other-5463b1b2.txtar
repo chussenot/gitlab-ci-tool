@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Pages validation when value given is neither a hash nor a boolean is invalid
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/pages_spec.rb:12
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 JSON schema: an invalid run is not checked when another job is unclassifiable.
 area: keywords
-features: [keyword.other, entry.classification]
+features: [entry.classification, keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

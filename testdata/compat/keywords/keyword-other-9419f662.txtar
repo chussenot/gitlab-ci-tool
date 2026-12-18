@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Publish validations when the value has a wrong type reports an error
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/publish_spec.rb:28
 -- case.yaml --
 mode: lint

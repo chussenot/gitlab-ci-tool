@@ -107,7 +107,7 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 - the `parallel` of a need;
 - the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`, `secrets`,
   `coverage`, the content of `trigger`, `parallel`, `publish`, `identity`,
-  `dast_configuration`, `inputs`, and the other keys of `keyword.other`;
+  `dast_configuration`, `inputs` (the `keyword.*` ids of the matrix for slice 3);
 - includes the tool does not resolve (`remote`, `project`, `template`, `component`).
 
 The status of each feature is in the generated [compatibility

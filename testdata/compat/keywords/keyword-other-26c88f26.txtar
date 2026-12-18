@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Need with complex config when parallel:matrix has a value and it is a string value #valid?
 area: keywords
-features: [logic.needs]
+features: [logic.needs, normalize.matrix]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/need_spec.rb:234
 -- case.yaml --
 mode: lint

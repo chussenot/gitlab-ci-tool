@@ -1,6 +1,6 @@
 resource_group.
 area: keywords
-features: [keyword.other]
+features: [keyword.core.job]
 source: hand-written
 -- case.yaml --
 mode: pipeline

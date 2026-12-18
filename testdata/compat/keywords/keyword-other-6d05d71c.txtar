@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge .new when bridge config contains parallel when parallel config is a matrix #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel, keyword.trigger, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:312
 -- case.yaml --
 mode: lint

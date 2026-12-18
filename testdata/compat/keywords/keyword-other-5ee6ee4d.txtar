@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when the job has inputs when type is not specified defaults the type to string
 area: keywords
-features: [keyword.other]
+features: [inputs.types, keyword.inputs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:957
 -- case.yaml --
 mode: lint

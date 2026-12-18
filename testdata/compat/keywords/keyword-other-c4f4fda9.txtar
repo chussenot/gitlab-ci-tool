@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Needs validations when needs:parallel value is incorrect with a number value #valid?
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/needs_spec.rb:145
 -- case.yaml --
 mode: lint

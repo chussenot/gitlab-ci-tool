@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #warnings when error is raised after composing the config with warnings #validate_job_needs! job rule need does not exist behaves l...
 area: keywords
-features: [logic.needs]
+features: [logic.needs, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:756
 -- case.yaml --
 mode: lint

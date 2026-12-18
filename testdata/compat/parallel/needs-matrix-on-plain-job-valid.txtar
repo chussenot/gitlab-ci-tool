@@ -1,6 +1,6 @@
 needs:parallel:matrix on a job without parallel.
 area: parallel
-features: [normalize.matrix, keyword.other, logic.needs]
+features: [normalize.matrix, logic.needs, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

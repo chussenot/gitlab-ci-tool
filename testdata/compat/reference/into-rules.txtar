@@ -1,6 +1,6 @@
 A rules array pulled in by reference.
 area: reference
-features: [reference]
+features: [reference, expr]
 source: hand-written
 -- case.yaml --
 mode: pipeline

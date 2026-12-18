@@ -17,7 +17,7 @@ The comment (text before the first file) is a one-line description, then header 
 | Header | Required | Value |
 |---|---|---|
 | `area:` | yes | `yaml`, `include`, `extends`, `reference`, `stages`, … |
-| `features:` | yes | Flow list of feature ids from the [matrix](gitlab-compatibility.md), e.g. `[extends.multi-level]` |
+| `features:` | yes | Flow list of feature ids from the [matrix](gitlab-compatibility.md), e.g. `[extends.multi-level]`. It must list every feature the tool reports as not checked on the case (a `TOOL` diagnostic, one id each, e.g. `keyword.release`, `expr`): the replay fails a case that does not, so a slice-2 keyword's matrix row never counts a case blocked by a later slice |
 | `source:` | yes | `hand-written`, `spec-mined:<upstream path>:<line>`, `corpus:<path>` or `template:<path>` |
 
 Files:

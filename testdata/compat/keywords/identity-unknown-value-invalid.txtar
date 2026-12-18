@@ -1,6 +1,6 @@
 EE keyword identity: a value other than google_cloud is rejected by the entry.
 area: keywords
-features: [keyword.other]
+features: [keyword.identity]
 source: hand-written
 -- case.yaml --
 mode: lint

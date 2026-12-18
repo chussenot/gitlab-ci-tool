@@ -1,6 +1,6 @@
 matrix is a hash, not an array.
 area: parallel
-features: [normalize.matrix, keyword.other]
+features: [normalize.matrix, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

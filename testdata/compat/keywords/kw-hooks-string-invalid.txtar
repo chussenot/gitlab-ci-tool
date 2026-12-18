@@ -1,6 +1,6 @@
 hooks as a string.
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: hand-written
 -- case.yaml --
 mode: pipeline

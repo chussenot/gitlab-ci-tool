@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Image when configuration is a hash when configuration specifies kubernetes when kubernetes hash specifies user when user is a UID ...
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/image_spec.rb:243
 -- case.yaml --
 mode: lint

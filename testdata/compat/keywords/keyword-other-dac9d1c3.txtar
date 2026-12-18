@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Pages validation when value is a hash when the hash is valid is valid
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/pages_spec.rb:22
 -- case.yaml --
 mode: lint

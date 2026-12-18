@@ -1,6 +1,6 @@
 workflow:rules with an if clause is valid.
 area: keywords
-features: [keyword.core.workflow, keyword.core]
+features: [keyword.core.workflow, keyword.core, expr]
 source: hand-written
 -- case.yaml --
 mode: lint

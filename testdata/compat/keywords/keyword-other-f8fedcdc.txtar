@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Image and service handling when image and service have kubernetes options
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1537
 -- case.yaml --
 mode: lint

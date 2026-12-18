@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Trigger when trigger is for a cross-project pipeline when project is a string when project is an empty string returns error
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/trigger_spec.rb:50
 -- case.yaml --
 mode: lint

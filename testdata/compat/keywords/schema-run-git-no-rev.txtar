@@ -1,6 +1,6 @@
 JSON schema: run: a git step reference without rev.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

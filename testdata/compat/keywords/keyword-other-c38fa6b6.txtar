@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Coverage validations when entry config value doesn't have the surrounding '/' #errors
 area: keywords
-features: [keyword.other]
+features: [keyword.coverage]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/coverage_spec.rb:15
 -- case.yaml --
 mode: lint

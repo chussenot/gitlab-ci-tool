@@ -14,9 +14,12 @@ import (
 
 const jobUpstream = "lib/gitlab/ci/config/entry/job.rb"
 
-// laterSlice is the class of a job keyword of a later slice (parallel and
-// EE's dast_configuration, identity and secrets): reported, not checked.
-var laterSlice = entry.Unsupported("keyword.other")
+// EE's dast_configuration, identity and secrets: reported, not checked.
+var (
+	dastConfiguration = entry.Unsupported("keyword.dast-configuration")
+	identity          = entry.Unsupported("keyword.identity")
+	secrets           = entry.Unsupported("keyword.secrets")
+)
 
 // jobAllowedWhen is Job::ALLOWED_WHEN.
 var jobAllowedWhen = []string{"on_success", "on_failure", "always", "manual", "delayed"}
@@ -57,7 +60,7 @@ var Job = &entry.Def{
 		entry.Validates("dependencies", entry.ArrayOfStrings()).AllowNil(),
 		entry.Validates("allow_failure", entry.HashOrBoolean()).AllowNil(),
 		entry.Validates("manual_confirmation", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("run", entry.JSONSchema("keyword.other", "ci_job_definition_run_steps", 0)).AllowNil(),
+		entry.Validates("run", entry.JSONSchema("keyword.schema", "ci_job_definition_run_steps", 0)).AllowNil(),
 		entry.Validates("start_in", entry.Duration(entry.DurationOpts{Limit: "1 week"})).If(delayed),
 		entry.Validates("start_in", entry.Absence()).If(func(n *entry.Node) bool { return n.Has("rules") || !delayed(n) }),
 		entry.Validates("publish", entry.Absence().WithMessage("can only be used within a `pages` job")).
@@ -86,9 +89,9 @@ var Job = &entry.Def{
 		entry.Child{Key: "publish", Def: Publish},
 		entry.Child{Key: "pages", Def: Pages},
 		entry.Child{Key: "inputs", Def: JobInputs},
-		entry.Child{Key: "dast_configuration", Def: laterSlice}, // EE
-		entry.Child{Key: "identity", Def: laterSlice},           // EE
-		entry.Child{Key: "secrets", Def: laterSlice},            // EE
+		entry.Child{Key: "dast_configuration", Def: dastConfiguration}, // EE
+		entry.Child{Key: "identity", Def: identity},                    // EE
+		entry.Child{Key: "secrets", Def: secrets},                      // EE
 	),
 	Compose: processableCompose,
 	Inherit: processableInherit,

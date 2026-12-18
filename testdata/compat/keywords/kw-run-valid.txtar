@@ -1,6 +1,6 @@
 run with a script step.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: pipeline

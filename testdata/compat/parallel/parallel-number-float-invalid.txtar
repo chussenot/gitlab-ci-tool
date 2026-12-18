@@ -1,6 +1,6 @@
 parallel: 2.5 on one job.
 area: parallel
-features: [normalize.parallel, keyword.other]
+features: [normalize.parallel, keyword.parallel]
 source: hand-written
 -- case.yaml --
 mode: pipeline

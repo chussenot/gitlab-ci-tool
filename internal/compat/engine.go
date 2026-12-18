@@ -74,6 +74,9 @@ type Observed struct {
 	// Unsupported is set when the engine met a feature it does not implement.
 	// The case is then "not-implemented", whatever else is set.
 	Unsupported bool
+	// Blocked are the feature ids of the TOOL diagnostics the engine reported
+	// on the case: a case must declare each in its `features:`.
+	Blocked []string
 
 	Valid     bool
 	Errors    []string // GitLab's messages; Ruby object addresses are normalised before comparing

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when the job has inputs when an input has an invalid default value type reports an error about the invalid default...
 area: keywords
-features: [keyword.other]
+features: [inputs.types, keyword.inputs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:924
 -- case.yaml --
 mode: lint

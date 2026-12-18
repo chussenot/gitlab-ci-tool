@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -293,6 +294,10 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 	v := c.Expected.Valid
 	r.Valid = &v
 	obs := engine.Run(c)
+	if i := slices.IndexFunc(obs.Blocked, func(f string) bool { return !slices.Contains(c.Features, f) }); i >= 0 {
+		r.Status, r.Detail = StatusFail, fmt.Sprintf("the engine reports feature %q as not checked, which the case does not declare in features:", obs.Blocked[i])
+		return r
+	}
 	if obs.Unsupported {
 		if kd.ID != "" {
 			return staleKD("the engine does not support it")

@@ -1,6 +1,6 @@
 hooks with nested arrays.
 area: keywords
-features: [keyword.other]
+features: [keyword.hooks]
 source: hand-written
 -- case.yaml --
 mode: pipeline

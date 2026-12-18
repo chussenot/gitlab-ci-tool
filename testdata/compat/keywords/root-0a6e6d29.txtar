@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Error handling returns errors if pipeline variables expression policy is invalid behaves like returns errors adds a message when an...
 area: keywords
-features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.only-except, keyword.core]
+features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.only-except, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
 -- case.yaml --
 mode: lint

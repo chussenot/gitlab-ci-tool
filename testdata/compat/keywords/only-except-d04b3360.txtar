@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Policy #value when default value has been provided when user overrides default values does not include default values
 area: keywords
-features: [keyword.core.only-except, keyword.core]
+features: [keyword.core.only-except, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/policy_spec.rb:233
 -- case.yaml --
 mode: lint

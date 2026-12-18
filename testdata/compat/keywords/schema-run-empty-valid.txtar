@@ -1,6 +1,6 @@
 JSON schema: run: an empty array.
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: hand-written
 -- case.yaml --
 mode: lint

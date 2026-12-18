@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor when: delayed with start_in creates one build and sets when:
 area: keywords
-features: [keyword.other]
+features: [keyword.core.when]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1973
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #warnings when error is raised after composing the config with warnings #validate_job_needs! when all validations pass returns a va...
 area: keywords
-features: [keyword.core.root, keyword.core.stages, keyword.core.job, keyword.core.needs, keyword.core.stage, keyword.core.script, keyword.core.rules, keyword.core]
+features: [keyword.core.root, keyword.core.stages, keyword.core.job, keyword.core.needs, keyword.core.stage, keyword.core.script, keyword.core.rules, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:841
 -- case.yaml --
 mode: lint

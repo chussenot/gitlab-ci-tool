@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with parent-child pipeline when include is a string
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3576
 -- case.yaml --
 mode: lint

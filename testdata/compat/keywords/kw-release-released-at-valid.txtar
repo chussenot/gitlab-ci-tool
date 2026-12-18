@@ -1,6 +1,6 @@
 release released_at, ref, milestones.
 area: keywords
-features: [keyword.other]
+features: [keyword.release]
 source: hand-written
 -- case.yaml --
 mode: pipeline

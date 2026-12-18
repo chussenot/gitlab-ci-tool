@@ -18,13 +18,19 @@ module Mining
   CORE_PREFIX = 'keyword.core'
 
   # Job keywords of slice 3 and later (docs/explanation/implementation-plan.md): a case
-  # that uses one is tagged keyword.other, never a core id, so it does not count
+  # that uses one is tagged with its own keyword id (LATER_JOB_FEATURE), so it does not count
   # against slice 2.
-  LATER_JOB_KEYS = %w[
-    release pages id_tokens hooks secrets coverage dependencies trigger parallel publish
-    manual_confirmation run inputs resource_group start_in identity dast_configuration
-    kubernetes
-  ].freeze
+  LATER_JOB_FEATURE = {
+    'release' => 'keyword.release', 'pages' => 'keyword.pages', 'publish' => 'keyword.pages',
+    'id_tokens' => 'keyword.id-tokens', 'hooks' => 'keyword.hooks', 'secrets' => 'keyword.secrets',
+    'coverage' => 'keyword.coverage', 'dependencies' => 'logic.needs', 'trigger' => 'keyword.trigger',
+    'parallel' => 'keyword.parallel', 'matrix' => 'keyword.parallel',
+    'manual_confirmation' => 'keyword.manual-confirmation', 'run' => 'keyword.schema',
+    'inputs' => 'keyword.inputs', 'resource_group' => 'keyword.core.job', 'start_in' => 'keyword.core.when',
+    'identity' => 'keyword.identity', 'dast_configuration' => 'keyword.dast-configuration',
+    'kubernetes' => 'keyword.core.environment'
+  }.freeze
+  LATER_JOB_KEYS = LATER_JOB_FEATURE.keys - %w[matrix]
 
   # Keyword -> core feature id suffix (one id per planned entry).
   JOB_FEATURE = {
@@ -193,7 +199,7 @@ module Mining
     'Rules' => ['rules', [->(c) { job('rules', c) }]],
     'Rules::Rule' => ['rules', [->(c) { job('rules', [c]) }]],
     'Policy' => ['only-except', [->(c) { job('only', c) }, ->(c) { job('except', c) }]],
-    # Slice 3 and later: recorded, tagged keyword.other.
+    # Slice 3 and later: recorded, tagged with the keyword's own id (LATER_JOB_FEATURE).
     'Bridge' => [nil, [->(c) { { 'bridge' => c } }]],
     'Release' => [nil, [->(c) { job('release', c) }]],
     'Pages' => [nil, [->(c) { job('pages', c) }]],
@@ -215,11 +221,13 @@ module Mining
     doc.each_with_object({}) { |(k, v), h| h[k] = v if v.is_a?(Hash) && !RESERVED_ROOT.include?(k.to_s) && !ROOT_DEFAULTS.include?(k.to_s) }
   end
 
-  def self.later_keys?(node)
+  # Feature ids of the later-slice keywords a node uses.
+  def self.later_features(node)
     case node
-    when Hash then node.any? { |k, v| LATER_JOB_KEYS.include?(k) && v != nil || k == 'matrix' || later_keys?(v) }
-    when Array then node.any? { |v| later_keys?(v) }
-    else false
+    when Hash
+      node.flat_map { |k, v| (v.nil? ? [] : [LATER_JOB_FEATURE[k]].compact) + later_features(v) }.uniq
+    when Array then node.flat_map { |v| later_features(v) }.uniq
+    else []
     end
   end
 
@@ -247,10 +255,9 @@ module Mining
     return Verdict.new(features: ['interp.blocks']) if yaml.include?('$[[')
 
     jobs = job_hashes(doc)
-    later_in_root = doc.any? { |k, v| !ROOT_DEFAULTS.include?(k) && !RESERVED_ROOT.include?(k) && !v.is_a?(Hash) && LATER_JOB_KEYS.include?(k) }
-    if later_in_root || jobs.values.any? { |j| later_keys?(j) } || later_keys?(doc['default'])
-      return Verdict.new(features: ['keyword.other'])
-    end
+    later = jobs.values.flat_map { |j| later_features(j) } + later_features(doc['default'])
+    doc.each { |k, v| later << LATER_JOB_FEATURE[k] if LATER_JOB_FEATURE[k] && !ROOT_DEFAULTS.include?(k) && !RESERVED_ROOT.include?(k) && !v.is_a?(Hash) }
+    return Verdict.new(features: later.uniq.sort) unless later.empty?
 
     ids = []
     ids << 'root'
@@ -320,7 +327,7 @@ module Mining
         end
         features =
           if %w[Root Jobs].include?(klass) then verdict.features
-          elsif suffix.nil? || verdict.features == ['keyword.other'] then ['keyword.other']
+          elsif suffix.nil? || later_features(YAML.safe_load(yaml, aliases: true, permitted_classes: [Symbol, Date, Time])).any? then verdict.features
           else entry_features(suffix)
           end
         add.call(yaml, features, example, klass)

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Bridge #ignored? when job is not a manual action when job is allowed to fail
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/bridge_spec.rb:415
 -- case.yaml --
 mode: lint

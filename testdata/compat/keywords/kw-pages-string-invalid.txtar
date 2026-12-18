@@ -1,6 +1,6 @@
 pages as a string.
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: hand-written
 -- case.yaml --
 mode: pipeline

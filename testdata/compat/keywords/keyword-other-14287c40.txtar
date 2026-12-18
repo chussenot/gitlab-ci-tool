@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Service when configuration is a hash when configuration has kubernetes options with uid:gid set #valid? is valid
 area: keywords
-features: [keyword.other]
+features: [keyword.core.environment]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/service_spec.rb:265
 -- case.yaml --
 mode: lint

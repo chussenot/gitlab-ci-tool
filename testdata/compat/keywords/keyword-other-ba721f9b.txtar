@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor for pages jobs on pages option when in a pages job
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:4279
 -- case.yaml --
 mode: lint

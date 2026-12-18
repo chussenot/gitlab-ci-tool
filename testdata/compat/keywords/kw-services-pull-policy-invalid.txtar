@@ -1,6 +1,6 @@
 services pull_policy unknown value.
 area: keywords
-features: [keyword.other]
+features: [keyword.core.services]
 source: hand-written
 -- case.yaml --
 mode: pipeline

@@ -1,6 +1,6 @@
 publish integer.
 area: keywords
-features: [keyword.other]
+features: [keyword.pages]
 source: hand-written
 -- case.yaml --
 mode: pipeline

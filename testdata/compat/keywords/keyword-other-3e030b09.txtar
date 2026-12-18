@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Parallel when job is parallelized returns parallelized jobs
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2007
 -- case.yaml --
 mode: lint

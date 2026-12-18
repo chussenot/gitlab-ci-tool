@@ -59,7 +59,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass, 3 at O2; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `header.spec` | `spec:` header validation | Not implemented | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid not compared yet) | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Not implemented | slice 4 |
@@ -113,7 +113,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
 | `keyword.core` | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | Partial (743 of 777 cases pass, 741 at O2; 34 of 777 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.root` | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | Partial (180 of 188 cases pass, 175 at O2; 8 of 188 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.job` | `Job`: allowed keys, `script` presence, unknown keys, job classification | Partial (218 of 232 cases pass, 216 at O2; 14 of 232 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.job` | `Job`: allowed keys, `script` presence, unknown keys, job classification | Partial (220 of 234 cases pass, 218 at O2; 14 of 234 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.hidden-job` | Hidden jobs (`.name`): a hash, never a job, usable as a base | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.stages` | `stages:` structure | Partial (24 of 25 cases pass, 24 at O2; 1 of 25 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.stage` | `stage:` structure | Partial (35 of 37 cases pass, 35 at O2; 2 of 37 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
@@ -130,21 +130,33 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.timeout` | `timeout:` duration (ChronicDuration) | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.retry` | `retry:` number and hash, `when`, `exit_codes` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.interruptible` | `interruptible:` boolean | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
-| `keyword.core.when` | `when:` allowed values | Partial (11 of 12 cases pass, 11 at O2; 1 of 12 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.when` | `when:` allowed values | Partial (24 of 25 cases pass, 24 at O2; 1 of 25 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Partial (19 of 20 cases pass, 19 at O2; 1 of 20 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Partial (6 of 11 cases pass, 6 at O2; 5 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (44 of 59 cases pass, 44 at O2; 15 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (362 of 432 cases pass, 357 at O2; 70 of 432 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.release` | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.pages` | `pages:` job keyword and `publish:` | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.coverage` | `coverage:` regular expression | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.id-tokens` | `id_tokens:` | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass, 11 at O2; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.trigger` | `trigger:` (`include`, `project`, `strategy`, `forward`) | Partial (65 of 66 cases pass, 60 at O2; 1 of 66 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `keyword.parallel` | `parallel:` number and `matrix` entry validation | Partial (48 of 97 cases pass, 48 at O2; 49 of 97 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `keyword.schema` | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
+| `keyword.secrets` | EE `secrets:` | Composition matches, validation pending (9 of 9 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.identity` | EE `identity:` | Composition matches, validation pending (5 of 5 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.dast-configuration` | EE `dast_configuration:` | Not implemented | slice 3 |
+| `keyword.manual-confirmation` | `manual_confirmation:` | Implemented at O2 (stages, jobs not compared yet) | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `normalize.parallel` | `parallel: N` | Partial (12 of 22 cases pass, 12 at O2; 10 of 22 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
-| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Partial (19 of 44 cases pass, 19 at O2; 25 of 44 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `normalize.parallel` | `parallel: N` | Partial (12 of 70 cases pass, 12 at O2; 58 of 70 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Partial (19 of 50 cases pass, 19 at O2; 31 of 50 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
 | `logic.stages` | Job stage must exist and not be a reserved policy stage | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Partial (57 of 89 cases pass, 57 at O2; 32 of 89 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (65 of 97 cases pass, 65 at O2; 32 of 97 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Implemented at O2 (stages, jobs not compared yet) | slice 2 (`pages:publish`: slice 3) |
 | `logic.dag` | Circular `needs` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 
@@ -152,7 +164,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `expr` | `rules:if` expression language | Not implemented | slice 5 (`include.rules` needs part of it in slice 4) |
+| `expr` | `rules:if` expression language | Not implemented (118 of 120 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Not implemented | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |

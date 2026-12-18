@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #builds with job rules returns valid build attributes
 area: keywords
-features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.rules, keyword.core]
+features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.rules, keyword.core, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:138
 -- case.yaml --
 mode: lint

@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when the job has inputs when there are more than 50 inputs reports an error about too many inputs
 area: keywords
-features: [keyword.other]
+features: [keyword.inputs]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:939
 -- case.yaml --
 mode: lint

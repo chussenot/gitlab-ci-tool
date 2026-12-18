@@ -237,7 +237,7 @@ Every configuration a spec constructs becomes a candidate; an entry-level input 
 de-duplicated by content, tagged with `features:` ids from the keywords they use, and
 recorded through `oracle record`. A case that records a logical-validation error
 (`logic.*`) is tagged with that id, and one using a keyword of slice 3 or later is tagged
-`keyword.other`: neither counts against the slice 2 keyword ids. Cases with `include:` are
+with that keyword's own id (`keyword.release`, `keyword.trigger`, …): neither counts against the slice 2 keyword ids. Cases with `include:` are
 skipped (the include forms have their own cases), and a small hand-written seed table
 ([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
 one valid and one invalid case. The run fails when a core id lacks either.

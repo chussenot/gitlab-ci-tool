@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when run value is invalid when run value is not an array returns error about inval...
 area: keywords
-features: [keyword.other]
+features: [keyword.schema]
 source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:317
 -- case.yaml --
 mode: lint

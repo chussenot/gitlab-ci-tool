@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs when need is an undefined job when need is optional
 area: keywords
-features: [keyword.other]
+features: [keyword.parallel, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3100
 -- case.yaml --
 mode: lint

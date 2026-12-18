@@ -47,8 +47,36 @@ type LocalEngine struct{}
 // syntaxPosition is the end of a Psych syntax error message.
 var syntaxPosition = regexp.MustCompile(`at line (\d+) column (\d+)$`)
 
+// blockedFeatures are the feature ids of the TOOL diagnostics of a run, sorted.
+func blockedFeatures(res *engine.Result) []string {
+	seen := map[string]bool{}
+	add := func(ds []diag.Diagnostic) {
+		for _, d := range ds {
+			if d.Code == diag.TOOLUnsupported && d.Feature != "" {
+				seen[d.Feature] = true
+			}
+		}
+	}
+	add(res.Diags.All())
+	if res.Entry != nil {
+		add(res.Entry.Tools)
+	}
+	out := make([]string, 0, len(seen))
+	for f := range seen {
+		out = append(out, f)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // Run runs the engine on the case's files.
-func (LocalEngine) Run(c *Case) Observed {
+func (LocalEngine) Run(c *Case) (out Observed) {
+	var res *engine.Result
+	defer func() {
+		if res != nil {
+			out.Blocked = blockedFeatures(res)
+		}
+	}()
 	unsupported := Observed{Unsupported: true}
 	if len(c.FeatureFlags) > 0 || len(c.Variables) > 0 {
 		return unsupported
@@ -79,7 +107,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	if err != nil {
 		return unsupported
 	}
-	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof})
+	res = engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof})
 	if res.ExitCode == diag.ExitError {
 		return unsupported
 	}

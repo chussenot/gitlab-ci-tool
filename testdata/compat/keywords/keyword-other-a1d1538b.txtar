@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with interruptible when default:interruptible is true returns jobs with their interruptible value
 area: keywords
-features: [keyword.other]
+features: [keyword.trigger]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/test_cases/interruptible_spec.rb:63
 -- case.yaml --
 mode: lint

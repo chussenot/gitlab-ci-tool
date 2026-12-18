@@ -30,8 +30,8 @@ is copied.
 
 ## 5. Tag blocked cases by feature (gct-auo.20)
 
-- [ ] 5.1 Split `keyword.other` in `tools/compatgen/features.txt` into the per-keyword ids of the `entry-parity` spec and retag the cases; verify `mise run compat-matrix-check` passes
-- [ ] 5.2 Add a check that every `TOOL` diagnostic the tool reports on a case names a feature the case declares, run in `mise run check`; verify it fails on a case declaring `keyword.core.image` that hits the `image:docker` schema
+- [x] 5.1 Split `keyword.other` in `tools/compatgen/features.txt` into the per-keyword ids of the `entry-parity` spec and retag the cases; verify `mise run compat-matrix-check` passes
+- [x] 5.2 Add a check that every `TOOL` diagnostic the tool reports on a case names a feature the case declares, run in `mise run check`; verify it fails on a case declaring `keyword.core.image` that hits the `image:docker` schema
 
 ## 6. Decide how JSON-schema keys are checked (gct-zu8)
 

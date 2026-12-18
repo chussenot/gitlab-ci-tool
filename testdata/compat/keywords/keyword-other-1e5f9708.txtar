@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs parallel job when parallel job has matrix specified when expanded job name is too long returns an error
 area: keywords
-features: [logic.needs]
+features: [logic.needs, normalize.parallel]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3051
 -- case.yaml --
 mode: lint
