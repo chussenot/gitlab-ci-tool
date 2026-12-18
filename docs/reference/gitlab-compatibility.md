@@ -144,9 +144,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.trigger` | `trigger:` (`include`, `project`, `strategy`, `forward`) | Implemented | slice 3 |
 | `keyword.parallel` | `parallel:` number and `matrix` entry validation | Implemented | slice 3 |
 | `keyword.schema` | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | Implemented | slice 3 |
-| `keyword.secrets` | EE `secrets:` | Partial (92 of 157 cases pass; 65 of 157 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
-| `keyword.identity` | EE `identity:` | Partial (17 of 29 cases pass; 12 of 29 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
-| `keyword.dast-configuration` | EE `dast_configuration:` | Partial (10 of 18 cases pass; 8 of 18 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `keyword.secrets` | EE `secrets:` | Implemented | slice 3 |
+| `keyword.identity` | EE `identity:` | Implemented | slice 3 |
+| `keyword.dast-configuration` | EE `dast_configuration:` | Implemented | slice 3 |
 | `keyword.manual-confirmation` | `manual_confirmation:` | Implemented | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)

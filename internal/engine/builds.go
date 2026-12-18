@@ -14,11 +14,15 @@ import (
 // build attributes.
 const resultEntry = "YamlProcessor::Result"
 
-// ceJobKeys are the keys Entry::Job#value and Entry::Bridge#value (with
-// Processable#value) produce, and `instance`, which the normaliser adds: a
-// key outside them comes from EE code, whose build attributes are taken from
-// recordings only (design D2).
-var ceJobKeys = map[string]bool{
+// builtJobKeys are the keys of a normalised job whose build attributes the
+// tool builds: those Entry::Job#value and Entry::Bridge#value (with
+// Processable#value) produce, `instance`, which the normaliser adds, and the
+// EE keys `secrets` and `dast_configuration`, whose attributes are taken from
+// recordings only (design D2). Any other key comes from EE code
+// no recording covers. `identity` is one: no recording holds a valid job with
+// a value for it (identity-google-cloud-not-saas is a logical error,
+// identity-null drops the key).
+var builtJobKeys = map[string]bool{
 	"name": true, "stage": true, "extends": true, "rules": true, "job_variables": true,
 	"root_variables_inheritance": true, "only": true, "except": true, "environment": true,
 	"environment_name": true, "resource_group": true, "description": true, "interruptible": true,
@@ -28,11 +32,12 @@ var ceJobKeys = map[string]bool{
 	"after_script": true, "hooks": true, "ignore": true, "allow_failure_criteria": true,
 	"needs": true, "scheduling_type": true, "id_tokens": true, "publish": true, "pages": true,
 	"manual_confirmation": true, "run": true, "inputs": true, "trigger": true, "instance": true,
+	"secrets": true, "dast_configuration": true,
 }
 
 // buildJobs is Result#builds: one build_attributes hash per normalised job, in
-// order. It returns nil and a TOOL diagnostic per job holding a key of EE
-// code, whose attributes the tool does not build.
+// order. It returns nil and a TOOL diagnostic per job holding a key outside
+// builtJobKeys.
 func buildJobs(stages, jobs *tree.Node, jobsPath prov.Path) (*tree.Node, []diag.Diagnostic) {
 	m := jobs.Map()
 	var out []*tree.Node
@@ -40,7 +45,7 @@ func buildJobs(stages, jobs *tree.Node, jobsPath prov.Path) (*tree.Node, []diag.
 	for k, job := range m.All() {
 		name, _ := k.Text()
 		for jk := range job.Map().All() {
-			if t, _ := jk.Text(); !ceJobKeys[t] {
+			if t, _ := jk.Text(); !builtJobKeys[t] {
 				sp := jk.Span()
 				tools = append(tools, diag.Unsupported("keyword."+strings.ReplaceAll(t, "_", "-"), prov.StageNormalized, jobsPath.Key(name).Key(t), &sp).
 					WithMessagef("the build attributes of `%s` come from EE code, which the tool does not reproduce", t))
@@ -133,6 +138,10 @@ func buildAttributes(stages, job *tree.Node) *tree.Node {
 		h.set("execution_config", ec.node())
 	}
 	h.set("options", buildOptions(job))
+	// Recorded, not ported: `secrets` is the entry's value, after `options`
+	// (testdata/compat/keywords/ee-dast-secrets-attribute-order.txtar); `{}`
+	// is kept and null left out (secrets-empty-hash, secrets-null).
+	h.set("secrets", get(job, "secrets"))
 	return h.node()
 }
 
@@ -161,6 +170,11 @@ func buildOptions(job *tree.Node) *tree.Node {
 	for _, k := range [...]string{"release", "publish", "pages", "description"} {
 		o.set(k, get(job, k))
 	}
+	// Recorded, not ported: `dast_configuration` is the entry's value, last
+	// of the options (testdata/compat/keywords/ee-dast-secrets-attribute-order.txtar);
+	// `{}` and null profiles are kept, a null value left out
+	// (ee-dast-empty-hash, ee-dast-profiles-null, ee-dast-null).
+	o.set("dast_configuration", get(job, "dast_configuration"))
 	return o.node()
 }
 
