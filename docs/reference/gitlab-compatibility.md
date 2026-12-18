@@ -74,7 +74,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Partial (10 of 11 cases pass) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (24 of 27 cases pass) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Partial (24 of 27 cases pass) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
