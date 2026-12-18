@@ -155,8 +155,53 @@ type JobTrace struct {
 	// reference target, then synthesised values; within a source, groups
 	// and entries keep the job's key order.
 	Groups []Group `json:"groups"`
+	// Expanded says, for a job the normaliser generated from parallel, what
+	// it was generated from; nil (and absent from the JSON) for a job as written.
+	Expanded *Expansion `json:"expanded,omitempty"`
 
 	graph *Graph
+}
+
+// Expansion is the matrix-expand step of a generated job.
+type Expansion struct {
+	// From is the original job's name ("" when unknown) and Pos where its
+	// value was written.
+	From string    `json:"from"`
+	Pos  *Position `json:"pos"`
+	// Instance of Total, as in GitLab's "build 2/5".
+	Instance int `json:"instance"`
+	Total    int `json:"total"`
+	// Row is where the matrix row was written and Combination its variables
+	// for this instance, NAME=VALUE; nil and empty for parallel: N.
+	Row         *Position `json:"row"`
+	Combination []string  `json:"combination"`
+}
+
+// expansion reads the job's matrix-expand derivation (inputs: the original
+// job, the matrix row), nil for any other job.
+func (g *Graph) expansion(job *tree.Node) *Expansion {
+	d := job.Derivation()
+	det, ok := d.Detail().(prov.MatrixExpandDetail)
+	if !ok {
+		return nil
+	}
+	x := &Expansion{Instance: det.Instance, Total: det.Total, Combination: []string{}}
+	if in := d.Inputs(); len(in) > 0 {
+		x.Pos = g.derivPos(in[0])
+		if len(det.Row) > 0 && len(in) > 1 {
+			x.Row = g.derivPos(in[1])
+		}
+	}
+	for _, v := range det.Row {
+		x.Combination = append(x.Combination, v.Name+"="+v.Value)
+	}
+	// The generated name overrides the original job's.
+	if name, ok := job.Get("name"); ok {
+		for _, s := range name.Derivation().Shadowed() {
+			x.From = lexemeOf(s)
+		}
+	}
+	return x
 }
 
 // Group is the leaves of a job that come from one source.
@@ -217,7 +262,7 @@ func Trace(root *tree.Node, g *Graph, job string) (*JobTrace, error) {
 		return nil, e
 	}
 	jp := prov.KeyPath(job)
-	t := &JobTrace{Job: job, Path: jp, Pos: g.position(jobKey.Span()), Includes: []ChainLink{}, Groups: []Group{}, graph: g}
+	t := &JobTrace{Job: job, Path: jp, Pos: g.position(jobKey.Span()), Includes: []ChainLink{}, Groups: []Group{}, Expanded: g.expansion(jobNode), graph: g}
 	ownDoc, hasOwn := prov.DocID(0), false
 	if t.Pos != nil {
 		ownDoc, hasOwn = t.Pos.Doc, true

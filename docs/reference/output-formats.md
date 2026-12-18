@@ -208,6 +208,7 @@ the `origins`, `steps` and `overrides` of the value that was replaced.
 | `job`, `path`, `pos` | The job's name, its path and where its key was written |
 | `includes` | The include chain of the job's own document |
 | `groups` | The job's keys, grouped by how they arrived |
+| `expanded` | Present only for a job `parallel` generated: `{"from", "pos", "instance", "total", "row", "combination"}`, the original job and where it was written, the instance of the total, and for a matrix the row's position and its `NAME=VALUE` variables |
 
 A group is `{"source", "file", "doc", "chain", "base", "target", "tag", "entries": [...]}`.
 `source` is `own` (written in the job), `include`, `extends`, `reference` or `injected`;
