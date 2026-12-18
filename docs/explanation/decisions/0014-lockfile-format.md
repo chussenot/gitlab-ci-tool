@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0014: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store
 
-- Status: proposed
+- Status: accepted (2026-12-18, owner)
 - Date: 2026-12-18
 - Refines: [ADR-0005](0005-explicit-external-resolution.md), decision 2
 

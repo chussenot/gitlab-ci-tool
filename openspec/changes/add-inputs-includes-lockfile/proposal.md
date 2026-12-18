@@ -41,7 +41,7 @@ cases. Where the research notes (written against 19.8.0-pre) and the pin differ,
   outside a child pipeline; the nested context of each type; `include:integrity` checked on
   locked bytes; `includes` metadata for every type.
 - **Lockfile and sources**: `.gitlab-ci-tool.lock` (format specified field by field,
-  [ADR-0014](../../../docs/explanation/decisions/0014-lockfile-format.md), proposed) with a
+  [ADR-0014](../../../docs/explanation/decisions/0014-lockfile-format.md), accepted) with a
   content-addressed store; what `check` reports when an entry is missing, mismatched or stale;
   the `lock` command with `--allow-network`, `--offline` and the `http`, `gitlab` and
   `gitrepo` sources; `check --locked`.
@@ -99,5 +99,4 @@ other requirements of `cli`; archive them first.
 - The template bundle (`lib/gitlab/ci/templates/` at the pin, MIT, nothing from `ee/`) is
   vendored with its upstream path and commit.
 - No runtime dependency is added: JSON, HTTP, SHA-256 and RE2 (`regexp`) are in the standard
-  library. ADR-0014 (lockfile format) is drafted as `proposed` and needs the owner's
-  acceptance before `gct-b79` starts.
+  library. ADR-0014 (lockfile format) was accepted by the owner on 2026-12-18.

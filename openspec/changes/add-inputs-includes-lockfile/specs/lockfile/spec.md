@@ -6,7 +6,7 @@ Defines how external include content reaches the analysis without the network: t
 lockfile `.gitlab-ci-tool.lock`, its content store, what `check` does when an entry is
 missing, mismatched or stale, and the `lock` command that writes them
 ([ADR-0005](../../../../../docs/explanation/decisions/0005-explicit-external-resolution.md),
-[ADR-0014](../../../../../docs/explanation/decisions/0014-lockfile-format.md), proposed).
+[ADR-0014](../../../../../docs/explanation/decisions/0014-lockfile-format.md), accepted).
 The format is specified field by field: six top-level fields, ten entry fields, and the
 `request`, `resolved` and `failure` fields of each of the five entry types. CLI goldens are in
 `internal/cli/testdata`; external-include fixtures carry a lockfile and its store objects.
