@@ -141,7 +141,43 @@ Includes: include entries, limits and merging. Stage: `included`.
 
 Entries: keys, types and values of the composed configuration. Stage: `composed`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `KEY001` | error | Unknown keys | `<location> config contains unknown keys: <keys>` |
+| `KEY002` | error | Disallowed keys | `<location> config <message or contains disallowed keys>: <keys>` |
+| `KEY003` | error | Missing required keys | `<location> config missing required keys: <keys>` |
+| `KEY004` | error | Not exactly one of a set of keys | `<location> config must use exactly one of these keys: <keys>` |
+| `KEY005` | error | Keys that exclude each other | `<location> config these keys cannot be used together: <keys>` |
+| `KEY006` | error | Value not allowed | `<location> <attribute> unknown value: <value>` |
+| `KEY007` | error | Wrong type | `<location> <attribute> should be <type>` |
+| `KEY008` | error | Blank value | `<location> <attribute> can't be blank` |
+| `KEY009` | error | Value must be absent | `<location> <attribute> must be blank` |
+| `KEY010` | error | Wrong format | `<location> <attribute> is invalid` |
+| `KEY011` | error | Wrong length | `<location> <attribute> is too long (maximum is <count> characters)` |
+| `KEY012` | error | Not a number in range | `<location> <attribute> is not a number` |
+| `KEY013` | error | Invalid duration | `<location> <attribute> should be a duration` |
+| `KEY014` | error | Entry check failed | `<location> <message>` |
+| `KEY015` | error | Value of no known shape | `<location> has to be either <shapes>` |
+| `KEY016` | warning | Entry warning | `<location> <message>` |
+| `KEY017` | error | Key in both top level and default: | `` <key> is defined in top-level and `default:` entry `` |
+
+- **`KEY001`** (`diag.KEYUnknownKeys`): An entry has keys it does not know, listed in configuration order. The entry is invalid, so none of its children is created and none of their errors is reported. Upstream: `lib/gitlab/config/entry/validators.rb:14`.
+- **`KEY002`** (`diag.KEYDisallowedKeys`): An entry has keys that a condition rules out, such as `only` with `rules`. Upstream: `lib/gitlab/config/entry/validators.rb:26`.
+- **`KEY003`** (`diag.KEYRequiredKeys`): An entry lacks keys it requires, listed in declaration order. Upstream: `lib/gitlab/config/entry/validators.rb:39`.
+- **`KEY004`** (`diag.KEYOneOfKeys`): An entry must use exactly one of a set of keys and uses none or several. Upstream: `lib/gitlab/config/entry/validators.rb:50`.
+- **`KEY005`** (`diag.KEYExclusiveKeys`): An entry uses several keys of a set that cannot be used together, listed in configuration order. Upstream: `lib/gitlab/config/entry/validators.rb:61`.
+- **`KEY006`** (`diag.KEYUnknownValue`): A value is not one of the values the entry allows (allowed_values, allowed_array_values or ActiveModel inclusion). Upstream: `lib/gitlab/config/entry/validators.rb:67`.
+- **`KEY007`** (`diag.KEYType`): A value has the wrong type or shape: not a hash, a string, an array of strings, a boolean, a nested array up to a depth, and so on. Upstream: `lib/gitlab/config/entry/validators.rb:423`.
+- **`KEY008`** (`diag.KEYBlank`): A value that must be present is nil, false, empty or whitespace (ActiveModel presence). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY009`** (`diag.KEYPresent`): A value that must be blank is present (ActiveModel absence). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY010`** (`diag.KEYFormat`): A value does not match the format the entry requires: a regular expression, an RE2 pattern, a path without `/`. Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY011`** (`diag.KEYLength`): A value is longer or shorter than the entry allows (ActiveModel length). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY012`** (`diag.KEYNumber`): A value is not a number, not an integer, or out of range (ActiveModel numericality). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY013`** (`diag.KEYDuration`): A value is not a duration ChronicDuration parses to a non-zero value, or is longer than the limit. A value that is not a duration and has a limit gets both messages. Upstream: `lib/gitlab/config/entry/validators.rb:160`.
+- **`KEY014`** (`diag.KEYInvalid`): An entry-specific check failed, such as a job that is neither a job nor a bridge, or too many caches. Upstream: `lib/gitlab/config/entry/validator.rb:10`.
+- **`KEY015`** (`diag.KEYUnknownShape`): A value matches none of the shapes an entry accepts (its UnknownStrategy). GitLab builds this message outside the validator, so it keeps its case. Upstream: `lib/gitlab/ci/config/entry/policy.rb:61`.
+- **`KEY016`** (`diag.KEYWarning`): An entry warns, for example about `rules:when` without `workflow:rules`. A warning keeps its case. Upstream: `lib/gitlab/config/entry/node.rb:68`.
+- **`KEY017`** (`diag.KEYInheritConflict`): A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings. Upstream: `lib/gitlab/ci/config/entry/default.rb:79`.
 
 ## `NRM`
 

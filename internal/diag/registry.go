@@ -101,6 +101,41 @@ const (
 	// LINTDuplicateInclude: the same file is included more than once.
 	LINTDuplicateInclude Code = "LINT007"
 
+	// KEYUnknownKeys: an entry has keys it does not allow (allowed_keys).
+	KEYUnknownKeys Code = "KEY001"
+	// KEYDisallowedKeys: an entry has keys a condition forbids (disallowed_keys).
+	KEYDisallowedKeys Code = "KEY002"
+	// KEYRequiredKeys: an entry lacks keys it requires (required_keys).
+	KEYRequiredKeys Code = "KEY003"
+	// KEYOneOfKeys: an entry has none or several of a set of keys (only_one_of_keys).
+	KEYOneOfKeys Code = "KEY004"
+	// KEYExclusiveKeys: an entry has keys that exclude each other (mutually_exclusive_keys).
+	KEYExclusiveKeys Code = "KEY005"
+	// KEYUnknownValue: a value is not one of the allowed values.
+	KEYUnknownValue Code = "KEY006"
+	// KEYType: a value has the wrong type or shape.
+	KEYType Code = "KEY007"
+	// KEYBlank: a required value is blank (presence).
+	KEYBlank Code = "KEY008"
+	// KEYPresent: a value that must be blank is not (absence).
+	KEYPresent Code = "KEY009"
+	// KEYFormat: a value does not have the required format.
+	KEYFormat Code = "KEY010"
+	// KEYLength: a value is too long or too short (length).
+	KEYLength Code = "KEY011"
+	// KEYNumber: a value is not a number in range (numericality).
+	KEYNumber Code = "KEY012"
+	// KEYDuration: a value is not a duration, or exceeds a limit.
+	KEYDuration Code = "KEY013"
+	// KEYInvalid: an entry-specific check failed.
+	KEYInvalid Code = "KEY014"
+	// KEYUnknownShape: a value has none of the shapes an entry accepts.
+	KEYUnknownShape Code = "KEY015"
+	// KEYWarning: an entry warns.
+	KEYWarning Code = "KEY016"
+	// KEYInheritConflict: a key is set both at the top level and in default:.
+	KEYInheritConflict Code = "KEY017"
+
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
 	// TOOLInternal: a bug in the tool.
@@ -376,6 +411,127 @@ var registry = []Info{
 		Code: LINTDuplicateInclude, Name: "LINTDuplicateInclude", Severity: SeverityInfo,
 		Title:       "File included more than once",
 		Description: "GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.",
+	},
+
+	// KEY: stage 6, the entries. GitLab collects every error, in its own order.
+	{
+		Code: KEYUnknownKeys, Name: "KEYUnknownKeys", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Unknown keys",
+		Description: "An entry has keys it does not know, listed in configuration order. The entry is invalid, so none of its children is created and none of their errors is reported.",
+		GitLab:      "<location> config contains unknown keys: <keys>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:14",
+	},
+	{
+		Code: KEYDisallowedKeys, Name: "KEYDisallowedKeys", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Disallowed keys",
+		Description: "An entry has keys that a condition rules out, such as `only` with `rules`.",
+		GitLab:      "<location> config <message or contains disallowed keys>: <keys>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:26",
+	},
+	{
+		Code: KEYRequiredKeys, Name: "KEYRequiredKeys", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Missing required keys",
+		Description: "An entry lacks keys it requires, listed in declaration order.",
+		GitLab:      "<location> config missing required keys: <keys>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:39",
+	},
+	{
+		Code: KEYOneOfKeys, Name: "KEYOneOfKeys", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Not exactly one of a set of keys",
+		Description: "An entry must use exactly one of a set of keys and uses none or several.",
+		GitLab:      "<location> config must use exactly one of these keys: <keys>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:50",
+	},
+	{
+		Code: KEYExclusiveKeys, Name: "KEYExclusiveKeys", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Keys that exclude each other",
+		Description: "An entry uses several keys of a set that cannot be used together, listed in configuration order.",
+		GitLab:      "<location> config these keys cannot be used together: <keys>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:61",
+	},
+	{
+		Code: KEYUnknownValue, Name: "KEYUnknownValue", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Value not allowed",
+		Description: "A value is not one of the values the entry allows (allowed_values, allowed_array_values or ActiveModel inclusion).",
+		GitLab:      "<location> <attribute> unknown value: <value>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:67",
+	},
+	{
+		Code: KEYType, Name: "KEYType", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Wrong type",
+		Description: "A value has the wrong type or shape: not a hash, a string, an array of strings, a boolean, a nested array up to a depth, and so on.",
+		GitLab:      "<location> <attribute> should be <type>",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:423",
+	},
+	{
+		Code: KEYBlank, Name: "KEYBlank", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Blank value",
+		Description: "A value that must be present is nil, false, empty or whitespace (ActiveModel presence).",
+		GitLab:      "<location> <attribute> can't be blank",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
+	},
+	{
+		Code: KEYPresent, Name: "KEYPresent", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Value must be absent",
+		Description: "A value that must be blank is present (ActiveModel absence).",
+		GitLab:      "<location> <attribute> must be blank",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
+	},
+	{
+		Code: KEYFormat, Name: "KEYFormat", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Wrong format",
+		Description: "A value does not match the format the entry requires: a regular expression, an RE2 pattern, a path without `/`.",
+		GitLab:      "<location> <attribute> is invalid",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
+	},
+	{
+		Code: KEYLength, Name: "KEYLength", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Wrong length",
+		Description: "A value is longer or shorter than the entry allows (ActiveModel length).",
+		GitLab:      "<location> <attribute> is too long (maximum is <count> characters)",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
+	},
+	{
+		Code: KEYNumber, Name: "KEYNumber", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Not a number in range",
+		Description: "A value is not a number, not an integer, or out of range (ActiveModel numericality).",
+		GitLab:      "<location> <attribute> is not a number",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
+	},
+	{
+		Code: KEYDuration, Name: "KEYDuration", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Invalid duration",
+		Description: "A value is not a duration ChronicDuration parses to a non-zero value, or is longer than the limit. A value that is not a duration and has a limit gets both messages.",
+		GitLab:      "<location> <attribute> should be a duration",
+		Upstream:    "lib/gitlab/config/entry/validators.rb:160",
+	},
+	{
+		Code: KEYInvalid, Name: "KEYInvalid", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Entry check failed",
+		Description: "An entry-specific check failed, such as a job that is neither a job nor a bridge, or too many caches.",
+		GitLab:      "<location> <message>",
+		Upstream:    "lib/gitlab/config/entry/validator.rb:10",
+	},
+	{
+		Code: KEYUnknownShape, Name: "KEYUnknownShape", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Value of no known shape",
+		Description: "A value matches none of the shapes an entry accepts (its UnknownStrategy). GitLab builds this message outside the validator, so it keeps its case.",
+		GitLab:      "<location> has to be either <shapes>",
+		Upstream:    "lib/gitlab/ci/config/entry/policy.rb:61",
+	},
+	{
+		Code: KEYWarning, Name: "KEYWarning", Severity: SeverityWarning, Stage: prov.StageComposed,
+		Title:       "Entry warning",
+		Description: "An entry warns, for example about `rules:when` without `workflow:rules`. A warning keeps its case.",
+		GitLab:      "<location> <message>",
+		Upstream:    "lib/gitlab/config/entry/node.rb:68",
+	},
+	{
+		Code: KEYInheritConflict, Name: "KEYInheritConflict", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "Key in both top level and default:",
+		Description: "A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings.",
+		GitLab:      "<key> is defined in top-level and `default:` entry",
+		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
 	},
 
 	// TOOL: the tool itself.
