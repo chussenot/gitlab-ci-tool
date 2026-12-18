@@ -1,0 +1,17 @@
+# Entry files of the pin that the tool does not port, one per line:
+#   <path at the pin> | <reason>
+# `upstream check` fails on a line that is also mapped in docs/upstream-map.yaml
+# (ported since: delete the line) and, with --gitlab DIR, on an entry file of
+# the pin that is neither mapped nor listed here. Only EE file names are
+# listed: nothing is read from ee/ (decision gct-czm).
+ee/lib/gitlab/ci/config/entry/akeyless/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/aws_secrets_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/azure_key_vault/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/gcp_secret_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/gitlab_secrets_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/secret.rb | EE secrets, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/vault/engine.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/vault/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/identity.rb | EE identity, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/dast_configuration.rb | EE dast_configuration, planned for slice 3 (gct-xi9), from EE recordings
+ee/lib/gitlab/ci/config/entry/pages_path_prefix.rb | EE pages path prefix, planned for slice 3 (gct-xi9), from EE recordings
