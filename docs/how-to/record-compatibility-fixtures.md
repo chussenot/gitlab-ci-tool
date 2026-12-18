@@ -111,6 +111,8 @@ from the oracle's output, not from `ee/` text.
   from `ee/` goes into Go code, a fixture input, a comment or a page. Error messages, key
   lists and behaviour appear in the repository only as recorded `expected/` output of an
   oracle run, and fixture inputs are written by hand (`source: hand-written`).
+- **Name a path: allowed.** A page or an inventory may name an `ee/` file path and line
+  range as a pointer (the research pages do). It may not quote what the file holds.
 - **Stubs** may read a literal from `ee/` at oracle boot (as they do for `ee/config/feature_flags`
   and two policy services' constants), never embed one in `tools/oracle/`.
 
