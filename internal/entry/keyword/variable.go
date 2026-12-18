@@ -33,7 +33,7 @@ var SimpleVariable = &entry.Def{
 		entry.Validates("key", entry.Alphanumeric()),
 		entry.Validates("config", entry.Scalar()),
 	},
-	Value: func(n *entry.Node) *tree.Node { return toS(n, n.Config()) },
+	Value: func(n *entry.Node) *tree.Node { return toSNode(n, n.Config()) },
 }
 
 // ComplexVariable is Variable::ComplexVariable: a Hash with the data keys the
@@ -74,7 +74,7 @@ var ComplexVariable = &entry.Def{
 			}
 		}),
 	},
-	Value: func(n *entry.Node) *tree.Node { return toS(n, n.Attr("value")) },
+	Value: func(n *entry.Node) *tree.Node { return toSNode(n, n.Attr("value")) },
 }
 
 // variableUnknown is Variable::UnknownStrategy; its message has no location.
@@ -98,9 +98,9 @@ func isScalar(c *tree.Node) bool {
 	return false
 }
 
-// toS is v.to_s as a value of n: v itself when it is a String, else a new
+// toSNode is v.to_s as a value of n: v itself when it is a String, else a new
 // String normalized from it ("" for nil, from n's config).
-func toS(n *entry.Node, v *tree.Node) *tree.Node {
+func toSNode(n *entry.Node, v *tree.Node) *tree.Node {
 	if v != nil && v.Kind() == tree.KindStr {
 		return v
 	}

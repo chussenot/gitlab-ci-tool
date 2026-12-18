@@ -223,7 +223,7 @@ func TestRootScenarios(t *testing.T) {
 }
 
 // TestJobClassification checks which class each top-level key gets.
-func TestJobClassification(t *testing.T) {
+func TestRootJobClassification(t *testing.T) {
 	res := entry.Run(keyword.Root, loadYAML(t, "default: {script: x}\nworkflow: {trigger: p}\nimage: {script: x}\n"+
 		"a: {script: x, trigger: p}\nb: {needs: [a]}\nc: {run: null}\n.h: 1"), entry.Options{})
 	jobs := res.Root.Child("jobs")
