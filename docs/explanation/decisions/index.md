@@ -22,3 +22,4 @@ and the consequences. The format and when an ADR is required are set by
 | [0008](0008-oracle-strategy.md) | Differential testing uses GitLab's own Ruby code as the primary oracle |
 | [0009](0009-scope-config-processing-vs-pipeline-simulation.md) | Separate deterministic configuration processing from pipeline simulation |
 | [0010](0010-origins-and-routes.md) | A derivation separates where a value was written from the route it took |
+| [0011](0011-ruby-version-is-a-profile-setting.md) | The Ruby version is a profile setting, 3.3.14 by default |
