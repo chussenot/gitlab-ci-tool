@@ -71,7 +71,7 @@
 // # Checks the tool does not implement
 //
 // A keyword declared with [Unsupported], or a check declared with [Skip]
-// ([Expression], [JSONSchema]), reports one TOOL diagnostic at its value and
+// ([Expression]; [JSONSchema] on a value it cannot convert), reports one TOOL diagnostic at its value and
 // makes the result incomplete; the tool does not guess its errors or value.
 // Following design D5, a KEY diagnostic is uncertain when a skipped check
 // belongs to the :new validation of an ancestor of its node (the ancestor

@@ -58,7 +58,7 @@ var Job = &entry.Def{
 		entry.Validates("dependencies", entry.ArrayOfStrings()).AllowNil(),
 		entry.Validates("allow_failure", entry.HashOrBoolean()).AllowNil(),
 		entry.Validates("manual_confirmation", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("run", entry.JSONSchema("keyword.other", "`run` against the ci_job_definition_run_steps schema")).AllowNil(),
+		entry.Validates("run", entry.JSONSchema("keyword.other", "ci_job_definition_run_steps", 0)).AllowNil(),
 		entry.Validates("start_in", entry.Duration(entry.DurationOpts{Limit: "1 week"})).If(delayed),
 		entry.Validates("start_in", entry.Absence()).If(func(n *entry.Node) bool { return n.Has("rules") || !delayed(n) }),
 		entry.Validates("publish", entry.Absence().WithMessage("can only be used within a `pages` job")).
