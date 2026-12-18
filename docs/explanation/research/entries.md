@@ -752,12 +752,12 @@ Job-name length vs `Ci::BuildNeed::MAX_JOB_NAME_LENGTH = 255` (`app/models/ci/bu
 
 | Node | Rules → Msg | Value |
 |---|---|---|
-| `Secret` | keys `vault file azure_key_vault gcp_secret_manager gitlab_secrets_manager token aws_secrets_manager`; `config must use exactly one of these keys: vault, azure_key_vault, gcp_secret_manager, gitlab_secrets_manager, aws_secrets_manager`; `token should be a string`; `token is required with gcp secrets manager` | `{vault:, gitlab_secrets_manager:, aws_secrets_manager:, gcp_secret_manager:, azure_key_vault:, file:, token:}.compact` |
-| `vault` (Simpl) | String: `config can't be blank` → parsed `path/to/secret/field@engine` (`rpartition('@')`, `rpartition('/')`; engine path defaults `kv-v2`) → `{engine: {name: 'kv-v2', path:}, path:, field:}`; Hash: keys `engine path field`, `path`/`field` String required, `engine` Hash required → `Vault::Engine` (`name`,`path` required Strings); other → `should be a hash or a string` | |
+| `Secret` | keys `vault file azure_key_vault gcp_secret_manager gitlab_secrets_manager token aws_secrets_manager`; `config must use exactly one of these keys: vault, azure_key_vault, gcp_secret_manager, gitlab_secrets_manager, aws_secrets_manager`; `token should be a string`; `token is required with gcp secrets manager` | the providers given, nils dropped |
+| `vault` (Simpl) | String: `config can't be blank` → parsed as path, field and engine (recorded in `testdata/compat/keywords/secrets-*.txtar`); Hash: keys `engine path field`, `path`/`field` String required, `engine` Hash required → `Vault::Engine` (`name`,`path` required Strings); other → `should be a hash or a string` | |
 | `aws_secrets_manager` (Simpl) | String: `config must contain at most one '#'` → `{secret_id:, field:?}`; Hash: keys `secret_id region version_id version_stage role_arn role_session_name field`, `secret should be a string`/`can't be blank` (attr `secret_id` humanizes to "Secret"), others String (`version should be a string` for `version_id`) | Hash: all 7 keys **including nils** |
 | `azure_key_vault` | `config should be a hash`, keys `name version`, `name` required String | `{name:, version:}` (nil kept) |
-| `gcp_secret_manager` | keys `name version`, `name` required String, `version must be an alphanumeric string` | `{name:, version: version&.to_s || 'latest'}` |
-| `gitlab_secrets_manager` | keys `name source`; `name` required String, format `/\A[a-zA-Z0-9_]+\z/` → `name can contain only letters, digits and '_'.` (`ee/app/models/secrets_management/base_secret.rb:24-25`); `source` format `%r{\A(project|group/[a-zA-Z0-9_\-./]+)\z}` → `source must follow the format group/group_full_path or 'project'` | compact |
+| `gcp_secret_manager` | keys `name version`, `name` required String, `version must be an alphanumeric string` | name and version, `latest` by default |
+| `gitlab_secrets_manager` | keys `name source`; `name` required String with a name format; `source` with a format of its own (`ee/app/models/secrets_management/base_secret.rb:24-25`). The oracle cannot record this provider, so the tool reports it as not checked | compact |
 | `file` | `Boolean` | |
 | Unused EE entries | `Akeyless::Secret`, `PagesPathPrefix` are defined but referenced nowhere in `lib/`/`ee/lib` CI config code | |
 
@@ -896,7 +896,7 @@ config; also `{value: null}` → `""`, `1e20` → `"1.0e+20"`, `t20.rb`); in `ru
 | `Reports` lsif warning (`reports.rb:88`) | `Rails.application.routes.url_helpers.help_page_url` | instance URL | warning text varies per instance |
 | `Processable#skip_branch_pipelines_for_mrs?` (`processable.rb:161-163`) | `opt(:project).ci_skip_branch_pipelines_for_mrs?` (project CI/CD setting, default false) | per project | drops `only/except` defaults |
 | `Needs` (later, `yaml_processor.rb:156-160`) | `Ci::BuildNeed::MAX_JOB_NAME_LENGTH` = 255 | constant | YamlProcessor error, not Entry |
-| `Secret` (`ee/…/gitlab_secrets_manager/secret.rb:18-23`) | `SecretsManagement::BaseSecret::SECRET_NAME_FORMAT` `/\A[a-zA-Z0-9_]+\z/` + message | `ee/app/models/secrets_management/base_secret.rb:24-25` | name format |
+| `Secret` (`ee/…/gitlab_secrets_manager/secret.rb:18-23`) | the secret name format and its message | `ee/app/models/secrets_management/base_secret.rb:24-25` | name format |
 | Feature flags | `Feature.enabled?(…, project)` via `Config::FeatureFlags.with_actor(project)` (`config.rb:61-75`) | see §8 | |
 
 Everything else in the Entry tree is a pure function of the YAML (after include/extends/!reference).

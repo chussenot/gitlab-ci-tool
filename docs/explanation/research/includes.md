@@ -291,7 +291,7 @@ All also get `parent_file: self` and `pipeline_policy_context` (base.rb:247-249)
 * `Context#mutate` returns a fresh Context sharing the mutable holders listed in §3.1; `filter_state` is a shared Hash so nested filtering is visible at the top (context.rb:63-66, 119; context_spec.rb:200-203).
 
 ### 5.4 EE
-`EE::…::External::Context` only adds `attr_accessor :scan_profile_context` (ee/lib/ee/gitlab/ci/config/external/context.rb), set on the top context only (ee/lib/ee/gitlab/ci/config_ee.rb:122-127) and not propagated by `mutate`. EE `ConfigEE#build_config` post-processes the **already-merged** config (required instance template deep-merged on top — template wins, its own includes are *not* processed (ee/lib/gitlab/ci/config/required/processor.rb:14-33, FF `required_pipelines` default off); pipeline-execution-policy stage enforcement; scan-execution-policy and scan-profile job injection; dependency-firewall wrappers) (config_ee.rb:29-38).
+`EE::…::External::Context` only adds a scan-profile context accessor (ee/lib/ee/gitlab/ci/config/external/context.rb), set on the top context only (ee/lib/ee/gitlab/ci/config_ee.rb:122-127) and not propagated by `mutate`. EE `ConfigEE#build_config` post-processes the **already-merged** config (required instance template deep-merged on top — template wins, its own includes are *not* processed (ee/lib/gitlab/ci/config/required/processor.rb:14-33, FF `required_pipelines` default off); pipeline-execution-policy stage enforcement; scan-execution-policy and scan-profile job injection; dependency-firewall wrappers) (config_ee.rb:29-38).
 
 ---
 
