@@ -188,6 +188,15 @@ entries:
     upstream:
       - path: app/models/repository.rb
         lines: 1256-1269
+  - go: internal/rubycompat/fnmatch
+    note: "Ruby's File.fnmatch? (dir.c, not in the checkout) with the one flag set GitLab passes, FNM_PATHNAME|FNM_DOTMATCH|FNM_EXTGLOB; the files are GitLab's callers. Proven against a table recorded from Ruby 3.3.14 and 3.4.13; a NUL byte or invalid UTF-8 is an error, not a guess"
+    upstream:
+      - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+        lines: 158-160
+      - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
+        lines: 66-70
+      - path: lib/gitlab/ci/build/policy/changes.rb
+        lines: 15-19
   - go: internal/rubycompat/duration
     note: "the gems gitlab_chronic_duration 0.13.0 and numerizer 0.2.0 are not in the checkout (GitLab's Gemfile.lock pins them); the files are GitLab's configuration of the gem and its CI-side caller. Parse is exact; Output only for the default-options call of entry/timeout.rb"
     upstream:
