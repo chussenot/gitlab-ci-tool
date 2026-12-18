@@ -10,4 +10,7 @@
 #
 # The list is strict: a mismatch of a case not listed here fails, and a listed
 # case that passes fails too, so the list cannot rot.
-[]
+- case: entry/default-inheritance-conflict.txtar
+  id: kd-inherit-conflict-before-wiring
+  reason: "GitLab's Config raises InheritError in the entry stage, so it records no merged config; the engine does not run the entry stage until gct-mn1 wires it (entry.Run reports the error; TestWholeConfigurationAgainstGitLab checks it)"
+  feature: default.inheritance

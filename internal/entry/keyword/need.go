@@ -56,7 +56,8 @@ var JobString = &entry.Def{
 	Value: func(n *entry.Node) *tree.Node {
 		m := n.Normalized(n.Config())
 		return symMap(m, false, kv{"name", n.Config()},
-			kv{"artifacts", tree.NewBool(true, m)}, kv{"optional", tree.NewBool(false, m)})
+			kv{"artifacts", entry.Inject(true, "need artifacts: true", needUpstream+":39")},
+			kv{"optional", entry.Inject(false, "need optional: false", needUpstream+":40")})
 	},
 }
 
@@ -154,6 +155,9 @@ func artifactsOrNil(n *entry.Node, m tree.Meta) *tree.Node {
 	if !isNil(a) { // a value, or false || false
 		return a
 	}
+	if a == nil { // absent: GitLab's implicit artifacts: true
+		return entry.Inject(true, "need artifacts: true", needUpstream+":76")
+	}
 	return tree.NewBool(true, m)
 }
 
@@ -161,6 +165,9 @@ func artifactsOrNil(n *entry.Node, m tree.Meta) *tree.Node {
 func bang(v *tree.Node, m tree.Meta) *tree.Node {
 	if isKind(v, tree.KindBool) {
 		return v
+	}
+	if v == nil { // absent: GitLab's implicit optional: false
+		return entry.Inject(false, "need optional: false", needUpstream+":77")
 	}
 	return tree.NewBool(truthy(v), m)
 }

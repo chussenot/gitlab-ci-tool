@@ -7,13 +7,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// Placeholders for classes other beads own; replace them with the real Defs
-// (Variables, gct-fdt; Commands, gct-6sa) once those land.
-var (
-	serviceVariablesPlaceholder = entry.Unsupported("keyword.core.variables")
-	serviceCommandsPlaceholder  = entry.Unsupported("keyword.core.script")
-)
-
 // Service is Entry::Service, one item of `services:`: Imageable plus
 // `command`, `alias` and `variables`.
 var Service = &entry.Def{
@@ -28,8 +21,8 @@ var Service = &entry.Def{
 			Unless(func(n *entry.Node) bool { return assetBlank(n.Attr("ports")) }),
 	),
 	Children: append(imageableChildren(),
-		entry.Child{Key: "variables", Def: serviceVariablesPlaceholder},
-		entry.Child{Key: "command", Def: serviceCommandsPlaceholder},
+		entry.Child{Key: "variables", Def: Variables},
+		entry.Child{Key: "command", Def: Commands},
 	),
 	Attrs: imageableAttrs(),
 	Value: func(n *entry.Node) *tree.Node {

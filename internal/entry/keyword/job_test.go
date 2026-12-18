@@ -50,7 +50,7 @@ func (f fixture) runJob(def *entry.Def, key, config *tree.Node) *entry.Result {
 // rootDependent says why a case cannot be checked one job at a time: its
 // jobs inherit from `default:` or the legacy globals, or read workflow:rules,
 // or GitLab never composed its jobs (Root or Jobs invalid, or an earlier
-// stage failed).
+// stage failed). TestWholeConfigurationAgainstGitLab checks those cases whole.
 func rootDependent(f fixture) string {
 	for _, k := range []string{"default", "workflow", "image", "services", "cache", "before_script", "after_script"} {
 		if _, ok := f.merged.Get(k); ok {
@@ -237,7 +237,10 @@ func toValue(n *tree.Node) compat.Value {
 var errStages = errors.New("stages 1-5 failed")
 
 // tryLoadFixture is loadFixture returning an error instead of failing.
-func tryLoadFixture(name string) (fixture, error) {
+func tryLoadFixture(name string) (fixture, error) { return tryLoadCase("keywords", name) }
+
+// tryLoadCase loads testdata/compat/<area>/<name>.txtar and runs stages 1-5.
+func tryLoadCase(area, name string) (fixture, error) {
 	o, err := compat.DefaultOptions()
 	if err != nil {
 		return fixture{}, err
@@ -250,7 +253,7 @@ func tryLoadFixture(name string) (fixture, error) {
 	if err != nil {
 		return fixture{}, err
 	}
-	c, err := compat.LoadCase(o.Root, filepath.Join(o.Root, "keywords", name+".txtar"), pin)
+	c, err := compat.LoadCase(o.Root, filepath.Join(o.Root, area, name+".txtar"), pin)
 	if err != nil {
 		return fixture{}, err
 	}

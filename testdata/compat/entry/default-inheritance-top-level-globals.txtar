@@ -1,0 +1,91 @@
+Top-level globals move into default: and reach the jobs, an error once per holder; a bridge inherits none.
+area: entry
+features: [keyword.core.default, default.inheritance]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+image:
+  foo: 1
+before_script: 1
+services: [s]
+a:
+  script: x
+  inherit:
+    default: [before_script]
+b:
+  trigger: p
+c:
+  script: x
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T03:51:46Z"
+  },
+  "valid": false,
+  "errors": [
+    "before_script config should be a string or a nested array of strings up to 10 levels deep",
+    "image name should be a string",
+    "image name can't be blank",
+    "image config contains unknown keys: foo",
+    "before_script config should be a string or a nested array of strings up to 10 levels deep",
+    "image name should be a string",
+    "image name can't be blank",
+    "image config contains unknown keys: foo",
+    "before_script config should be a string or a nested array of strings up to 10 levels deep",
+    "before_script config should be a string or a nested array of strings up to 10 levels deep",
+    "image name should be a string",
+    "image name can't be blank",
+    "image config contains unknown keys: foo"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": {
+      "foo": 1
+    },
+    "before_script": 1,
+    "services": [
+      "s"
+    ],
+    "a": {
+      "script": "x",
+      "inherit": {
+        "default": [
+          "before_script"
+        ]
+      }
+    },
+    "b": {
+      "trigger": "p"
+    },
+    "c": {
+      "script": "x"
+    }
+  },
+  "merged_yaml": "---\nimage:\n  foo: 1\nbefore_script: 1\nservices:\n- s\na:\n  script: x\n  inherit:\n    default:\n    - before_script\nb:\n  trigger: p\nc:\n  script: x\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

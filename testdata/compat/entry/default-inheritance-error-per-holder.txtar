@@ -1,0 +1,63 @@
+default:'s error is reported by default: and by each job holding the entry.
+area: entry
+features: [keyword.core.default, default.inheritance]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+default:
+  interruptible: 1
+a:
+  script: x
+b:
+  script: x
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T03:51:46Z"
+  },
+  "valid": false,
+  "errors": [
+    "default:interruptible config should be a boolean value",
+    "default:interruptible config should be a boolean value",
+    "default:interruptible config should be a boolean value"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "default": {
+      "interruptible": 1
+    },
+    "a": {
+      "script": "x"
+    },
+    "b": {
+      "script": "x"
+    }
+  },
+  "merged_yaml": "---\ndefault:\n  interruptible: 1\na:\n  script: x\nb:\n  script: x\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

@@ -14,14 +14,6 @@ import (
 
 const jobUpstream = "lib/gitlab/ci/config/entry/job.rb"
 
-// Placeholders for classes other beads own (gct-kgc), wired at merge.
-var (
-	jobCachePlaceholder     = entry.Unsupported("keyword.core.cache")     // Entry::Caches
-	jobImagePlaceholder     = entry.Unsupported("keyword.core.image")     // Entry::Image
-	jobServicesPlaceholder  = entry.Unsupported("keyword.core.services")  // Entry::Services
-	jobArtifactsPlaceholder = entry.Unsupported("keyword.core.artifacts") // Entry::Artifacts
-)
-
 // laterSlice is the class of a job keyword of a later slice (hooks,
 // coverage, release, parallel, id_tokens, publish, pages, inputs and EE's
 // dast_configuration, identity and secrets): reported, not checked.
@@ -80,13 +72,13 @@ var Job = &entry.Def{
 		entry.Child{Key: "script", Def: Commands},
 		entry.Child{Key: "after_script", Def: Commands, Inherit: true},
 		entry.Child{Key: "hooks", Def: laterSlice, Inherit: true},
-		entry.Child{Key: "cache", Def: jobCachePlaceholder, Inherit: true},
-		entry.Child{Key: "image", Def: jobImagePlaceholder, Inherit: true},
-		entry.Child{Key: "services", Def: jobServicesPlaceholder, Inherit: true},
+		entry.Child{Key: "cache", Def: Caches, Inherit: true},
+		entry.Child{Key: "image", Def: Image, Inherit: true},
+		entry.Child{Key: "services", Def: Services, Inherit: true},
 		entry.Child{Key: "timeout", Def: Timeout, Inherit: true},
 		entry.Child{Key: "retry", Def: Retry, Inherit: true},
 		entry.Child{Key: "tags", Def: Tags, Inherit: true},
-		entry.Child{Key: "artifacts", Def: jobArtifactsPlaceholder, Inherit: true},
+		entry.Child{Key: "artifacts", Def: Artifacts, Inherit: true},
 		entry.Child{Key: "needs", Def: Needs, Metadata: map[string]any{"allowed_needs": []string{"job", "cross_dependency"}}},
 		entry.Child{Key: "coverage", Def: laterSlice},
 		entry.Child{Key: "release", Def: laterSlice},
@@ -206,10 +198,10 @@ func jobValue(n *entry.Node) *tree.Node {
 		kv{"release", childValue(n, "release")},
 		kv{"after_script", childValue(n, "after_script")},
 		kv{"hooks", childValue(n, "hooks")},
-		kv{"ignore", boolValue(ignored, n.ChildValue("allow_failure"), m)},
+		kv{"ignore", boolValue(ignored, n.ChildValue("allow_failure"), "ignored?", jobUpstream+":231-237")},
 		kv{"allow_failure_criteria", criteria},
 		kv{"needs", definedValue(n, "needs")},
-		kv{"scheduling_type", tree.NewSym(scheduling, m)},
+		kv{"scheduling_type", entry.Inject(tree.Symbol(scheduling), "scheduling_type", jobUpstream+":210")},
 		kv{"id_tokens", childValue(n, "id_tokens")},
 		kv{"publish", n.Attr("publish")},
 		kv{"pages", n.Attr("pages")},
@@ -223,14 +215,15 @@ func jobValue(n *entry.Node) *tree.Node {
 	return symMap(m, true, pairs...)
 }
 
-// boolValue is b as a node: from when it is that very boolean, else injected.
-func boolValue(b bool, from *tree.Node, m tree.Meta) *tree.Node {
+// boolValue is b as a node: from when it is that very boolean, else injected
+// with the rule that computed it.
+func boolValue(b bool, from *tree.Node, rule, upstream string) *tree.Node {
 	if isKind(from, tree.KindBool) {
 		if x, _ := from.Bool(); x == b {
 			return from
 		}
 	}
-	return tree.NewBool(b, m)
+	return entry.Inject(b, rule, upstream)
 }
 
 // parsedTimeout is Job#parsed_timeout: the job's own timeout in seconds; an
@@ -241,7 +234,7 @@ func parsedTimeout(n *entry.Node) *tree.Node {
 	case n.Has("timeout"):
 		src = n.Attr("timeout")
 	case n.Defined("timeout") && n.FeatureFlag("ci_default_timeout_inheritance"):
-		src = n.ChildValue("timeout")
+		src = n.Inherited("timeout", n.ChildValue("timeout"))
 	default:
 		return nil
 	}

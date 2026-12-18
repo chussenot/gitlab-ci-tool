@@ -11,16 +11,9 @@ import (
 var rootAllowedKeys = []string{"default", "include", "before_script", "image", "services",
 	"after_script", "variables", "stages", "cache", "workflow"}
 
-// Placeholders for the classes Root declares that other beads implement; the
-// orchestrator replaces each with the real Def at merge.
-var (
-	defaultPlaceholder  = entry.Unsupported("keyword.core.default")  // Entry::Default (gct-i59)
-	includesPlaceholder = entry.Unsupported("include.local")         // Entry::Includes: removed by stage 2, never specified here
-	commandsPlaceholder = entry.Unsupported("keyword.core.script")   // Entry::Commands (gct-6sa)
-	imagePlaceholder    = entry.Unsupported("keyword.core.image")    // Entry::Image (gct-kgc)
-	servicesPlaceholder = entry.Unsupported("keyword.core.services") // Entry::Services (gct-kgc)
-	cachesPlaceholder   = entry.Unsupported("keyword.core.cache")    // Entry::Caches (gct-kgc)
-)
+// includes stands for Entry::Includes: stage 2 removes `include`, so it is
+// never specified here.
+var includes = entry.Unsupported("include.local")
 
 // emptyHash is the `default: {}` of Root's default and workflow entries.
 func emptyHash() *tree.Node {
@@ -38,16 +31,16 @@ var Root = &entry.Def{
 		entry.Validates("config", entry.AllowedKeys(rootAllowedKeys...)),
 	},
 	Children: []entry.Child{
-		{Key: "default", Def: defaultPlaceholder, Default: emptyHash},
-		{Key: "include", Def: includesPlaceholder, Reserved: true},
-		{Key: "before_script", Def: commandsPlaceholder, Reserved: true},
-		{Key: "image", Def: imagePlaceholder, Reserved: true},
-		{Key: "services", Def: servicesPlaceholder, Reserved: true},
-		{Key: "after_script", Def: commandsPlaceholder, Reserved: true},
+		{Key: "default", Def: Default, Default: emptyHash},
+		{Key: "include", Def: includes, Reserved: true},
+		{Key: "before_script", Def: Commands, Reserved: true},
+		{Key: "image", Def: Image, Reserved: true},
+		{Key: "services", Def: Services, Reserved: true},
+		{Key: "after_script", Def: Commands, Reserved: true},
 		{Key: "variables", Def: Variables, Reserved: true,
 			Metadata: map[string]any{"allowed_value_data": []string{"value", "description", "expand", "options"}}},
 		{Key: "stages", Def: Stages, Reserved: true},
-		{Key: "cache", Def: cachesPlaceholder, Reserved: true},
+		{Key: "cache", Def: Caches, Reserved: true},
 		{Key: "workflow", Def: Workflow, Default: emptyHash},
 	},
 	Init: filterJobs,
