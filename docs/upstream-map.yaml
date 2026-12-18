@@ -280,7 +280,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/paths.rb
   - go: internal/entry/keyword/artifacts.go
-    note: "the value is computed without writing reports back into the config (gct-auo.1)"
+    note: "the write-back of reports into the merged config is in inplace.go"
     upstream:
       - path: lib/gitlab/ci/config/entry/artifacts.rb
       - path: app/models/ci/job_artifact.rb
@@ -317,8 +317,15 @@ entries:
   - go: internal/entry/keyword/commands.go
     upstream:
       - path: lib/gitlab/ci/config/entry/commands.rb
+  - go: internal/entry/keyword/inplace.go
+    note: "the hash #value writes into, which Config#to_hash shares; release and release:assets write back what they hold and are left out"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/job.rb
+      - path: lib/gitlab/ci/config/entry/retry.rb
+      - path: lib/gitlab/ci/config/entry/allow_failure.rb
+      - path: lib/gitlab/ci/config/entry/artifacts.rb
   - go: internal/entry/keyword/allow_failure.go
-    note: "the value is computed, the in-place rewrite of the merged config is gct-auo.1"
+    note: "the write-back of the value into the merged config is in inplace.go"
     upstream:
       - path: lib/gitlab/ci/config/entry/allow_failure.rb
   - go: internal/entry/keyword/tags.go
@@ -330,7 +337,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/timeout.rb
   - go: internal/entry/keyword/retry.go
-    note: "the value is computed, the in-place rewrite of the merged config is gct-auo.1"
+    note: "the write-back of the value into the merged config is in inplace.go"
     upstream:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb

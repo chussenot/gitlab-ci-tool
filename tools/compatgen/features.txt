@@ -111,4 +111,4 @@ only-except | `only` / `except` policies | slice 5
 variables.precedence | Variable sources, precedence, expansion order | slice 5
 
 ## Real-world corpus
-corpus.gitlab-templates | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | slice 1
+corpus.gitlab-templates | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | slice 1
