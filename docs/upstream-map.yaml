@@ -324,7 +324,7 @@ entries:
       - path: lib/gitlab/ci/config/entry/job.rb
       - path: ee/lib/ee/gitlab/ci/config/entry/job.rb
   - go: internal/entry/keyword/bridge.go
-    note: "structure only: trigger and parallel are reported as TOOL (slice 3)"
+    note: "the structure; trigger and parallel are their own entries"
     upstream:
       - path: lib/gitlab/ci/config/entry/bridge.rb
   - go: internal/entry/keyword/commands.go
@@ -355,7 +355,7 @@ entries:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
-    note: "stage, dependencies, needs, on_stop and pages:publish checks with EE's reserved-stage check; trigger:include, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs, trigger:include, on_stop and pages:publish checks with EE's reserved-stage check; identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 64-205
@@ -372,7 +372,6 @@ entries:
       - path: lib/gitlab/ci/config/entry/needs.rb
       - path: ee/lib/ee/gitlab/ci/config/entry/needs.rb
   - go: internal/entry/keyword/need.go
-    note: "a need's parallel is reported as TOOL (slice 3)"
     upstream:
       - path: lib/gitlab/ci/config/entry/need.rb
       - path: ee/lib/ee/gitlab/ci/config/entry/need.rb
@@ -425,3 +424,23 @@ entries:
       - path: lib/gitlab/ci/config/entry/base_input.rb
       - path: lib/ci/inputs/builder.rb
       - path: lib/gitlab/config/entry/composable_hash.rb
+  - go: internal/entry/keyword/trigger.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/trigger.rb
+      - path: lib/gitlab/ci/config/entry/trigger/forward.rb
+  - go: internal/entry/keyword/include.go
+    note: "the Includes and Include entries of trigger:include and the root include: structure; the syntax of a rule's if is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/includes.rb
+      - path: lib/gitlab/ci/config/entry/include.rb
+      - path: lib/gitlab/ci/config/entry/include/rules.rb
+      - path: lib/gitlab/ci/config/entry/include/rules/rule.rb
+      - path: lib/gitlab/ci/config/entry/concerns/base_include.rb
+      - path: lib/gitlab/ci/config/entry/concerns/base_includes.rb
+  - go: internal/entry/keyword/parallel.go
+    note: "value aliases (ci_parallel_matrix_value_alias on) are reported as TOOL; MatrixValue is declared and never built"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/product/parallel.rb
+      - path: lib/gitlab/ci/config/entry/product/matrix.rb
+      - path: lib/gitlab/ci/config/entry/product/variables.rb
+      - path: lib/gitlab/ci/config/entry/product/matrix_value.rb

@@ -80,7 +80,7 @@ var Job = &entry.Def{
 		entry.Child{Key: "needs", Def: Needs, Metadata: map[string]any{"allowed_needs": []string{"job", "cross_dependency"}}},
 		entry.Child{Key: "coverage", Def: Coverage},
 		entry.Child{Key: "release", Def: Release},
-		entry.Child{Key: "parallel", Def: laterSlice},
+		entry.Child{Key: "parallel", Def: Parallel},
 		entry.Child{Key: "allow_failure", Def: AllowFailure},
 		entry.Child{Key: "id_tokens", Def: IDTokens, Inherit: true},
 		entry.Child{Key: "publish", Def: Publish},

@@ -108,11 +108,11 @@ func TestEntryErrorFirst(t *testing.T) {
 	}
 }
 
-// TestLaterSlice: a logical error after a TOOL of the entry stage is not
-// certain, and the normaliser's limits are reported as TOOL.
+// TestLaterSlice: a logical error after a TOOL is not certain; parallel
+// (which the normaliser expands) and the normaliser's limits are TOOL.
 func TestLaterSlice(t *testing.T) {
 	res, ds := run(t, `{a: {script: [x], parallel: 2}, b: {script: [x], dependencies: [a, ghost]}}`, gitlabversion.DefaultProfile())
-	if res.Complete() || len(ds) != 1 || ds[0].Code != diag.LOGDependencyUndefined || ds[0].Certain {
+	if !res.Complete() || len(ds) != 2 || ds[0].Code != diag.TOOLUnsupported || ds[1].Code != diag.LOGDependencyUndefined || ds[1].Certain {
 		t.Errorf("parallel dependency: complete %v, %v", res.Complete(), ds)
 	}
 	res, ds = run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())

@@ -61,16 +61,12 @@ var JobString = &entry.Def{
 	},
 }
 
-// needParallel is a need's `parallel:` (Entry::Product::Parallel), a
-// keyword of slice 3.
-var needParallel = entry.Unsupported("keyword.other")
-
 // JobHash is Entry::Need::JobHash: {job, artifacts, optional, parallel}.
 var JobHash = &entry.Def{
 	Name:     "JobHash",
 	Upstream: needUpstream,
 	Kind:     entry.Configurable,
-	Children: []entry.Child{{Key: "parallel", Def: needParallel, Inherit: true}},
+	Children: []entry.Child{{Key: "parallel", Def: Parallel, Inherit: true}},
 	Validations: []entry.Validation{
 		entry.Validates("config", entry.Presence()),
 		entry.Validates("config", entry.AllowedKeys("job", "artifacts", "optional", "parallel")),
@@ -78,17 +74,36 @@ var JobHash = &entry.Def{
 		entry.Validates("artifacts", entry.Boolean()).AllowNil(),
 		entry.Validates("optional", entry.Boolean()).AllowNil(),
 		entry.Validate(func(v *entry.V) {
-			// parallel_matrix_value_alias? reads parallel_value, which the
-			// tool does not compute: reading it makes this check uncertain.
-			v.ChildValue("parallel")
+			if needMatrixAlias(v.ChildValue("parallel")) {
+				v.Add("config", "parallel:matrix value aliases are not supported in needs")
+			}
 		}).On(entry.Composed),
 	},
 	Value: func(n *entry.Node) *tree.Node {
 		m := n.Normalized(n.Config())
-		return symMap(m, false, kv{"name", n.Attr("job")},
-			kv{"artifacts", artifactsOrNil(n, m)}, kv{"optional", bang(n.Attr("optional"), m)})
-		// result[:parallel] = parallel_value if has_parallel?: slice 3.
+		pairs := []kv{{"name", n.Attr("job")},
+			{"artifacts", artifactsOrNil(n, m)}, {"optional", bang(n.Attr("optional"), m)}}
+		if n.Has("parallel") { // result[:parallel] = parallel_value if has_parallel?
+			pairs = append(pairs, kv{"parallel", childValue(n, "parallel")})
+		}
+		return symMap(m, false, pairs...)
 	},
+}
+
+// needMatrixAlias is JobHash#parallel_matrix_value_alias?: a matrix row with a
+// Hash value. Reachable only with ci_parallel_matrix_value_alias on, which
+// MatrixVariables reports as TOOL.
+func needMatrixAlias(parallel *tree.Node) bool {
+	matrix := get(parallel, "matrix")
+	if !isKind(matrix, tree.KindSeq) {
+		return false
+	}
+	for _, row := range matrix.ItemSlice() {
+		if isKind(row, tree.KindMap) && hasAlias(row) {
+			return true
+		}
+	}
+	return false
 }
 
 // CrossPipelineDependency is Entry::Need::CrossPipelineDependency:
