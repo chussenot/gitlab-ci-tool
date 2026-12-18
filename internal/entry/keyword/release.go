@@ -23,6 +23,8 @@ var releaseAllowedKeys = []string{"tag_name", "tag_message", "name", "descriptio
 // (config[:tag_name] on a String or an Array) instead of reporting an error.
 func notHash(n *entry.Node) bool { return !isKind(n.Config(), tree.KindMap) }
 
+func isHash(n *entry.Node) bool { return !notHash(n) }
+
 // Release is Entry::Release, a job's `release:`. Its #value assigns
 // @config[:assets] and returns @config, so what it composes is its config.
 var Release = &entry.Def{
@@ -33,14 +35,14 @@ var Release = &entry.Def{
 	// `type: Hash` message GitLab never reaches is not reported.
 	SkipConfigHashValidation: notHash,
 	Validations: []entry.Validation{
-		entry.Validates("config", entry.Skip("keyword.other", "a `release` that is not a hash, which GitLab raises a TypeError on")).If(notHash),
-		entry.Validates("config", entry.AllowedKeys(releaseAllowedKeys...)),
-		entry.Validates("tag_name", entry.Type(entry.ClassString), entry.Presence()),
-		entry.Validates("tag_message", entry.Type(entry.ClassString)).AllowBlank(),
-		entry.Validates("description", entry.Type(entry.ClassString), entry.Presence()),
-		entry.Validates("milestones", entry.ArrayOfStringsOrString()).AllowBlank(),
-		entry.Validate(releasedAt),
-		entry.Validate(releaseRef),
+		entry.Validates("config", entry.Skip("keyword.other", "the TypeError GitLab raises for a `release` that is not a hash")).If(notHash),
+		entry.Validates("config", entry.AllowedKeys(releaseAllowedKeys...)).If(isHash),
+		entry.Validates("tag_name", entry.Type(entry.ClassString), entry.Presence()).If(isHash),
+		entry.Validates("tag_message", entry.Type(entry.ClassString)).AllowBlank().If(isHash),
+		entry.Validates("description", entry.Type(entry.ClassString), entry.Presence()).If(isHash),
+		entry.Validates("milestones", entry.ArrayOfStringsOrString()).AllowBlank().If(isHash),
+		entry.Validate(releasedAt).If(isHash),
+		entry.Validate(releaseRef).If(isHash),
 	},
 	Children: []entry.Child{{Key: "assets", Def: ReleaseAssets}},
 	Value:    func(n *entry.Node) *tree.Node { return n.Config() },
