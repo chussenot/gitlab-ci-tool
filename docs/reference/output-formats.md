@@ -208,6 +208,7 @@ the `origins`, `steps` and `overrides` of the value that was replaced.
 | `job`, `path`, `pos` | The job's name, its path and where its key was written |
 | `includes` | The include chain of the job's own document |
 | `groups` | The job's keys, grouped by how they arrived |
+| `expanded` | Present only for a job `parallel` generated: `{"from", "pos", "instance", "total", "row", "combination"}`, the original job and where it was written, the instance of the total, and for a matrix the row's position and its `NAME=VALUE` variables |
 
 A group is `{"source", "file", "doc", "chain", "base", "target", "tag", "entries": [...]}`.
 `source` is `own` (written in the job), `include`, `extends`, `reference` or `injected`;
@@ -253,7 +254,7 @@ $ gitlab-ci-tool check --format json
 | `exit_code` | The exit code of the process |
 | `complete` | `false` when an unsupported feature or an unreadable source was met |
 | `gitlab_view` | What GitLab would report: `[{"severity", "message", "certain"}]` |
-| `not_checked` | One string per `TOOL` diagnostic that made the analysis incomplete, in order; `[]` when there is none. A non-empty list goes with `verdict` `incomplete` |
+| `not_checked` | One string per diagnostic that made the analysis incomplete (a `TOOL`, or a source that could not be read or decoded), in order; `[]` when there is none. A non-empty list goes with `verdict` `incomplete` |
 
 `check --format gitlab` has its own shape, not the envelope: see the
 [command line](cli.md#check---format-gitlab).

@@ -54,6 +54,8 @@
 //
 //	Explanation {"path", "pointer", "kind", "value", …Derived}
 //	JobTrace    {"job", "path", "pos": Position|null, "includes": [ChainLink],
+//	             "expanded": {"from", "pos": Position|null, "instance", "total",
+//	                          "row": Position|null, "combination": ["P=gcp"]} (a generated job only),
 //	             "groups": [{"source": "own"|"include"|"extends"|"reference"|"injected",
 //	                         "file", "doc", "chain": [ExtendsLink], "base",
 //	                         "target", "tag": Position|null,

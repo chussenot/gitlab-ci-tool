@@ -142,6 +142,9 @@ func (nz *normalizer) expandJob(job *tree.Node, in *instance) *tree.Node {
 		vars := tree.NewMapBuilder(len(in.keys))
 		for i, k := range in.keys {
 			v := value(in.elems[i])
+			if v == nil { // a Hash element without :value (config[:value] is nil)
+				v = tree.NewNull(meta)
+			}
 			vars.Set(k, v.WithDerivation(expand(v.Derivation())))
 		}
 		over.Set(key("job_variables"), vars.Node(meta))

@@ -234,7 +234,7 @@ entries:
       - path: lib/gitlab/ci/config/entry/bridge.rb
         lines: 58-66
   - go: internal/entry/keyword/default.go
-    note: hooks and id_tokens are keywords of a later slice (TOOL)
+    note: hooks and id_tokens are validated since slice 3
     upstream:
       - path: lib/gitlab/ci/config/entry/default.rb
   - go: internal/entry/keyword/inherit.go
@@ -328,7 +328,7 @@ entries:
       - path: lib/gitlab/regex.rb
         lines: 63-77
   - go: internal/entry/keyword/kubernetes.go
-    note: managed_resources and dashboard JSON schemas are reported, not checked
+    note: managed_resources and dashboard are checked against the vendored JSON schemas (ADR-0012)
     upstream:
       - path: lib/gitlab/ci/config/entry/kubernetes.rb
   - go: internal/entry/keyword/processable.go

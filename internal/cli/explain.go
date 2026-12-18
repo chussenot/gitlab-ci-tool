@@ -86,7 +86,13 @@ func runExplain(inv *invocation) (int, error) {
 	}
 	e, err := explain.Explain(root, s.graph, q.pos[0])
 	if err != nil {
-		return 0, queryError(err)
+		// Not in the merged tree: JOB.ATTRIBUTE of Result#builds.
+		fs, builds := builds(inv, q, q.pos[1:])
+		e2, err2 := explain.Explain(builds, s.graph, q.pos[0])
+		if err2 != nil {
+			return 0, queryError(err)
+		}
+		s, e = fs, e2
 	}
 	if q.format == "json" {
 		data, err := e.JSON()
@@ -125,9 +131,21 @@ func runTrace(inv *invocation) (int, error) {
 	}
 	t, err := explain.Trace(root, s.graph, *job)
 	if err != nil {
-		return 0, queryError(err)
+		// Not in the merged tree: a job the normaliser generated, which
+		// already holds what the entry stage adds.
+		fs, _ := builds(inv, q, q.pos)
+		var jobs *tree.Node
+		if fs != nil && fs.res.Normalized != nil {
+			jobs = fs.res.Normalized.Jobs
+		}
+		t2, err2 := explain.Trace(jobs, s.graph, *job)
+		if err2 != nil {
+			return 0, queryError(err)
+		}
+		s, t = fs, t2
+	} else {
+		t.AddComposed(composedJob(s, *job))
 	}
-	t.AddComposed(composedJob(s, *job))
 	if q.format == "json" {
 		data, err := t.JSON()
 		if err != nil {
@@ -139,6 +157,28 @@ func runTrace(inv *invocation) (int, error) {
 	emitDiagnostics(inv, s)
 	fmt.Fprint(inv.stdout, t.Text())
 	return exitFor(s), nil
+}
+
+// builds runs every stage (explain and trace stop at the entry stage, so a
+// query the merged tree answers keeps its diagnostics and exit code) and
+// returns that session with Result#builds as a map of each build's name to
+// its attributes, nil when GitLab's result has no builds.
+func builds(inv *invocation, q *query, pos []string) (*session, *tree.Node) {
+	s, err := q.c.run(inv, pos, prov.StageNone)
+	if err != nil {
+		return nil, nil
+	}
+	s.format = q.format
+	if s.res.Builds == nil {
+		return s, nil
+	}
+	b := tree.NewMapBuilder(8)
+	for _, build := range s.res.Builds.ItemSlice() {
+		if name, ok := build.Get("name"); ok {
+			b.Set(name, build)
+		}
+	}
+	return s, b.Node(tree.Meta{Deriv: s.res.Builds.Derivation()})
 }
 
 // composedJob returns the job's composed value and the variables it
