@@ -634,6 +634,26 @@ entries:
         lines: 22-24
       - path: lib/gitlab/path_traversal.rb
         lines: 10-12
+  - go: internal/source/online/online.go
+    note: "the http source of lock --allow-network: File::Remote's timeouts and status handling (a 4xx is locked as GitLab's error; a 5xx, a timeout or a connection error is not locked); one attempt where GitLab retries; the address, redirect and credential rules are the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 112-121
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 123-203
+  - go: internal/source/online/gitlab.go
+    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly; bundled components are not resolved"
+    upstream:
+      - path: lib/gitlab/ci/components/instance_path.rb
+      - path: lib/gitlab/ci/config/external/file/project.rb
+        lines: 53-112
+      - path: lib/gitlab/git/commit.rb
+        lines: 492-499
+      - path: app/models/ci/catalog/resources/version.rb
+        lines: 28-62
+      - path: app/models/packages/sem_ver.rb
+      - path: lib/gitlab/regex/packages.rb
+        lines: 234-284
   - go: internal/source/templates/LICENSE
     note: "GitLab's MIT licence, shipped with the vendored templates"
     upstream:

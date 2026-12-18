@@ -1,0 +1,389 @@
+package online
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
+)
+
+// Every test talks to an httptest server on the loopback interface: no
+// real server is contacted.
+
+const (
+	sha1    = "1111111111111111111111111111111111111111"
+	sha2    = "2222222222222222222222222222222222222222"
+	token   = "glpat-SENTINEL-do-not-leak"
+	fqdn    = "gitlab.example"
+	maxBody = 1 << 20
+)
+
+// direct is a transport with no proxy, for the tests that hand Options a
+// Transport (the address rule then does not apply).
+func direct() http.RoundTripper { return &http.Transport{} }
+
+// rewrite sends every request to srv, whatever its host: the gitlab source
+// always talks to https://<fqdn>.
+type rewrite struct{ srv *httptest.Server }
+
+func (r rewrite) RoundTrip(req *http.Request) (*http.Response, error) {
+	u, _ := url.Parse(r.srv.URL)
+	req = req.Clone(req.Context())
+	req.URL.Scheme, req.URL.Host = u.Scheme, u.Host
+	return direct().RoundTrip(req)
+}
+
+func resolve(t *testing.T, s *Sources, req lock.Request) *lock.Resolution {
+	t.Helper()
+	res, err := s.Resolve(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Resolve(%s): %v", req, err)
+	}
+	return res
+}
+
+func TestRemote(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Private-Token") != "" || r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+			t.Errorf("credentials sent to a remote URL: %v", r.Header)
+		}
+		switch r.URL.Path {
+		case "/ok.yml":
+			fmt.Fprint(w, "a:\n  script: x\n")
+		case "/empty.yml":
+		case "/big.yml":
+			fmt.Fprint(w, strings.Repeat("x", 11))
+		case "/down.yml":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	s := New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: direct()})
+
+	res := resolve(t, s, lock.Remote(srv.URL+"/ok.yml"))
+	if res.Outcome != lock.Found || string(res.Content) != "a:\n  script: x\n" || res.Resolved["url"] != srv.URL+"/ok.yml" {
+		t.Errorf("found: %+v", res)
+	}
+	if res := resolve(t, s, lock.Remote(srv.URL+"/missing.yml")); res.Outcome != lock.HTTPStatus || res.Failure.Status != 404 {
+		t.Errorf("404: %+v", res)
+	}
+	// An empty 2xx body is found content: GitLab's error for it is the
+	// analysis's ("is empty or does not exist!"), from the locked bytes.
+	if res := resolve(t, s, lock.Remote(srv.URL+"/empty.yml")); res.Outcome != lock.Found || len(res.Content) != 0 {
+		t.Errorf("empty: %+v", res)
+	}
+	for _, u := range []string{srv.URL + "/down.yml", "ftp://example.com/x.yml", "http://user:pw@127.0.0.1/x.yml"} {
+		if _, err := s.Resolve(context.Background(), lock.Remote(u)); err == nil {
+			t.Errorf("%s: want an error", u)
+		}
+	}
+	small := New(Options{MaxBytes: 10, Transport: direct()})
+	if _, err := small.Resolve(context.Background(), lock.Remote(srv.URL+"/big.yml")); err == nil {
+		t.Error("a body over MaxBytes: want an error")
+	}
+}
+
+func TestRemoteRedirect(t *testing.T) {
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "a: 1\n") }))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/same" {
+			http.Redirect(w, r, "/target", http.StatusFound)
+			return
+		}
+		if r.URL.Path == "/target" {
+			fmt.Fprint(w, "b: 1\n")
+			return
+		}
+		http.Redirect(w, r, other.URL+"/ci.yml", http.StatusFound)
+	}))
+	defer srv.Close()
+	s := New(Options{MaxBytes: maxBody, Transport: direct()})
+	if _, err := s.Resolve(context.Background(), lock.Remote(srv.URL+"/away")); err == nil || !strings.Contains(err.Error(), "another host") {
+		t.Errorf("redirect to another host: %v", err)
+	}
+	if res := resolve(t, s, lock.Remote(srv.URL+"/same")); string(res.Content) != "b: 1\n" {
+		t.Errorf("redirect on the same host: %+v", res)
+	}
+}
+
+// TestPrivateAddress uses the guarded transport itself: the httptest server
+// listens on loopback, which it refuses unless AllowPrivate.
+func TestPrivateAddress(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "a: 1\n") }))
+	defer srv.Close()
+	_, err := New(Options{MaxBytes: maxBody}).Resolve(context.Background(), lock.Remote(srv.URL+"/ci.yml"))
+	if !errors.Is(err, ErrPrivateAddress) {
+		t.Errorf("loopback without AllowPrivate: %v, want ErrPrivateAddress", err)
+	}
+	if res := resolve(t, New(Options{MaxBytes: maxBody, AllowPrivate: true}), lock.Remote(srv.URL+"/ci.yml")); res.Outcome != lock.Found {
+		t.Errorf("loopback with AllowPrivate: %+v", res)
+	}
+}
+
+func TestPublic(t *testing.T) {
+	for addr, want := range map[string]bool{
+		"8.8.8.8": true, "2001:4860:4860::8888": true,
+		"127.0.0.1": false, "::1": false, "10.1.2.3": false, "172.16.0.1": false, "192.168.1.1": false,
+		"169.254.169.254": false, "fe80::1": false, "fc00::1": false, "224.0.0.1": false, "ff02::1": false,
+		"0.0.0.0": false, "0.1.2.3": false, "::": false,
+	} {
+		if got := public(net.ParseIP(addr)); got != want {
+			t.Errorf("public(%s) = %v, want %v", addr, got, want)
+		}
+	}
+}
+
+// fakeGitLab answers the API calls of the gitlab source from routes keyed by
+// "METHOD escaped-path?query"; GraphQL goes to graphql.
+type fakeGitLab struct {
+	t       *testing.T
+	routes  map[string]string
+	graphql func(vars map[string]any) string
+	tokens  []string
+}
+
+func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.tokens = append(f.tokens, r.Header.Get("Private-Token"))
+	if r.Method == http.MethodPost && r.URL.Path == "/api/graphql" {
+		var body struct {
+			Variables map[string]any `json:"variables"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			f.t.Errorf("graphql body: %v", err)
+		}
+		if f.graphql == nil {
+			fmt.Fprint(w, `{"data":{"ciCatalogResource":null}}`)
+			return
+		}
+		fmt.Fprint(w, f.graphql(body.Variables))
+		return
+	}
+	key := r.Method + " " + r.URL.EscapedPath()
+	if r.URL.RawQuery != "" {
+		key += "?" + r.URL.RawQuery
+	}
+	body, ok := f.routes[key]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if code, rest, isStatus := strings.Cut(body, " "); isStatus && code == "500" {
+		w.WriteHeader(http.StatusInternalServerError)
+		fmt.Fprint(w, rest)
+		return
+	}
+	fmt.Fprint(w, body)
+}
+
+func newFake(t *testing.T, routes map[string]string) (*fakeGitLab, *Sources) {
+	f := &fakeGitLab{t: t, routes: routes}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	return f, New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: rewrite{srv}})
+}
+
+const project7 = `{"id":7,"path_with_namespace":"Group/Lib"}`
+
+func TestProjectFile(t *testing.T) {
+	f, s := newFake(t, map[string]string{
+		"GET /api/v4/projects/group%2Flib":                                   project7,
+		"GET /api/v4/projects/group%2Fmoved":                                 project7, // the API follows the redirect
+		"GET /api/v4/projects/7/repository/commits/v1":                       `{"id":"` + sha1 + `"}`,
+		"GET /api/v4/projects/7/repository/files/ci%2Fa.yml/raw?ref=" + sha1: "a: 1\n",
+		"GET /api/v4/projects/7/repository/files/blank.yml/raw?ref=" + sha1:  " \n",
+		"GET /api/v4/projects/7/repository/files/server.yml/raw?ref=" + sha1: "500 boom",
+	})
+	res := resolve(t, s, lock.ProjectFile("Group/Lib", "v1", "/ci/a.yml"))
+	want := map[string]string{"project": "Group/Lib", "sha": sha1, "file": "ci/a.yml"}
+	if res.Outcome != lock.Found || string(res.Content) != "a: 1\n" || fmt.Sprint(res.Resolved) != fmt.Sprint(want) {
+		t.Errorf("found: %+v", res)
+	}
+	for _, tc := range []struct {
+		req  lock.Request
+		want string
+	}{
+		{lock.ProjectFile("nobody/lib", "v1", "a.yml"), lock.ProjectNotFound},
+		{lock.ProjectFile("group/moved", "v1", "ci/a.yml"), lock.ProjectNotFound},
+		{lock.ProjectFile("group/lib", "v2", "a.yml"), lock.RefNotFound},
+		{lock.ProjectFile("group/lib", "-v1", "a.yml"), lock.RefNotFound},
+		{lock.ProjectFile("group/lib", "v1", "nope.yml"), lock.FileNotFound},
+		{lock.ProjectFile("group/lib", "v1", "blank.yml"), lock.FileEmpty},
+	} {
+		if res := resolve(t, s, tc.req); res.Outcome != tc.want {
+			t.Errorf("%s: outcome %s, want %s", tc.req, res.Outcome, tc.want)
+		}
+	}
+	_, err := s.Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "server.yml"))
+	if err == nil {
+		t.Error("HTTP 500: want an error, not an outcome")
+	} else if strings.Contains(err.Error(), token) {
+		t.Errorf("the error holds the token: %v", err)
+	}
+	for _, got := range f.tokens {
+		if got != token {
+			t.Errorf("a request carried Private-Token %q", got)
+		}
+	}
+}
+
+func TestProjectTree(t *testing.T) {
+	var page1 []string
+	for i := range 99 {
+		page1 = append(page1, fmt.Sprintf(`{"path":"f%02d.yml","type":"blob"}`, i))
+	}
+	page1 = append(page1, `{"path":"dir","type":"tree"}`)
+	_, s := newFake(t, map[string]string{
+		"GET /api/v4/projects/group%2Flib":                                                           project7,
+		"GET /api/v4/projects/7/repository/commits/v1":                                               `{"id":"` + sha1 + `"}`,
+		"GET /api/v4/projects/7/repository/tree?ref=" + sha1 + "&recursive=true&per_page=100&page=1": "[" + strings.Join(page1, ",") + "]",
+		"GET /api/v4/projects/7/repository/tree?ref=" + sha1 + "&recursive=true&per_page=100&page=2": `[{"path":"dir/b.yml","type":"blob"},{"path":"A.yml","type":"blob"}]`,
+	})
+	res := resolve(t, s, lock.ProjectTree("group/lib", "v1"))
+	lines := strings.Split(strings.TrimSuffix(string(res.Content), "\n"), "\n")
+	if res.Outcome != lock.Found || len(lines) != 101 || lines[0] != "A.yml" || lines[100] != "f98.yml" || lines[1] != "dir/b.yml" {
+		t.Errorf("tree: %d lines, first %q, last %q", len(lines), lines[0], lines[len(lines)-1])
+	}
+	if res.Resolved["sha"] != sha1 || res.Resolved["project"] != "Group/Lib" {
+		t.Errorf("resolved: %v", res.Resolved)
+	}
+	if res := resolve(t, s, lock.ProjectTree("group/lib", "v9")); res.Outcome != lock.RefNotFound {
+		t.Errorf("unknown ref: %+v", res)
+	}
+}
+
+func catalog(versions ...string) func(map[string]any) string {
+	return func(vars map[string]any) string {
+		if vars["fullPath"] != "Group/Lib" {
+			return `{"data":{"ciCatalogResource":null}}`
+		}
+		var nodes []string
+		for i, v := range versions {
+			if name, ok := vars["name"].(string); ok && name != v {
+				continue
+			}
+			nodes = append(nodes, fmt.Sprintf(`{"name":%q,"commit":{"sha":"%040d"}}`, v, i+1))
+		}
+		return `{"data":{"ciCatalogResource":{"versions":{"nodes":[` + strings.Join(nodes, ",") +
+			`],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`
+	}
+}
+
+func TestComponent(t *testing.T) {
+	routes := map[string]string{
+		"GET /api/v4/projects/group%2Flib":               project7,
+		"GET /api/v4/projects/7/releases/r1":             `{"tag_name":"r1","commit":{"id":"` + sha1 + `"}}`,
+		"GET /api/v4/projects/7/repository/commits/main": `{"id":"` + sha2 + `"}`,
+	}
+	for _, sha := range []string{sha1, sha2, fmt.Sprintf("%040d", 1), fmt.Sprintf("%040d", 2), fmt.Sprintf("%040d", 3), fmt.Sprintf("%040d", 4)} {
+		routes["GET /api/v4/projects/7/repository/files/templates%2Fbuild.yml/raw?ref="+sha] = "spec:\n---\nbuild: {script: x}\n"
+		routes["GET /api/v4/projects/7/repository/files/templates%2Fdeploy%2Ftemplate.yml/raw?ref="+sha] = "deploy: {script: x}\n"
+	}
+	f, s := newFake(t, routes)
+
+	for _, tc := range []struct {
+		address                  string
+		step, version, sha, path string
+	}{
+		{"gitlab.example/group/lib/build@r1", "release", "", sha1, "templates/build.yml"},
+		{"gitlab.example/group/lib/deploy@main", "ref", "", sha2, "templates/deploy/template.yml"},
+	} {
+		res := resolve(t, s, lock.Component(tc.address))
+		r := res.Resolved
+		if res.Outcome != lock.Found || r["step"] != tc.step || r["sha"] != tc.sha || r["path"] != tc.path || r["version"] != tc.version || r["project"] != "Group/Lib" {
+			t.Errorf("%s: %+v", tc.address, res)
+		}
+	}
+	for _, tc := range []struct{ address, msg string }{
+		{"other.example/group/lib/build@r1", msgNotSupported},
+		{"gitlab.example/group/lib/build", msgNotSupported},
+		{"gitlab.example/nobody/lib/build@r1", msgNotFound},
+		{"gitlab.example/group/lib/build@~latest", msgLatest},
+		{"gitlab.example/group/lib/build@1.2", msgPartial},
+		{"gitlab.example/group/lib/build@nope", msgNotFound},
+		{"gitlab.example/group/lib/absent@main", msgNotFound},
+	} {
+		res := resolve(t, s, lock.Component(tc.address))
+		if res.Outcome != lock.ComponentError || res.Failure.Message != tc.msg {
+			t.Errorf("%s: %+v, want %q", tc.address, res, tc.msg)
+		}
+	}
+
+	f.graphql = catalog("v1.0.0", "1.2.0", "1.10.0-rc.1", "2.0.0")
+	for _, tc := range []struct{ ref, version, sha string }{
+		{"~latest", "2.0.0", fmt.Sprintf("%040d", 4)},
+		{"1", "1.2.0", fmt.Sprintf("%040d", 2)},
+		{"1.0", "v1.0.0", fmt.Sprintf("%040d", 1)},
+		{"v1.0.0", "v1.0.0", fmt.Sprintf("%040d", 1)},
+	} {
+		res := resolve(t, s, lock.Component("gitlab.example/group/lib/build@"+tc.ref))
+		if r := res.Resolved; res.Outcome != lock.Found || r["step"] != "catalog" || r["version"] != tc.version || r["sha"] != tc.sha {
+			t.Errorf("@%s: %+v", tc.ref, res)
+		}
+	}
+	// A catalog resource without a matching version is not found, not the
+	// non-catalog message.
+	if res := resolve(t, s, lock.Component("gitlab.example/group/lib/build@3")); res.Failure == nil || res.Failure.Message != msgNotFound {
+		t.Errorf("@3 of a catalog resource: %+v", res)
+	}
+}
+
+func TestParseSemver(t *testing.T) {
+	for in, want := range map[string]string{
+		"1.2.3": "[1 2 3] false true", "v1.2.3": "[1 2 3] false true", "1.2.3-rc.1": "[1 2 3] true true",
+		"1.2.3+build": "[1 2 3] false true", "01.2.3": "[0 0 0] false false", "1.2": "[0 0 0] false false",
+	} {
+		v, pre, ok := parseSemver(in)
+		if got := fmt.Sprint(v, " ", pre, " ", ok); got != want {
+			t.Errorf("parseSemver(%q) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+// TestTokenOnlyInHeader checks the token reaches the server as
+// Private-Token, and nowhere in what a failed resolution says.
+func TestTokenOnlyInHeader(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		if strings.Contains(r.URL.String()+string(b), token) {
+			t.Errorf("the token is in the URL or body: %s", r.URL)
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+	s := New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: rewrite{srv}})
+	for _, req := range []lock.Request{lock.ProjectFile("g/p", "", "a.yml"), lock.Component("gitlab.example/g/p/c@1.0")} {
+		_, err := s.Resolve(context.Background(), req)
+		if err == nil || strings.Contains(err.Error(), token) {
+			t.Errorf("%s: %v", req, err)
+		}
+	}
+}
+
+func TestGitLabBase(t *testing.T) {
+	for fqdn, want := range map[string]string{
+		"gitlab.com": "https://gitlab.com", "example.com:8443/gitlab/": "https://example.com:8443/gitlab",
+		"evil.example@gitlab.com": "", "gitlab.com?x=1": "", "gitlab.com#x": "", "": "", "a\\b": "",
+	} {
+		got, err := gitLabBase(fqdn)
+		if got != want || (err == nil) != (want != "") {
+			t.Errorf("gitLabBase(%q) = %q, %v; want %q", fqdn, got, err, want)
+		}
+	}
+	_, s := newFake(t, nil)
+	s.gitlab.base, s.gitlab.baseErr = gitLabBase("evil.example@gitlab.com")
+	if _, err := s.Resolve(context.Background(), lock.ProjectFile("g/p", "", "a.yml")); err == nil {
+		t.Error("a server_fqdn with credentials: want an error")
+	}
+}
