@@ -43,7 +43,7 @@ is copied.
 - [x] 7.1 Port `Release` (with `Assets`, `Links`), `Pages`, `Publish`, `Coverage`, `Hooks`, `IdToken`, `JobInput`/`BaseInput` (structure; typing `TOOL`), and the `release` in-place rewrite of `merged`; verify the `entry-job-options` scenarios and that the slice-2 `release:assets` mask is gone
 - [x] 7.2 Port `Trigger` (all strategies), `Trigger::Forward`, `Includes`, `Include`, `Include::Rules` and `Rule` for both `trigger:include` and the root `include`; verify the `entry-trigger` scenarios, the lint wildcard case among them
 - [x] 7.3 Port `Product::Parallel`, `Matrix`, `Variables`, `MatrixValue` on jobs, bridges and needs, with aliases `TOOL` when their flag is on; verify the `entry-parallel` scenarios
-- [ ] 7.4 Script the entry-class inventory of the `entry-parity` spec and run it in `mise run check`; verify every entry file at the pin is ported or listed as unsupported with a reason
+- [x] 7.4 Script the entry-class inventory of the `entry-parity` spec and run it in `mise run check`; verify every entry file at the pin is ported or listed as unsupported with a reason
 
 ## 8. Implement the JSON-schema keys (gct-2hn)
 
@@ -59,7 +59,7 @@ is copied.
 
 - [x] 10.1 Implement `internal/normalize` (L2, in `internal/archtest`): the identity case, numbered and matrix expansion in place, generated names, deep-merged attributes and variables; verify the `parallel.*` cases: names, order and variables equal GitLab's
 - [x] 10.2 Rewrite needs (with need `parallel:matrix`) and dependencies, interpolate `$[[ matrix.NAME ]]` in needs, share equal needs lists, and join the de-duplicated errors as one `NRM` error; verify the `normalization` scenarios
-- [ ] 10.3 Give generated values `matrix-expand` derivations and rewritten needs `normalize` derivations; verify `Derivation().Check()` on every value, `trace` naming the matrix row, and a 200-instance matrix within the benchmark budget
+- [x] 10.3 Give generated values `matrix-expand` derivations and rewritten needs `normalize` derivations; verify `Derivation().Check()` on every value, `trace` naming the matrix row, and a 200-instance matrix within the benchmark budget
 
 ## 11. Implement the logical checks of slice-3 keywords (gct-moy)
 
