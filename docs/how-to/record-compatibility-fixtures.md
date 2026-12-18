@@ -89,6 +89,31 @@ job:
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
 
+What lies outside the repository goes in an optional `external.yaml` member, read by the
+oracle only (it is not a repository file). Every key is optional:
+
+```yaml
+remote:                          # URL => the response (status 200, body '' by default)
+  https://example.com/ci/build.yml:
+    body: |
+      build:
+        script: make
+  https://example.com/ci/missing.yml: {status: 404}
+projects:                        # full path => another project of the instance
+  my-group/ci-lib:
+    default_branch: main         # what HEAD and a project include without ref read (main)
+    download_code: true          # whether the pipeline's user may read its code (true)
+    refs: {main: 'aaaa…'}        # branch or tag => full commit SHA, quoted
+    commits:
+      'aaaa…': {templates/build.yml: "build: {script: make}\n"}
+changes: [src/app.rb, README.md] # the paths the push changed (a branch update);
+                                 # absent: a new branch, so rules:changes is true
+```
+
+A component address names this instance as `localhost/<project path>/<name>@<version>`.
+A URL, project, ref or revision the case does not declare is an error of the oracle, never
+a guess. These cases are not tier-2 material (`skip-case-environment`).
+
 Do not put GitLab `doc/` or `ee/` content in a case ([rule for `ee/`](#what-may-be-read-and-committed-from-ee)). The one exception is
 `testdata/compat/templates/`: verbatim copies of GitLab's MIT-licensed
 `lib/gitlab/ci/templates/**` files (`source: template:<path>`, notice in `NOTICE`), each
@@ -208,7 +233,8 @@ the cases each applied to. Anything else is unexplained.
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
-| `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
+| `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml`, and `external.yaml`, are not applied to the instance: not compared |
+| `skip-undefined-error` | The recording is pipeline creation's catch-all error (`Undefined error (…)`); the CI Lint API answers HTTP 500 there: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
 
 First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
@@ -285,13 +311,20 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
+| `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
+| `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
+| `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |
+| `Ci::Components::FetchService`, `ServiceResponse` | `app/services`, not autoloaded outside Rails | GitLab's own files, loaded from the checkout; so are `Ci::Catalog::ComponentsProject` (its `ComponentData`), `Packages::SemVer` and `Gitlab::LoopHelpers` (in-tree `gitlab-platform-core`) |
+| `Ci::Catalog::BundledResource` | ActiveRecord (`catalog_bundled_resources`) | No row: `by_natural_key` finds nothing, `find_bundled_version` returns nil |
+| `Rack::Utils` | Loaded by Rails | `require 'rack/utils'` (`integrity:` compares with `secure_compare`) |
 | `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
 | `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
 | `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` as the caller wrote it (`.md` kept), plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout; the shape was calibrated against a real instance by tier 2 |
 | `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
-| `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
-| `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
-| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
+| `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables`. `changed_paths` is the model's own for a push pipeline (`Gitlab::Git::Push`, run as shipped): with `changes` declared, the pipeline in pipeline mode updates `main` from `fedcba98…`, so the push's changed paths are read; otherwise, and always in lint mode, the branch is new and there are none (`nil`). `modified_paths_since` (`rules:changes:compare_to` with a valid ref) is not modelled and raises |
+| `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default). The other projects of `external.yaml` get ids 2, 3, … in order. No project is a CI/CD Catalog resource or has a release |
+| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567` (another project's: its declared commits): `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at`. `commit(ref)` runs GitLab's `Gitlab::Git::Commit.valid?`, then resolves a declared ref name, `HEAD` or a declared full SHA; ancestry, reflog, `refs/…` and abbreviated SHAs of a declared commit raise; any other name is not found. `find_changed_paths` returns the declared `changes` |
 
 The repository stand-in is the lowest level that keeps GitLab's include path real:
 `External::File::Local#fetch_local_content` calls `project.repository.blobs_at` inside its
@@ -334,10 +367,19 @@ Two parts of the repository stand-in decide results, so they follow production c
   modelled.
 - **Gitaly limits.** Gitaly refuses a wildcard pattern longer than 1000 characters
   (after RE2 escaping); the stand-in does not.
-- **Not reachable** without the network or the database: `include:project`,
-  `include:remote`, `include:component`, `include:template` content beyond what the
-  checkout holds, `rules:exists` against a real tree, dry runs. Those are tier-2 (Docker)
-  material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
+- **External includes** answer from `external.yaml`, not from a real server or project.
+  Not recordable: component versions of a CI/CD Catalog resource (`~latest`, partial and
+  catalog versions: their resolution is the catalog models' queries), GitLab-maintained
+  bundled components, a component the user may not read (the service then asks the user
+  `external?`, and the oracle has no user), `cache:` on a remote include (`Rails.cache`),
+  `rules:changes:compare_to` with a valid ref, and a remote server that redirects.
+- **Pipeline creation's catch-all.** An exception GitLab's own code lets escape
+  `YamlProcessor` becomes, in pipeline mode, the error `Undefined error (<correlation id>)`
+  of `Chain::Config::Process`, with a fixed id of zeros. Only the template finder's
+  `PathTraversalAttackError` is treated this way; any other exception fails the case.
+- **Not reachable** without the network or the database: `include:template` content
+  beyond what the checkout holds, `rules:exists` against a real tree, dry runs. Those are
+  tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
 
 ### Result fields
 

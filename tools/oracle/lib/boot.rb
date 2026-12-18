@@ -42,6 +42,7 @@ module OracleBoot
     require 'active_support/ordered_hash'
     require 'active_model' # Rails loads it; entry validators are ActiveModel validators
     require 'tsort' # loaded by Rails at boot; YamlProcessor::Dag includes it
+    require 'rack/utils' # loaded by Rails; include:remote `integrity:` compares with Rack::Utils.secure_compare
     require 'gitlab/utils/all'
     # config/application.rb's Bundler.require, for the gems CI config code uses.
     %w[gitlab_chronic_duration gitlab-chronic re2 json_schemer batch-loader addressable/uri oj].each { |lib| require lib }

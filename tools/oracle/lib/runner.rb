@@ -10,8 +10,19 @@ module OracleRunner
   ORACLE_ID = 'gitlab-src'
   MODES = %w[lint pipeline].freeze
   CASE_KEYS = %w[entry mode settings feature_flags variables].freeze
+  CASE_FILE = 'case.yaml'
+  # What lies outside the repository (OracleFake::World): not a repository file.
+  EXTERNAL_FILE = 'external.yaml'
 
   CaseError = Class.new(StandardError)
+
+  # Exceptions GitLab's own code lets escape YamlProcessor, which pipeline creation turns
+  # into "Undefined error (<correlation id>)". Only these: anything else escaping is an
+  # oracle gap and must fail the case. The template finder's check of `template:`
+  # raises the one listed.
+  ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError].freeze
+  # The request's correlation id (Labkit), different on every real request: fixed here.
+  CORRELATION_ID = '00000000000000000000000000'
 
   # Observes the Psych::SyntaxError behind a YAML loading error without changing what
   # GitLab does with it: Loader::Yaml turns it into a FormatError carrying its message.
@@ -49,25 +60,39 @@ module OracleRunner
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
       kase = read_case(files)
-      repo = files.reject { |name, _| name == 'case.yaml' || name.start_with?('expected/') }
+      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE].include?(name) || name.start_with?('expected/') }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
+      world = begin
+        OracleFake::World.new(repo, kase['entry'], read_external(files))
+      rescue OracleFake::World::Invalid => e
+        raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
+      end
 
       OracleStubs::STATE.reset!(settings: kase['settings'], feature_flags: kase['feature_flags'])
       self.syntax_errors = []
       Thread.current[:oracle_case_variables] = kase['variables']
+      Thread.current[:oracle_world] = world
       BatchLoader::Executor.clear_current
 
-      project = OracleFake::Project.new(repo, kase['entry'])
-      result = kase['mode'] == 'lint' ? lint(project, repo, kase) : pipeline(project)
+      project = world.project
+      result = kase['mode'] == 'lint' ? lint(project, repo, kase) : pipeline(project, world)
       build(result)
     ensure
       Thread.current[:oracle_case_variables] = nil
+      Thread.current[:oracle_world] = nil
     end
 
     private
 
+    def read_external(files)
+      raw = files.find { |name, _| name == EXTERNAL_FILE }&.last or return
+      YAML.safe_load(raw)
+    rescue Psych::Exception => e
+      raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
+    end
+
     def read_case(files)
-      raw = files.find { |name, _| name == 'case.yaml' }&.last or raise CaseError, 'no case.yaml in the archive'
+      raw = files.find { |name, _| name == CASE_FILE }&.last or raise CaseError, 'no case.yaml in the archive'
       kase = YAML.safe_load(raw) || {}
       raise CaseError, 'case.yaml must be a mapping' unless kase.is_a?(Hash)
 
@@ -99,7 +124,7 @@ module OracleRunner
     # Pipeline creation: Chain::Config::Content asks Gitlab::Ci::ProjectConfig for the
     # content (the synthetic `include: [{local: <entry>}]` of ProjectSetting), then
     # Chain::Config::Process runs YamlProcessor with it.
-    def pipeline(project)
+    def pipeline(project, world)
       config = Gitlab::Ci::ProjectConfig.new(
         project: project, sha: OracleFake::SHA, pipeline_source: :push, triggered_for_branch: true,
         ref: OracleFake::DEFAULT_BRANCH, source_branch: OracleFake::DEFAULT_BRANCH
@@ -107,12 +132,16 @@ module OracleRunner
       return Gitlab::Ci::YamlProcessor::Result.new(errors: ['Missing CI config file']) unless config.exists?
 
       ci_pipeline = Ci::Pipeline.new(project: project, sha: OracleFake::SHA, ref: OracleFake::DEFAULT_BRANCH,
-        source: 'push')
+        source: 'push', before_sha: world.changes && OracleFake::BEFORE_SHA)
       Gitlab::Ci::YamlProcessor.new(
         config.content,
         project: project, pipeline: ci_pipeline, sha: OracleFake::SHA, source: 'push', user: nil,
         parent_pipeline: nil, pipeline_config: config, inputs: config.inputs_for_pipeline_creation
       ).execute
+    rescue *ESCAPING_ERRORS
+      # Chain::Config::Process rescues what escapes YamlProcessor, reports it to Sentry and
+      # fails the pipeline with this one error.
+      Gitlab::Ci::YamlProcessor::Result.new(errors: ["Undefined error (#{CORRELATION_ID})"])
     end
 
     def build(result)
@@ -129,7 +158,7 @@ module OracleRunner
         'stages' => result.valid? ? OracleEncode.value(result.stages) : nil,
         'jobs' => result.valid? ? OracleEncode.value(result.builds) : nil,
         'composed' => composed(result.ci_config),
-        'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
+        'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(api_includes(metadata[:includes]))
       }
       out['stamp'] = stamp
       unexpected = OracleStubs::STATE.exceptions.reject { |e| out['errors'].include?(OracleEncode.text(e.message)) }
@@ -138,6 +167,13 @@ module OracleRunner
       end
 
       out
+    end
+
+    # A component include's metadata also carries `component` (its project object and
+    # resolution), which GitLab never exposes: the CI Lint API's Include entity
+    # (lib/api/entities/ci/lint/result/include.rb) leaves it out.
+    def api_includes(includes)
+      includes.map { |i| i.except(:component) }
     end
 
     # O2: the entry stage's output. Config#stages and Config#jobs exist whenever Config was
