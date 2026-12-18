@@ -1,0 +1,93 @@
+package gitrepo
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+)
+
+// repo commits a.yml, ci/b.yml, a link to a.yml and a link to ci/, then
+// changes a.yml in the working tree and adds an untracked file.
+func repo(t *testing.T) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	dir := t.TempDir()
+	run := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	write := func(name, content string) {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run("init", "-q")
+	write("a.yml", "committed\n")
+	write("ci/b.yml", "b\n")
+	for link, target := range map[string]string{"link.yml": "a.yml", "cilink": "ci"} {
+		if err := os.Symlink(target, filepath.Join(dir, link)); err != nil {
+			t.Skip("no symbolic links here:", err)
+		}
+	}
+	run("add", "-A")
+	run("commit", "-q", "-m", "one")
+	write("a.yml", "uncommitted\n")
+	write("untracked.yml", "u\n")
+	return dir
+}
+
+func TestRepo(t *testing.T) {
+	dir := repo(t)
+	ctx := context.Background()
+	r, err := Open(ctx, dir, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := source.Local(ctx, r, "/a.yml")
+	if err != nil || string(f.Bytes) != "committed\n" || f.Location != "a.yml" || f.SHA != r.Commit {
+		t.Errorf("a.yml: %+v, %v; want the committed bytes", f, err)
+	}
+	if f, err := source.Local(ctx, r, "link.yml"); err != nil || !f.Symlink || string(f.Bytes) != "a.yml" {
+		t.Errorf("link.yml: %+v, %v; want the link's target", f, err)
+	}
+	for loc, want := range map[string]error{
+		"untracked.yml": source.ErrNotFound, "ci": source.ErrNotRegular, "cilink/b.yml": source.ErrNotFound,
+		"a.yml/x": source.ErrNotFound, "ci/../a.yml": source.ErrNotCanonical, "../x.yml": source.ErrEscapesRoot,
+	} {
+		if _, err := source.Local(ctx, r, loc); !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", loc, err, want)
+		}
+	}
+	if _, err := r.Fetch(ctx, source.Request{Kind: source.KindLocal, Location: "a.yml", Project: "g/p"}); !errors.Is(err, source.ErrUnsupported) {
+		t.Errorf("another project: %v", err)
+	}
+	if got, _ := r.ListLocal(ctx); !slices.Equal(got, []string{"a.yml", "ci/b.yml", "cilink", "link.yml"}) {
+		t.Errorf("ListLocal = %q", got)
+	}
+	var re *RevisionError
+	if _, err := Open(ctx, dir, "nope"); !errors.As(err, &re) {
+		t.Errorf("unknown revision: %v, want a *RevisionError", err)
+	}
+	if _, err := Open(ctx, dir, "--output=x"); !errors.As(err, &re) {
+		t.Errorf("an option as revision: %v, want a *RevisionError", err)
+	}
+	if _, err := Open(ctx, t.TempDir(), "HEAD"); err == nil || errors.As(err, &re) {
+		t.Errorf("no repository: %v, want another error", err)
+	}
+}
