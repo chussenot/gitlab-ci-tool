@@ -163,3 +163,32 @@ entries:
     upstream:
       - path: config/initializers/chronic_duration.rb
       - path: lib/gitlab/ci/build/duration_parser.rb
+  - go: internal/entry
+    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is approximated by Go's regexp/syntax"
+    upstream:
+      - path: lib/gitlab/config/entry/node.rb
+      - path: lib/gitlab/config/entry/factory.rb
+      - path: lib/gitlab/config/entry/configurable.rb
+      - path: lib/gitlab/config/entry/attributable.rb
+      - path: lib/gitlab/config/entry/validatable.rb
+      - path: lib/gitlab/config/entry/validator.rb
+      - path: lib/gitlab/config/entry/validators.rb
+      - path: lib/gitlab/config/entry/validators/nested_array_helpers.rb
+      - path: lib/gitlab/config/entry/composable_hash.rb
+      - path: lib/gitlab/config/entry/composable_array.rb
+      - path: lib/gitlab/config/entry/simplifiable.rb
+      - path: lib/gitlab/config/entry/inheritable.rb
+      - path: lib/gitlab/config/entry/undefined.rb
+      - path: lib/gitlab/config/entry/unspecified.rb
+      - path: lib/gitlab/config/entry/boolean.rb
+      - path: lib/gitlab/config/entry/array_of_strings.rb
+      - path: lib/gitlab/ci/build/duration_parser.rb
+      - path: gems/gitlab-utils/lib/gitlab/untrusted_regexp/ruby_syntax.rb
+  - go: internal/entry/keyword/stages.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/stages.rb
+      - path: lib/gitlab/ci/config/stages.rb
+        lines: 7-16
+  - go: internal/entry/keyword/stage.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/stage.rb
