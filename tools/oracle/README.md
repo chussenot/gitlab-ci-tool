@@ -17,6 +17,7 @@ Setup, recording, the stubs and their limits:
 | File | What it does |
 |---|---|
 | `oracle` | The command: `run <case.txtar>`, `record <path>...` |
+| `mine` | Mines cases out of GitLab's own specs into `testdata/compat/keywords/` and records them (`lib/minispec.rb`, `lib/mining.rb`, `lib/mining_seeds.rb`) |
 | `setup` | Checks the Ruby, clones the pinned GitLab checkout if missing, installs the gems |
 | `Gemfile`, `Gemfile.lock` | Every gem pinned to the version in GitLab's own `Gemfile.lock` |
 | `lib/boot.rb` | Loads GitLab the way `spec/fast_spec_helper.rb` does |

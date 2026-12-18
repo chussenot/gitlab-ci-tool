@@ -68,6 +68,29 @@ default.inheritance | Top-level → `default:`, shared-object inheritance, error
 inherit | `inherit:default`, `inherit:variables` | slice 2
 implicit-defaults | `stage: test`, implicit `only`, `when: on_success` | slice 2
 keyword.core | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | slice 2
+keyword.core.root | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | slice 2
+keyword.core.job | `Job`: allowed keys, `script` presence, unknown keys, job classification | slice 2
+keyword.core.hidden-job | Hidden jobs (`.name`): a hash, never a job, usable as a base | slice 2
+keyword.core.stages | `stages:` structure | slice 2
+keyword.core.stage | `stage:` structure | slice 2
+keyword.core.workflow | `workflow:` structure (`rules`, `name`, `auto_cancel`) | slice 2
+keyword.core.variables | `variables:` at the top level and in jobs: scalars, hashes with `value`, `options`, `description`, `expand` | slice 2
+keyword.core.image | `image:` string and hash, `entrypoint`, `pull_policy`, `docker` | slice 2
+keyword.core.services | `services:` string and hash, `alias`, `command`, `variables` | slice 2
+keyword.core.cache | `cache:` single and list, `key` (`files`, `prefix`), `paths`, `policy`, `when`, `unprotect`, `fallback_keys` | slice 2
+keyword.core.artifacts | `artifacts:` `paths`, `exclude`, `expire_in`, `name`, `untracked`, `when`, `reports`, `expose_as` | slice 2
+keyword.core.environment | `environment:` string and hash, `name`, `url`, `action`, `on_stop`, `deployment_tier`, `kubernetes` | slice 2
+keyword.core.default | `default:` allowed keys and structure | slice 2
+keyword.core.script | `script`, `before_script`, `after_script` structure | slice 2
+keyword.core.tags | `tags:` structure | slice 2
+keyword.core.timeout | `timeout:` duration (ChronicDuration) | slice 2
+keyword.core.retry | `retry:` number and hash, `when`, `exit_codes` | slice 2
+keyword.core.interruptible | `interruptible:` boolean | slice 2
+keyword.core.when | `when:` allowed values | slice 2
+keyword.core.allow-failure | `allow_failure:` boolean and `exit_codes` | slice 2
+keyword.core.needs | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | slice 2
+keyword.core.rules | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | slice 2
+keyword.core.only-except | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | slice 2
 keyword.other | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | slice 3
 
 ## Normalisation and logical validation (stages 7–8)

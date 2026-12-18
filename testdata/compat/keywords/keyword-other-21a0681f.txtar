@@ -1,0 +1,447 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with when/rules
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3271
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:var_default:
+  :stage: build
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+:var_when:
+  :stage: build
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :when: always
+:var_and_changes:
+  :stage: build
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :changes:
+    - README
+    :when: always
+:changes_not_var:
+  :stage: test
+  :script: test
+  :rules:
+  - :if: "$VAR != null"
+    :changes:
+    - README
+:var_not_changes:
+  :stage: test
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :changes:
+    - other/file.rb
+    :when: always
+:nothing:
+  :stage: test
+  :script: test
+  :rules:
+  - :when: manual
+:var_never:
+  :stage: deploy
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :when: never
+:var_delayed:
+  :stage: deploy
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :when: delayed
+    :start_in: 3 hours
+:two_rules:
+  :stage: deploy
+  :script: test
+  :rules:
+  - :if: "$VAR == null"
+    :when: on_success
+  - :changes:
+    - README
+    :when: manual
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:21:44Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "jobs:nothing may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "var_default": {
+      "stage": "build",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null"
+        }
+      ]
+    },
+    "var_when": {
+      "stage": "build",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "always"
+        }
+      ]
+    },
+    "var_and_changes": {
+      "stage": "build",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "changes": [
+            "README"
+          ],
+          "when": "always"
+        }
+      ]
+    },
+    "changes_not_var": {
+      "stage": "test",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR != null",
+          "changes": [
+            "README"
+          ]
+        }
+      ]
+    },
+    "var_not_changes": {
+      "stage": "test",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "changes": [
+            "other/file.rb"
+          ],
+          "when": "always"
+        }
+      ]
+    },
+    "nothing": {
+      "stage": "test",
+      "script": "test",
+      "rules": [
+        {
+          "when": "manual"
+        }
+      ]
+    },
+    "var_never": {
+      "stage": "deploy",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "never"
+        }
+      ]
+    },
+    "var_delayed": {
+      "stage": "deploy",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "delayed",
+          "start_in": "3 hours"
+        }
+      ]
+    },
+    "two_rules": {
+      "stage": "deploy",
+      "script": "test",
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "on_success"
+        },
+        {
+          "changes": [
+            "README"
+          ],
+          "when": "manual"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvar_default:\n  stage: build\n  script: test\n  rules:\n  - if: \"$VAR == null\"\nvar_when:\n  stage: build\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    when: always\nvar_and_changes:\n  stage: build\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    changes:\n    - README\n    when: always\nchanges_not_var:\n  stage: test\n  script: test\n  rules:\n  - if: \"$VAR != null\"\n    changes:\n    - README\nvar_not_changes:\n  stage: test\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    changes:\n    - other/file.rb\n    when: always\nnothing:\n  stage: test\n  script: test\n  rules:\n  - when: manual\nvar_never:\n  stage: deploy\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    when: never\nvar_delayed:\n  stage: deploy\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    when: delayed\n    start_in: 3 hours\ntwo_rules:\n  stage: deploy\n  script: test\n  rules:\n  - if: \"$VAR == null\"\n    when: on_success\n  - changes:\n    - README\n    when: manual\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "var_default",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "var_when",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "var_and_changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "changes": {
+            "paths": [
+              "README"
+            ]
+          },
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes_not_var",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR != null",
+          "changes": {
+            "paths": [
+              "README"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "var_not_changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "changes": {
+            "paths": [
+              "other/file.rb"
+            ]
+          },
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "nothing",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "manual"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "var_never",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "never"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "var_delayed",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "delayed",
+          "start_in": "3 hours"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "two_rules",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$VAR == null",
+          "when": "on_success"
+        },
+        {
+          "changes": {
+            "paths": [
+              "README"
+            ]
+          },
+          "when": "manual"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

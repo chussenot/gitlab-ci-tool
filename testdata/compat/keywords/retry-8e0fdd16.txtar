@@ -1,0 +1,91 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Retry validation when retry value is correct when it is a hash with when from CommitStatus.failure_reasons `duo_workflow_connectio...
+area: keywords
+features: [keyword.core.retry, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/retry_spec.rb:234
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  retry:
+    when: duo_workflow_connection_failure
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:19:51Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "retry": {
+        "when": [
+          "duo_workflow_connection_failure"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  retry:\n    when:\n    - duo_workflow_connection_failure\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ],
+        "retry": {
+          "when": [
+            "duo_workflow_connection_failure"
+          ]
+        }
+      }
+    }
+  ],
+  "includes": []
+}

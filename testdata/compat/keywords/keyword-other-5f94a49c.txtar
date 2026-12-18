@@ -1,0 +1,55 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Trigger when trigger is for a parent-child pipeline with project
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/trigger_spec.rb:220
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+bridge:
+  trigger:
+    project: some/project
+    include: path/to/config.yml
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:19:52Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:bridge:trigger config contains unknown keys: project"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "bridge": {
+      "trigger": {
+        "project": "some/project",
+        "include": "path/to/config.yml"
+      }
+    }
+  },
+  "merged_yaml": "---\nbridge:\n  trigger:\n    project: some/project\n    include: path/to/config.yml\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

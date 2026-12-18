@@ -1,0 +1,63 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Retry #warnings with a deprecated legacy `when` value with_them adds a non-blocking deprecation warning
+area: keywords
+features: [keyword.core.retry, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/retry_spec.rb:91
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  retry:
+    max: 2
+    when:
+    - - stuck_or_timeout_failure
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:19:50Z"
+  },
+  "valid": false,
+  "errors": [
+    "retry when should be an array of strings or a string",
+    "retry when contains unknown values: stuck_or_timeout_failure"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "retry": {
+        "max": 2,
+        "when": [
+          [
+            "stuck_or_timeout_failure"
+          ]
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  retry:\n    max: 2\n    when:\n    - - stuck_or_timeout_failure\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

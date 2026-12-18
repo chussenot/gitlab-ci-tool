@@ -1,0 +1,306 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs dependencies artifacts does create jobs with valid specification
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3069
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:build1:
+  :stage: build
+  :script: test
+:build2:
+  :stage: build
+  :script: test
+:parallel:
+  :stage: build
+  :script: test
+  :parallel: 2
+:test1:
+  :stage: test
+  :script: test
+  :needs:
+  - build1
+  - :job: build2
+  - :job: parallel
+    :artifacts: true
+  :dependencies:
+:test2:
+  :stage: test
+  :script: test
+:deploy:
+  :stage: deploy
+  :script: test
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:21:44Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build1": {
+      "stage": "build",
+      "script": "test"
+    },
+    "build2": {
+      "stage": "build",
+      "script": "test"
+    },
+    "parallel": {
+      "stage": "build",
+      "script": "test",
+      "parallel": 2
+    },
+    "test1": {
+      "stage": "test",
+      "script": "test",
+      "needs": [
+        "build1",
+        {
+          "job": "build2"
+        },
+        {
+          "job": "parallel",
+          "artifacts": true
+        }
+      ],
+      "dependencies": null
+    },
+    "test2": {
+      "stage": "test",
+      "script": "test"
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "test"
+    }
+  },
+  "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\nbuild2:\n  stage: build\n  script: test\nparallel:\n  stage: build\n  script: test\n  parallel: 2\ntest1:\n  stage: test\n  script: test\n  needs:\n  - build1\n  - job: build2\n  - job: parallel\n    artifacts: true\n  dependencies:\ntest2:\n  stage: test\n  script: test\ndeploy:\n  stage: deploy\n  script: test\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "parallel 1/2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ],
+        "parallel": {
+          "number": 2,
+          "total": 2
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "parallel 2/2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ],
+        "parallel": {
+          "number": 2,
+          "total": 2
+        },
+        "instance": 2
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "build1",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "build2",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "parallel 1/2",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "parallel 2/2",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

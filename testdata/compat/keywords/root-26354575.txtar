@@ -1,0 +1,200 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #warnings when error is raised after composing the config with warnings #validate_job_needs! when all validations pass returns a va...
+area: keywords
+features: [keyword.core.root, keyword.core.stages, keyword.core.job, keyword.core.needs, keyword.core.stage, keyword.core.script, keyword.core.rules, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:841
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+                    stages:
+                      - lint
+                    lint_job:
+                      needs: [lint_job_2]
+                      stage: lint
+                      script: 'echo lint_job'
+                      rules:
+                        - if: $var == null
+                          needs:
+                            - lint_job_2
+                            - job: lint_job_3
+                              optional: true
+                    lint_job_2:
+                      stage: lint
+                      script: 'echo job'
+                      rules:
+                        - if: $var == null
+                    lint_job_3:
+                      stage: lint
+                      script: 'echo job'
+                      rules:
+                        - if: $var == null
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:40Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "lint",
+      ".post"
+    ],
+    "lint_job": {
+      "needs": [
+        "lint_job_2"
+      ],
+      "stage": "lint",
+      "script": "echo lint_job",
+      "rules": [
+        {
+          "if": "$var == null",
+          "needs": [
+            "lint_job_2",
+            {
+              "job": "lint_job_3",
+              "optional": true
+            }
+          ]
+        }
+      ]
+    },
+    "lint_job_2": {
+      "stage": "lint",
+      "script": "echo job",
+      "rules": [
+        {
+          "if": "$var == null"
+        }
+      ]
+    },
+    "lint_job_3": {
+      "stage": "lint",
+      "script": "echo job",
+      "rules": [
+        {
+          "if": "$var == null"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- lint\n- \".post\"\nlint_job:\n  needs:\n  - lint_job_2\n  stage: lint\n  script: echo lint_job\n  rules:\n  - if: \"$var == null\"\n    needs:\n    - lint_job_2\n    - job: lint_job_3\n      optional: true\nlint_job_2:\n  stage: lint\n  script: echo job\n  rules:\n  - if: \"$var == null\"\nlint_job_3:\n  stage: lint\n  script: echo job\n  rules:\n  - if: \"$var == null\"\n",
+  "stages": [
+    ".pre",
+    "lint",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "lint",
+      "name": "lint_job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "lint_job_2",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "rules": [
+        {
+          "if": "$var == null",
+          "needs": {
+            "job": [
+              {
+                "name": "lint_job_2",
+                "artifacts": true,
+                "optional": false
+              },
+              {
+                "name": "lint_job_3",
+                "artifacts": true,
+                "optional": true
+              }
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "echo lint_job"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "lint",
+      "name": "lint_job_2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$var == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo job"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "lint",
+      "name": "lint_job_3",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$var == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo job"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

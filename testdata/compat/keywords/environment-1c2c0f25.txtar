@@ -1,0 +1,62 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Environment when auto_stop_in is specified when variables are used for auto_stop_in becomes valid
+area: keywords
+features: [logic.environment]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/environment_spec.rb:236
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  environment:
+    name: review/$CI_COMMIT_REF_NAME
+    url: https://$CI_COMMIT_REF_NAME.review.gitlab.com
+    on_stop: stop_review
+    auto_stop_in: "$TTL"
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:37Z"
+  },
+  "valid": false,
+  "errors": [
+    "job job: on_stop job stop_review is not defined"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "environment": {
+        "name": "review/$CI_COMMIT_REF_NAME",
+        "url": "https://$CI_COMMIT_REF_NAME.review.gitlab.com",
+        "on_stop": "stop_review",
+        "auto_stop_in": "$TTL"
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    url: https://$CI_COMMIT_REF_NAME.review.gitlab.com\n    on_stop: stop_review\n    auto_stop_in: \"$TTL\"\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

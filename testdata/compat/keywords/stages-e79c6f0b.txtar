@@ -1,0 +1,55 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Stages validations when entry value is not correct #errors saves errors
+area: keywords
+features: [keyword.core.stages, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/stages_spec.rb:64
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+stages:
+  test: true
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:40Z"
+  },
+  "valid": false,
+  "errors": [
+    "stages config should be an array of strings or a nested array of strings up to 10 levels deep"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": {
+      "test": true
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\nstages:\n  test: true\njob:\n  script: echo\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

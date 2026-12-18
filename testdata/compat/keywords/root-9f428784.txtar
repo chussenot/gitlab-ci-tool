@@ -1,0 +1,116 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor YAML Alias/Anchor when template is a hidden job behaves like job_templates_handling is correctly supported for jobs
+area: keywords
+features: [keyword.core.root, keyword.core.hidden-job, keyword.core.stage, keyword.core.script, keyword.core.job, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3451
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+.template: &JOBTMPL
+  stage: build
+  script: execute-script-for-job
+
+job1: *JOBTMPL
+
+job2: *JOBTMPL
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:42Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".template": {
+      "stage": "build",
+      "script": "execute-script-for-job"
+    },
+    "job1": {
+      "stage": "build",
+      "script": "execute-script-for-job"
+    },
+    "job2": {
+      "stage": "build",
+      "script": "execute-script-for-job"
+    }
+  },
+  "merged_yaml": "---\n\".template\":\n  stage: build\n  script: execute-script-for-job\njob1:\n  stage: build\n  script: execute-script-for-job\njob2:\n  stage: build\n  script: execute-script-for-job\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "job1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "execute-script-for-job"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "job2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "execute-script-for-job"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

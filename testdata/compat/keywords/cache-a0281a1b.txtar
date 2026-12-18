@@ -1,0 +1,116 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Key validations when entry config value is correct when key is a hash when using files #value returns key value
+area: keywords
+features: [keyword.core.cache, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/key_spec.rb:17
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  cache:
+    key:
+      files:
+      - test
+      prefix: something
+    paths:
+    - p
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "increase_ci_cache_key_files_limit": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:19:49Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "cache": {
+        "key": {
+          "files": [
+            "test"
+          ],
+          "prefix": "something"
+        },
+        "paths": [
+          "p"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  cache:\n    key:\n      files:\n      - test\n      prefix: something\n    paths:\n    - p\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": {
+            "files": [
+              "test"
+            ],
+            "prefix": "something"
+          },
+          "paths": [
+            "p"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

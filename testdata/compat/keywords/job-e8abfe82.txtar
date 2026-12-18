@@ -1,0 +1,160 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when invalid rules are used with rules nested more than max allowed levels
+area: keywords
+features: [keyword.core.job, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:673
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: ls
+  cache:
+    key: test
+  rules:
+  - if: $THIS == "that"
+    when: always
+  - - if: "$SKIP"
+      when: never
+    - - if: $THIS == "other"
+        when: always
+      - - if: $THIS == "other"
+          when: always
+        - - if: $THIS == "other"
+            when: always
+          - - if: $THIS == "other"
+              when: always
+            - - if: $THIS == "other"
+                when: always
+              - - if: $THIS == "other"
+                  when: always
+                - - if: $THIS == "other"
+                    when: always
+                  - - if: $THIS == "other"
+                      when: always
+                    - - if: $THIS == "other"
+                        when: always
+                      - - if: $THIS == "other"
+                          when: always
+                        - - if: $THIS == "other"
+                            when: always
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:38Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job rules should be an array containing hashes and arrays of hashes"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "ls",
+      "cache": {
+        "key": "test"
+      },
+      "rules": [
+        {
+          "if": "$THIS == \"that\"",
+          "when": "always"
+        },
+        [
+          {
+            "if": "$SKIP",
+            "when": "never"
+          },
+          [
+            {
+              "if": "$THIS == \"other\"",
+              "when": "always"
+            },
+            [
+              {
+                "if": "$THIS == \"other\"",
+                "when": "always"
+              },
+              [
+                {
+                  "if": "$THIS == \"other\"",
+                  "when": "always"
+                },
+                [
+                  {
+                    "if": "$THIS == \"other\"",
+                    "when": "always"
+                  },
+                  [
+                    {
+                      "if": "$THIS == \"other\"",
+                      "when": "always"
+                    },
+                    [
+                      {
+                        "if": "$THIS == \"other\"",
+                        "when": "always"
+                      },
+                      [
+                        {
+                          "if": "$THIS == \"other\"",
+                          "when": "always"
+                        },
+                        [
+                          {
+                            "if": "$THIS == \"other\"",
+                            "when": "always"
+                          },
+                          [
+                            {
+                              "if": "$THIS == \"other\"",
+                              "when": "always"
+                            },
+                            [
+                              {
+                                "if": "$THIS == \"other\"",
+                                "when": "always"
+                              },
+                              [
+                                {
+                                  "if": "$THIS == \"other\"",
+                                  "when": "always"
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: ls\n  cache:\n    key: test\n  rules:\n  - if: $THIS == \"that\"\n    when: always\n  - - if: \"$SKIP\"\n      when: never\n    - - if: $THIS == \"other\"\n        when: always\n      - - if: $THIS == \"other\"\n          when: always\n        - - if: $THIS == \"other\"\n            when: always\n          - - if: $THIS == \"other\"\n              when: always\n            - - if: $THIS == \"other\"\n                when: always\n              - - if: $THIS == \"other\"\n                  when: always\n                - - if: $THIS == \"other\"\n                    when: always\n                  - - if: $THIS == \"other\"\n                      when: always\n                    - - if: $THIS == \"other\"\n                        when: always\n                      - - if: $THIS == \"other\"\n                          when: always\n                        - - if: $THIS == \"other\"\n                            when: always\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

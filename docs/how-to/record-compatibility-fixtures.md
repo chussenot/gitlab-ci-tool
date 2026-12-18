@@ -127,6 +127,34 @@ first case of a run pays about 180 ms of lazy loading). The 241 cases of
 `testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
 
+## Mine cases from GitLab's specs
+
+`tools/oracle/mine` fills `testdata/compat/keywords/` from GitLab's own specs, so the
+inputs are the ones GitLab's authors thought of. It runs the specs of
+`spec/lib/gitlab/ci/config/entry/**` and `spec/lib/gitlab/ci/yaml_processor*` (MIT; never
+anything under `doc/` or `ee/`, which it refuses) with a small RSpec stand-in
+([`minispec.rb`](../../tools/oracle/lib/minispec.rb): groups, `let`, `where`/`with_them`
+tables, shared examples; expectations are not evaluated), under the oracle's own boot,
+with a recorder prepended to `Entry::Node`, `Simplifiable`, `YamlProcessor` and `Config`.
+Every configuration a spec constructs becomes a candidate; an entry-level input (an
+`image:` value) is wrapped into the smallest configuration that uses it; candidates are
+de-duplicated by content, tagged with `features:` ids from the keywords they use, and
+recorded through `oracle record`. A case that records a logical-validation error
+(`logic.*`) is tagged with that id, and one using a keyword of slice 3 or later is tagged
+`keyword.other`: neither counts against the slice 2 keyword ids. Cases with `include:` are
+skipped (the include forms have their own cases), and a small hand-written seed table
+([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
+one valid and one invalid case. The run fails when a core id lacks either.
+
+```sh
+GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; rewrites testdata/compat/keywords/
+mise run compat-matrix                                    # replay, regenerate the matrix
+```
+
+At a new pin, `mine` runs against the new checkout and re-records everything; review the
+diff like any re-record. Spec files that move or vanish are reported, never fatal. A
+case the oracle cannot record is dropped and listed on stderr with the reason.
+
 ## 4. What the oracle runs, and what it does not
 
 GitLab is loaded the way its own `spec/fast_spec_helper.rb` loads it: ActiveSupport and
