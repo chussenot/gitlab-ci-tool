@@ -164,8 +164,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	specInputs, specErrs := h.inputs, []failure(nil)
 	if h.include != nil {
 		spec, _ := hdr.Get("spec")
-		switch {
-		case inc == nil:
+		if inc == nil {
 			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
 		}
 		hr := inc(spec)
