@@ -133,7 +133,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Partial (19 of 20 cases pass, 19 at O2; 1 of 20 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Partial (6 of 11 cases pass, 6 at O2; 5 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (44 of 59 cases pass, 44 at O2; 15 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (86 of 245 cases pass, 81 at O2; 159 of 245 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (88 of 245 cases pass, 83 at O2; 157 of 245 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)
 
@@ -142,7 +142,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
 | `logic.stages` | Job stage must exist and not be a reserved policy stage | Partial (6 of 6 cases pass, 6 at O2; needs a valid and an invalid case) | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Partial (15 of 38 cases pass, 15 at O2; 23 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (19 of 38 cases pass, 19 at O2; 19 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Partial (7 of 8 cases pass, 7 at O2; 1 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`pages:publish`: slice 3) |
 | `logic.dag` | Circular `needs` | Partial (2 of 2 cases pass, 2 at O2; needs a valid and an invalid case) | slice 2 |
 
@@ -162,7 +162,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (38 of 134 cases pass, 38 at O2; 78 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (39 of 134 cases pass, 39 at O2; 77 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 
