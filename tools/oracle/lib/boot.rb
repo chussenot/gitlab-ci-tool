@@ -45,6 +45,9 @@ module OracleBoot
     require 'gitlab/utils/all'
     # config/application.rb's Bundler.require, for the gems CI config code uses.
     %w[gitlab_chronic_duration gitlab-chronic re2 json_schemer batch-loader addressable/uri oj].each { |lib| require lib }
+    # config/initializers/chronic_duration.rb (its only line): production raises on a
+    # bad duration, which is what makes `timeout: 'a1'` "should be a duration".
+    ChronicDuration.raise_exceptions = true
     require 'gitlab_ci_config'
     # rails_autoload.rb pushes relative directories (lib, ee/lib): GitLab runs it from
     # the checkout root.
