@@ -183,7 +183,11 @@ Entries: keys, types and values of the composed configuration. Stage: `composed`
 
 Normalisation: `parallel` and `parallel:matrix`, `needs` and `dependencies` rewriting. Stage: `normalized`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `NRM001` | error | Undefined matrix variable in needs | `<job> job: '<NAME>' does not exist in matrix configuration` |
+
+- **`NRM001`** (`diag.NRMMatrixVariable`): A `$[[ matrix.NAME ]]` expression in a job's `needs` names a variable that is not among the job's variables after expansion; the job's needs stay uninterpolated. GitLab reports the distinct messages of every such job as one error, joined by `, `, before its logical checks: the GitLab view holds that joined error on the first diagnostic, the extended view one diagnostic per expression. Upstream: `lib/gitlab/ci/config/interpolation/matrix_interpolator.rb:53`.
 
 ## `LOG`
 

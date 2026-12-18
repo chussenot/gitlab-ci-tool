@@ -9,13 +9,13 @@
 //
 // # What Check asserts
 //
-// On every snapshot of an engine.Result, for every node (values and map keys,
+// On every snapshot of an engine.Result, and on its Result#builds, for every node (values and map keys,
 // through aliases and !reference payloads):
 //
 //   - derivation: the node has a derivation; Derivation.Check passes (legal
 //     op for its stage, inputs where needed, no cycle); every derivation
 //     reachable from it was produced by the snapshot's stage or an earlier
-//     one; only the ten operations of this slice appear.
+//     one; only the operations of slices 1 to 3 appear.
 //   - origin: the node has at least one origin, every origin is a parse (with
 //     a position) or an inject derivation.
 //   - position: every position of every reachable derivation is inside a

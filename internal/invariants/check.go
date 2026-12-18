@@ -48,15 +48,17 @@ func (v Violation) String() string {
 	return fmt.Sprintf("[%s] %s %s: %s", v.Invariant, v.Stage, v.Path, v.Msg)
 }
 
-// sliceOps are the operations slices 1 and 2 may record: the ten of the
+// sliceOps are the operations slices 1 to 3 may record: the ten of the
 // local-composition slice (openspec/specs/provenance, from change
-// add-local-composition), and the entry stage's default, inherit-variables,
-// normalize and flatten (change add-entry-validation).
+// add-local-composition), the entry stage's default, inherit-variables,
+// normalize and flatten (change add-entry-validation), and the normaliser's
+// matrix-expand (change add-remaining-keywords-normalize).
 var sliceOps = map[prov.Op]bool{
 	prov.OpParse: true, prov.OpCoerce: true, prov.OpAlias: true, prov.OpYAMLMerge: true,
 	prov.OpDuplicateKey: true, prov.OpIncludeMerge: true, prov.OpOverride: true,
 	prov.OpExtends: true, prov.OpReference: true, prov.OpInject: true,
 	prov.OpDefault: true, prov.OpInheritVariables: true, prov.OpNormalize: true, prov.OpFlatten: true,
+	prov.OpMatrixExpand: true,
 }
 
 // overrideCauseStage is the stage that records an override of each cause in
@@ -66,6 +68,7 @@ var overrideCauseStage = map[prov.Op]prov.Stage{
 	prov.OpDuplicateKey: prov.StageLoaded,
 	prov.OpIncludeMerge: prov.StageIncluded,
 	prov.OpExtends:      prov.StageExtended,
+	prov.OpMatrixExpand: prov.StageNormalized,
 }
 
 // visit is one node of a snapshot: its display path, a lookup key that tells
@@ -169,6 +172,10 @@ func Check(res *engine.Result) []Violation {
 			c.earlier[d] = true
 		}
 		prev = cur
+	}
+	if res.Builds != nil {
+		// Result#builds, built from the normalised jobs.
+		c.snapshot(engine.Snapshot{Stage: prov.StageNormalized, Root: res.Builds}, prev)
 	}
 	c.diags()
 	return c.out

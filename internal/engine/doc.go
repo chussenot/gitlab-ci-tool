@@ -4,8 +4,8 @@
 // tree plus diagnostics, and Run chains them.
 //
 // It is layer L3: it imports the stage packages (include, extends, reference,
-// edgestages, entry and its keywords, logic), yamlx for stage 1, and lower
-// layers.
+// edgestages, entry and its keywords, normalize, logic), yamlx for stage 1,
+// and lower layers.
 //
 // # Stage order
 //
@@ -20,10 +20,11 @@
 //  5. Config::Stages#inject_edge_stages! (.pre / .post).
 //
 // then builds Entry::Root (stage 6, entry.Run with keyword.Root), and
-// YamlProcessor, once Config is valid, runs Config::Normalizer (stage 7) and
-// run_logical_validations! (stage 8, logic.Validate). Stage 7 leaves the jobs
-// unchanged when no job has `parallel`, which stage 6 reports as TOOL, so Run
-// does not run it.
+// YamlProcessor, once Config is valid, runs Config::Normalizer (stage 7,
+// normalize.Run) and run_logical_validations! (stage 8, logic.Validate on the
+// normalised jobs). The normaliser's errors are one GitLab error, raised
+// before stage 8, which then does not run. Of a valid result, Run builds
+// Result#builds (builds.go) from the normalised jobs.
 //
 // Each of 1–4 raises on its first error; Config rescues it as a ConfigError,
 // so the configuration has exactly one error, no merged value, no stages, no
@@ -58,8 +59,11 @@
 //     invalid, with exactly that error, no warnings, and merged, stages, jobs
 //     and includes null. Stage 6 does not run after a stage 1–5 error.
 //   - Otherwise stage 6 adds its errors (all in the GitLab view), warnings and
-//     TOOL diagnostics, and stage 8 its logical errors (the first in the
-//     GitLab view: GitLab raises it). Merged is Config#to_hash: the merged
+//     TOOL diagnostics, stage 7 its one joined error (NRM) and stage 8 its
+//     logical errors (the first in the GitLab view: GitLab raises it). When
+//     no stage reported a GitLab-view error, Result.Builds is Result#builds
+//     (nil, with a TOOL diagnostic, when a job holds a key of EE code).
+//     Merged is Config#to_hash: the merged
 //     snapshot with the in-place rewrites of the entries Config#jobs reads
 //     (keyword.InPlace) when stage 6 has no error. Those rewrites carry
 //     stage-6 derivations, so they are not in the merged snapshot; the

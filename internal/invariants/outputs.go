@@ -50,7 +50,10 @@ func Outputs(res *engine.Result) []byte {
 		j, err := render.MergedJSON(m, gitlabversion.Profile{})
 		fmt.Fprintf(&b, "== merged json (err %v)\n%s\n", err, j)
 	}
-	for _, sn := range res.Snapshots[max(0, len(res.Snapshots)-2):] {
+	for _, sn := range res.Snapshots {
+		if sn.Stage < prov.StageMerged {
+			continue
+		}
 		j, err := render.ProvenanceJSON(sn.Root, docs)
 		fmt.Fprintf(&b, "== provenance json %s (err %v)\n%s\n", sn.Stage, err, j)
 	}

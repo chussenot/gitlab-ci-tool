@@ -136,6 +136,9 @@ const (
 	// KEYInheritConflict: a key is set both at the top level and in default:.
 	KEYInheritConflict Code = "KEY017"
 
+	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
+	NRMMatrixVariable Code = "NRM001"
+
 	// LOGStageUndefined: a job's stage is not one of the stages.
 	LOGStageUndefined Code = "LOG001"
 	// LOGStageReserved: a job's stage is a reserved policy stage (EE).
@@ -563,6 +566,15 @@ var registry = []Info{
 		Description: "A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings.",
 		GitLab:      "<key> is defined in top-level and `default:` entry",
 		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
+	},
+
+	// NRM: stage 7, normalisation. GitLab joins its errors into one.
+	{
+		Code: NRMMatrixVariable, Name: "NRMMatrixVariable", Severity: SeverityError, Stage: prov.StageNormalized,
+		Title:       "Undefined matrix variable in needs",
+		Description: "A `$[[ matrix.NAME ]]` expression in a job's `needs` names a variable that is not among the job's variables after expansion; the job's needs stay uninterpolated. GitLab reports the distinct messages of every such job as one error, joined by `, `, before its logical checks: the GitLab view holds that joined error on the first diagnostic, the extended view one diagnostic per expression.",
+		GitLab:      "<job> job: '<NAME>' does not exist in matrix configuration",
+		Upstream:    "lib/gitlab/ci/config/interpolation/matrix_interpolator.rb:53",
 	},
 
 	// LOG: stage 8, logical validation. GitLab raises at the first error.
