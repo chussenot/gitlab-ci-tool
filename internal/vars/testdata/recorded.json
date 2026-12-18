@@ -1,0 +1,283 @@
+{
+  "ruby": "3.3.6",
+  "variables": [
+    {
+      "key": "A",
+      "value": "1"
+    },
+    {
+      "key": "B",
+      "value": "$A"
+    },
+    {
+      "key": "E",
+      "value": ""
+    },
+    {
+      "key": "DIR",
+      "value": "ci"
+    },
+    {
+      "key": "A_",
+      "value": "u"
+    },
+    {
+      "key": "F",
+      "value": "content $A",
+      "file": true
+    },
+    {
+      "key": "D",
+      "value": "old"
+    },
+    {
+      "key": "D",
+      "value": "new"
+    },
+    {
+      "key": "TOKEN",
+      "value": "secret-token-1",
+      "masked": true
+    },
+    {
+      "key": "SHORT",
+      "value": "abc",
+      "masked": true
+    },
+    {
+      "key": "U",
+      "value": "ünï"
+    },
+    {
+      "key": "PCT",
+      "value": "%A%"
+    },
+    {
+      "key": "WS",
+      "value": " ",
+      "masked": true
+    }
+  ],
+  "expand": [
+    {
+      "in": "$$A $A",
+      "expand": "$1 1",
+      "expand_existing": "$1 1"
+    },
+    {
+      "in": "x-$A-${A}-%A%-$$A-$UNDEF-end",
+      "expand": "x-1-1-1-$1--end",
+      "expand_existing": "x-1-1-1-$1-$UNDEF-end"
+    },
+    {
+      "in": "${A",
+      "expand": "${A",
+      "expand_existing": "${A"
+    },
+    {
+      "in": "$A_",
+      "expand": "u",
+      "expand_existing": "u"
+    },
+    {
+      "in": "$A1",
+      "expand": "",
+      "expand_existing": "$A1"
+    },
+    {
+      "in": "${A}1",
+      "expand": "11",
+      "expand_existing": "11"
+    },
+    {
+      "in": "%A",
+      "expand": "%A",
+      "expand_existing": "%A"
+    },
+    {
+      "in": "%A%%",
+      "expand": "1%",
+      "expand_existing": "1%"
+    },
+    {
+      "in": "%%A%",
+      "expand": "%1",
+      "expand_existing": "%1"
+    },
+    {
+      "in": "$",
+      "expand": "$",
+      "expand_existing": "$"
+    },
+    {
+      "in": "%",
+      "expand": "%",
+      "expand_existing": "%"
+    },
+    {
+      "in": "${}",
+      "expand": "${}",
+      "expand_existing": "${}"
+    },
+    {
+      "in": "$DIR/a.yml",
+      "expand": "ci/a.yml",
+      "expand_existing": "ci/a.yml"
+    },
+    {
+      "in": "${DIR}/a.yml",
+      "expand": "ci/a.yml",
+      "expand_existing": "ci/a.yml"
+    },
+    {
+      "in": "%DIR%/a.yml",
+      "expand": "ci/a.yml",
+      "expand_existing": "ci/a.yml"
+    },
+    {
+      "in": "$NOPE/a.yml",
+      "expand": "/a.yml",
+      "expand_existing": "$NOPE/a.yml"
+    },
+    {
+      "in": "$B",
+      "expand": "$A",
+      "expand_existing": "$A"
+    },
+    {
+      "in": "$F",
+      "expand": "content $A",
+      "expand_existing": "content $A"
+    },
+    {
+      "in": "$D",
+      "expand": "new",
+      "expand_existing": "new"
+    },
+    {
+      "in": "$E-x",
+      "expand": "-x",
+      "expand_existing": "-x"
+    },
+    {
+      "in": "$1A",
+      "expand": "$1A",
+      "expand_existing": "$1A"
+    },
+    {
+      "in": "$_",
+      "expand": "",
+      "expand_existing": "$_"
+    },
+    {
+      "in": "${_}",
+      "expand": "",
+      "expand_existing": "${_}"
+    },
+    {
+      "in": "a$Ab",
+      "expand": "a",
+      "expand_existing": "a$Ab"
+    },
+    {
+      "in": "$Aé",
+      "expand": "1é",
+      "expand_existing": "1é"
+    },
+    {
+      "in": "é$U",
+      "expand": "éünï",
+      "expand_existing": "éünï"
+    },
+    {
+      "in": "$PCT",
+      "expand": "%A%",
+      "expand_existing": "%A%"
+    },
+    {
+      "in": "https://x/$TOKEN/a.yml",
+      "expand": "https://x/secret-token-1/a.yml",
+      "expand_existing": "https://x/secret-token-1/a.yml"
+    },
+    {
+      "in": "$A$A$A",
+      "expand": "111",
+      "expand_existing": "111"
+    },
+    {
+      "in": "$A%A%${A}",
+      "expand": "111",
+      "expand_existing": "111"
+    },
+    {
+      "in": "${A }",
+      "expand": "${A }",
+      "expand_existing": "${A }"
+    },
+    {
+      "in": "${ A}",
+      "expand": "${ A}",
+      "expand_existing": "${ A}"
+    },
+    {
+      "in": "$-A",
+      "expand": "$-A",
+      "expand_existing": "$-A"
+    },
+    {
+      "in": "",
+      "expand": "",
+      "expand_existing": ""
+    },
+    {
+      "in": "no variables here",
+      "expand": "no variables here",
+      "expand_existing": "no variables here"
+    },
+    {
+      "in": "$TOKEN",
+      "expand": "secret-token-1",
+      "expand_existing": "secret-token-1"
+    },
+    {
+      "in": "project/$SHORT",
+      "expand": "project/abc",
+      "expand_existing": "project/abc"
+    },
+    {
+      "in": "%TOKEN%",
+      "expand": "secret-token-1",
+      "expand_existing": "secret-token-1"
+    }
+  ],
+  "mask": [
+    {
+      "in": "https://gitlab.com/secret-token-1/a.yml",
+      "out": "https://gitlab.com/[MASKED]xxxxxx/a.yml"
+    },
+    {
+      "in": "abc abcabc",
+      "out": "xxx xxxxxx"
+    },
+    {
+      "in": "secret-token-1secret-token-1",
+      "out": "[MASKED]xxxxxx[MASKED]xxxxxx"
+    },
+    {
+      "in": "nothing",
+      "out": "nothing"
+    },
+    {
+      "in": "",
+      "out": ""
+    },
+    {
+      "in": "a b c",
+      "out": "a b c"
+    },
+    {
+      "in": "  ",
+      "out": "  "
+    }
+  ]
+}

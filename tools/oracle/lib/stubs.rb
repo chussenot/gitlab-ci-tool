@@ -49,6 +49,8 @@ module OracleStubs
     replace_autoloaded_constant(Gitlab, :AppJsonLogger)
     replace_autoloaded_constant(Gitlab, :Routing)
     replace_autoloaded_constant(Gitlab, :Metrics)
+    replace_autoloaded_constant(Gitlab, :HTTP)
+    replace_autoloaded_constant(Object, :Ability)
     define_settings
     define_feature_flags
     define_logging
@@ -57,6 +59,7 @@ module OracleStubs
     define_ee_services
     define_gettext
     define_instance_identity
+    define_external_sources
     require File.join(gitlab_dir, 'app/validators/json_schema_validator.rb')
   end
 
@@ -331,5 +334,65 @@ module OracleStubs
     Rails.define_singleton_method(:application) { application }
 
     Object.const_set(:Commit, Class.new { define_singleton_method(:reference_valid?) { |ref| !!(ref =~ /\A#{Gitlab::Git::Commit::SHA_PATTERN}\z/) } })
+  end
+
+  # --- What lies outside the case's repository ----------------------------------------
+  # Each stand-in replaces one read of the database, Gitaly or the network; the data is
+  # the case's own (OracleFake::World, from its external.yaml). What decides, from the
+  # include classes up to Ci::Components::FetchService, is GitLab's code.
+  def define_external_sources
+    world = -> { OracleFake::World.current }
+
+    # The routes table: a full path, matched case-insensitively.
+    Project.define_singleton_method(:where_full_path_in) { |paths, **| world.call.projects_by_full_path(paths) }
+    Project.define_singleton_method(:find_by_full_path) { |path, **| world.call.find_project(path) }
+
+    # Ability.allowed? (DeclarativePolicy over memberships and visibility): the answer the
+    # case declares for the pipeline's user, `download_code` only.
+    Object.const_set(:Ability, Module.new do
+      define_singleton_method(:allowed?) do |_user, ability, subject|
+        unless ability == :download_code && subject.is_a?(OracleFake::Project)
+          raise NotImplementedError, "oracle: ability #{ability} on #{subject.class} is not modelled"
+        end
+
+        subject.download_code?
+      end
+    end)
+
+    # Gitlab::HTTP (lib/gitlab/http.rb over the gitlab-http gem): the remote server.
+    Gitlab.const_set(:HTTP, Module.new do
+      const_set(:Error, Class.new(StandardError))
+      const_set(:BlockedUrlError, Class.new(StandardError))
+      const_set(:ResponseSizeTooLarge, Class.new(StandardError))
+      const_set(:HTTP_TIMEOUT_ERRORS, [].freeze)
+      define_singleton_method(:get) { |url, options = {}| OracleFake::RemoteRequest.new(url, options) }
+    end)
+
+    # Gitlab.config (config/gitlab.yml): the server_fqdn of the instance url above,
+    # which a component address starts with.
+    fqdn = URI(INSTANCE_URL).host
+    config = Struct.new(:gitlab).new(Struct.new(:server_fqdn).new(fqdn))
+    Gitlab.define_singleton_method(:config) { config }
+
+    # Component fetching: GitLab's own service files (app/services, not autoloaded outside
+    # Rails), the plain classes it builds and the in-tree gem file InstancePath includes,
+    # loaded from the checkout.
+    require File.join(@gitlab_dir, 'gems/gitlab-platform-core/lib/gitlab/loop_helpers.rb')
+    %w[app/services/service_response.rb app/services/ci/components/fetch_service.rb].each do |file|
+      eval(git_file(file), TOPLEVEL_BINDING, File.join(@gitlab_dir, file)) # rubocop:disable Security/Eval -- GitLab's file at the pinned commit
+    end
+    require File.join(@gitlab_dir, 'app/models/ci/catalog/components_project.rb')
+    Object.const_set(:Packages, Module.new) unless Object.const_defined?(:Packages, false)
+    require File.join(@gitlab_dir, 'app/models/packages/sem_ver.rb')
+
+    # Ci::Catalog::BundledResource (the catalog_bundled_resources table): no row, so both
+    # lookups find nothing, as the model's own queries do on an empty table.
+    no_rows = Object.new
+    no_rows.define_singleton_method(:exists?) { false }
+    no_rows.define_singleton_method(:first) { nil }
+    Ci::Catalog.const_set(:BundledResource, Class.new do
+      define_singleton_method(:by_natural_key) { |*| no_rows }
+      define_singleton_method(:find_bundled_version) { |**| nil }
+    end)
   end
 end

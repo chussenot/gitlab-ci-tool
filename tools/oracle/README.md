@@ -24,8 +24,8 @@ Setup, recording, the stubs and their limits:
 | `setup` | Checks the Ruby, clones the pinned GitLab checkout if missing, installs the gems |
 | `Gemfile`, `Gemfile.lock` | Every gem pinned to the version in GitLab's own `Gemfile.lock` |
 | `lib/boot.rb` | Loads GitLab the way `spec/fast_spec_helper.rb` does |
-| `lib/stubs.rb`, `lib/shims/` | Infrastructure stand-ins (settings, flags, logging, metrics, routes, model constants, gRPC errors) |
-| `lib/fake_project.rb` | The case's files served as `project.repository`; the fake `Ci::Pipeline` |
+| `lib/stubs.rb`, `lib/shims/` | Infrastructure stand-ins (settings, flags, logging, metrics, routes, model constants, gRPC errors, HTTP, project lookup, abilities) |
+| `lib/fake_project.rb` | The case's files served as `project.repository`; the fake `Ci::Pipeline`; what `external.yaml` declares outside the repository (remote responses, other projects, the push's changed paths) |
 | `lib/runner.rb` | One case: `case.yaml`, lint or pipeline mode, the result JSON |
 | `lib/txtar.rb`, `lib/encode.rb` | The archive format; Ruby values to tagged JSON |
 | `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |

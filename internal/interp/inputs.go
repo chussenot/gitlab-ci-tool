@@ -17,9 +17,9 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
-	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/untrusted"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -414,7 +414,7 @@ func (it *input) validateRegex(v, raw *tree.Node, which string) error {
 	if !ok {
 		return &unsure{"inputs.types", "a regex that is not a String", spanOf(re)}
 	}
-	valid, certain := entry.RE2Verdict(pattern)
+	valid, certain := untrusted.Verdict(pattern)
 	if !certain || strings.Contains(pattern, `\C`) {
 		return &unsure{"inputs.types", "the RE2 regular expression " + inspect.String(pattern), spanOf(re)}
 	}

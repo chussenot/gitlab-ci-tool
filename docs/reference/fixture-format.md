@@ -25,6 +25,7 @@ Files:
 | File | Written by | Content |
 |---|---|---|
 | `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording |
+| `external.yaml` | author | Optional. What lies outside the repository, for the oracle: remote responses, other projects, the push's changed paths ([format](../how-to/record-compatibility-fixtures.md#2-write-a-case)). Not a repository file |
 | any other path not under `expected/` | author | The repository files of the case |
 | `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below, under the default Ruby of the pin (the first of `gitlab-pin.yaml` `ruby`, 3.3.14) |
 | `expected/gitlab-src@v<version>-<edition>+ruby-<ruby>.json` | **recorder only** | The result under another pinned Ruby (3.4.13), present only when it differs from the default one apart from `stamp`; without it, that Ruby's expected answer is the default one. Never without the default recording |

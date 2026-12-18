@@ -119,6 +119,13 @@ func (g *Graph) Chain(doc prov.DocID) []Edge {
 	return out
 }
 
+// File::Template::HOST and GitlabCiYmlTemplate::BASE_DIR: the raw URL of a
+// template in include metadata, whatever the instance.
+const (
+	templateRawHost = "https://gitlab.com/gitlab-org/gitlab/-/raw/master"
+	templateDir     = "lib/gitlab/ci/templates"
+)
+
 // Include is one entry of GitLab's include metadata (Config#metadata[:includes],
 // the CI Lint `includes` field), in GitLab's key order.
 type Include struct {
@@ -154,6 +161,9 @@ func (g *Graph) Includes() []Include {
 		if e.Kind == source.KindLocal && e.Status == EdgeLoaded {
 			in.Blob = g.Instance.BlobURL(e.Location)
 			in.Raw = g.Instance.RawURL(e.Location)
+		}
+		if e.Kind == source.KindTemplate && e.Status == EdgeLoaded {
+			in.Raw = templateRawHost + "/" + templateDir + "/" + e.Location
 		}
 		out = append(out, in)
 	}

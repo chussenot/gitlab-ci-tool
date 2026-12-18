@@ -217,12 +217,13 @@ entries:
       - path: lib/gitlab/ci/config/external/processor.rb
         lines: 48-62
   - go: internal/include/processor.go
-    note: Verifier passes, Processor#perform, File::Base and File::Local validations and messages. Total size uses an estimate of ObjectSpace.memsize_of.
+    note: Verifier passes, Processor#perform, File::Base, File::Local and File::Template validations and messages. Total size uses an estimate of ObjectSpace.memsize_of.
     upstream:
       - path: lib/gitlab/ci/config/external/processor.rb
       - path: lib/gitlab/ci/config/external/mapper/verifier.rb
       - path: lib/gitlab/ci/config/external/file/base.rb
       - path: lib/gitlab/ci/config/external/file/local.rb
+      - path: lib/gitlab/ci/config/external/file/template.rb
       - path: lib/gitlab/ci/config/external/context.rb
         lines: 108-122
   - go: internal/include/ruby.go
@@ -239,13 +240,51 @@ entries:
     upstream:
       - path: app/models/repository.rb
         lines: 1256-1269
+  - go: internal/rubycompat/fnmatch
+    note: "Ruby's File.fnmatch? (dir.c, not in the checkout) with the one flag set GitLab passes, FNM_PATHNAME|FNM_DOTMATCH|FNM_EXTGLOB; the files are GitLab's callers. Proven against a table recorded from Ruby 3.3.14 and 3.4.13; a NUL byte or invalid UTF-8 is an error, not a guess"
+    upstream:
+      - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+        lines: 158-160
+      - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
+        lines: 66-70
+      - path: lib/gitlab/ci/build/policy/changes.rb
+        lines: 15-19
   - go: internal/rubycompat/duration
     note: "the gems gitlab_chronic_duration 0.13.0 and numerizer 0.2.0 are not in the checkout (GitLab's Gemfile.lock pins them); the files are GitLab's configuration of the gem and its CI-side caller. Parse is exact; Output only for the default-options call of entry/timeout.rb"
     upstream:
       - path: config/initializers/chronic_duration.rb
       - path: lib/gitlab/ci/build/duration_parser.rb
+  - go: internal/rubycompat/untrusted
+    note: "UntrustedRegexp with multiline false, its scan regexp and RubySyntax.fabricate!; RE2 (re2 gem 2.29.0) is Go's regexp where Verdict decides, an undecided answer where it does not, and the any-byte escape (C after a backslash) is not decided for matching"
+    upstream:
+      - path: gems/gitlab-utils/lib/gitlab/untrusted_regexp.rb
+      - path: gems/gitlab-utils/lib/gitlab/untrusted_regexp/ruby_syntax.rb
+  - go: internal/expr
+    note: "lexer, shunting-yard parser and evaluator, ported literally; ActiveSupport's present? (activesupport 8.0.5.2) is not in the checkout. Recorded against this code by internal/expr/testdata/probe.rb; Ruby crashes (NoMethodError, ArgumentError) and values that print an object address are not reproduced"
+    upstream:
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexer.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/base.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/logical_operator.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/equals.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not_equals.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/matches.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not_matches.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/and.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/or.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/pattern.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/variable.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/input.rb
+      - path: lib/gitlab/ci/pipeline/expression/parser.rb
+      - path: lib/gitlab/ci/pipeline/expression/statement.rb
+  - go: internal/vars
+    note: "the raw lookup of Variables::Collection (variables_hash), ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from; sort_and_expand_all and scopes are slice 5"
+    upstream:
+      - path: lib/expand_variables.rb
+      - path: lib/gitlab/ci/variables/collection.rb
+      - path: lib/gitlab/ci/mask_secret.rb
   - go: internal/entry
-    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/entry/re2.go), and not checked where the tool cannot decide"
+    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:
       - path: lib/gitlab/config/entry/node.rb
       - path: lib/gitlab/config/entry/factory.rb
@@ -560,3 +599,419 @@ entries:
       - path: lib/gitlab/ci/config/entry/product/matrix.rb
       - path: lib/gitlab/ci/config/entry/product/variables.rb
       - path: lib/gitlab/ci/config/entry/product/matrix_value.rb
+  - go: internal/source/templates.go
+    note: "GlobalTemplateFinder#find over the CE categories and exclusions, embedded; the EE edition's differences come from recordings only (design D11 of add-inputs-includes-lockfile)"
+    upstream:
+      - path: lib/gitlab/template/finders/global_template_finder.rb
+      - path: lib/gitlab/template/gitlab_ci_yml_template.rb
+        lines: 4-62
+      - path: lib/gitlab/template/base_template.rb
+        lines: 22-24
+      - path: lib/gitlab/path_traversal.rb
+        lines: 10-12
+  - go: internal/source/templates/LICENSE
+    note: "GitLab's MIT licence, shipped with the vendored templates"
+    upstream:
+      - path: LICENSE
+  - go: internal/source/templates/5-Minute-Production-App.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/5-Minute-Production-App.gitlab-ci.yml
+  - go: internal/source/templates/AWS/CF-Provision-and-Deploy-EC2.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/AWS/CF-Provision-and-Deploy-EC2.gitlab-ci.yml
+  - go: internal/source/templates/AWS/Deploy-ECS.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/AWS/Deploy-ECS.gitlab-ci.yml
+  - go: internal/source/templates/Android-Fastlane.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Android-Fastlane.gitlab-ci.yml
+  - go: internal/source/templates/Android.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Android.gitlab-ci.yml
+  - go: internal/source/templates/Android.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Android.latest.gitlab-ci.yml
+  - go: internal/source/templates/Artifact-Central/Login.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Artifact-Central/Login.gitlab-ci.yml
+  - go: internal/source/templates/Auto-DevOps.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Auto-DevOps.gitlab-ci.yml
+  - go: internal/source/templates/Bash.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Bash.gitlab-ci.yml
+  - go: internal/source/templates/C++.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/C++.gitlab-ci.yml
+  - go: internal/source/templates/Chef.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Chef.gitlab-ci.yml
+  - go: internal/source/templates/Clojure.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Clojure.gitlab-ci.yml
+  - go: internal/source/templates/Code-Quality.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Code-Quality.gitlab-ci.yml
+  - go: internal/source/templates/Composer.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Composer.gitlab-ci.yml
+  - go: internal/source/templates/Cosign.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Cosign.gitlab-ci.yml
+  - go: internal/source/templates/Crystal.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Crystal.gitlab-ci.yml
+  - go: internal/source/templates/Dart.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Dart.gitlab-ci.yml
+  - go: internal/source/templates/Deploy-ECS.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Deploy-ECS.gitlab-ci.yml
+  - go: internal/source/templates/Diffblue-Cover.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Diffblue-Cover.gitlab-ci.yml
+  - go: internal/source/templates/Django.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Django.gitlab-ci.yml
+  - go: internal/source/templates/Docker.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Docker.gitlab-ci.yml
+  - go: internal/source/templates/Elixir.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Elixir.gitlab-ci.yml
+  - go: internal/source/templates/Flutter.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Flutter.gitlab-ci.yml
+  - go: internal/source/templates/Getting-Started.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
+  - go: internal/source/templates/Go.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Go.gitlab-ci.yml
+  - go: internal/source/templates/Gradle.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Gradle.gitlab-ci.yml
+  - go: internal/source/templates/Grails.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Grails.gitlab-ci.yml
+  - go: internal/source/templates/Indeni.Cloudrail.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Indeni.Cloudrail.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Browser-Performance-Testing.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Browser-Performance-Testing.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Browser-Performance-Testing.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Browser-Performance-Testing.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Build.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Build.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Build.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Build.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/CF-Provision.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/CF-Provision.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Code-Intelligence.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Code-Intelligence.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Code-Quality.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Code-Quality.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Container-Scanning.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Container-Scanning.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Container-Scanning.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Container-Scanning.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Dependency-Scanning.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Dependency-Scanning.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Dependency-Scanning.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Dependency-Scanning.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Dependency-Scanning.v2.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Dependency-Scanning.v2.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Deploy.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Deploy.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Deploy.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Deploy.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Deploy/EC2.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Deploy/EC2.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Deploy/ECS.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Deploy/ECS.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Helm-2to3.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Helm-2to3.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Load-Performance-Testing.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Load-Performance-Testing.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Multi-Container-Scanning.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Multi-Container-Scanning.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/SAST-IaC.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/SAST-IaC.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/SAST-IaC.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/SAST-IaC.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/SAST.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/SAST.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/SAST.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/SAST.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Secret-Detection.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Secret-Detection.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Secret-Detection.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Secret-Detection.latest.gitlab-ci.yml
+  - go: internal/source/templates/Jobs/Test.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Jobs/Test.gitlab-ci.yml
+  - go: internal/source/templates/Julia.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Julia.gitlab-ci.yml
+  - go: internal/source/templates/Kaniko.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Kaniko.gitlab-ci.yml
+  - go: internal/source/templates/Katalon.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Katalon.gitlab-ci.yml
+  - go: internal/source/templates/LaTeX.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/LaTeX.gitlab-ci.yml
+  - go: internal/source/templates/Laravel.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Laravel.gitlab-ci.yml
+  - go: internal/source/templates/MATLAB.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/MATLAB.gitlab-ci.yml
+  - go: internal/source/templates/Maven.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Maven.gitlab-ci.yml
+  - go: internal/source/templates/Mono.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Mono.gitlab-ci.yml
+  - go: internal/source/templates/Nodejs.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Nodejs.gitlab-ci.yml
+  - go: internal/source/templates/OpenShift.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/OpenShift.gitlab-ci.yml
+  - go: internal/source/templates/OpenTofu.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/OpenTofu.latest.gitlab-ci.yml
+  - go: internal/source/templates/OpenTofu/Base.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/OpenTofu/Base.latest.gitlab-ci.yml
+  - go: internal/source/templates/PHP.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/PHP.gitlab-ci.yml
+  - go: internal/source/templates/Packer.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Packer.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Brunch.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Brunch.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Doxygen.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Doxygen.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Gatsby.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Gatsby.gitlab-ci.yml
+  - go: internal/source/templates/Pages/HTML.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/HTML.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Harp.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Harp.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Hexo.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Hexo.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Hugo.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Hugo.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Hyde.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Hyde.gitlab-ci.yml
+  - go: internal/source/templates/Pages/JBake.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/JBake.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Jekyll.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Jekyll.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Jigsaw.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Jigsaw.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Lektor.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Lektor.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Metalsmith.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Metalsmith.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Middleman.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Middleman.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Nanoc.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Nanoc.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Octopress.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Octopress.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Pelican.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Pelican.gitlab-ci.yml
+  - go: internal/source/templates/Pages/SwaggerUI.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/SwaggerUI.gitlab-ci.yml
+  - go: internal/source/templates/Pages/Zola.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Pages/Zola.gitlab-ci.yml
+  - go: internal/source/templates/Python.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Python.gitlab-ci.yml
+  - go: internal/source/templates/Qualys-IaC-Security.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Qualys-IaC-Security.gitlab-ci.yml
+  - go: internal/source/templates/Ruby.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Ruby.gitlab-ci.yml
+  - go: internal/source/templates/Rust.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Rust.gitlab-ci.yml
+  - go: internal/source/templates/Scala.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Scala.gitlab-ci.yml
+  - go: internal/source/templates/Security/API-Discovery.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/API-Discovery.gitlab-ci.yml
+  - go: internal/source/templates/Security/API-Fuzzing.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/API-Fuzzing.gitlab-ci.yml
+  - go: internal/source/templates/Security/API-Fuzzing.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/API-Fuzzing.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/API-Security.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/API-Security.gitlab-ci.yml
+  - go: internal/source/templates/Security/API-Security.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/API-Security.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/BAS.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/BAS.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/Container-Scanning.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Container-Scanning.gitlab-ci.yml
+  - go: internal/source/templates/Security/Container-Scanning.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Container-Scanning.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/Coverage-Fuzzing.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Coverage-Fuzzing.gitlab-ci.yml
+  - go: internal/source/templates/Security/Coverage-Fuzzing.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Coverage-Fuzzing.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST-API.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST-API.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST-API.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST-API.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST-On-Demand-API-Scan.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST-On-Demand-API-Scan.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST-On-Demand-Scan.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST-On-Demand-Scan.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST-Runner-Validation.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST-Runner-Validation.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST.gitlab-ci.yml
+  - go: internal/source/templates/Security/DAST.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/DAST.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/Dependency-Scanning.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Dependency-Scanning.gitlab-ci.yml
+  - go: internal/source/templates/Security/Fortify-FoD-sast.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Fortify-FoD-sast.gitlab-ci.yml
+  - go: internal/source/templates/Security/Multi-Container-Scanning.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Multi-Container-Scanning.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/SAST-IaC.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/SAST-IaC.gitlab-ci.yml
+  - go: internal/source/templates/Security/SAST-IaC.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/SAST-IaC.latest.gitlab-ci.yml
+  - go: internal/source/templates/Security/SAST.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/SAST.gitlab-ci.yml
+  - go: internal/source/templates/Security/Secret-Detection.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Secret-Detection.gitlab-ci.yml
+  - go: internal/source/templates/Security/Secure-Binaries.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Security/Secure-Binaries.gitlab-ci.yml
+  - go: internal/source/templates/Swift.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Swift.gitlab-ci.yml
+  - go: internal/source/templates/Terraform-Module.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Terraform-Module.gitlab-ci.yml
+  - go: internal/source/templates/Terraform/Module-Base.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Terraform/Module-Base.gitlab-ci.yml
+  - go: internal/source/templates/ThemeKit.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/ThemeKit.gitlab-ci.yml
+  - go: internal/source/templates/Verify/Accessibility.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Verify/Accessibility.gitlab-ci.yml
+  - go: internal/source/templates/Verify/Browser-Performance.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Verify/Browser-Performance.gitlab-ci.yml
+  - go: internal/source/templates/Verify/Browser-Performance.latest.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Verify/Browser-Performance.latest.gitlab-ci.yml
+  - go: internal/source/templates/Verify/FailFast.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Verify/FailFast.gitlab-ci.yml
+  - go: internal/source/templates/Verify/Load-Performance-Testing.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Verify/Load-Performance-Testing.gitlab-ci.yml
+  - go: internal/source/templates/Workflows/Branch-Pipelines.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Workflows/Branch-Pipelines.gitlab-ci.yml
+  - go: internal/source/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml
+  - go: internal/source/templates/dotNET-Core.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/dotNET-Core.gitlab-ci.yml
+  - go: internal/source/templates/dotNET.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/dotNET.gitlab-ci.yml
+  - go: internal/source/templates/iOS-Fastlane.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/iOS-Fastlane.gitlab-ci.yml
+  - go: internal/source/templates/liquibase.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/liquibase.gitlab-ci.yml
+  - go: internal/source/templates/npm.gitlab-ci.yml
+    upstream:
+      - path: lib/gitlab/ci/templates/npm.gitlab-ci.yml
