@@ -1,12 +1,12 @@
 ---
 title: "ADR-0012: Check JSON-schema-validated keys with a small json_schemer port over the pinned schemas"
-description: "Proposed: the four keys GitLab validates with json_schemer surface the library's own messages, so byte-exact parity needs json_schemer's evaluation order and wording, not a Go JSON Schema library."
+description: "The four keys GitLab validates with json_schemer surface the library's own messages, so byte-exact parity needs json_schemer's evaluation order and wording, not a Go JSON Schema library."
 audience: contributors
 ---
 
 # ADR-0012: Check JSON-schema-validated keys with a small json_schemer port over the pinned schemas
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-18
 
 ## Context
@@ -152,7 +152,7 @@ worth it at this size.
 
 ## Decision
 
-Proposed: **option 1**. Vendor the four pinned schema files and port json_schemer 2.4.0's
+**Option 1**. Vendor the four pinned schema files and port json_schemer 2.4.0's
 evaluation for the keywords they use, so the GitLab view of these keys is byte-exact, order
 and duplicates included; reject at load time any schema that needs more. Validation stays
 offline and standard-library only. The person deciding may prefer option 4 if slice 3's
@@ -169,7 +169,7 @@ budget is short; it can be replaced by option 1 later without changing any inter
   checkout. A json_schemer bump in GitLab's lock is a re-port of the touched templates.
 - The `size_limit` check and its message (`is too large. maximum size allowed is 64 kb`) are
   GitLab's, not json_schemer's; they need `number_to_human_size` for 64 KiB only.
-- If accepted, no new runtime dependency is added and ADR-0002's traceability rule covers
+- No new runtime dependency is added and ADR-0002's traceability rule covers
   the port.
 
 ## Not verified
