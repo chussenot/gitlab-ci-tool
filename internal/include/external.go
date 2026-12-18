@@ -83,11 +83,17 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 	return child
 }
 
+// masked is req as keyed, shown and locked: the values of lvl's masked
+// variables masked. Only the network source sees the values.
+func masked(req lock.Request, lvl *level) lock.Request {
+	return req.Masked(func(s string) string { return vars.Mask(s, lvl.vars) })
+}
+
 // lockGet asks the external source for req on behalf of f. A Get error is
 // recorded as its SRC diagnostic and f is not followed; the entry is kept
 // on f's edge otherwise.
 func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry, []byte, bool) {
-	e, b, err := p.opts.External.Get(p.ctx, req)
+	e, b, err := p.opts.External.Get(p.ctx, masked(req, lvl))
 	if err != nil {
 		f.status = EdgeUnsupported
 		p.add(p.lockDiag(err, f.loc, lvl, f.shown))
@@ -113,7 +119,7 @@ func (p *processor) lockDiag(err error, l *location, lvl *level, shown string) d
 // treeFiles lists the files of the project of lvl, a project other than the
 // analysed one, from its locked project-tree entry.
 func (p *processor) treeFiles(lvl *level) ([]string, error) {
-	e, b, err := p.opts.External.Get(p.ctx, lock.ProjectTree(lvl.project, lvl.sha))
+	e, b, err := p.opts.External.Get(p.ctx, masked(lock.ProjectTree(lvl.project, lvl.sha), lvl))
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +148,7 @@ func (p *processor) fetchForeignLocal(f *file, lvl *level) (*source.Fetched, boo
 			fmt.Sprintf("%s does not exist in %s at %s (lock entry %s)", f.shown, lvl.project, lvl.sha, e.Key)))
 		return nil, false
 	}
-	return &source.Fetched{Location: f.location, Display: fmt.Sprintf("%s@%.12s:%s", lvl.project, lvl.sha, f.location),
+	return &source.Fetched{Location: f.shown, Display: fmt.Sprintf("%s@%.12s:%s", lvl.project, lvl.sha, f.shown),
 		Project: lvl.project, Ref: lvl.sha, SHA: lvl.sha, Bytes: b}, true
 }
 
@@ -211,8 +217,8 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		return p.badOutcome(f, e)
 	}
 	project, sha := e.Resolved["project"], e.Resolved["sha"]
-	return &source.Fetched{Location: f.location, Display: fmt.Sprintf("project:%s@%s:%s", project, ref, f.location),
-		Project: project, Ref: ref, SHA: sha, Bytes: b}, true
+	return &source.Fetched{Location: f.shown, Display: fmt.Sprintf("project:%s@%s:%s", project, mRef, f.shown),
+		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
 // fetchRemote is File::Remote#content and validate_content_presence! on the
@@ -255,7 +261,7 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	if source.Blank(b) {
 		return fail(diag.SRCNotFound, fmt.Sprintf("Included file `%s` is empty or does not exist!", f.shown))
 	}
-	return &source.Fetched{Location: f.location, Display: f.location, Bytes: b}, true
+	return &source.Fetched{Location: f.shown, Display: f.shown, Bytes: b}, true
 }
 
 // partialVersion is InstancePath::SHORTHAND_SEMVER_PATTERN (Ruby's ^ and $
@@ -282,8 +288,9 @@ func (p *processor) fetchComponent(f *file, lvl *level) (*source.Fetched, bool) 
 	}
 	switch {
 	case e.Outcome == lock.ComponentError && e.Failure != nil:
-		// FetchService's error_prefix names the address unmasked.
-		msg := fmt.Sprintf("Component '%s' - %s", f.location, e.Failure.Message)
+		// FetchService's error_prefix names the address unmasked; the tool
+		// never prints a masked value, so it shows the masked form.
+		msg := fmt.Sprintf("Component '%s' - %s", f.shown, e.Failure.Message)
 		f.errs = append(f.errs, p.fileDiag(diag.INCComponent, f, lvl, msg, msg+" (lock entry "+e.Key+")"))
 		return nil, false
 	case e.Outcome != lock.Found:
@@ -302,8 +309,8 @@ func (p *processor) fetchComponent(f *file, lvl *level) (*source.Fetched, bool) 
 		p.add(diag.New(diag.LINTFloatingComponent, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
 			WithMessagef("%s: the reference %s floats: lock pinned it to %s on %s; gitlab-ci-tool lock --update resolves it again", f.shown, ref, pinned, e.ResolvedAt))
 	}
-	return &source.Fetched{Location: f.location,
-		Display: fmt.Sprintf("component:%s (%s, step %s, %s@%s:%s)", f.location, version, r["step"], r["project"], r["sha"], r["path"]),
+	return &source.Fetched{Location: f.shown,
+		Display: fmt.Sprintf("component:%s (%s, step %s, %s@%s:%s)", f.shown, version, r["step"], r["project"], r["sha"], r["path"]),
 		Project: r["project"], Ref: r["reference"], SHA: r["sha"], Bytes: b}, true
 }
 

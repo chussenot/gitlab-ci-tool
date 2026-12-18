@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -149,5 +150,74 @@ func TestLockGoldens(t *testing.T) {
 				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, b.String())
 			}
 		})
+	}
+}
+
+// TestLockMaskedVariables is the include-rules spec's "Masked token in a
+// remote URL": a masked variable in remote locations, not locked, failing,
+// locked as found and as a 404. No output of any command and no file lock
+// writes holds its value; the lockfile holds GitLab's masked form, by which
+// check finds the entries again (golden lock-variables-masked).
+func TestLockMaskedVariables(t *testing.T) {
+	const secret = "s3cr3t-T0KEN-value"
+	dir := writeCI(t, "include:\n  - remote: https://example.com/$TOKEN/ci.yml\n  - remote: https://example.com/$TOKEN/missing.yml\njob:\n  script: echo\n")
+	ctx := `{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "TOKEN", "value": "` + secret + `", "masked": true}]}`
+	if err := os.WriteFile(filepath.Join(dir, "ctx.json"), []byte(ctx), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	net := lockNet()
+	net.routes["GET https://example.com/"+secret+"/ci.yml"] = remoteBody
+	net.routes["GET https://example.com/"+secret+"/missing.yml"] = "404 not found"
+	now := func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
+	var b strings.Builder
+	step := func(rt http.RoundTripper, args ...string) {
+		got := runEnv(t, dir, Env{Version: "test", Transport: rt, Now: now}, append(args, "--context", "ctx.json")...)
+		fmt.Fprintf(&b, "$ gitlab-ci-tool %s --context ctx.json\n%s", strings.Join(args, " "), transcript(got))
+	}
+	step(nil, "check")
+	step(nil, "lock")
+	ct := &countingTransport{}
+	step(ct, "lock", "--allow-network")
+	if ct.n.Load() == 0 {
+		t.Error("lock --allow-network sent no request")
+	}
+	step(net, "lock", "--allow-network")
+	data, err := os.ReadFile(filepath.Join(dir, lock.FileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintf(&b, "--- %s ---\n%s", lock.FileName, data)
+	step(nil, "check")
+	step(nil, "includes")
+	step(nil, "includes", "--format", "json")
+	step(nil, "dump", "--format", "json")
+	if strings.Contains(b.String(), secret) {
+		t.Errorf("the masked value is in the output or the lockfile:\n%s", b.String())
+	}
+	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || d.Name() == "ctx.json" {
+			return err
+		}
+		if strings.Contains(readFile(t, path), secret) {
+			t.Errorf("the masked value is in %s", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden := filepath.Join(testdata, "golden", "lock-variables-masked.golden")
+	if *update {
+		if err := os.WriteFile(golden, []byte(b.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run go test ./internal/cli -update)", err)
+	}
+	if string(want) != b.String() {
+		t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, b.String())
 	}
 }

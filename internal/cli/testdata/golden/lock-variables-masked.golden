@@ -1,0 +1,219 @@
+$ gitlab-ci-tool check --context ctx.json
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error SRC007: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
+  .gitlab-ci.yml:3:5: error SRC007: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
+  - remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+--- stderr ---
+$ gitlab-ci-tool lock --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 0 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC012: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
+.gitlab-ci.yml:3:5: error SRC012: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+$ gitlab-ci-tool lock --allow-network --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: not written: 2 requests could not be resolved; the existing entries and store objects are kept
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/ci.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
+.gitlab-ci.yml:3:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/missing.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+$ gitlab-ci-tool lock --allow-network --context ctx.json
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 2 entries, written
+--- stderr ---
+.gitlab-ci.yml:3:5: error INC016: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": "sha256:3713329e4ed17e381ab636cc954b16a30b9c08b854c13c0190d3e8b9d9206ceb",
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml"
+      },
+      "digest": "sha256:fe6ff0aac85b90a7b4206f13788bae9416afe146b72ce182b8e93f41d1c61f3e",
+      "size": 120,
+      "assumptions": [],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    },
+    {
+      "key": "remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/[MASKED]xxxxxxxxxx/missing.yml"
+      },
+      "outcome": "http-status",
+      "failure": {
+        "status": 404
+      },
+      "assumptions": [],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check --context ctx.json
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!
+
+Extended view
+-------------
+  .gitlab-ci.yml:3:5: error INC016: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+
+The configuration is invalid.
+--- stderr ---
+$ gitlab-ci-tool includes --context ctx.json
+exit: 1
+--- stdout ---
+.gitlab-ci.yml
+  → https://example.com/[MASKED]xxxxxxxxxx/ci.yml (include[0], line 2)
+  → remote: https://example.com/[MASKED]xxxxxxxxxx/missing.yml (include[1], line 3) failed: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!
+--- stderr ---
+.gitlab-ci.yml:3:5: error INC016: Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
+$ gitlab-ci-tool includes --format json --context ctx.json
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "remote",
+        "display": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
+        "location": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml"
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": 1,
+        "kind": "remote",
+        "location": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
+        "written": "https://example.com/$TOKEN/ci.yml",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "loaded",
+        "index": 0,
+        "path": "include[0]",
+        "line": 2,
+        "col": 5,
+        "reason": null,
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      },
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "remote",
+        "location": "https://example.com/[MASKED]xxxxxxxxxx/missing.yml",
+        "written": "https://example.com/$TOKEN/missing.yml",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "failed",
+        "index": 1,
+        "path": "include[1]",
+        "line": 3,
+        "col": 5,
+        "reason": "Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!",
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "INC016",
+      "severity": "error",
+      "stage": "included",
+      "message": "Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)",
+      "gitlab_message": "Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!",
+      "reported": true,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 1, "offset": 106}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---
+$ gitlab-ci-tool dump --format json --context ctx.json
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": null,
+  "diagnostics": [
+    {
+      "code": "INC016",
+      "severity": "error",
+      "stage": "included",
+      "message": "Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)",
+      "gitlab_message": "Remote file `https://example.com/[MASKED]xxxxxxxxxx/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error!",
+      "reported": true,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 59}, "end": {"line": 4, "col": 1, "offset": 106}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

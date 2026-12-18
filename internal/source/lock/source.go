@@ -46,12 +46,19 @@ type Error struct {
 	Detail string
 	// Cause is the underlying error, or nil.
 	Cause error
+
+	// mask masks the values of masked variables in Cause's text (a URL in a
+	// transport error), or nil.
+	mask func(string) string
 }
 
 func (e *Error) Error() string {
 	msg := e.Key + ": " + e.Detail
 	if e.Cause != nil {
 		msg += ": " + e.Cause.Error()
+	}
+	if e.mask != nil {
+		msg = e.mask(msg)
 	}
 	return msg
 }
@@ -232,8 +239,8 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 	case s.Resolver == nil:
 		err = &Error{Key: key, Err: ErrNetworkDisabled, Detail: "not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network"}
 	default:
-		if res, err = s.Resolver.Resolve(ctx, req); err != nil {
-			err = &Error{Key: key, Err: ErrFetch, Detail: "could not be resolved, nothing was locked", Cause: err}
+		if res, err = s.Resolver.Resolve(ctx, req.Unmasked()); err != nil {
+			err = &Error{Key: key, Err: ErrFetch, Detail: "could not be resolved, nothing was locked", Cause: err, mask: req.hide}
 		}
 	}
 	if err != nil {
@@ -244,10 +251,19 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 	if now == nil {
 		now = time.Now
 	}
-	e := &Entry{Key: key, Type: req.Type, Request: req, Outcome: res.Outcome, Failure: res.Failure,
+	// The entry keeps the masked request only.
+	stored := req
+	stored.unmasked, stored.mask = nil, nil
+	e := &Entry{Key: key, Type: req.Type, Request: stored, Outcome: res.Outcome, Failure: res.Failure,
 		Assumptions: assumptionsOf(req.Type), ResolvedAt: now().UTC().Format(time.RFC3339)}
+	if e.Failure != nil {
+		e.Failure = &Failure{Status: e.Failure.Status, Message: req.hide(e.Failure.Message)}
+	}
 	if res.Outcome == Found {
-		e.Resolved, e.Digest, e.Size = res.Resolved, Digest(res.Content), int64(len(res.Content))
+		e.Resolved, e.Digest, e.Size = map[string]string{}, Digest(res.Content), int64(len(res.Content))
+		for k, v := range res.Resolved {
+			e.Resolved[k] = req.hide(v)
+		}
 	}
 	if same(e, old) {
 		e.ResolvedAt = old.ResolvedAt

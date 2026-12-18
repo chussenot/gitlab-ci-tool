@@ -126,3 +126,16 @@ The field-by-field format is specified in the `lockfile` capability of the OpenS
   SHA it resolved to.
 - `lockfile_version` must be incremented, and a reader for the previous version kept or a
   migration given, whenever a field changes meaning.
+
+## Amendment 2026-12-18: masked variable values are never written (pending owner confirmation)
+
+A request expanded from a variable the `--context` file marks `masked` would put the secret in
+`key`, `request` and `resolved` of a committed file. Those fields hold GitLab's `MaskSecret`
+form instead (`[MASKED]` followed by `x` up to the value's byte length), as every message
+naming the location does; `check` looks entries up by the same masked form. Only `lock
+--allow-network` uses the real value, for the request it sends. Consequence: two masked
+values of the same byte length at the same place give the same key. Across runs, a lockfile
+written with one value is read for the other, but the context digest changes with the value,
+so the lockfile is stale (`SRC009`; `check --locked` refuses it, `lock` resolves it again).
+Within one run (two masked variables in otherwise identical locations), the second request
+is served the first one's entry and content; this is not detected.

@@ -76,6 +76,38 @@ type Request struct {
 	File    string // project-file
 	Address string // component
 	Name    string // template
+
+	// unmasked is the request before Masked, which only a Resolver is
+	// given; nil when r was not masked.
+	unmasked *Request
+	// mask is the masking Masked applied, applied again to what resolving r
+	// returns.
+	mask func(string) string
+}
+
+// Masked returns r with mask applied to each field: GitLab's MaskSecret form
+// of the masked variables' values, which keys, diagnostics and the lockfile
+// hold. The real request stays with it for the Resolver only (Unmasked).
+func (r Request) Masked(mask func(string) string) Request {
+	u := r.Unmasked()
+	return Request{Type: r.Type, URL: mask(r.URL), Project: mask(r.Project), Ref: mask(r.Ref), File: mask(r.File),
+		Address: mask(r.Address), Name: mask(r.Name), unmasked: &u, mask: mask}
+}
+
+// Unmasked is the request before Masked: what is sent over the network.
+func (r Request) Unmasked() Request {
+	if r.unmasked == nil {
+		return r
+	}
+	return *r.unmasked
+}
+
+// hide is the masking of r applied to s.
+func (r Request) hide(s string) string {
+	if r.mask == nil {
+		return s
+	}
+	return r.mask(s)
 }
 
 // Remote is the request of a remote: include.

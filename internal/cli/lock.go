@@ -22,9 +22,10 @@ import (
 //
 // Exit codes: 0 every request is locked; 1 a certain GitLab error stops
 // include expansion before every request is known (nothing is written); 2 a
-// request stays unresolved (what was resolved is written, earlier pins of
-// requests not seen are kept, and --locked on a stale lockfile, which
-// writes nothing); 3 usage or internal error.
+// request stays unresolved (an existing lockfile and its store are left as
+// they are; without one, what was resolved is written), the analysis is
+// incomplete (earlier pins of requests not seen are kept), or --locked meets
+// a stale lockfile (nothing is written); 3 usage or internal error.
 func runLock(inv *invocation) (int, error) {
 	fs := newFlagSet("lock")
 	c := &config{cmd: "lock"}
@@ -110,6 +111,13 @@ func runLock(inv *invocation) (int, error) {
 	if certain && sess.Failures() == 0 {
 		fmt.Fprintf(inv.stdout, "%s: not written: the configuration has an error\n", lock.FileName)
 		return diag.ExitInvalid, nil
+	}
+	// A request that could not be resolved again (no network, a transport
+	// error) must not cost an existing pin: prune only after a run that
+	// resolved every request.
+	if n := sess.Unresolved(); n > 0 && s.lockFile != nil {
+		fmt.Fprintf(inv.stdout, "%s: not written: %d requests could not be resolved; the existing entries and store objects are kept\n", lock.FileName, n)
+		return diag.ExitIncomplete, nil
 	}
 	code := diag.ExitValid
 	if incomplete || sess.Unresolved() > 0 {
