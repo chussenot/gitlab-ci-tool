@@ -1,0 +1,473 @@
+A template include in lint mode.
+area: include-forms
+features: [include.template]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+include:
+  - template: Bash.gitlab-ci.yml
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T13:06:00Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "busybox:latest",
+    "before_script": [
+      "echo \"Before script section\"",
+      "echo \"For example you might run an update here or install a build dependency\"",
+      "echo \"Or perhaps you might print out some debugging details\""
+    ],
+    "after_script": [
+      "echo \"After script section\"",
+      "echo \"For example you might do some cleanup here\""
+    ],
+    "build1": {
+      "stage": "build",
+      "script": [
+        "echo \"Do your build here\""
+      ]
+    },
+    "test1": {
+      "stage": "test",
+      "script": [
+        "echo \"Do a test here\"",
+        "echo \"For example run a test suite\""
+      ]
+    },
+    "test2": {
+      "stage": "test",
+      "script": [
+        "echo \"Do another parallel test here\"",
+        "echo \"For example run a lint test\""
+      ]
+    },
+    "deploy1": {
+      "stage": "deploy",
+      "script": [
+        "echo \"Do your deploy here\""
+      ],
+      "environment": "production"
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\nimage: busybox:latest\nbefore_script:\n- echo \"Before script section\"\n- echo \"For example you might run an update here or install a build dependency\"\n- echo \"Or perhaps you might print out some debugging details\"\nafter_script:\n- echo \"After script section\"\n- echo \"For example you might do some cleanup here\"\nbuild1:\n  stage: build\n  script:\n  - echo \"Do your build here\"\ntest1:\n  stage: test\n  script:\n  - echo \"Do a test here\"\n  - echo \"For example run a test suite\"\ntest2:\n  stage: test\n  script:\n  - echo \"Do another parallel test here\"\n  - echo \"For example run a lint test\"\ndeploy1:\n  stage: deploy\n  script:\n  - echo \"Do your deploy here\"\n  environment: production\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "busybox:latest"
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do your build here\""
+        ],
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "busybox:latest"
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do a test here\"",
+          "echo \"For example run a test suite\""
+        ],
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "busybox:latest"
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do another parallel test here\"",
+          "echo \"For example run a lint test\""
+        ],
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy1",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "busybox:latest"
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do your deploy here\""
+        ],
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "busybox:latest"
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo"
+        ],
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build1": {
+        "name": {
+          "$sym": "build1"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do your build here\""
+        ],
+        "image": {
+          "name": "busybox:latest"
+        },
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do a test here\"",
+          "echo \"For example run a test suite\""
+        ],
+        "image": {
+          "name": "busybox:latest"
+        },
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test2": {
+        "name": {
+          "$sym": "test2"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do another parallel test here\"",
+          "echo \"For example run a lint test\""
+        ],
+        "image": {
+          "name": "busybox:latest"
+        },
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy1": {
+        "name": {
+          "$sym": "deploy1"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo \"Do your deploy here\""
+        ],
+        "image": {
+          "name": "busybox:latest"
+        },
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "echo \"Before script section\"",
+          "echo \"For example you might run an update here or install a build dependency\"",
+          "echo \"Or perhaps you might print out some debugging details\""
+        ],
+        "script": [
+          "echo"
+        ],
+        "image": {
+          "name": "busybox:latest"
+        },
+        "after_script": [
+          "echo \"After script section\"",
+          "echo \"For example you might do some cleanup here\""
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "Bash.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Bash.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}

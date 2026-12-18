@@ -1,0 +1,168 @@
+Many generated keys under a tiny size cap.
+area: interp
+features: [interp.limits]
+source: hand-written
+-- case.yaml --
+mode: lint
+settings:
+  max_yaml_size_bytes: 500
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    x:
+      default: abcdefghij
+---
+j0:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j1:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j2:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j3:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j4:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j5:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j6:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j7:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j8:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j9:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j10:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j11:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j12:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j13:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j14:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j15:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j16:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j17:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j18:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j19:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j20:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j21:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j22:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j23:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j24:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j25:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j26:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j27:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j28:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j29:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j30:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j31:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j32:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j33:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j34:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j35:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j36:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j37:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j38:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j39:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j40:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j41:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j42:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j43:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j44:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j45:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j46:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j47:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j48:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j49:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j50:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j51:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j52:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j53:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j54:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j55:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j56:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j57:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j58:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+j59:
+  script: echo $[[ inputs.x ]]$[[ inputs.x ]]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_pipeline_creation_logger": true
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_size_bytes": 500
+    },
+    "recorded_at": "2026-12-18T13:06:01Z"
+  },
+  "valid": false,
+  "errors": [
+    "The provided YAML is too big"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}
