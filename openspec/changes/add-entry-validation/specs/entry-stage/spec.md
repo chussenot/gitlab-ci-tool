@@ -3,7 +3,8 @@
 ## Purpose
 
 Defines how stage 6 shows to a user: the engine runs it after `merged`, `dump` prints its
-result, `check` reports its diagnostics without claiming a validity it has not checked,
+result, `check` reports its diagnostics and those of stage 8 and claims validity only when
+every stage ran and nothing out of scope was met,
 the merged snapshot takes GitLab's in-place rewrites, and its codes are registered.
 
 ## ADDED Requirements
@@ -37,20 +38,28 @@ Each distinct entry condition SHALL have a registered `KEY` code; warnings SHALL
 - **WHEN** `dump --stage composed` runs and one job is invalid
 - **THEN** `jobs` is null and the tool exits 1
 
-### Requirement: check reports entry validation without claiming validity
-`check` SHALL print the entry diagnostics in both views. When the GitLab view holds a certain error it SHALL exit 1. Otherwise it SHALL say that entry validation passed and that normalisation and logical validation (stages 7 and 8) are not implemented, SHALL NOT report the configuration as valid, and SHALL exit 2. `check --format gitlab` SHALL still answer that the CI Lint format is not implemented.
+### Requirement: check reports validity only when every check ran
+`check` SHALL print the entry and logical diagnostics in both views. It SHALL exit 1 when the GitLab view holds a certain error. It SHALL report the configuration as valid and exit 0 only when stages 1 to 8 ran, no diagnostic is `TOOL`, and the GitLab view holds no error. Otherwise it SHALL say which parts were not checked, SHALL NOT report the configuration as valid, and SHALL exit 2. `check --format gitlab` SHALL still answer that the CI Lint format is not implemented.
 
 #### Scenario: Entry error
 - **WHEN** `check` runs on a job with `when: bogus`
 - **THEN** it prints `jobs:a when should be one of: on_success, on_failure, always, manual, delayed` in the GitLab view and exits 1
 
-#### Scenario: Entry stage clean
+#### Scenario: Valid configuration
 - **WHEN** `check` runs on `build: {script: [echo]}`
-- **THEN** it says entry validation passed and logical validation is not implemented, and exits 2
+- **THEN** it reports the configuration as valid and exits 0
+
+#### Scenario: Logical error
+- **WHEN** `check` runs on `{stages: [build], a: {script: [echo]}}`
+- **THEN** it prints `a job: chosen stage test does not exist; available stages are .pre, build, .post` in the GitLab view and exits 1
 
 #### Scenario: Unimplemented keyword
 - **WHEN** `check` runs on a configuration whose only problem is a `release:` keyword
 - **THEN** a `TOOL` diagnostic names `release`, and the tool exits 2
+
+#### Scenario: Expression not checked
+- **WHEN** `check` runs on `{a: {script: [echo], rules: [{if: $X == "1"}]}}`
+- **THEN** a `TOOL` diagnostic names the `rules:if` expression, the configuration is not reported as valid, and the tool exits 2
 
 ### Requirement: Exit codes of the other commands follow stage 6
 `dump --stage composed`, `trace` and `explain` SHALL exit 0 when stages 1 to 6 report no error and no unsupported feature, 1 on a certain GitLab-view error, 2 when the result is incomplete, and 3 on a usage error.

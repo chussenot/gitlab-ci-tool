@@ -23,7 +23,7 @@ output, with provenance, and ends at a point where the tier-1 oracle
 |---|---|---|---|
 | **O1** `merged_yaml` + first fatal error | `Gitlab::Ci::Config#to_hash`, CI Lint `merged_yaml` | 1–5 | 1 |
 | **O2** Entry errors and warnings, `stages`, composed jobs | `Config#errors`, `#warnings`, `#jobs`, `#stages_value` | 6 | 2 |
-| **O3** Normalised jobs and logical errors | `YamlProcessor#execute` → `Result#builds`, `Result#errors` | 7–8 | 3 |
+| **O3** Normalised jobs and logical errors | `YamlProcessor#execute` → `Result#builds`, `Result#errors` | 7–8 | 3 (the logical errors of the core keywords: 2) |
 | **O4** Which jobs a pipeline would create | `CreatePipelineService` dry run (tier 2, Docker), or a Ruby oracle extended to the seed chain | simulate | 5 |
 
 Rules for every slice:
@@ -169,11 +169,19 @@ keyword validation, `where-used` was added to the commands, and include wildcard
 
 | Slice | Scope | Observation point | Main risk |
 |---|---|---|---|
-| **2. Entry framework and core keywords** | Validator catalogue; `:new`/`:composed` passes and gating; lowercased messages; job classification; `Root`, `Jobs`, `Job`, `Hidden`, `Bridge` (structure), `Default`, `inherit`, `Commands`, `Stage(s)`, `Image`, `Services`, `Variables`, `Cache`, `Artifacts`, `Rules` (structure), `Workflow` (structure), `When`, `AllowFailure`, `Needs` (structure), `Tags`, `Timeout` (ChronicDuration port), `Retry`, `Interruptible`, `Environment`, `Only`/`Except`; `default:` inheritance with shared-object semantics; implicit defaults; `trace` covers `default` and implicit values | O2 | Exact reproduction of gating and duplicated errors |
-| **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix`; logical validations and DAG cycles; `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
+| **2. Entry framework and core keywords** | Validator catalogue; `:new`/`:composed` passes and gating; lowercased messages; job classification; `Root`, `Jobs`, `Job`, `Hidden`, `Bridge` (structure), `Default`, `inherit`, `Commands`, `Stage(s)`, `Image`, `Services`, `Variables`, `Cache`, `Artifacts`, `Rules` (structure), `Workflow` (structure), `When`, `AllowFailure`, `Needs` (structure), `Tags`, `Timeout` (ChronicDuration port), `Retry`, `Interruptible`, `Environment`, `Only`/`Except`; `default:` inheritance with shared-object semantics; implicit defaults; `trace` covers `default` and implicit values; the four logical checks of the core keywords (the chosen stage exists, `needs` targets exist in current or prior stages and are not duplicated, `on_stop` consistency, `needs` cycles), so `check` exits 0 on a configuration GitLab accepts | O2, plus `valid` and the first logical error | Exact reproduction of gating and duplicated errors |
+| **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix` with the normaliser's errors; the logical checks of these keywords (`dependencies`, `trigger:include` jobs, `pages:publish`, `identity`, needs expanded by `parallel`); `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
 | **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
 | **5. Simulation** | `expr` complete, `vars` precedence and expansion, `rules`, `only`/`except`, `workflow:rules`, `needs` pruning; `simulate --context` | O4 | Oracle: pipeline creation does not run outside Rails today |
 | **6. Production readiness** | Public Go API (if justified), release process, performance tuning, `--format codequality` (GitLab Code Quality report, so diagnostics show in merge requests) | – | – |
+
+Slice 2 exit criteria (bead `gct-c1p`): every slice-2 fixture, the `logic.stages`,
+`logic.needs`, `logic.environment` and `logic.dag` cases among them, passes at O2 or is a
+listed known difference; tier-1 versus tier-2 calibration shows no unexplained difference;
+`trace` covers `default` and implicit values; and `check` exits 0 on a configuration of
+core keywords that GitLab accepts, 1 when GitLab rejects it, and 2 when something out of
+scope was met. The four logical checks moved from slice 3 by an owner decision (bead
+`gct-auo.6`); slice 3 keeps the logical checks of its own keywords.
 
 ## 5. Rough effort
 

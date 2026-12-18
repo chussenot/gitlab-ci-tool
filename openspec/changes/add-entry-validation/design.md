@@ -27,12 +27,16 @@ Constraints:
 
 - GitLab's `Config#errors` and `#warnings`, byte for byte and in order, and its
   `Config#stages` and `Config#jobs`, for configurations using the core keywords.
+- GitLab's `valid` and first logical error for those configurations (D1).
 - A derivation on every composed value, including inherited and implicit ones.
 - `merged` that matches GitLab for the 40 templates slice 1 withholds (bead `gct-auo.1`).
 
 **Non-Goals:**
 
-- Stages 7 and 8 (normalisation, logical validation, `Result#builds`): slice 3.
+- Stage 7 (`parallel`, `parallel:matrix`, the normaliser's errors), `Result#builds`, and the
+  stage-8 checks of later-slice keywords (`dependencies`, `trigger:include` jobs,
+  `pages:publish`, `identity`): slice 3. The four stage-8 checks of the core keywords are in
+  this slice (D1).
 - The keywords of slice 3 (`release`, `pages`, `publish`, `id_tokens`, `hooks`,
   `secrets`, `identity`, `dast_configuration`, `coverage`, `dependencies`, `trigger`
   content, `parallel`, `manual_confirmation`, `run`, `inputs`) beyond reporting them.
@@ -45,20 +49,36 @@ Constraints:
 
 ## Decisions
 
-### D1. `check` does not exit 0 before stage 8 exists
+### D1. `check` exits 0 once the four stage-8 checks of the core keywords pass
 
 GitLab's `valid` is `YamlProcessor::Result#valid?`: once `Config` is valid,
 `run_logical_validations!` (`lib/gitlab/ci/yaml_processor.rb:28-32,64-75`) can still fail
 on a stage that does not exist, an undefined need or `on_stop` job, or a `needs` cycle.
 These are all reachable with core keywords alone (a job's implicit `stage: test` against a
-`stages:` list without `test` is enough). So a configuration whose entry stage finds no
-error has not been validated, and `check` keeps exiting 2, saying that entry validation
-passed and that logical validation is not implemented. It exits 1 on a certain entry
-error. The plan's "check can return 0 from here on" (implementation-plan.md §4, epic
-`gct-auo`) and `gct-mn1`'s "exits 0, 1 or 2" contradict this; exit 0 needs the four stage-8
-checks of the core keywords, which no slice-2 bead holds.
-Alternative rejected: exit 0 on a valid entry stage, which reports "valid" for
-configurations GitLab rejects.
+`stages:` list without `test` is enough). The owner's decision (bead `gct-auo.6`) is to port
+those four checks in this slice (bead `gct-auo.8`, spec `logical-validation`): the stage
+exists and is not an EE reserved policy stage, needed jobs exist in the same or an earlier
+stage and are not duplicated, an `on_stop` job exists and stops the same environment, and
+`needs` has no cycle. Stage 7 needs no port for this: `Config::Normalizer` returns the jobs
+unchanged when no job has `parallel` and `ci_check_limits_during_job_normalization` is off
+(its upstream default, read from the profile).
+
+`check` exits 0 when all of these hold: stages 1 to 8 ran, no diagnostic is `TOOL` (nothing
+out of scope was met, at any stage), and no stage reported a GitLab-view error. The compat
+cases pin that GitLab's recording says `valid: true` in exactly those cases. It exits 1 on a
+certain error from any stage (a `LOG` error is certain only when no `TOOL` diagnostic was
+reported, `logical-validation` spec), and 2 otherwise. In this slice, exit 2 is still forced
+by: `rules:if` and `only:variables` expression syntax; Onigmo regexps (`rules:changes:regexp`,
+`rules:exists:regexp`); the JSON-schema keys (`image:docker`, `image:kubernetes`,
+`environment:kubernetes:managed_resources`, `environment:kubernetes:dashboard`); a need's
+`parallel`; and every later-slice keyword, which carries the stage-8 checks GitLab runs for it
+(`dependencies`, `trigger:include` jobs, `pages:publish`, EE `identity`, the needs expanded by
+`parallel`).
+Alternatives rejected: never exit 0 in this slice, saying that entry validation passed and
+logical validation is not implemented (the earlier version of this decision): correct, but
+`check` would be useless for exactly the configurations the slice supports, and the four
+checks are small and already have mined cases. Exit 0 on a valid entry stage alone: it
+reports "valid" for configurations GitLab rejects.
 
 ### D2. The framework mirrors GitLab's three passes, not a schema check
 
@@ -156,8 +176,5 @@ wording of `check` (`gct-e5q`). The diagnostics page is regenerated. No data to 
 
 ## Open Questions
 
-- D1 contradicts the plan and `gct-mn1`. If `check` must exit 0 in this slice, a bead
-  porting the stage-8 checks of the core keywords (`logic.stages`, `logic.needs`,
-  `logic.environment`, `logic.dag`) has to join the epic.
 - The `reports:lsif` warning embeds the instance's help URL; its text is taken from a
   recording, and a case whose URL depends on the oracle's host is a known difference.

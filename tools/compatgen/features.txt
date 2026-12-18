@@ -96,10 +96,10 @@ keyword.other | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`,
 ## Normalisation and logical validation (stages 7–8)
 normalize.parallel | `parallel: N` | slice 3
 normalize.matrix | `parallel:matrix`, `needs:parallel:matrix` | slice 3
-logic.stages | Job stage must exist | slice 3
-logic.needs | `needs` and `dependencies` checks | slice 3
-logic.environment | `on_stop`, `pages:publish` checks | slice 3
-logic.dag | Circular `needs` | slice 3
+logic.stages | Job stage must exist and not be a reserved policy stage | slice 2
+logic.needs | `needs` and `dependencies` checks | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3)
+logic.environment | `on_stop`, `pages:publish` checks | slice 2 (`pages:publish`: slice 3)
+logic.dag | Circular `needs` | slice 2
 
 ## Pipeline-creation simulation (`simulate`, needs a context)
 expr | `rules:if` expression language | slice 5 (`include.rules` needs part of it in slice 4)

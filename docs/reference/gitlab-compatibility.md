@@ -139,10 +139,10 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
-| `logic.stages` | Job stage must exist | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.needs` | `needs` and `dependencies` checks | Composition matches, validation pending (38 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.environment` | `on_stop`, `pages:publish` checks | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `logic.dag` | Circular `needs` | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.stages` | Job stage must exist and not be a reserved policy stage | Composition matches, validation pending (6 of 6 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `logic.needs` | `needs` and `dependencies` checks | Composition matches, validation pending (38 of 38 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.environment` | `on_stop`, `pages:publish` checks | Composition matches, validation pending (8 of 8 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`pages:publish`: slice 3) |
+| `logic.dag` | Circular `needs` | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 
 ### Pipeline-creation simulation (`simulate`, needs a context)
 
