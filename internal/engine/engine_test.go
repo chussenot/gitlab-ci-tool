@@ -7,6 +7,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -270,5 +271,22 @@ func TestMergedRewrites(t *testing.T) {
 	r = run(t, source.MemFS{".gitlab-ci.yml": []byte(src + "  stage: 1\n")}, engine.Options{})
 	if got := r.Merged().String(); !strings.Contains(got, `when: "always"`) {
 		t.Errorf("merged rewritten although stage 6 has an error: %s", got)
+	}
+}
+
+// TestUnsupportedMatrixAliasIsNotNormalised: a matrix value the entry stage
+// reported as TOOL (ci_parallel_matrix_value_alias on) is not expanded; the
+// run is incomplete, not an internal error (gct-t3a.10).
+func TestUnsupportedMatrixAliasIsNotNormalised(t *testing.T) {
+	r := run(t, source.MemFS{
+		".gitlab-ci.yml": []byte("a:\n  script: x\n  parallel:\n    matrix:\n      - P: [{aws: x}]\n"),
+	}, engine.Options{Profile: gitlabversion.DefaultProfile().WithFeatureFlag("ci_parallel_matrix_value_alias", true)})
+	for _, d := range r.Diags.All() {
+		if d.Code != diag.TOOLUnsupported {
+			t.Errorf("diagnostic %v", d)
+		}
+	}
+	if r.Complete || r.ExitCode != diag.ExitIncomplete || r.Normalized != nil || r.Builds != nil {
+		t.Errorf("complete=%v exit=%d normalized=%v builds=%v", r.Complete, r.ExitCode, r.Normalized, r.Builds)
 	}
 }
