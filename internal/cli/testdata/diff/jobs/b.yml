@@ -1,0 +1,11 @@
+stages: [build, test]
+.base:
+  tags: [docker, linux]
+build:
+  extends: .base
+  stage: build
+  image: golang
+  script: [make]
+lint:
+  stage: test
+  script: [golangci-lint run]

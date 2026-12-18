@@ -1,0 +1,4 @@
+include: ci/vars.yml
+build:
+  script: [make]
+  image: golang

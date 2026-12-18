@@ -1,0 +1,34 @@
+exit: 0
+--- stdout ---
+a: HEAD~1:.gitlab-ci.yml (valid)
+b: HEAD:.gitlab-ci.yml (valid)
+
+global
+  ~ default.image
+    a: "alpine"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+job build changed (.gitlab-ci.yml:2:1, .gitlab-ci.yml:2:1)
+  ~ image.name
+    a: "alpine"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+job test changed (.gitlab-ci.yml:4:1, .gitlab-ci.yml:4:1)
+  ~ image.name
+    a: "alpine"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+--- stderr ---

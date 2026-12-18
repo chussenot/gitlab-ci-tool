@@ -1,0 +1,559 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "diff",
+  "data": {
+    "changed": true,
+    "compared": true,
+    "a": {
+      "label": "a.yml",
+      "verdict": "valid",
+      "exit_code": 0,
+      "diagnostics": []
+    },
+    "b": {
+      "label": "b.yml",
+      "verdict": "valid",
+      "exit_code": 0,
+      "diagnostics": []
+    },
+    "global": [],
+    "jobs": [
+      {
+        "name": ".base",
+        "status": "changed",
+        "a": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/a.yml",
+            "line": 2,
+            "col": 1,
+            "offset": 22,
+            "end_line": 2,
+            "end_col": 6,
+            "end_offset": 27
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/a.yml",
+              "kind": "root",
+              "location": "a.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "b": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/b.yml",
+            "line": 2,
+            "col": 1,
+            "offset": 22,
+            "end_line": 2,
+            "end_col": 6,
+            "end_offset": 27
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/b.yml",
+              "kind": "root",
+              "location": "b.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "changes": [
+          {
+            "path": "tags",
+            "status": "changed",
+            "a": {
+              "kind": "seq",
+              "value": "[\"docker\"]",
+              "enclosing": [],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/a.yml",
+                    "line": 3,
+                    "col": 9,
+                    "offset": 37,
+                    "end_line": 3,
+                    "end_col": 17,
+                    "end_offset": 45
+                  },
+                  "lexeme": "",
+                  "tag": "!!seq",
+                  "style": "flow",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/a.yml",
+                      "kind": "root",
+                      "location": "a.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            },
+            "b": {
+              "kind": "seq",
+              "value": "[\"docker\", \"linux\"]",
+              "enclosing": [],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/b.yml",
+                    "line": 3,
+                    "col": 9,
+                    "offset": 37,
+                    "end_line": 3,
+                    "end_col": 24,
+                    "end_offset": 52
+                  },
+                  "lexeme": "",
+                  "tag": "!!seq",
+                  "style": "flow",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/b.yml",
+                      "kind": "root",
+                      "location": "b.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            }
+          }
+        ]
+      },
+      {
+        "name": "build",
+        "status": "changed",
+        "a": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/a.yml",
+            "line": 4,
+            "col": 1,
+            "offset": 46,
+            "end_line": 4,
+            "end_col": 6,
+            "end_offset": 51
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/a.yml",
+              "kind": "root",
+              "location": "a.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "b": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/b.yml",
+            "line": 4,
+            "col": 1,
+            "offset": 53,
+            "end_line": 4,
+            "end_col": 6,
+            "end_offset": 58
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/b.yml",
+              "kind": "root",
+              "location": "b.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "changes": [
+          {
+            "path": "image.name",
+            "status": "changed",
+            "a": {
+              "kind": "str",
+              "value": "\"alpine\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/a.yml",
+                    "line": 7,
+                    "col": 10,
+                    "offset": 94,
+                    "end_line": 7,
+                    "end_col": 16,
+                    "end_offset": 100
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/a.yml",
+                    "line": 7,
+                    "col": 10,
+                    "offset": 94,
+                    "end_line": 7,
+                    "end_col": 16,
+                    "end_offset": 100
+                  },
+                  "lexeme": "alpine",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/a.yml",
+                      "kind": "root",
+                      "location": "a.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            },
+            "b": {
+              "kind": "str",
+              "value": "\"golang\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/b.yml",
+                    "line": 7,
+                    "col": 10,
+                    "offset": 101,
+                    "end_line": 7,
+                    "end_col": 16,
+                    "end_offset": 107
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/b.yml",
+                    "line": 7,
+                    "col": 10,
+                    "offset": 101,
+                    "end_line": 7,
+                    "end_col": 16,
+                    "end_offset": 107
+                  },
+                  "lexeme": "golang",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/b.yml",
+                      "kind": "root",
+                      "location": "b.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            }
+          },
+          {
+            "path": "tags",
+            "status": "changed",
+            "a": {
+              "kind": "seq",
+              "value": "[\"docker\"]",
+              "enclosing": [],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/a.yml",
+                    "line": 3,
+                    "col": 9,
+                    "offset": 37,
+                    "end_line": 3,
+                    "end_col": 17,
+                    "end_offset": 45
+                  },
+                  "lexeme": "",
+                  "tag": "!!seq",
+                  "style": "flow",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/a.yml",
+                      "kind": "root",
+                      "location": "a.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [
+                {
+                  "depth": 0,
+                  "op": "extends",
+                  "stage": "extended",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/a.yml",
+                    "line": 5,
+                    "col": 12,
+                    "offset": 64,
+                    "end_line": 5,
+                    "end_col": 17,
+                    "end_offset": 69
+                  },
+                  "detail": "build → .base",
+                  "cause": "",
+                  "chain": [
+                    {
+                      "name": "build",
+                      "pos": null
+                    },
+                    {
+                      "name": ".base",
+                      "pos": {
+                        "doc": 0,
+                        "file": "diff/jobs/a.yml",
+                        "line": 5,
+                        "col": 12,
+                        "offset": 64,
+                        "end_line": 5,
+                        "end_col": 17,
+                        "end_offset": 69
+                      }
+                    }
+                  ],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "overrides": []
+            },
+            "b": {
+              "kind": "seq",
+              "value": "[\"docker\", \"linux\"]",
+              "enclosing": [],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/b.yml",
+                    "line": 3,
+                    "col": 9,
+                    "offset": 37,
+                    "end_line": 3,
+                    "end_col": 24,
+                    "end_offset": 52
+                  },
+                  "lexeme": "",
+                  "tag": "!!seq",
+                  "style": "flow",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 0,
+                      "file": "diff/jobs/b.yml",
+                      "kind": "root",
+                      "location": "b.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [
+                {
+                  "depth": 0,
+                  "op": "extends",
+                  "stage": "extended",
+                  "pos": {
+                    "doc": 0,
+                    "file": "diff/jobs/b.yml",
+                    "line": 5,
+                    "col": 12,
+                    "offset": 71,
+                    "end_line": 5,
+                    "end_col": 17,
+                    "end_offset": 76
+                  },
+                  "detail": "build → .base",
+                  "cause": "",
+                  "chain": [
+                    {
+                      "name": "build",
+                      "pos": null
+                    },
+                    {
+                      "name": ".base",
+                      "pos": {
+                        "doc": 0,
+                        "file": "diff/jobs/b.yml",
+                        "line": 5,
+                        "col": 12,
+                        "offset": 71,
+                        "end_line": 5,
+                        "end_col": 17,
+                        "end_offset": 76
+                      }
+                    }
+                  ],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "overrides": []
+            }
+          }
+        ]
+      },
+      {
+        "name": "lint",
+        "status": "added",
+        "a": null,
+        "b": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/b.yml",
+            "line": 9,
+            "col": 1,
+            "offset": 125,
+            "end_line": 9,
+            "end_col": 5,
+            "end_offset": 129
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/b.yml",
+              "kind": "root",
+              "location": "b.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "changes": []
+      },
+      {
+        "name": "old",
+        "status": "removed",
+        "a": {
+          "pos": {
+            "doc": 0,
+            "file": "diff/jobs/a.yml",
+            "line": 9,
+            "col": 1,
+            "offset": 118,
+            "end_line": 9,
+            "end_col": 4,
+            "end_offset": 121
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": "diff/jobs/a.yml",
+              "kind": "root",
+              "location": "a.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "b": null,
+        "changes": []
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

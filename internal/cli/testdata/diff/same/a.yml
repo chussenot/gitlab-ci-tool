@@ -1,0 +1,5 @@
+variables:
+  GO: "1.25"
+build:
+  image: golang
+  script: [make]

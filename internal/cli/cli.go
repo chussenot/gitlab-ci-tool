@@ -44,10 +44,13 @@ Commands:
   trace --job NAME [FILE]  Show the derivation of one job, key by key
   where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
   lock [FILE]           Write .gitlab-ci-tool.lock: pin every external include
+  diff A B              Compare two composed configurations, job by job, with the
+                        origin of each changed value (--rev A..B [FILE]: two git
+                        revisions, without the working tree)
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
-Not implemented in this slice: diff, simulate.
+Not implemented in this slice: simulate.
 
 Flags of the configuration commands:
   -C DIR                repository root (default .)
@@ -71,7 +74,8 @@ Flags of lock (no other command uses the network):
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
             dump, trace, explain: stages 1-6; lock: every request
-            locked), 1 certain error, 2 incomplete, 3 usage or internal error.
+            locked; diff: both sides, whether they differ or not),
+            1 certain error, 2 incomplete, 3 usage or internal error.
 `
 
 // usageError is a mistake in the command line: Main prints the message and the
@@ -130,11 +134,12 @@ var commands = []command{
 	{"trace", runTrace},
 	{"where-used", runWhereUsed},
 	{"lock", runLock},
+	{"diff", runDiff},
 	{"version", runVersion},
 }
 
 // notImplemented are the commands of later slices.
-var notImplemented = []string{"diff", "simulate"}
+var notImplemented = []string{"simulate"}
 
 // Main runs the command line args (without the program name) and returns the
 // exit code. It reads the working tree and writes only to stdout and stderr.

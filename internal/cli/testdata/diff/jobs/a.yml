@@ -1,0 +1,11 @@
+stages: [build, test]
+.base:
+  tags: [docker]
+build:
+  extends: .base
+  stage: build
+  image: alpine
+  script: [make]
+old:
+  stage: test
+  script: [./old.sh]

@@ -1,0 +1,576 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "diff",
+  "data": {
+    "changed": true,
+    "compared": true,
+    "a": {
+      "label": "HEAD~1:.gitlab-ci.yml",
+      "verdict": "valid",
+      "exit_code": 0,
+      "diagnostics": []
+    },
+    "b": {
+      "label": "HEAD:.gitlab-ci.yml",
+      "verdict": "valid",
+      "exit_code": 0,
+      "diagnostics": []
+    },
+    "global": [
+      {
+        "path": "default.image",
+        "status": "changed",
+        "a": {
+          "kind": "str",
+          "value": "\"alpine\"",
+          "enclosing": [],
+          "origins": [
+            {
+              "op": "parse",
+              "pos": {
+                "doc": 1,
+                "file": "templates/base.yml",
+                "line": 2,
+                "col": 10,
+                "offset": 18,
+                "end_line": 2,
+                "end_col": 16,
+                "end_offset": 24
+              },
+              "lexeme": "alpine",
+              "tag": "!!str",
+              "style": "plain",
+              "reason": "",
+              "upstream": "",
+              "includes": [
+                {
+                  "doc": 1,
+                  "file": "templates/base.yml",
+                  "kind": "local",
+                  "location": "templates/base.yml",
+                  "edge": 0,
+                  "index": 0,
+                  "entry": {
+                    "doc": 0,
+                    "file": ".gitlab-ci.yml",
+                    "line": 1,
+                    "col": 10,
+                    "offset": 9,
+                    "end_line": 1,
+                    "end_col": 28,
+                    "end_offset": 27
+                  }
+                },
+                {
+                  "doc": 0,
+                  "file": ".gitlab-ci.yml",
+                  "kind": "root",
+                  "location": ".gitlab-ci.yml",
+                  "edge": -1,
+                  "index": -1,
+                  "entry": null
+                }
+              ]
+            }
+          ],
+          "steps": [],
+          "overrides": []
+        },
+        "b": {
+          "kind": "str",
+          "value": "\"golang\"",
+          "enclosing": [],
+          "origins": [
+            {
+              "op": "parse",
+              "pos": {
+                "doc": 1,
+                "file": "templates/base.yml",
+                "line": 2,
+                "col": 10,
+                "offset": 18,
+                "end_line": 2,
+                "end_col": 16,
+                "end_offset": 24
+              },
+              "lexeme": "golang",
+              "tag": "!!str",
+              "style": "plain",
+              "reason": "",
+              "upstream": "",
+              "includes": [
+                {
+                  "doc": 1,
+                  "file": "templates/base.yml",
+                  "kind": "local",
+                  "location": "templates/base.yml",
+                  "edge": 0,
+                  "index": 0,
+                  "entry": {
+                    "doc": 0,
+                    "file": ".gitlab-ci.yml",
+                    "line": 1,
+                    "col": 10,
+                    "offset": 9,
+                    "end_line": 1,
+                    "end_col": 28,
+                    "end_offset": 27
+                  }
+                },
+                {
+                  "doc": 0,
+                  "file": ".gitlab-ci.yml",
+                  "kind": "root",
+                  "location": ".gitlab-ci.yml",
+                  "edge": -1,
+                  "index": -1,
+                  "entry": null
+                }
+              ]
+            }
+          ],
+          "steps": [],
+          "overrides": []
+        }
+      }
+    ],
+    "jobs": [
+      {
+        "name": "build",
+        "status": "changed",
+        "a": {
+          "pos": {
+            "doc": 0,
+            "file": ".gitlab-ci.yml",
+            "line": 2,
+            "col": 1,
+            "offset": 28,
+            "end_line": 2,
+            "end_col": 6,
+            "end_offset": 33
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": ".gitlab-ci.yml",
+              "kind": "root",
+              "location": ".gitlab-ci.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "b": {
+          "pos": {
+            "doc": 0,
+            "file": ".gitlab-ci.yml",
+            "line": 2,
+            "col": 1,
+            "offset": 28,
+            "end_line": 2,
+            "end_col": 6,
+            "end_offset": 33
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": ".gitlab-ci.yml",
+              "kind": "root",
+              "location": ".gitlab-ci.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "changes": [
+          {
+            "path": "image.name",
+            "status": "changed",
+            "a": {
+              "kind": "str",
+              "value": "\"alpine\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "lexeme": "alpine",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 1,
+                      "file": "templates/base.yml",
+                      "kind": "local",
+                      "location": "templates/base.yml",
+                      "edge": 0,
+                      "index": 0,
+                      "entry": {
+                        "doc": 0,
+                        "file": ".gitlab-ci.yml",
+                        "line": 1,
+                        "col": 10,
+                        "offset": 9,
+                        "end_line": 1,
+                        "end_col": 28,
+                        "end_offset": 27
+                      }
+                    },
+                    {
+                      "doc": 0,
+                      "file": ".gitlab-ci.yml",
+                      "kind": "root",
+                      "location": ".gitlab-ci.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            },
+            "b": {
+              "kind": "str",
+              "value": "\"golang\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "lexeme": "golang",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 1,
+                      "file": "templates/base.yml",
+                      "kind": "local",
+                      "location": "templates/base.yml",
+                      "edge": 0,
+                      "index": 0,
+                      "entry": {
+                        "doc": 0,
+                        "file": ".gitlab-ci.yml",
+                        "line": 1,
+                        "col": 10,
+                        "offset": 9,
+                        "end_line": 1,
+                        "end_col": 28,
+                        "end_offset": 27
+                      }
+                    },
+                    {
+                      "doc": 0,
+                      "file": ".gitlab-ci.yml",
+                      "kind": "root",
+                      "location": ".gitlab-ci.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            }
+          }
+        ]
+      },
+      {
+        "name": "test",
+        "status": "changed",
+        "a": {
+          "pos": {
+            "doc": 0,
+            "file": ".gitlab-ci.yml",
+            "line": 4,
+            "col": 1,
+            "offset": 52,
+            "end_line": 4,
+            "end_col": 5,
+            "end_offset": 56
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": ".gitlab-ci.yml",
+              "kind": "root",
+              "location": ".gitlab-ci.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "b": {
+          "pos": {
+            "doc": 0,
+            "file": ".gitlab-ci.yml",
+            "line": 4,
+            "col": 1,
+            "offset": 52,
+            "end_line": 4,
+            "end_col": 5,
+            "end_offset": 56
+          },
+          "includes": [
+            {
+              "doc": 0,
+              "file": ".gitlab-ci.yml",
+              "kind": "root",
+              "location": ".gitlab-ci.yml",
+              "edge": -1,
+              "index": -1,
+              "entry": null
+            }
+          ]
+        },
+        "changes": [
+          {
+            "path": "image.name",
+            "status": "changed",
+            "a": {
+              "kind": "str",
+              "value": "\"alpine\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "lexeme": "alpine",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 1,
+                      "file": "templates/base.yml",
+                      "kind": "local",
+                      "location": "templates/base.yml",
+                      "edge": 0,
+                      "index": 0,
+                      "entry": {
+                        "doc": 0,
+                        "file": ".gitlab-ci.yml",
+                        "line": 1,
+                        "col": 10,
+                        "offset": 9,
+                        "end_line": 1,
+                        "end_col": 28,
+                        "end_offset": 27
+                      }
+                    },
+                    {
+                      "doc": 0,
+                      "file": ".gitlab-ci.yml",
+                      "kind": "root",
+                      "location": ".gitlab-ci.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            },
+            "b": {
+              "kind": "str",
+              "value": "\"golang\"",
+              "enclosing": [
+                {
+                  "of": "image",
+                  "depth": 0,
+                  "op": "normalize",
+                  "stage": "composed",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "detail": "Entry::Image",
+                  "cause": "",
+                  "chain": [],
+                  "target": "",
+                  "tag": null,
+                  "anchor": "",
+                  "docs": []
+                }
+              ],
+              "origins": [
+                {
+                  "op": "parse",
+                  "pos": {
+                    "doc": 1,
+                    "file": "templates/base.yml",
+                    "line": 2,
+                    "col": 10,
+                    "offset": 18,
+                    "end_line": 2,
+                    "end_col": 16,
+                    "end_offset": 24
+                  },
+                  "lexeme": "golang",
+                  "tag": "!!str",
+                  "style": "plain",
+                  "reason": "",
+                  "upstream": "",
+                  "includes": [
+                    {
+                      "doc": 1,
+                      "file": "templates/base.yml",
+                      "kind": "local",
+                      "location": "templates/base.yml",
+                      "edge": 0,
+                      "index": 0,
+                      "entry": {
+                        "doc": 0,
+                        "file": ".gitlab-ci.yml",
+                        "line": 1,
+                        "col": 10,
+                        "offset": 9,
+                        "end_line": 1,
+                        "end_col": 28,
+                        "end_offset": 27
+                      }
+                    },
+                    {
+                      "doc": 0,
+                      "file": ".gitlab-ci.yml",
+                      "kind": "root",
+                      "location": ".gitlab-ci.yml",
+                      "edge": -1,
+                      "index": -1,
+                      "entry": null
+                    }
+                  ]
+                }
+              ],
+              "steps": [],
+              "overrides": []
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

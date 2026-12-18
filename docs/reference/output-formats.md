@@ -1,6 +1,6 @@
 ---
 title: Output formats
-description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used and check.
+description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used, check and diff.
 audience: users
 ---
 
@@ -31,9 +31,9 @@ code, in `internal/render` (`JSONEnvelope`, `ProvenanceJSON`) and `internal/expl
 | Member | Meaning |
 |---|---|
 | `schema` | Always `"gitlab-ci-tool/v1"` |
-| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace` or `where-used` |
+| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace`, `where-used` or `diff` |
 | `data` | The command's result, as described in the sections below; `null` when there is none |
-| `diagnostics` | Every diagnostic of the run, in evaluation order: the extended view, which contains the GitLab view. `[]` when there is none |
+| `diagnostics` | Every diagnostic of the run, in evaluation order: the extended view, which contains the GitLab view. `[]` when there is none, and always for `diff`, which carries each side's in `data` |
 
 Unlike the text format, which prints diagnostics on standard error, JSON carries them in
 the envelope, so standard output holds the whole result.
@@ -265,3 +265,28 @@ $ gitlab-ci-tool check --format json
 
 `check --format gitlab` has its own shape, not the envelope: see the
 [command line](cli.md#check---format-gitlab).
+
+## 9. `diff`
+
+```json
+{"changed": true, "compared": true,
+ "a": {"label": "a.yml", "verdict": "valid", "exit_code": 0, "diagnostics": []},
+ "b": {"label": "b.yml", "verdict": "valid", "exit_code": 0, "diagnostics": []},
+ "global": [<change>],
+ "jobs": [{"name": "build", "status": "changed", "a": <site>, "b": <site>, "changes": [<change>]}]}
+```
+
+| Member | Meaning |
+|---|---|
+| `changed` | `true` when the sides differ. The exit code does not say it |
+| `compared` | `false` when a side failed (a YAML or include error): `global` and `jobs` are then `[]` and `changed` is `false` |
+| `a`, `b` | Each side: its `label` (the entry file, `REV:FILE` with `--rev`), `verdict` and `exit_code` as `check` gives them, and its `diagnostics` as in the [envelope](#11-diagnostic), named by that side's documents |
+| `global` | The changes of the top-level keys that are not jobs |
+| `jobs` | The jobs that differ, hidden jobs included, in `b`'s order then the removed ones in `a`'s; `status` is `added`, `removed` or `changed`, and `changes` is `[]` unless `changed` |
+
+A **site** is `{"pos": <position>, "includes": [<link>]}`, where the job's key is written,
+or `null` on the side without the job. A **change** is `{"path", "status", "a", "b"}`:
+`path` is dotted, relative to the job (or the root for `global`), `status` is `added`,
+`removed` or `changed`, and `a` and `b` are `null` on the side without the key, else
+`{"kind", "value", "enclosing", "origins", "steps", "overrides"}`, the fields of an
+[Explanation](#5-explain).
