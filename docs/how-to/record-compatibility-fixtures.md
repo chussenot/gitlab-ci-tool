@@ -167,16 +167,16 @@ the cases each applied to. Anything else is unexplained.
 | `include-type-file` | The API shows an include of type `project` as `file` |
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
+| `ruby-version` | **Pending gct-tj3; remove or confirm when it is decided.** The omnibus image runs Ruby 3.3.14 / Psych 5.1.2, tier 1 Ruby 3.4.13 / Psych 5.2.2: `Hash#inspect` spacing (`{"b"=>"c"}`), Psych 5.2 quoting `Y`/`N` in `merged_yaml`, Psych 5.1 raising on `0x_`/`0b_`. Each applies only when it is the whole difference |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
 
 First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
-unexplained. These are tier-1 harness findings, not rules: the omnibus image runs Ruby
-**3.3.14** with Psych 5.1.2, not the pinned 3.4.13 with Psych 5.2.2 (seven `yaml/div-*` cases:
-`Hash#inspect` spelling, a quoted `"Y"` in `merged_yaml`, `0x_` rejected as invalid YAML;
-possibly `keywords/root-49284cab`, `expire_in: 7 elephants`), and the tier-1 `help_page_url`
-stand-in drops the `.md` the real one keeps (four `lsif` warning cases).
+unexplained, all tier-1 harness findings. Fixed: `keywords/root-49284cab` (ChronicDuration now
+runs in raising mode) and the `help_page_url` stand-in, which dropped the `.md` the real one keeps
+(four `lsif` warning cases). Five `yaml/div-*` cases are the Ruby/Psych version difference
+above (`ruby-version`), left to the owner's decision (gct-tj3).
 
 No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
 neither is a rule. A new class of difference gets a rule and a line here, with its reason, or

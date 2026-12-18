@@ -138,6 +138,11 @@ module Tier2
 
     FIELDS.each do |f|
       next if a[f] == b[f] || (a[f].nil? && b[f].nil?)
+      # Rule ruby-version (pending gct-tj3): see ruby_version_effect?.
+      if ruby_version_effect?(kase, a, b, f)
+        rules << 'ruby-version'
+        next
+      end
       # Rule predefined-variables: tier 1 has no predefined CI_* variables; a case that
       # mentions one can legitimately differ, in any field.
       if predefined
@@ -147,6 +152,39 @@ module Tier2
       diffs << Diff.new(case_name: kase.name, field: f, tier1: a[f], tier2: b[f])
     end
     [diffs, rules.uniq]
+  end
+
+  # Rule ruby-version. The omnibus image runs Ruby 3.3.14 / Psych 5.1.2; the pin and tier 1
+  # run 3.4.13 / Psych 5.2.2. Which one the tool reproduces is the owner's decision
+  # (bead gct-tj3): until then each of these differences is explained by its nature, and
+  # only if it is the whole difference (the field is equal after the one rewrite):
+  #  - Hash#inspect: 3.4 prints `{"b" => "c"}`, 3.3 `{"b"=>"c"}` (errors, merged_yaml);
+  #  - Psych 5.2 quotes the plain scalars Y and N when dumping merged_yaml, 5.1 does not;
+  #  - Psych 5.1 raises on the integer literals `0x_` and `0b_` (Integer("0x")), so GitLab
+  #    answers `Invalid YAML syntax` for the whole file; 5.2 keeps them as strings.
+  # Checked with both Rubies on the same snippets (div-01, div-02b, div-11, div-14c, div-14h).
+  # To remove or confirm: when gct-tj3 is decided, delete this method and its call (Ruby
+  # 3.3 chosen: re-pin and re-record; 3.4 chosen: keep it and list it in the how-to).
+  def ruby_version_effect?(kase, a, b, field)
+    t1 = a[field]
+    t2 = b[field]
+    case field
+    when 'errors'
+      return invalid_int_literal?(kase) if t2 == ['Invalid YAML syntax']
+
+      t1.is_a?(Array) && t1.map { |e| e.gsub('" => ', '"=>') } == t2
+    when 'merged_yaml'
+      return invalid_int_literal?(kase) if t2.nil?
+
+      t1.is_a?(String) && [t1.gsub('" => ', '"=>'), t1.gsub(/^(\s*(?:- |[^:\n]+: ))"([YN])"$/, '\1\2')].include?(t2)
+    when 'includes'
+      t2.nil? && invalid_int_literal?(kase)
+    else false
+    end
+  end
+
+  def invalid_int_literal?(kase)
+    kase.files.values.any? { |v| v.dup.force_encoding('UTF-8').match?(/:[ \t]+0[xXbB]_*[ \t]*$/) }
   end
 
   # fixture-format.md: `#<Name:0x...>` is compared as `#<Name:0xXXXXXXXX>`. Tier 1 recorded
