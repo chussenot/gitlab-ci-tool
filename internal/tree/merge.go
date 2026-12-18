@@ -37,8 +37,8 @@ type MergeOptions struct {
 //
 //   - when base and over are both maps, the result is a map holding base's
 //     entries in base's order, then over's new keys in over's order; a key
-//     present in both keeps its first position and its stored key node (from
-//     base) and takes the value DeepMerge(baseValue, overValue) — maps merge
+//     present in both keeps its first position, takes over's key node (so
+//     its position is where the winning side wrote it) and takes the value DeepMerge(baseValue, overValue) — maps merge
 //     recursively, anything else is replaced;
 //   - otherwise over replaces base: arrays are never concatenated, and an
 //     explicit nil in over wins.
@@ -48,7 +48,7 @@ type MergeOptions struct {
 // [loser's derivation], Pos = the winner's span when it has one, Detail
 // filled from opts. A loser that itself overrode something keeps its own
 // override derivation, so shadowing chains nest. A replacement by the very
-// same node records nothing. Entries present on one side only are shared by
+// same node, or by a value written at the same places, records nothing. Entries present on one side only are shared by
 // pointer, unchanged. When base is nil, over is returned unchanged; when over
 // is nil, base is.
 func DeepMerge(base, over *Node, opts MergeOptions) *Node { return merge(base, over, &opts, true) }
@@ -81,6 +81,12 @@ func merge(base, over *Node, o *MergeOptions, deep bool) *Node {
 			b.appendEntry(e)
 			continue
 		}
+		// The key node follows the winning side, so a merged key reports the
+		// position of the key the value was written under, not the base's.
+		if b.entries[i].key != e.key {
+			b.mutable()
+			b.entries[i].key = e.key
+		}
 		old := b.entries[i].value
 		var v *Node
 		if deep {
@@ -99,7 +105,7 @@ func merge(base, over *Node, o *MergeOptions, deep bool) *Node {
 
 // override returns winner with an override derivation recording loser.
 func override(loser, winner *Node, o *MergeOptions) *Node {
-	if loser == winner {
+	if loser == winner || sameOrigins(loser.Derivation(), winner.Derivation()) {
 		return winner
 	}
 	var pos *prov.Span
@@ -113,6 +119,30 @@ func override(loser, winner *Node, o *MergeOptions) *Node {
 	d := prov.Override(o.Stage, pos, winner.Derivation(), []*prov.Derivation{loser.Derivation()},
 		prov.OverrideDetail{Cause: o.Cause, Winner: docOf(winner), Losers: []prov.DocID{docOf(loser)}, Edge: o.Edge})
 	return winner.WithDerivation(d)
+}
+
+// sameOrigins reports whether a and b were written at the same places: one
+// value that reached a key by two routes (a "<<" merge and extends of the
+// same template) overrides nothing.
+func sameOrigins(a, b *prov.Derivation) bool {
+	oa, ob := a.Origins(), b.Origins()
+	if len(oa) == 0 || len(oa) != len(ob) {
+		return false
+	}
+	seen := map[prov.Span]bool{}
+	for _, o := range oa {
+		sp, ok := o.Pos()
+		if !ok {
+			return false
+		}
+		seen[sp] = true
+	}
+	for _, o := range ob {
+		if sp, ok := o.Pos(); !ok || !seen[sp] {
+			return false
+		}
+	}
+	return true
 }
 
 func defaultDocOf(n *Node) prov.DocID {
