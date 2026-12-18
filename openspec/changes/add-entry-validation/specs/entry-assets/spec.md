@@ -8,8 +8,8 @@ level, `default:`, job).
 
 ## ADDED Requirements
 
-### Requirement: image is a name or a mapping, ports always refused
-`image` SHALL be a string or a mapping with the keys `name`, `entrypoint`, `pull_policy`, `docker`, `kubernetes` and `ports`. `ports` SHALL always give `config contains disallowed keys: ports`. `name` SHALL be a non-blank string, `entrypoint` an array of strings, and `pull_policy` a string or array among `always`, `never`, `if-not-present`. `docker` and `kubernetes` (a JSON schema) SHALL be `TOOL` diagnostics.
+### Requirement: image is a name or a mapping, ports refused outside the Web IDE
+`image` SHALL be a string or a mapping with the keys `name`, `entrypoint`, `pull_policy`, `docker`, `kubernetes` and `ports`. `ports` SHALL give `config contains disallowed keys: ports`, except under the metadata `with_image_ports` (set only by GitLab's Web IDE configuration, never when composing a CI file), where it SHALL be accepted. `name` SHALL be a non-blank string, `entrypoint` an array of strings, and `pull_policy` a string or array among `always`, `never`, `if-not-present`. `docker` and `kubernetes` (a JSON schema) SHALL be `TOOL` diagnostics.
 
 #### Scenario: Ports
 - **WHEN** job `a` has `image: {name: alpine, ports: [80]}`
@@ -24,11 +24,15 @@ level, `default:`, job).
 - **THEN** the message is `jobs:a:image:pull_policy config contains unknown values: bogus`
 
 ### Requirement: image values are mappings
-The value of `image` SHALL be `{name}` for a string, with a `normalize` derivation, and `{name, entrypoint, pull_policy}` without nulls for a mapping, `pull_policy` as an array.
+The value of `image` SHALL be `{name}` for a string, with a `normalize` derivation, and `{name, entrypoint, executor_opts, ports, pull_policy}` without nulls for a mapping, `executor_opts` being the non-null `docker` and `kubernetes` keys (absent when neither is set), `ports` the value of the `ports` entry and `pull_policy` an array.
 
 #### Scenario: Shorthand
 - **WHEN** job `a` has `image: alpine`
 - **THEN** its composed image is `{name: alpine}`
+
+#### Scenario: Executor options
+- **WHEN** job `a` has `image: {name: alpine, kubernetes: {}}`
+- **THEN** its composed image is `{name: alpine, executor_opts: {kubernetes: {}}}`
 
 ### Requirement: services are an array of images with command, alias and variables
 `services` SHALL be an array (`config should be an array`) whose items follow the image rules plus the keys `command` (the script rules), `alias` (a string) and `variables` (scalar values only). The value SHALL be the array of item values, `{name}` for a string item.
@@ -46,11 +50,15 @@ The value of `image` SHALL be `{name}` for a string, with a `normalize` derivati
 - **THEN** its composed services are `[{name: s}, {name: t, command: [c]}]`
 
 ### Requirement: cache is a mapping or up to the setting's number of mappings
-`cache` SHALL be a mapping or an array of mappings (`config can only be a hash or an array`), at most `ci_max_caches_per_job` of them. Each cache SHALL allow `key`, `untracked`, `paths`, `when`, `policy`, `unprotect` and `fallback_keys` (at most 5); `policy` SHALL match GitLab's unanchored pattern; `when` SHALL be among `on_success`, `on_failure`, `always`.
+`cache` SHALL be a mapping or an array of mappings, at most `ci_max_caches_per_job` of them. The checks of the whole value (`config can only be a hash or an array`, `config no more than <limit> caches can be created`) SHALL be located at `jobs:a:caches`, and those of each cache at `jobs:a:cache`. Each cache SHALL allow `key`, `untracked`, `paths`, `when`, `policy`, `unprotect` and `fallback_keys` (at most 5); `policy` SHALL match GitLab's unanchored pattern; `when` SHALL be among `on_success`, `on_failure`, `always`.
 
 #### Scenario: Unanchored policy
 - **WHEN** job `a` has `cache: {paths: [p], policy: nopushx}`
 - **THEN** no error is reported, and the composed policy is `nopushx`
+
+#### Scenario: Not a mapping or an array
+- **WHEN** job `a` has `cache: x`
+- **THEN** the message is `jobs:a:caches config can only be a hash or an array`
 
 #### Scenario: Non-mapping item
 - **WHEN** job `a` has `cache: [x]`
@@ -102,6 +110,10 @@ The value of `cache` SHALL be an array of caches, each its specified keys follow
 #### Scenario: Unknown action
 - **WHEN** job `a` has `environment: {name: prod, action: bogus}`
 - **THEN** the message is `jobs:a:environment action should be start, stop, prepare, verify, or access`
+
+#### Scenario: Name with a forbidden character
+- **WHEN** job `a` has `environment: production:staging`
+- **THEN** the message is ``jobs:a:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'``, once
 
 #### Scenario: Mapping without a name
 - **WHEN** job `a` has `environment: {url: u}`
