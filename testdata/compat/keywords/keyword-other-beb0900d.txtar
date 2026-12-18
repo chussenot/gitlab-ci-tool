@@ -133,7 +133,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -304,5 +304,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  inputs:\n    input1:\n      default: value1\n    input2:\n      default: value2\n    input3:\n      default: value3\n    input4:\n      default: value4\n    input5:\n      default: value5\n    input6:\n      default: value6\n    input7:\n      default: value7\n    input8:\n      default: value8\n    input9:\n      default: value9\n    input10:\n      default: value10\n    input11:\n      default: value11\n    input12:\n      default: value12\n    input13:\n      default: value13\n    input14:\n      default: value14\n    input15:\n      default: value15\n    input16:\n      default: value16\n    input17:\n      default: value17\n    input18:\n      default: value18\n    input19:\n      default: value19\n    input20:\n      default: value20\n    input21:\n      default: value21\n    input22:\n      default: value22\n    input23:\n      default: value23\n    input24:\n      default: value24\n    input25:\n      default: value25\n    input26:\n      default: value26\n    input27:\n      default: value27\n    input28:\n      default: value28\n    input29:\n      default: value29\n    input30:\n      default: value30\n    input31:\n      default: value31\n    input32:\n      default: value32\n    input33:\n      default: value33\n    input34:\n      default: value34\n    input35:\n      default: value35\n    input36:\n      default: value36\n    input37:\n      default: value37\n    input38:\n      default: value38\n    input39:\n      default: value39\n    input40:\n      default: value40\n    input41:\n      default: value41\n    input42:\n      default: value42\n    input43:\n      default: value43\n    input44:\n      default: value44\n    input45:\n      default: value45\n    input46:\n      default: value46\n    input47:\n      default: value47\n    input48:\n      default: value48\n    input49:\n      default: value49\n    input50:\n      default: value50\n    input51:\n      default: value51\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

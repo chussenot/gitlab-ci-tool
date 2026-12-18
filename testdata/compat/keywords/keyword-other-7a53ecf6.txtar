@@ -30,7 +30,7 @@ bridge:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:37Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -47,5 +47,6 @@ bridge:
   "merged_yaml": "---\nbridge:\n  unknown: 123\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

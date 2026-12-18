@@ -32,7 +32,7 @@ emoji: "\U0001F600"
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:29Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -51,5 +51,6 @@ emoji: "\U0001F600"
   "merged_yaml": "---\né: \"café A \\N   \\L \\P \\e\"\n日本: 語\nemoji: \"\\U0001F600\"\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

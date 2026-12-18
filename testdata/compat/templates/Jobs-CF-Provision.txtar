@@ -43,7 +43,7 @@ cloud_formation:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -117,5 +117,45 @@ cloud_formation:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "provision",
+      ".post"
+    ],
+    "jobs": {
+      "cloud_formation": {
+        "name": {
+          "$sym": "cloud_formation"
+        },
+        "stage": "provision",
+        "rules": [
+          {
+            "if": "($AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\") && ($AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "gl-cloudformation create-stack"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-cloudformation:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

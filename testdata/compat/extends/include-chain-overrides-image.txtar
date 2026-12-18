@@ -49,7 +49,7 @@ include: templates/base.yml
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:00:03Z"
+    "recorded_at": "2026-12-18T02:33:31Z"
   },
   "valid": true,
   "errors": [],
@@ -125,6 +125,45 @@ include: templates/base.yml
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "test",
+        "extends": ".go-template",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "make"
+        ],
+        "image": {
+          "name": "golang:1.25"
+        },
+        "tags": [
+          "docker"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {

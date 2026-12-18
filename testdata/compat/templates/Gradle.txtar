@@ -71,7 +71,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -244,5 +244,131 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "gradle --build-cache assemble"
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "cache": [
+          {
+            "key": "$CI_COMMIT_REF_NAME",
+            "paths": [
+              "build",
+              ".gradle"
+            ],
+            "unprotect": false,
+            "policy": "push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "gradle check"
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "cache": [
+          {
+            "key": "$CI_COMMIT_REF_NAME",
+            "paths": [
+              "build",
+              ".gradle"
+            ],
+            "unprotect": false,
+            "policy": "pull",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

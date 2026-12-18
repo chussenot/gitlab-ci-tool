@@ -37,7 +37,7 @@ include:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -2090,6 +2090,1076 @@ include:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "sast": {
+        "name": {
+          "$sym": "sast"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"$CI_JOB_NAME is used for configuration only, and its script should not be executed\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast": {
+        "name": {
+          "$sym": "gitlab-advanced-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.go,*.java,*.jsp,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.cs,*.rb,*.php}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.go,*.java,*.jsp,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.cs,*.rb,*.php}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "2"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/gitlab-advanced-sast:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "cache": [
+          {
+            "key": "scan-metrics-$CI_COMMIT_REF_SLUG",
+            "paths": [
+              "scan_metrics.csv"
+            ],
+            "fallback_keys": [
+              "scan-metrics-$CI_DEFAULT_BRANCH"
+            ],
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success"
+          }
+        ],
+        "timeout": 10800,
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json",
+            "ts-cache.sqlite.gz"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "bandit-sast": {
+        "name": {
+          "$sym": "bandit-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "brakeman-sast": {
+        "name": {
+          "$sym": "brakeman-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "eslint-sast": {
+        "name": {
+          "$sym": "eslint-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "flawfinder-sast": {
+        "name": {
+          "$sym": "flawfinder-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "kubesec-sast": {
+        "name": {
+          "$sym": "kubesec-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /kubesec/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $SCAN_KUBERNETES_MANIFESTS == 'true'"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $SCAN_KUBERNETES_MANIFESTS == 'true'"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/kubesec:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gosec-sast": {
+        "name": {
+          "$sym": "gosec-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "mobsf-android-sast": {
+        "name": {
+          "$sym": "mobsf-android-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "mobsf-ios-sast": {
+        "name": {
+          "$sym": "mobsf-ios-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "nodejs-scan-sast": {
+        "name": {
+          "$sym": "nodejs-scan-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "phpcs-security-audit-sast": {
+        "name": {
+          "$sym": "phpcs-security-audit-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pmd-apex-sast": {
+        "name": {
+          "$sym": "pmd-apex-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /pmd-apex/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/*.cls"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.cls"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/pmd-apex:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "security-code-scan-sast": {
+        "name": {
+          "$sym": "security-code-scan-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 15.9 and removed in GitLab 16.0\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/390416\"",
+          "exit 1"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "semgrep-sast": {
+        "name": {
+          "$sym": "semgrep-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /semgrep/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "variables": {
+              "SAST_EXCLUDED_PATHS": "$DEFAULT_SAST_EXCLUDED_PATHS, **/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php",
+              "SAST_SEMGREP_EXCLUDED_PATHS": "**/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php"
+            },
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.scala,*.sc,*.swift,*.m,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.go,*.java,*.cs,*.scala,*.sc,*.php,*.swift,*.m,*.rb,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "variables": {
+              "SAST_EXCLUDED_PATHS": "$DEFAULT_SAST_EXCLUDED_PATHS, **/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php",
+              "SAST_SEMGREP_EXCLUDED_PATHS": "**/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php"
+            },
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.scala,*.sc,*.swift,*.m,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.go,*.java,*.cs,*.scala,*.sc,*.php,*.swift,*.m,*.rb,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/semgrep:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "sobelow-sast": {
+        "name": {
+          "$sym": "sobelow-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /sobelow/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/mix.exs"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/mix.exs"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/sobelow:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "spotbugs-sast": {
+        "name": {
+          "$sym": "spotbugs-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /spotbugs/",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/*.groovy"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.groovy"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "5"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/spotbugs:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-cpp": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-cpp"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /gitlab-advanced-sast-cpp/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_CPP_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_CPP_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "1"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/clangsa:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-ext": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-ext"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /gitlab-advanced-sast-ext/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/*.swift",
+                "**/*.m",
+                "**/*.mm",
+                "**/*.dart",
+                "**/*.scala",
+                "**/*.sc",
+                "**/*.kt",
+                "**/*.kts",
+                "**/*.rs"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/*.swift",
+                "**/*.m",
+                "**/*.mm",
+                "**/*.dart",
+                "**/*.scala",
+                "**/*.sc",
+                "**/*.kt",
+                "**/*.kts",
+                "**/*.rs"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "0"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/gitlab-advanced-sast-ext:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          },
+          "GITLAB_ADVANCED_SAST_EXT_STORE": {
+            "value": "$CI_PROJECT_DIR/.sat-store"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "cache": [
+          {
+            "key": "sat-store-$CI_COMMIT_REF_SLUG",
+            "paths": [
+              ".sat-store/"
+            ],
+            "fallback_keys": [
+              "sat-store-$CI_DEFAULT_BRANCH"
+            ],
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success"
+          }
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {

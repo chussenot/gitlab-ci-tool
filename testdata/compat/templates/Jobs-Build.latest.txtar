@@ -69,7 +69,7 @@ build_artifact:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -228,5 +228,93 @@ build_artifact:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if [[ -z \"$CI_COMMIT_TAG\" ]]; then\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_SHA}\nelse\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_TAG}\nfi\n",
+          "/build/build.sh"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-build-image:${AUTO_BUILD_IMAGE_VERSION}"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "dotenv": [
+              "gl-auto-build-variables.env"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build_artifact": {
+        "name": {
+          "$sym": "build_artifact"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "printf \"To build your project, please create a build_artifact job into your .gitlab-ci.yml file.\\nMore information at https://docs.gitlab.com/ee/ci/cloud_deployment\\n\"",
+          "exit 1"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

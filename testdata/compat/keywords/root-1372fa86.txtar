@@ -36,7 +36,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:41Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": true,
   "errors": [],
@@ -90,5 +90,42 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "deploy_to_production": {
+        "name": {
+          "$sym": "deploy_to_production"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "url": "http://production.gitlab.com"
+        },
+        "environment_name": "production",
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

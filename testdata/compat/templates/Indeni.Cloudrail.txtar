@@ -116,7 +116,7 @@ cloudrail_scan:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -290,5 +290,104 @@ cloudrail_scan:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "init_and_plan": {
+        "name": {
+          "$sym": "init_and_plan"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.tf"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "before_script": [
+          "cd ${CI_PROJECT_DIR}/my_folder_with_terraform_content"
+        ],
+        "script": [
+          "terraform init",
+          "terraform plan -out=plan.out"
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/terraform-images/releases/0.13"
+        },
+        "artifacts": {
+          "name": "$CI_COMMIT_BRANCH-terraform_plan",
+          "paths": [
+            "./**/plan.out",
+            "./**/.terraform"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "cloudrail_scan": {
+        "name": {
+          "$sym": "cloudrail_scan"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.tf"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "before_script": [
+          "cd ${CI_PROJECT_DIR}/my_folder_with_terraform_content"
+        ],
+        "script": [
+          "if [[ \"${GITLAB_FEATURES}\" == *\"security_dashboard\"* ]]; then\n  echo \"You are licensed for GitLab Security Dashboards. Your scan results will display in the Security Dashboard.\"\n  cloudrail run --tf-plan plan.out \\\n                --directory . \\\n                --api-key ${CLOUDRAIL_API_KEY} \\\n                --origin ci \\\n                --build-link \"$CI_PROJECT_URL/-/jobs/$CI_JOB_ID\" \\\n                --execution-source-identifier \"$CI_COMMIT_BRANCH - $CI_JOB_ID\" \\\n                --output-format json-gitlab-sast \\\n                --output-file ${CI_PROJECT_DIR}/cloudrail-sast-report.json \\\n                --auto-approve\nelse\n  echo \"Your scan results will display in the GitLab Test results visualization panel.\"\n  cloudrail run --tf-plan plan.out \\\n                --directory . \\\n                --api-key ${CLOUDRAIL_API_KEY} \\\n                --origin ci \\\n                --build-link \"$CI_PROJECT_URL/-/jobs/$CI_JOB_ID\" \\\n                --execution-source-identifier \"$CI_COMMIT_BRANCH - $CI_JOB_ID\" \\\n                --output-format junit \\\n                --output-file ${CI_PROJECT_DIR}/cloudrail-junit-report.xml \\\n                --auto-approve\nfi\n"
+        ],
+        "image": {
+          "name": "indeni/cloudrail-cli:1.2.44"
+        },
+        "artifacts": {
+          "reports": {
+            "sast": [
+              "cloudrail-sast-report.json"
+            ],
+            "junit": [
+              "cloudrail-junit-report.xml"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

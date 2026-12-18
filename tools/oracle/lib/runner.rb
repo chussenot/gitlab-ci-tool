@@ -119,6 +119,7 @@ module OracleRunner
         'merged_yaml' => (yaml = metadata[:merged_yaml]&.call) && OracleEncode.text(yaml),
         'stages' => result.valid? ? OracleEncode.value(result.stages) : nil,
         'jobs' => result.valid? ? OracleEncode.value(result.builds) : nil,
+        'composed' => composed(result.ci_config),
         'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
       }
       out['stamp'] = stamp
@@ -128,6 +129,14 @@ module OracleRunner
       end
 
       out
+    end
+
+    # O2: the entry stage's output. Config#stages and Config#jobs exist whenever Config was
+    # built and is valid, even if logical validation (stage 7) then fails the result.
+    def composed(config)
+      return unless config&.valid?
+
+      OracleEncode.value('stages' => config.stages, 'jobs' => config.jobs)
     end
 
     def yaml_error(result)

@@ -121,7 +121,7 @@ format-test:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -542,5 +542,283 @@ format-test:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "install-dependencies": {
+        "name": {
+          "$sym": "install-dependencies"
+        },
+        "stage": ".pre",
+        "extends": [
+          ".use-pub-cache-bin",
+          ".upload-cache"
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "export PUB_CACHE=\".pub-cache\"",
+          "export PATH=\"$PATH:$HOME/$PUB_CACHE/bin\""
+        ],
+        "script": [
+          "dart pub get --no-precompile"
+        ],
+        "image": {
+          "name": "dart:2.17"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".pub-cache/bin/",
+              ".pub-cache/global_packages/",
+              ".pub-cache/hosted/",
+              ".dart_tool/",
+              ".packages"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "extends": [
+          ".use-pub-cache-bin",
+          ".upload-cache"
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "export PUB_CACHE=\".pub-cache\"",
+          "export PATH=\"$PATH:$HOME/$PUB_CACHE/bin\""
+        ],
+        "script": [
+          "dart pub get --offline --precompile"
+        ],
+        "image": {
+          "name": "dart:2.17"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".pub-cache/bin/",
+              ".pub-cache/global_packages/",
+              ".pub-cache/hosted/",
+              ".dart_tool/",
+              ".packages"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "install-dependencies",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "unit-test": {
+        "name": {
+          "$sym": "unit-test"
+        },
+        "stage": "test",
+        "extends": [
+          ".use-pub-cache-bin",
+          ".download-cache"
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "export PUB_CACHE=\".pub-cache\"",
+          "export PATH=\"$PATH:$HOME/$PUB_CACHE/bin\""
+        ],
+        "script": [
+          "dart test $PUB_VARS"
+        ],
+        "image": {
+          "name": "dart:2.17"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".dart_tool/",
+              ".packages"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "build",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "lint-test": {
+        "name": {
+          "$sym": "lint-test"
+        },
+        "stage": "test",
+        "extends": [
+          ".use-pub-cache-bin",
+          ".download-cache"
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "export PUB_CACHE=\".pub-cache\"",
+          "export PATH=\"$PATH:$HOME/$PUB_CACHE/bin\""
+        ],
+        "script": [
+          "dart analyze ."
+        ],
+        "image": {
+          "name": "dart:2.17"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".dart_tool/",
+              ".packages"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "install-dependencies",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "format-test": {
+        "name": {
+          "$sym": "format-test"
+        },
+        "stage": "test",
+        "extends": [
+          ".use-pub-cache-bin",
+          ".download-cache"
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "export PUB_CACHE=\".pub-cache\"",
+          "export PATH=\"$PATH:$HOME/$PUB_CACHE/bin\""
+        ],
+        "script": [
+          "dart format --set-exit-if-changed bin/ lib/ test/"
+        ],
+        "image": {
+          "name": "dart:2.17"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".dart_tool/",
+              ".packages"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "install-dependencies",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -120,7 +120,7 @@ terraform_destroy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -598,6 +598,279 @@ terraform_destroy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "provision",
+      "deploy",
+      "destroy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if [[ -z \"$CI_COMMIT_TAG\" ]]; then\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_SHA}\nelse\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_TAG}\nfi\n",
+          "/build/build.sh"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-build-image:${AUTO_BUILD_IMAGE_VERSION}"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "cache": [
+          {
+            "paths": [
+              ".terraform"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "dotenv": [
+              "gl-auto-build-variables.env"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build_artifact": {
+        "name": {
+          "$sym": "build_artifact"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "printf \"To build your project, please create a build_artifact job into your .gitlab-ci.yml file.\\nMore information at https://docs.gitlab.com/ee/ci/cloud_deployment\\n\"",
+          "exit 1"
+        ],
+        "cache": [
+          {
+            "paths": [
+              ".terraform"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "terraform_apply": {
+        "name": {
+          "$sym": "terraform_apply"
+        },
+        "stage": "provision",
+        "extends": ".needs_aws_vars",
+        "rules": [
+          {
+            "if": "$AWS_ACCESS_KEY_ID && $AWS_SECRET_ACCESS_KEY && $AWS_DEFAULT_REGION",
+            "when": "on_success"
+          },
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "resource_group": "terraform",
+        "before_script": [
+          "cp /*.tf .",
+          "cp /deploy.sh ."
+        ],
+        "script": [
+          "gitlab-terraform init",
+          "gitlab-terraform plan",
+          "gitlab-terraform plan-json",
+          "gitlab-terraform apply"
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/5-minute-production-app/deploy-template/stable"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".terraform"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "extends": ".needs_aws_vars",
+        "rules": [
+          {
+            "if": "$AWS_ACCESS_KEY_ID && $AWS_SECRET_ACCESS_KEY && $AWS_DEFAULT_REGION",
+            "when": "on_success"
+          },
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$CI_COMMIT_REF_SLUG",
+          "url": "$DYNAMIC_ENVIRONMENT_URL",
+          "on_stop": "terraform_destroy"
+        },
+        "environment_name": "$CI_COMMIT_REF_SLUG",
+        "resource_group": "deploy",
+        "before_script": [
+          "cp /*.tf .",
+          "cp /deploy.sh .",
+          "cp /conf.nginx ."
+        ],
+        "script": [
+          "./deploy.sh"
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/5-minute-production-app/deploy-template/stable"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".terraform"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "dotenv": [
+              "deploy.env"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "terraform_destroy": {
+        "name": {
+          "$sym": "terraform_destroy"
+        },
+        "stage": "destroy",
+        "rules": [
+          {
+            "if": "$AWS_ACCESS_KEY_ID && $AWS_SECRET_ACCESS_KEY && $AWS_DEFAULT_REGION && $CI_COMMIT_REF_PROTECTED == \"false\"",
+            "when": "manual"
+          },
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$CI_COMMIT_REF_SLUG",
+          "action": "stop"
+        },
+        "environment_name": "$CI_COMMIT_REF_SLUG",
+        "before_script": [
+          "cp /*.tf .",
+          "cp /deploy.sh ."
+        ],
+        "script": [
+          "gitlab-terraform destroy -auto-approve"
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/5-minute-production-app/deploy-template/stable"
+        },
+        "cache": [
+          {
+            "paths": [
+              ".terraform"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {

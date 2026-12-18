@@ -43,7 +43,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -85,5 +85,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  needs:\n  - pipeline: \"$UPSTREAM_PIPELINE_0\"\n    job: job-1\n  - pipeline: \"$UPSTREAM_PIPELINE_1\"\n    job: job-1\n  - pipeline: \"$UPSTREAM_PIPELINE_2\"\n    job: job-1\n  - pipeline: \"$UPSTREAM_PIPELINE_3\"\n    job: job-1\n  - pipeline: \"$UPSTREAM_PIPELINE_4\"\n    job: job-1\n  - pipeline: \"$UPSTREAM_PIPELINE_5\"\n    job: job-1\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

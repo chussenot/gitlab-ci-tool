@@ -39,7 +39,7 @@ test:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": true,
   "errors": [],
@@ -115,5 +115,55 @@ test:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "exit 0"
+        ],
+        "image": {
+          "name": "ruby:2.7",
+          "executor_opts": {
+            "kubernetes": {
+              "user": "1001"
+            }
+          }
+        },
+        "services": [
+          {
+            "name": "postgres:11.9",
+            "executor_opts": {
+              "kubernetes": {
+                "user": "1001:1001"
+              }
+            }
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

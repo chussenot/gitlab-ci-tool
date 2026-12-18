@@ -30,7 +30,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:46Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -45,5 +45,6 @@ mode: lint
   "merged_yaml": "---\n'12345678901234567890': big\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

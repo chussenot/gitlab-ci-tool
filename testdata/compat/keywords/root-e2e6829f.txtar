@@ -42,7 +42,7 @@ rspec:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": true,
   "errors": [],
@@ -111,5 +111,45 @@ rspec:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec": {
+        "name": {
+          "$sym": "rspec"
+        },
+        "stage": "test",
+        "extends": ".test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "bundle install"
+        ],
+        "script": [
+          "rspec"
+        ],
+        "image": {
+          "name": "image:test"
+        },
+        "when": "always",
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -38,7 +38,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:21:43Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": true,
   "errors": [],
@@ -104,5 +104,46 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "hello_steps": {
+        "name": {
+          "$sym": "hello_steps"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "artifacts": {
+          "access": "developer"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        },
+        "run": [
+          {
+            "name": "hello_steps",
+            "step": "some_step_reference",
+            "inputs": {
+              "echo": "hello steps!!"
+            }
+          }
+        ]
+      }
+    }
+  },
   "includes": []
 }

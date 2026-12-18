@@ -39,7 +39,7 @@ nested: {a: *m, b: *q}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:50Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -88,5 +88,6 @@ nested: {a: *m, b: *q}
   "merged_yaml": "---\nscalar: hello\ns_alias: hello\nseq:\n- 1\n- 2\nq_alias:\n- 1\n- 2\nredefine1: first\nredefine2: second\nr_alias: second\nhello: key_from_alias\nmap:\n  k: v\nnested:\n  a:\n    k: v\n  b:\n  - 1\n  - 2\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

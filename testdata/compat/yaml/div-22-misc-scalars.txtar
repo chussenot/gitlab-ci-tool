@@ -44,7 +44,7 @@ nine: 1_2_3
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:10:38Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -87,5 +87,6 @@ nine: 1_2_3
   "merged_yaml": "---\neq: \"=\"\ndot: \".\"\ntilde_str: \"~x\"\ncolon_end: 'a:'\nhash_in: a#b\nsp_hash: a\namp: a&b\nbackslash: a\\b\npercent: \"%x\"\nversion: 1.1\nver2: 1.2.3\nsemver: v1.0\nyesno: yes/no\nsix: noway!\nnine: 123\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

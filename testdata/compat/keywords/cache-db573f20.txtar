@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:19:49Z"
+    "recorded_at": "2026-12-18T02:33:32Z"
   },
   "valid": false,
   "errors": [
@@ -68,5 +68,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  cache:\n    key:\n      files:\n      - yarn.lock\n      files_commits:\n      - package.json\n    paths:\n    - p\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

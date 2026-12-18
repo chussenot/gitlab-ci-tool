@@ -64,7 +64,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -206,5 +206,101 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "test",
+      "build",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "format": {
+        "name": {
+          "$sym": "format"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "go fmt $(go list ./... | grep -v /vendor/)",
+          "go vet $(go list ./... | grep -v /vendor/)",
+          "go test -race $(go list ./... | grep -v /vendor/)"
+        ],
+        "image": {
+          "name": "golang:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "compile": {
+        "name": {
+          "$sym": "compile"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "mkdir -p mybinaries",
+          "go build -o mybinaries ./..."
+        ],
+        "image": {
+          "name": "golang:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "mybinaries"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "golang:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

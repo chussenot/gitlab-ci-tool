@@ -107,7 +107,7 @@ kaniko-build:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -261,5 +261,70 @@ kaniko-build:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "kaniko-build": {
+        "name": {
+          "$sym": "kaniko-build"
+        },
+        "stage": "build",
+        "extends": ".kaniko-build",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "Containerfile",
+                "Dockerfile"
+              ]
+            }
+          },
+          {
+            "if": "$DOCKERFILE_PATH"
+          },
+          {
+            "if": "$CONTAINERFILE_PATH"
+          },
+          {
+            "if": "$KANIKO_BUILD_CONTEXT != $CI_PROJECT_DIR"
+          }
+        ],
+        "job_variables": {
+          "KANIKO_ARGS": {
+            "value": ""
+          },
+          "KANIKO_BUILD_CONTEXT": {
+            "value": "$CI_PROJECT_DIR"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if [ -z ${IMAGE_TAG+x} ]; then\n  if [ \"$CI_COMMIT_REF_NAME\" = $CI_DEFAULT_BRANCH ]; then\n      VERSION=\"latest\"\n    elif [ -n \"$CI_COMMIT_TAG\" ];then\n      NOSLASH=$(echo \"$CI_COMMIT_TAG\" | tr -s / - )\n      SANITIZED=\"${NOSLASH//[^a-zA-Z0-9.-]/}\"\n      VERSION=\"$SANITIZED\"\n    else \\\n      NOSLASH=$(echo \"$CI_COMMIT_REF_NAME\" | tr -s / - )\n      SANITIZED=\"${NOSLASH//[^a-zA-Z0-9-]/}\"\n      VERSION=\"branch-$SANITIZED\"\n    fi\n  export IMAGE_TAG=$CI_REGISTRY_IMAGE:$VERSION\nfi\n",
+          "echo $IMAGE_TAG",
+          "mkdir -p /kaniko/.docker",
+          "echo \"{\\\"auths\\\":{\\\"$CI_REGISTRY\\\":{\\\"auth\\\":\\\"$(echo -n ${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD} | base64 | tr -d '\\n')\\\"}}}\" > /kaniko/.docker/config.json",
+          "if [ -z \"$DOCKERFILE_PATH\" ]; then\n  if [ -f \"$KANIKO_BUILD_CONTEXT/Dockerfile\" ]; then\n    DOCKERFILE_PATH=\"$KANIKO_BUILD_CONTEXT/Dockerfile\"\n  elif [ -n \"$CONTAINERFILE_PATH\" ]; then\n    DOCKERFILE_PATH=\"$CONTAINERFILE_PATH\"\n  elif [ -f \"$KANIKO_BUILD_CONTEXT/Containerfile\" ]; then\n    DOCKERFILE_PATH=\"$KANIKO_BUILD_CONTEXT/Containerfile\"\n  else \\\n    echo \"No suitable configuration for the build context have been found. Please check your configuration.\"\n    exit 1\n  fi\nfi\n",
+          "echo $DOCKERFILE_PATH",
+          "/kaniko/executor --context $KANIKO_BUILD_CONTEXT --dockerfile $DOCKERFILE_PATH --destination $IMAGE_TAG $KANIKO_ARGS"
+        ],
+        "image": {
+          "name": "gcr.io/kaniko-project/executor:debug",
+          "entrypoint": [
+            ""
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

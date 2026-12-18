@@ -49,7 +49,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": true,
   "errors": [],
@@ -315,6 +315,140 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "iac-sast": {
+        "name": {
+          "$sym": "iac-sast"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "kics-iac-sast": {
+        "name": {
+          "$sym": "kics-iac-sast"
+        },
+        "stage": "test",
+        "extends": "iac-sast",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /kics/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/kics:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "extends": ".terraform-module:deploy",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_TAG"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "TERRAFORM_MODULE_NAME=$(echo \"${TERRAFORM_MODULE_NAME}\" | tr \" _\" -)",
+          "TAR_FILENAME=\"/tmp/${TERRAFORM_MODULE_NAME}-${TERRAFORM_MODULE_SYSTEM}-${TERRAFORM_MODULE_VERSION}.tgz\"",
+          "UPLOAD_URL=\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/terraform/modules/${TERRAFORM_MODULE_NAME}/${TERRAFORM_MODULE_SYSTEM}/${TERRAFORM_MODULE_VERSION}/file\"",
+          "tar -vczf \"${TAR_FILENAME}\" -C \"${TERRAFORM_MODULE_DIR}\" --exclude=./.git .",
+          "curl --fail-with-body --location --header \"JOB-TOKEN: ${CI_JOB_TOKEN}\" --upload-file \"${TAR_FILENAME}\" \"${UPLOAD_URL}\""
+        ],
+        "image": {
+          "name": "curlimages/curl:8.10.1"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {

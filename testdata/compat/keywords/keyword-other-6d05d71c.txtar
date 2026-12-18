@@ -40,7 +40,7 @@ bridge:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:37Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": true,
   "errors": [],
@@ -243,5 +243,58 @@ bridge:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "bridge": {
+        "name": {
+          "$sym": "bridge"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "trigger": {
+          "project": "some/project"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        },
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
   "includes": []
 }

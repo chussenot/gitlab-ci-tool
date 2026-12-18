@@ -72,7 +72,7 @@ pages:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -183,5 +183,72 @@ pages:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "pages": {
+        "name": {
+          "$sym": "pages"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "curl -fsSL https://deb.nodesource.com/setup_16.x | bash -",
+          "apt-get update -yqq",
+          "apt-get install libzip-dev git nodejs unzip -yqq",
+          "docker-php-ext-install zip",
+          "curl -sS https://getcomposer.org/installer | php",
+          "mv composer.phar /usr/local/bin/composer",
+          "composer install"
+        ],
+        "script": [
+          "composer require tightenco/jigsaw",
+          "./vendor/bin/jigsaw build",
+          "mv build_local/ public/"
+        ],
+        "image": {
+          "name": "php:7.4"
+        },
+        "cache": [
+          {
+            "paths": [
+              "vendor/"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

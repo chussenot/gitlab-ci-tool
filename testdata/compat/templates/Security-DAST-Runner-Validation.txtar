@@ -62,7 +62,7 @@ validation:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -158,5 +158,53 @@ validation:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "dast",
+      ".post"
+    ],
+    "jobs": {
+      "validation": {
+        "name": {
+          "$sym": "validation"
+        },
+        "stage": "dast",
+        "rules": [
+          {
+            "if": "$CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DAST_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_GITLAB_FIPS_MODE != \"true\"",
+            "variables": {
+              "DAST_IMAGE_SUFFIX": ""
+            }
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/home/dast/validate.sh"
+        ],
+        "image": {
+          "name": "$CI_TEMPLATE_REGISTRY_HOST/security-products/dast-runner-validation:$DAST_RUNNER_VALIDATION_VERSION$DAST_IMAGE_SUFFIX"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

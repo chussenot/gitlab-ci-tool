@@ -37,7 +37,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:21:45Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -64,5 +64,6 @@ mode: lint
   "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\ntest1:\n  stage: test\n  trigger:\n    include:\n    - artifact: generated.yml\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -37,7 +37,7 @@ coerced:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:00:03Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": true,
   "errors": [],
@@ -109,5 +109,53 @@ coerced:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "coerced": {
+        "name": {
+          "$sym": "coerced"
+        },
+        "stage": "test",
+        "job_variables": {
+          "ON": {
+            "value": "true"
+          },
+          "V": {
+            "value": "1.1"
+          },
+          "OCTAL": {
+            "value": "8"
+          },
+          "SEXAGESIMAL": {
+            "value": "4800"
+          },
+          "QUOTED": {
+            "value": "1.10"
+          }
+        },
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

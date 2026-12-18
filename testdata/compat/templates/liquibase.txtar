@@ -179,7 +179,7 @@ snapshot PROD:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": true,
   "errors": [],
@@ -649,5 +649,259 @@ snapshot PROD:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "compare",
+      ".post"
+    ],
+    "jobs": {
+      "build-job": {
+        "name": {
+          "$sym": "build-job"
+        },
+        "stage": "build",
+        "extends": ".liquibase_job",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "DEV"
+        },
+        "environment_name": "DEV",
+        "before_script": [
+          "liquibase --version",
+          "function isUpToDate(){\n  status=$(liquibase status --verbose)\n  if [[ $status == *'is up to date'* ]]; then\n    echo \"database is already up to date\" & exit 0\n  fi;\n}\n\nfunction isRollback(){\n  if [ -z \"$TAG\" ]; then\n    echo \"No TAG provided, running any pending changes\"\n  elif [[ \"$(liquibase rollbackSQL $TAG)\" ]]; then\n    liquibase --logLevel=info --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log rollback $TAG && exit 0\n  else exit 0\n  fi;\n}\n",
+          "isRollback",
+          "isUpToDate",
+          "liquibase checks run",
+          "liquibase update",
+          "liquibase rollbackOneUpdate --force",
+          "liquibase tag $CI_PIPELINE_ID",
+          "liquibase --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log --logLevel=info update",
+          "liquibase history"
+        ],
+        "script": [
+          "echo \"This job tested successfully with liquibase in DEV environment\""
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "${CI_JOB_NAME}_${CI_PIPELINE_ID}.log"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test-job": {
+        "name": {
+          "$sym": "test-job"
+        },
+        "stage": "test",
+        "extends": ".liquibase_job",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "TEST"
+        },
+        "environment_name": "TEST",
+        "before_script": [
+          "liquibase --version",
+          "function isUpToDate(){\n  status=$(liquibase status --verbose)\n  if [[ $status == *'is up to date'* ]]; then\n    echo \"database is already up to date\" & exit 0\n  fi;\n}\n\nfunction isRollback(){\n  if [ -z \"$TAG\" ]; then\n    echo \"No TAG provided, running any pending changes\"\n  elif [[ \"$(liquibase rollbackSQL $TAG)\" ]]; then\n    liquibase --logLevel=info --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log rollback $TAG && exit 0\n  else exit 0\n  fi;\n}\n",
+          "isRollback",
+          "isUpToDate",
+          "liquibase checks run",
+          "liquibase update",
+          "liquibase rollbackOneUpdate --force",
+          "liquibase tag $CI_PIPELINE_ID",
+          "liquibase --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log --logLevel=info update",
+          "liquibase history"
+        ],
+        "script": [
+          "echo \"This job testsed successfully with liquibase in TEST environment\""
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "${CI_JOB_NAME}_${CI_PIPELINE_ID}.log"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy-prod": {
+        "name": {
+          "$sym": "deploy-prod"
+        },
+        "stage": "deploy",
+        "extends": ".liquibase_job",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "PROD"
+        },
+        "environment_name": "PROD",
+        "before_script": [
+          "liquibase --version",
+          "function isUpToDate(){\n  status=$(liquibase status --verbose)\n  if [[ $status == *'is up to date'* ]]; then\n    echo \"database is already up to date\" & exit 0\n  fi;\n}\n\nfunction isRollback(){\n  if [ -z \"$TAG\" ]; then\n    echo \"No TAG provided, running any pending changes\"\n  elif [[ \"$(liquibase rollbackSQL $TAG)\" ]]; then\n    liquibase --logLevel=info --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log rollback $TAG && exit 0\n  else exit 0\n  fi;\n}\n",
+          "isRollback",
+          "isUpToDate",
+          "liquibase checks run",
+          "liquibase update",
+          "liquibase rollbackOneUpdate --force",
+          "liquibase tag $CI_PIPELINE_ID",
+          "liquibase --logFile=${CI_JOB_NAME}_${CI_PIPELINE_ID}.log --logLevel=info update",
+          "liquibase history"
+        ],
+        "script": [
+          "echo \"This job deployed successfully Liquibase in a production environment from the $CI_COMMIT_BRANCH branch.\""
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "${CI_JOB_NAME}_${CI_PIPELINE_ID}.log"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "DEV->TEST": {
+        "name": {
+          "$sym": "DEV->TEST"
+        },
+        "stage": "compare",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "TEST"
+        },
+        "environment_name": "TEST",
+        "script": [
+          "echo \"Comparing databases DEV --> TEST\"",
+          "liquibase diff",
+          "liquibase --outputFile=diff_between_DEV_TEST.json diff --format=json"
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "diff_between_DEV_TEST.json"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "TEST->PROD": {
+        "name": {
+          "$sym": "TEST->PROD"
+        },
+        "stage": "compare",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "PROD"
+        },
+        "environment_name": "PROD",
+        "script": [
+          "echo \"Comparing databases TEST --> PROD\"",
+          "liquibase diff",
+          "liquibase --outputFile=diff_between_TEST_PROD.json diff --format=json"
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "diff_between_TEST_PROD.json"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "snapshot PROD": {
+        "name": {
+          "$sym": "snapshot PROD"
+        },
+        "stage": ".post",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "PROD"
+        },
+        "environment_name": "PROD",
+        "script": [
+          "echo \"Snapshotting database PROD\"",
+          "liquibase --outputFile=snapshot_PROD_${CI_PIPELINE_ID}.json snapshot --snapshotFormat=json --log-level debug"
+        ],
+        "image": {
+          "name": "liquibase/liquibase:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "snapshot_PROD_${CI_PIPELINE_ID}.json"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

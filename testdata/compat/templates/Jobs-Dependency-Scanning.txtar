@@ -274,7 +274,7 @@ gemnasium-python-dependency_scanning:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -971,5 +971,358 @@ gemnasium-python-dependency_scanning:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "dependency_scanning": {
+        "name": {
+          "$sym": "dependency_scanning"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"$CI_JOB_NAME is used for configuration only, and its script should not be executed\"",
+          "exit 1"
+        ],
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium([^-]|$)/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium"
+          },
+          "GEMNASIUM_LIBRARY_SCAN_ENABLED": {
+            "value": "true"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-maven-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-maven-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium-maven/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium-maven"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-python-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-python-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium-python/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE"
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium-python"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }
