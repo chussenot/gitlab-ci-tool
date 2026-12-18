@@ -98,12 +98,13 @@ type project struct {
 
 // project looks a project up by full path, nil when the token's user does
 // not see it; a moved project's answer is its new path (the API answers 301
-// to /api/v4/projects/<id> on the same host).
+// to /api/v4/projects/<id> on the same host). A guest gets the project, so a
+// 403 here is the token's scope, never GitLab's answer for the include.
 func (g *gitLab) project(ctx context.Context, path string) (*project, error) {
 	var p project
 	if ok, err := g.api(ctx, "/projects/"+url.PathEscape(path), &p); !ok {
 		if errors.Is(err, errForbidden) {
-			return nil, nil
+			return nil, fmt.Errorf("the server refused to show project %s (HTTP 403): the token's scope may lack read_api", path)
 		}
 		return nil, err
 	}
@@ -152,12 +153,23 @@ func (g *gitLab) projectFile(ctx context.Context, req lock.Request) (*lock.Resol
 
 // projectAt resolves a project and a ref, or returns the failure GitLab
 // reports.
+//
+// GitLab's message is "not found or access denied" whether the project is
+// missing or its code hidden, so for the token's user a 404 on the project
+// or a 403 on its repository is that failure, with certainty. Without a
+// token the requests are anonymous and the pipeline's user may see more:
+// nothing is recorded (ADR-0013, "what lock leaves unresolved").
 func (g *gitLab) projectAt(ctx context.Context, path, ref string) (*project, string, *lock.Resolution, error) {
 	p, err := g.project(ctx, path)
 	if err != nil {
 		return nil, "", nil, err
 	}
-	if p == nil || !strings.EqualFold(p.Path, path) {
+	if p == nil {
+		res, err := g.denied(path)
+		return nil, "", res, err
+	}
+	if !strings.EqualFold(p.Path, path) {
+		// Moved: where_full_path_in follows no redirect, for anyone.
 		return nil, "", failure(lock.ProjectNotFound), nil
 	}
 	sha := ""
@@ -165,7 +177,8 @@ func (g *gitLab) projectAt(ctx context.Context, path, ref string) (*project, str
 		sha, err = g.commit(ctx, p.ID, ref)
 		if errors.Is(err, errForbidden) {
 			// File::Project checks download_code before the ref.
-			return nil, "", failure(lock.ProjectNotFound), nil
+			res, err := g.denied(path)
+			return nil, "", res, err
 		}
 		if err != nil {
 			return nil, "", nil, err
@@ -213,6 +226,16 @@ func (g *gitLab) projectTree(ctx context.Context, req lock.Request) (*lock.Resol
 	}
 	return &lock.Resolution{Outcome: lock.Found, Content: b.Bytes(),
 		Resolved: map[string]string{"project": p.Path, "sha": sha}}, nil
+}
+
+// denied is project-not-found for a token's user, and an error (not
+// resolved) for anonymous requests.
+func (g *gitLab) denied(path string) (*lock.Resolution, error) {
+	if g.token == "" {
+		return nil, fmt.Errorf("project %s is not visible, or its repository not readable, without a token; "+
+			"the pipeline's user may see it, so nothing is recorded (set the token with --token-env)", path)
+	}
+	return failure(lock.ProjectNotFound), nil
 }
 
 func failure(outcome string) *lock.Resolution {

@@ -63,7 +63,7 @@ Each entry SHALL start with `key`, a string unique in the file made of the `type
 - **THEN** its entry starts with `"key": "remote https://example.com/ci.yml"`, `"type": "remote"`, `"request": {"url": "https://example.com/ci.yml"}` (golden `lock-remote`)
 
 ### Requirement: outcome and failure record how the request ended
-After `request`, an entry SHALL hold `outcome`: `found`, or one of the failures its type lists. A failure SHALL be one GitLab reports the same way on every attempt; timeouts, connection errors and HTTP 5xx SHALL never be recorded. When `outcome` is not `found`, `failure` SHALL follow, an object of the parameters GitLab's message needs (possibly empty).
+After `request`, an entry SHALL hold `outcome`: `found`, or one of the failures its type lists. A failure SHALL be one GitLab would report with certainty, the same way on every attempt (see "Only certain failures are locked"). When `outcome` is not `found`, `failure` SHALL follow, an object of the parameters GitLab's message needs (possibly empty).
 
 #### Scenario: Project failure entry
 - **WHEN** `lock --allow-network` asks for ref `nope` of `group/lib` and the server reports no such ref
@@ -84,7 +84,7 @@ An entry SHALL end with `assumptions`, a sorted array of the server checks assum
 - **THEN** its entry holds `"assumptions": ["download_code"]` and the include edge shows the assumption
 
 ### Requirement: A remote entry pins a URL's body
-A `remote` entry's key field SHALL be the URL; `request` and `resolved` SHALL hold `url`; its content SHALL be the response body. Its failures SHALL be `http-status`, with `failure.status` the 4xx status code, and `empty-response`.
+A `remote` entry's key field SHALL be the URL; `request` and `resolved` SHALL hold `url`; its content SHALL be the response body. Its failures SHALL be `http-status`, with `failure.status` a 4xx status code other than 408, 425 and 429, and `empty-response`.
 
 #### Scenario: Remote 404
 - **WHEN** `lock --allow-network` gets 404 for a URL
@@ -96,6 +96,17 @@ A `project-file` entry's key fields SHALL be `<project>@<ref>:<file>`; `request`
 #### Scenario: Project file
 - **WHEN** `lock --allow-network` resolves `{project: Group/Lib, ref: v1, file: a.yml}`
 - **THEN** the entry's key is `project-file group/lib@v1:a.yml` and `resolved` names the SHA of `v1` (golden `lock-project-file`)
+
+### Requirement: Only certain failures are locked
+A failure that depends on the moment (a timeout, a connection error, HTTP 408, 425, 429 or 5xx) or on access the request lacked SHALL never be recorded; the request is not resolved (`SRC013`). A project an anonymous request cannot see or read SHALL be not resolved; with a token it SHALL be `project-not-found`, GitLab's message for a missing and a hidden project alike.
+
+#### Scenario: Rate-limited remote not locked
+- **WHEN** the remote server answers 429 during `lock --allow-network`
+- **THEN** no entry is written for the URL, `SRC013` reports the failure and `lock` exits 2 (golden `lock-remote-429`)
+
+#### Scenario: Anonymous request for a hidden project not locked
+- **WHEN** `lock --allow-network` runs without a token and the API answers 404 for the project of an `include: project`
+- **THEN** no entry is written for the request, `SRC013` says the pipeline's user may see the project, and `lock` exits 2 (golden `lock-project-not-visible`)
 
 ### Requirement: A project-tree entry pins a project's file list
 A `project-tree` entry's key fields SHALL be `<project>@<ref>`; `request` SHALL hold `project` and `ref` (a ref or a SHA); `resolved` SHALL hold `project` and `sha`; its content SHALL be the tree's blob paths, bytewise sorted, each followed by `\n`. Its failures SHALL be `project-not-found` and `ref-not-found`. Wildcards and `rules:exists` in another project read it.

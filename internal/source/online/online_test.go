@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -66,6 +67,10 @@ func TestRemote(t *testing.T) {
 		case "/down.yml":
 			w.WriteHeader(http.StatusServiceUnavailable)
 		default:
+			if code, err := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/status/")); err == nil {
+				w.WriteHeader(code)
+				return
+			}
 			http.NotFound(w, r)
 		}
 	}))
@@ -83,6 +88,16 @@ func TestRemote(t *testing.T) {
 	// was empty" (testdata/compat/include-forms/remote-empty-body.txtar).
 	if res := resolve(t, s, lock.Remote(srv.URL+"/empty.yml")); res.Outcome != lock.EmptyResponse || res.Failure == nil {
 		t.Errorf("empty: %+v", res)
+	}
+	// A 4xx GitLab retries or a client may see once (408, 425, 429) is not
+	// GitLab's answer for the include, as a 5xx is not: nothing is locked.
+	for _, code := range []int{408, 425, 429, 500, 502, 504} {
+		if res, err := s.Resolve(context.Background(), lock.Remote(fmt.Sprintf("%s/status/%d", srv.URL, code))); err == nil {
+			t.Errorf("HTTP %d: want an error, got %+v", code, res)
+		}
+	}
+	if res := resolve(t, s, lock.Remote(srv.URL+"/status/410")); res.Outcome != lock.HTTPStatus || res.Failure.Status != 410 {
+		t.Errorf("410: %+v", res)
 	}
 	for _, u := range []string{srv.URL + "/down.yml", "ftp://example.com/x.yml", "http://user:pw@127.0.0.1/x.yml"} {
 		if _, err := s.Resolve(context.Background(), lock.Remote(u)); err == nil {
@@ -235,6 +250,9 @@ func TestProjectFile(t *testing.T) {
 		"GET /api/v4/projects/7/repository/files/ci%2Fa.yml/raw?ref=" + sha1: "a: 1\n",
 		"GET /api/v4/projects/7/repository/files/blank.yml/raw?ref=" + sha1:  " \n",
 		"GET /api/v4/projects/7/repository/files/server.yml/raw?ref=" + sha1: "500 boom",
+		// A guest gets the project (200); a 403 on the project itself is the
+		// token's scope (no read_api), not GitLab's answer for the include.
+		"GET /api/v4/projects/group%2Fscoped": rest403,
 	})
 	res := resolve(t, s, lock.ProjectFile("Group/Lib", "v1", "/ci/a.yml"))
 	want := map[string]string{"project": "Group/Lib", "sha": sha1, "file": "ci/a.yml"}
@@ -258,6 +276,9 @@ func TestProjectFile(t *testing.T) {
 			t.Errorf("%s: outcome %s, want %s", tc.req, res.Outcome, tc.want)
 		}
 	}
+	if res, err := s.Resolve(context.Background(), lock.ProjectFile("group/scoped", "v1", "a.yml")); err == nil {
+		t.Errorf("403 on the project: want an error, got %+v", res)
+	}
 	_, err := s.Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "server.yml"))
 	if err == nil {
 		t.Error("HTTP 500: want an error, not an outcome")
@@ -267,6 +288,44 @@ func TestProjectFile(t *testing.T) {
 	for _, got := range f.tokens {
 		if got != token {
 			t.Errorf("a request carried Private-Token %q", got)
+		}
+	}
+}
+
+// TestProjectAnonymous checks that without a token a project the API does
+// not show, or whose repository it does not let read, is not resolved: the
+// pipeline's user may see it. What anonymous reads do show stays certain.
+func TestProjectAnonymous(t *testing.T) {
+	f := &fakeGitLab{t: t, routes: map[string]string{
+		"GET /api/v4/projects/group%2Flib":             project7,
+		"GET /api/v4/projects/group%2Fmoved":           "301 /api/v4/projects/7",
+		"GET /api/v4/projects/7":                       project7,
+		"GET /api/v4/projects/group%2Fguest":           `{"id":4,"path_with_namespace":"group/guest"}`,
+		"GET /api/v4/projects/4/repository/commits/v1": rest403,
+		"GET /api/v4/projects/7/repository/commits/v1": `{"id":"` + sha1 + `"}`,
+	}}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	s := New(Options{ServerFQDN: fqdn, MaxBytes: maxBody, Transport: rewrite{srv}})
+	for _, req := range []lock.Request{
+		lock.ProjectFile("nobody/lib", "v1", "a.yml"),
+		lock.ProjectFile("group/guest", "v1", "a.yml"),
+		lock.ProjectTree("nobody/lib", "v1"),
+	} {
+		if res, err := s.Resolve(context.Background(), req); err == nil {
+			t.Errorf("%s: want an error, got %+v", req, res)
+		}
+	}
+	for _, tc := range []struct {
+		req  lock.Request
+		want string
+	}{
+		{lock.ProjectFile("group/moved", "v1", "a.yml"), lock.ProjectNotFound}, // no redirect, for anyone
+		{lock.ProjectFile("group/lib", "v2", "a.yml"), lock.RefNotFound},
+		{lock.ProjectFile("group/lib", "v1", "nope.yml"), lock.FileNotFound},
+	} {
+		if res := resolve(t, s, tc.req); res.Outcome != tc.want {
+			t.Errorf("%s: outcome %s, want %s", tc.req, res.Outcome, tc.want)
 		}
 	}
 }

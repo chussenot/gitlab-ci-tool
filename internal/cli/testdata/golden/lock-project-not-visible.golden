@@ -1,0 +1,40 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 0 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC013: project-file group/hidden@v1:a.yml: could not be resolved, nothing was locked: project group/hidden is not visible, or its repository not readable, without a token; the pipeline's user may see it, so nothing is recorded (set the token with --token-env) (include chain: .gitlab-ci.yml → a.yml)
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": []
+}
+$ gitlab-ci-tool check
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error SRC007: project-file group/hidden@v1:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - project-file group/hidden@v1:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → project: a.yml (include[0], line 2) not followed: project-file group/hidden@v1:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC007: project-file group/hidden@v1:a.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → a.yml)

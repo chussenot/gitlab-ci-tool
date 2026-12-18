@@ -419,8 +419,8 @@ func sameFields(what string, m map[string]string, want []string) error {
 func failureOK(outcome string, f *Failure) error {
 	switch outcome {
 	case HTTPStatus:
-		if f.Status < 400 || f.Status > 499 || f.Message != "" {
-			return errors.New(`failure: want {"status": <4xx>}`)
+		if f.Status < 400 || f.Status > 499 || Transient(f.Status) || f.Message != "" {
+			return errors.New(`failure: want {"status": <4xx other than 408, 425, 429>}`)
 		}
 	case ComponentError:
 		if f.Message == "" || f.Status != 0 {
@@ -432,6 +432,14 @@ func failureOK(outcome string, f *Failure) error {
 		}
 	}
 	return nil
+}
+
+// Transient reports an HTTP status that says nothing certain about the
+// requested file: a timeout, too early, too many requests, or a 5xx. GitLab
+// retries a 5xx; any of them may answer differently a moment later, so none
+// is locked.
+func Transient(status int) bool {
+	return status == 408 || status == 425 || status == 429 || status >= 500
 }
 
 func assumptionsOf(t Type) []string {
