@@ -1,6 +1,7 @@
 package entry
 
 import (
+	"errors"
 	"math/big"
 	"regexp"
 	"strconv"
@@ -204,15 +205,16 @@ func (x number) cmp(y int64) int {
 	return new(big.Float).SetFloat64(x.f).Cmp(new(big.Float).SetInt64(y))
 }
 
-// kernelFloat is Ruby's Kernel#Float on a String: decimal or scientific
-// notation, surrounding whitespace and single underscores between digits
-// allowed, hexadecimal handled by the caller.
-// shortcut: binary/octal prefixes and other rare Kernel#Float forms are
-// rejected; upgrade if a recorded case needs them.
+// kernelFloat is Ruby 3.4's Kernel#Float on a String: decimal or scientific
+// notation (".5", "1." and "1.e5" included), surrounding whitespace, and
+// underscores each between two digits; out of range is ±Infinity. Hexadecimal
+// is handled by the caller; Ruby rejects the other prefixes, Inf and NaN.
 func kernelFloat(s string) (float64, bool) {
 	s = strings.Trim(s, " \t\n\v\f\r")
-	if s == "" || strings.Contains(s, "__") || strings.HasPrefix(s, "_") || strings.HasSuffix(s, "_") {
-		return 0, false
+	for i := 0; i < len(s); i++ {
+		if s[i] == '_' && (i == 0 || i == len(s)-1 || !isDigit(s[i-1]) || !isDigit(s[i+1])) {
+			return 0, false
+		}
 	}
 	t := strings.ReplaceAll(s, "_", "")
 	for _, r := range t {
@@ -220,9 +222,8 @@ func kernelFloat(s string) (float64, bool) {
 			return 0, false
 		}
 	}
-	if strings.HasPrefix(t, ".") || strings.HasSuffix(t, ".") || strings.Contains(t, ".e") || strings.Contains(t, ".E") {
-		return 0, false
-	}
 	f, err := strconv.ParseFloat(t, 64)
-	return f, err == nil
+	return f, err == nil || errors.Is(err, strconv.ErrRange)
 }
+
+func isDigit(b byte) bool { return '0' <= b && b <= '9' }
