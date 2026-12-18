@@ -83,8 +83,10 @@ $ gitlab-ci-tool check --format gitlab
 
 - The format implies `--mode lint`, so the messages are the API's byte for byte. With an
   explicit `--mode pipeline` some errors are prefixed with `` `.gitlab-ci.yml`: ``.
-- On exit 2 the object also has a non-empty `not_checked`, and `valid` is `false` although `errors` is
-  empty. Read the exit code, not only `valid`, to tell the two apart.
+- When the analysis is incomplete the object also has a non-empty `not_checked`: on exit 1
+  GitLab may report more errors than `errors` lists. On exit 2 it is always there, and
+  `valid` is `false` although `errors` may be empty. Read the exit code, not only `valid`,
+  to tell the two apart.
 - Four fields of each `includes` item (`blob`, `raw`, `context_project`, `context_sha`) are
   always `null`: they name a GitLab instance and project, which the tool cannot know offline.
 

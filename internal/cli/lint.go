@@ -13,7 +13,7 @@ import (
 
 // lintResult is API::Entities::Ci::Lint::Result, in its key order, without
 // `jobs` (Result#builds, slice 3), plus the tool's own not_checked, present
-// only when check exits 2 (design D10).
+// only when the analysis is incomplete (design D10).
 type lintResult struct {
 	Valid      bool           `json:"valid"`
 	Errors     []string       `json:"errors"`
@@ -70,7 +70,8 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 		}
 		r.Includes = &incs
 	}
-	if code == diag.ExitIncomplete {
+	// Also on exit 1: errors is then a subset of GitLab's, and must say so.
+	if code == diag.ExitIncomplete || !s.res.Complete || s.res.Diags.Incomplete() {
 		nc := notChecked(s)
 		r.NotChecked = &nc
 	}

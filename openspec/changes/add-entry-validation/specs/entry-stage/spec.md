@@ -91,7 +91,7 @@ When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:asse
 - **THEN** the templates using these keys are compared on `merged`, and no template is withheld for them
 
 ### Requirement: check --format gitlab prints the CI Lint answer
-`check --format gitlab` SHALL print one JSON object with the keys `valid`, `errors`, `warnings`, `merged_yaml` and `includes`, in the shape of GitLab's CI Lint API, taken from the GitLab view. It SHALL NOT print a `jobs` key. `valid` SHALL be true only when `check` exits 0. When `check` exits 2, `valid` SHALL be false and the object SHALL carry a key `not_checked`, a non-empty list with one string per diagnostic that makes the analysis incomplete, in diagnostic order; `not_checked` SHALL be absent otherwise. The format SHALL imply `--mode lint` unless `--mode` is given. The exit code SHALL be the one `check` gives in any other format.
+`check --format gitlab` SHALL print one JSON object with the keys `valid`, `errors`, `warnings`, `merged_yaml` and `includes`, in the shape of GitLab's CI Lint API, taken from the GitLab view. It SHALL NOT print a `jobs` key. `valid` SHALL be true only when `check` exits 0. When `check` exits 2, `valid` SHALL be false. Whenever the analysis is incomplete, on exit 2 or exit 1, the object SHALL carry a key `not_checked`, a non-empty list with one string per diagnostic that makes the analysis incomplete, in diagnostic order; `not_checked` SHALL be absent otherwise. The format SHALL imply `--mode lint` unless `--mode` is given. The exit code SHALL be the one `check` gives in any other format.
 
 #### Scenario: Valid configuration
 - **WHEN** `check --format gitlab` runs on `build: {script: [echo]}`
@@ -104,3 +104,7 @@ When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:asse
 #### Scenario: Incomplete analysis
 - **WHEN** `check --format gitlab` runs on a configuration whose only problem is a `release:` keyword
 - **THEN** `valid` is false, `errors` is empty, `not_checked` has one entry naming `release`, and the tool exits 2
+
+#### Scenario: Certain error next to an unchecked keyword
+- **WHEN** `check --format gitlab` runs on a job with `when: bogus` and another job with a `release:` keyword
+- **THEN** `valid` is false, `errors` holds the `when` error, `not_checked` has one entry naming `release`, and the tool exits 1

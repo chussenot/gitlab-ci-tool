@@ -59,7 +59,7 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 }
 
 // TestLintValidOnlyOnExit0: valid is true exactly on exit 0, and not_checked
-// is present exactly on exit 2, whatever the fixture.
+// is always present on exit 2, never on exit 0 and never empty.
 func TestLintValidOnlyOnExit0(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Join(testdata, "fixtures"))
 	if err != nil {
@@ -74,11 +74,11 @@ func TestLintValidOnlyOnExit0(t *testing.T) {
 				continue
 			}
 			_, nc := r["not_checked"]
-			if valid := string(r["valid"]) == "true"; valid != (got.code == 0) || nc != (got.code == 2) {
+			if valid := string(r["valid"]) == "true"; valid != (got.code == 0) || (nc && got.code == 0) || (!nc && got.code == 2) {
 				t.Errorf("%s %s: exit %d, valid %v, not_checked present %v", e.Name(), mode, got.code, valid, nc)
 			}
-			if got.code == 2 && string(r["not_checked"]) == "[]" {
-				t.Errorf("%s %s: exit 2 with an empty not_checked", e.Name(), mode)
+			if nc && string(r["not_checked"]) == "[]" {
+				t.Errorf("%s %s: exit %d with an empty not_checked", e.Name(), mode, got.code)
 			}
 			if _, jobs := r["jobs"]; jobs || got.stderr != "" {
 				t.Errorf("%s %s: jobs key or stderr: %s", e.Name(), mode, transcript(got))
@@ -172,6 +172,9 @@ func TestLintEqualsRecordings(t *testing.T) {
 		got := runIn(t, testdata, append(args, "--format", "gitlab")...)
 		if got.code != js.code {
 			t.Errorf("%s: exit %d with --format gitlab, %d with json", c.Path, got.code, js.code)
+		}
+		if !data.Complete && !strings.Contains(got.stdout, `"not_checked":["`) {
+			t.Errorf("%s: incomplete analysis (exit %d) without a not_checked entry\n%s", c.Path, got.code, got.stdout)
 		}
 		if !data.Complete || (got.code != 0 && got.code != 1) {
 			skipped["incomplete or exit 2/3"]++

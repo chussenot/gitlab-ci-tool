@@ -169,8 +169,9 @@ is omitted, not approximated: it is `Result#builds`, which arrives in slice 3.
 `valid` is false and a tool-specific key `not_checked` lists what was not checked, one
 string per diagnostic that makes the analysis incomplete (an unsupported feature, an
 unreadable source), in diagnostic order, so the list is never empty. The format implies
-`--mode lint`, the entry point the API uses, unless `--mode` is given. The key is present only on exit 2, so
-an answer without it is a complete one. Alternative considered: refusing the format on
+`--mode lint`, the entry point the API uses, unless `--mode` is given. The key is present whenever the analysis is incomplete: always on exit 2, and on
+exit 1 when a keyword was not checked, because `errors` may then lack errors GitLab
+reports. An answer without it is a complete one. Alternative considered: refusing the format on
 exit 2. Rejected because a script that reads only `valid` already fails safe with
 `valid: false`, and one that wants the reason can read `not_checked`; a refusal gives
 neither the errors found so far. The cost is that `valid: false` with empty `errors` is an

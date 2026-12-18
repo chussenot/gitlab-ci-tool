@@ -70,12 +70,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (64 of 65 cases pass, 42 at O2; 1 of 65 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass, 10 at O2; needs a valid and an invalid case) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (9 of 10 cases pass, 7 at O2; 1 of 10 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
