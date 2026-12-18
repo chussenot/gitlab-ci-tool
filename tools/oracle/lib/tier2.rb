@@ -17,7 +17,7 @@ module Tier2
   INSTANCE_URL_KEYS = %w[blob raw context_project context_sha].freeze
 
   # What a case needs from the instance, as the API call sees it.
-  Case = Struct.new(:name, :files, :entry, :mode, :settings, :feature_flags, :variables, :recording,
+  Case = Struct.new(:name, :files, :entry, :mode, :settings, :feature_flags, :variables, :external, :recording,
                     keyword_init: true)
   Request = Struct.new(:content, :needs_repo, keyword_init: true)
   Diff = Struct.new(:case_name, :field, :tier1, :tier2, keyword_init: true)
@@ -31,7 +31,8 @@ module Tier2
     rec_name = files.keys.find { |n| n.start_with?('expected/gitlab-src@') && !n.include?('+ruby-') } # the default Ruby's
     Case.new(
       name: path.delete_prefix("#{root}/"),
-      files: files.reject { |n, _| n == 'case.yaml' || n.start_with?('expected/') },
+      files: files.reject { |n, _| %w[case.yaml external.yaml].include?(n) || n.start_with?('expected/') },
+      external: files['external.yaml'],
       entry: kase['entry'] || '.gitlab-ci.yml', mode: kase['mode'] || 'pipeline',
       settings: kase['settings'] || {}, feature_flags: kase['feature_flags'] || {},
       variables: kase['variables'] || {},
@@ -53,7 +54,9 @@ module Tier2
   def skip_rule(kase)
     text = kase.files.values.map { |v| v.dup.force_encoding('UTF-8') }.join("\n")
     return 'skip-invalid-utf8' unless text.valid_encoding? # JSON carries UTF-8 only
-    return 'skip-case-environment' unless kase.feature_flags.empty? && kase.variables.empty?
+    return 'skip-case-environment' unless kase.feature_flags.empty? && kase.variables.empty? && kase.external.nil?
+    # Pipeline creation's catch-all error; the CI Lint API answers HTTP 500 instead.
+    return 'skip-undefined-error' if kase.recording&.fetch('errors', nil)&.any? { |e| e.start_with?('Undefined error (') }
     # include:remote/project/component need the network or other projects: tier 1 fakes them.
     return 'skip-instance-includes' if text.match?(/^\s*(-\s*)?(remote|component):/) ||
                                        text.match?(/^\s*(-\s*)?project:\s*\S+\s*$/) && text.include?('file:')

@@ -3,7 +3,9 @@
 require 'digest'
 require 're2'
 
-# The case's repository, served to GitLab's real include code.
+# The case's repository, served to GitLab's real include code, and what lies outside it
+# (other projects, remote URLs, the push's changed paths), from the case's
+# `external.yaml`.
 #
 # The stand-in sits at `project.repository` (app/models/repository.rb, the Gitaly-backed
 # model): `External::File::Local#fetch_local_content` calls `project.repository.blobs_at`
@@ -19,6 +21,10 @@ module OracleFake
   PROJECT_ID = 1
   SHA = '0123456789abcdef0123456789abcdef01234567'
   DEFAULT_BRANCH = 'main'
+  # The branch head before the push, when the case declares the push's changed paths.
+  BEFORE_SHA = 'fedcba9876543210fedcba9876543210fedcba98'
+
+  Unmodelled = Class.new(NotImplementedError)
 
   class Repository
     GitalyRepository = Struct.new(:storage_name, :relative_path)
@@ -27,17 +33,47 @@ module OracleFake
     # Gitlab::Git::Blob::MAX_DATA_DISPLAY_SIZE, the limit Repository#blobs_at passes.
     MAX_DATA_DISPLAY_SIZE = 10 * 1024 * 1024
 
-    def initialize(files)
-      @files = files # path => String (bytes)
+    Commit = Struct.new(:id) { alias_method :sha, :id }
+    ChangedPath = Struct.new(:path)
+
+    # commits: sha => {path => bytes}; refs: branch or tag name => sha; changes: the
+    # paths the push from BEFORE_SHA to SHA changed, nil when the case declares none.
+    def initialize(commits, refs:, default_branch:, full_path:, changes: nil)
+      @commits = commits
+      @refs = refs
+      @default_branch = default_branch
+      @full_path = full_path
+      @changes = changes
     end
 
     def exists? = true
-    def empty? = @files.empty?
-    def root_ref = DEFAULT_BRANCH
-    def root_ref_sha = SHA
-    def branch_names = [DEFAULT_BRANCH]
-    def branches = [OpenStruct.new(name: DEFAULT_BRANCH, target: SHA)]
-    def gitaly_repository = GitalyRepository.new('default', "#{PROJECT_PATH}.git")
+    def empty? = files_at(:head).empty?
+    def root_ref = @default_branch
+    def root_ref_sha = @refs[@default_branch]
+    def branch_names = [@default_branch]
+    def branches = [OpenStruct.new(name: @default_branch, target: root_ref_sha)]
+    def gitaly_repository = GitalyRepository.new('default', "#{@full_path}.git")
+    def blank_ref = Gitlab::Git::SHA1_BLANK_SHA
+
+    # Repository#commit: GitLab's own check before the RPC (Gitlab::Git::Commit.valid?),
+    # then Gitaly's FindCommit as a lookup of the declared refs and commits.
+    def commit(ref = nil)
+      ref ||= root_ref
+      return unless Gitlab::Git::Commit.valid?(ref)
+
+      sha = resolve(ref)
+      Commit.new(sha) if sha
+    end
+
+    # Gitaly FindChangedPaths for the one push the case can declare.
+    def find_changed_paths(trees, merge_commit_diff_mode:)
+      pairs = trees.map { |t| [t.left_tree_id, t.right_tree_id] }
+      unless @changes && pairs == [[BEFORE_SHA, root_ref_sha]] && merge_commit_diff_mode == :all_parents
+        raise Unmodelled, "oracle: changed paths of #{pairs.inspect} are not declared"
+      end
+
+      @changes.map { |p| ChangedPath.new(p) }
+    end
 
     def blobs_at(items, blob_size_limit: MAX_DATA_DISPLAY_SIZE)
       items.filter_map { |sha, path| blob(sha, path, blob_size_limit) }
@@ -48,12 +84,12 @@ module OracleFake
     end
 
     # Top-level tree, for `rules:exists` (Context#top_level_worktree_paths).
-    def tree(_sha = :head, path = nil, **)
-      entries = @files.keys.select { |p| path.nil? ? !p.include?('/') : File.dirname(p) == path }
+    def tree(sha = :head, path = nil, **)
+      entries = files_at(sha).keys.select { |p| path.nil? ? !p.include?('/') : File.dirname(p) == path }
       OpenStruct.new(blobs: entries.sort.map { |p| OpenStruct.new(path: p) })
     end
 
-    def ls_files(_ref) = @files.keys.sort
+    def ls_files(ref) = files_at(ref).keys.sort
 
     # Repository#search_files_by_wildcard_path (app/models/repository.rb), verbatim: the
     # glob becomes an RE2 pattern. Gitaly's SearchFilesByName (query '.', with a filter)
@@ -77,16 +113,41 @@ module OracleFake
     private
 
     def search_files_by_regexp(filter, ref)
-      return [] unless [SHA, DEFAULT_BRANCH, 'HEAD'].include?(ref)
+      sha = resolve(ref) or return []
 
       re = RE2::Regexp.new(filter)
-      @files.keys.sort_by(&:b).select { |p| re.partial_match?(p) }
+      @commits.fetch(sha).keys.sort_by(&:b).select { |p| re.partial_match?(p) }
+    end
+
+    def files_at(ref)
+      sha = ref == :head ? root_ref_sha : ref
+      @commits.fetch(sha) { raise Unmodelled, "oracle: no commit #{sha.inspect} in #{@full_path}" }
+    end
+
+    # A revision as `git rev-parse` resolves it, for the forms a case can declare: a ref
+    # name, HEAD, a full commit SHA. nil is "not found". shortcut: ancestry (`main~1`),
+    # reflog, `refs/...` and abbreviated SHAs of a declared commit raise instead of
+    # guessing; model them when a case needs one.
+    def resolve(ref)
+      return root_ref_sha if ref == 'HEAD'
+      return @refs[ref] if @refs.key?(ref)
+      return ref if @commits.key?(ref)
+
+      base = ref[/\A[^~^@]*/]
+      known = ->(name) { name == 'HEAD' || @refs.key?(name) || @commits.key?(name) }
+      unmodelled =
+        (ref.match?(/[~^]|@\{/) && known.call(base)) || ref == '@' ||
+        (ref =~ %r{\Arefs/(?:heads|tags)/(.+)\z} && known.call(Regexp.last_match(1))) ||
+        (ref.match?(/\A\h{4,39}\z/) && @commits.keys.any? { |c| c.start_with?(ref) })
+      raise Unmodelled, "oracle: revision #{ref.inspect} is not modelled" if unmodelled
+
+      nil
     end
 
     def blob(sha, path, limit)
-      return unless sha == SHA
+      files = @commits[sha] or return
 
-      content = @files[path]
+      content = files[path]
       return unless content
 
       Blob.new(
@@ -119,18 +180,26 @@ module OracleFake
   end
 
   class Project
-    attr_reader :repository, :ci_config_path_or_default
+    attr_reader :id, :full_path, :repository, :ci_config_path_or_default
 
-    def initialize(files, entry)
-      @repository = Repository.new(files)
+    def initialize(repository, id: PROJECT_ID, full_path: PROJECT_PATH, entry: nil, download_code: true)
+      @repository = repository
+      @id = id
+      @full_path = full_path
       @ci_config_path_or_default = entry
+      @download_code = download_code
     end
 
-    def id = PROJECT_ID
-    def full_path = PROJECT_PATH
-    def path_with_namespace = PROJECT_PATH
+    def path_with_namespace = full_path
     def root_namespace = nil
     def repository_storage = 'default'
+    def commit(ref = nil) = repository.commit(ref)
+    # Ability.allowed?(the pipeline's user, :download_code, project): the case's answer.
+    def download_code? = @download_code
+    # Not a CI/CD Catalog resource and no releases: the catalog_resources and releases
+    # tables hold no row for it.
+    def catalog_resource = nil
+    def releases = NO_RELEASES
     # Project CI/CD settings at their column defaults (project_ci_cd_settings).
     def ci_skip_branch_pipelines_for_mrs? = false
 
@@ -145,27 +214,193 @@ module OracleFake
     def blank? = false
   end
 
+  NO_RELEASES = Object.new.tap { |r| r.define_singleton_method(:find_by_tag) { |_tag| nil } }
+
+  # Everything of one case outside its repository: its own project and the others it
+  # declares (looked up by full path, case-insensitively, as routes are), the remote
+  # URLs it declares, and the push's changed paths. From `external.yaml`:
+  #
+  #   remote:                      # URL => the response: status (200), body ('')
+  #     https://example.com/ci.yml: {status: 200, body: "job: ..."}
+  #   projects:                    # full path => another project
+  #     group/lib:
+  #       default_branch: main     # what HEAD is (main)
+  #       download_code: true      # whether the pipeline's user may read its code (true)
+  #       refs: {main: <sha>}      # branch or tag => full commit SHA
+  #       commits: {<sha>: {path: content}}
+  #   changes: [path, ...]         # the push changed these (a branch update from
+  #                                # BEFORE_SHA); absent: a new branch, no diff
+  class World
+    KEYS = %w[remote projects changes].freeze
+    PROJECT_KEYS = %w[default_branch download_code refs commits].freeze
+    REMOTE_KEYS = %w[status body].freeze
+
+    Invalid = Class.new(StandardError)
+
+    attr_reader :project, :changes
+
+    def self.current = Thread.current[:oracle_world]
+
+    def initialize(files, entry, doc)
+      doc ||= {}
+      check_keys('external.yaml', doc, KEYS)
+      @changes = doc['changes']&.then { |c| list_of_strings('changes', c) }
+      @project = Project.new(
+        Repository.new({ SHA => files }, refs: { DEFAULT_BRANCH => SHA }, default_branch: DEFAULT_BRANCH,
+          full_path: PROJECT_PATH, changes: @changes),
+        entry: entry
+      )
+      @projects = { PROJECT_PATH => @project }
+      mapping('projects', doc['projects']).each { |path, spec| add_project(path, spec) }
+      @remote = mapping('remote', doc['remote']).to_h { |url, spec| [url, remote_response(url, spec)] }
+    end
+
+    def projects_by_full_path(paths) = paths.filter_map { |p| @projects[p.to_s.downcase] }.uniq
+    def find_project(path) = @projects[path.to_s.downcase]
+
+    def remote(url)
+      @remote.fetch(url) { raise Unmodelled, "oracle: remote URL #{url} is not declared in external.yaml" }
+    end
+
+    private
+
+    def add_project(path, spec)
+      check_keys("projects: #{path}", spec, PROJECT_KEYS)
+      commits = mapping("projects: #{path}: commits", spec['commits']).to_h do |sha, files|
+        raise Invalid, "projects: #{path}: #{sha.inspect} is not a full commit SHA" unless sha.match?(/\A\h{40}\z/)
+
+        [sha, mapping("projects: #{path}: commits: #{sha}", files).transform_values { |v| string(path, v) }]
+      end
+      refs = mapping("projects: #{path}: refs", spec['refs']).transform_values do |sha|
+        raise Invalid, "projects: #{path}: refs: #{sha.inspect} is not one of its commits" unless commits.key?(sha)
+
+        sha
+      end
+      branch = spec.fetch('default_branch', DEFAULT_BRANCH)
+      raise Invalid, "projects: #{path}: default_branch #{branch.inspect} is not in refs" unless refs.key?(branch)
+      raise Invalid, "projects: #{path} is declared twice" if @projects.key?(path.downcase)
+
+      repo = Repository.new(commits, refs: refs, default_branch: branch, full_path: path)
+      @projects[path.downcase] = Project.new(repo, id: @projects.size + 1, full_path: path,
+        download_code: spec.fetch('download_code', true) == true)
+    end
+
+    def remote_response(url, spec)
+      check_keys("remote: #{url}", spec, REMOTE_KEYS)
+      status = spec.fetch('status', 200)
+      raise Invalid, "remote: #{url}: status must be an integer" unless status.is_a?(Integer)
+
+      Response.new(status, string(url, spec.fetch('body', '')))
+    end
+
+    def check_keys(where, hash, allowed)
+      raise Invalid, "#{where} must be a mapping" unless hash.is_a?(Hash)
+
+      unknown = hash.keys - allowed
+      raise Invalid, "#{where}: unknown keys #{unknown.join(', ')}" unless unknown.empty?
+    end
+
+    # A mapping with string keys (a quoted SHA: YAML reads 0123... as an octal integer).
+    def mapping(where, value)
+      return {} if value.nil?
+      raise Invalid, "#{where} must be a mapping" unless value.is_a?(Hash)
+      raise Invalid, "#{where}: quote the keys" unless value.keys.all?(String)
+
+      value
+    end
+
+    def list_of_strings(where, value)
+      raise Invalid, "#{where} must be a list of strings" unless value.is_a?(Array) && value.all?(String)
+
+      value
+    end
+
+    def string(where, value)
+      raise Invalid, "#{where}: content must be a string" unless value.is_a?(String)
+
+      value.dup.force_encoding(Encoding::UTF_8)
+    end
+  end
+
+  # A remote server's answer, as the HTTParty::Response that gitlab-http returns:
+  # `nil?` is HTTParty 0.24's (an empty body reads as no response).
+  Response = Struct.new(:code, :body) do
+    def nil? = body.nil? || body.empty?
+  end
+
+  # The LazyResponse of Gitlab::HTTP.get(url, async: true, ...) (gems/gitlab-http): the
+  # response the case declares for the URL. shortcut: what the gem decides around the
+  # request is not modelled (UrlBlocker's refusal of local or unresolvable hosts,
+  # redirects, the max_bytes limit): a declared URL stands for a host that resolves to a
+  # public address, and a redirect or a body over max_bytes cannot be recorded.
+  class RemoteRequest
+    def initialize(url, options)
+      @url = url
+      @max_bytes = options.fetch(:max_bytes, 0)
+    end
+
+    def execute = self
+    def wait = self
+    def complete? = true
+
+    def value
+      response = World.current.remote(@url)
+      raise Unmodelled, "oracle: a redirect from #{@url} is not modelled" if (300..399).cover?(response.code)
+      if @max_bytes.positive? && response.body.bytesize > @max_bytes
+        raise Unmodelled, "oracle: a body over max_bytes from #{@url} is not modelled"
+      end
+
+      response
+    end
+  end
+
   # Gitlab::Ci::Config builds `::Ci::Pipeline.new(project:, sha:, ...)` when none is
   # given, and asks it for predefined variables. The case's `variables` stand in for
   # what Variables::Builder#config_variables returns (project, pipeline and user
   # variables); no predefined CI_* variable exists unless the case declares it.
   class Pipeline
+    include Gitlab::Utils::StrongMemoize
+
     attr_reader :project, :sha, :ref, :user, :source
 
     def self.case_variables
       Thread.current[:oracle_case_variables] || {}
     end
 
-    def initialize(project: nil, sha: nil, ref: nil, user: nil, source: nil, **)
+    def initialize(project: nil, sha: nil, ref: nil, user: nil, source: nil, before_sha: nil, **)
       @project = project
       @sha = sha
       @ref = ref
       @user = user
       @source = source
+      @before_sha = before_sha
     end
 
+    def project_id = project&.id
     def source_ref_path = nil
     def only_workload_variables? = false
+
+    # Ci::Pipeline#before_sha, and #git_ref (Ci::HasRef) of a branch pipeline.
+    def before_sha = @before_sha || project.repository.blank_ref
+    def git_ref = Gitlab::Git::BRANCH_REF_PREFIX + ref.to_s
+
+    # Ci::Pipeline#changed_paths, for a push pipeline: no merge request, no external
+    # pull request.
+    def changed_paths
+      strong_memoize(:changed_paths) do
+        push_details.changed_paths if push_details.branch_updated?
+      end
+    end
+
+    def push_details
+      strong_memoize(:push_details) { Gitlab::Git::Push.new(project, before_sha, sha, git_ref) }
+    end
+
+    # rules:changes:compare_to (Ci::Pipeline#modified_paths_since: a merge base and a
+    # diff): shortcut: not modelled, a case using it cannot be recorded.
+    def modified_paths_since(compare_to_sha)
+      raise Unmodelled, "oracle: changes since #{compare_to_sha} are not modelled"
+    end
 
     def variables_builder
       vars = self.class.case_variables

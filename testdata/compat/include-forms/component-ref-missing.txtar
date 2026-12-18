@@ -1,0 +1,67 @@
+A component version that is no ref of the project is content not found.
+area: include-forms
+features: [include.component]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - component: localhost/my-group/components/build@2.0.0
+job:
+  script: echo
+-- external.yaml --
+projects:
+  my-group/components:
+    refs:
+      main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+      1.0.0: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: |
+          build-main:
+            script: make
+        templates/deploy/template.yml: |
+          deploy:
+            script: ship
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb':
+        templates/build.yml: |
+          build:
+            script: make
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T13:38:33Z"
+  },
+  "valid": false,
+  "errors": [
+    "Component 'localhost/my-group/components/build@2.0.0' - content not found"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

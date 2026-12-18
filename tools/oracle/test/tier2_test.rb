@@ -114,6 +114,8 @@ class Tier2Test < Minitest::Test
     k = kase
     k.variables = { 'A' => 'b' }
     assert_equal 'skip-case-environment', Tier2.skip_rule(k)
+    assert_equal 'skip-case-environment', Tier2.skip_rule(kase(external: "changes: [a]\n"))
+    assert_equal 'skip-undefined-error', Tier2.skip_rule(kase(recording: { 'errors' => ['Undefined error (0)'] }))
   end
 
   def test_addresses_and_settings

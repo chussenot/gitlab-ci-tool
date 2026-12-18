@@ -24,6 +24,10 @@ type Case struct {
 	Variables    map[string]string
 
 	Files []File // the repository files, in archive order
+	// External is the archive's external.yaml, what lies outside the repository
+	// (remote responses, other projects, the push's changed paths): the oracle's
+	// input, not a repository file; empty without one.
+	External string
 
 	// Expected is GitLab's recorded result for the pinned version under the
 	// replayed Ruby (Ruby), nil when the archive holds no recording for it.
@@ -153,6 +157,8 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			if err := c.parseCaseYAML(f.Data); err != nil {
 				return nil, fmt.Errorf("case.yaml: %w", err)
 			}
+		case f.Name == "external.yaml":
+			c.External = f.Data
 		case f.Name == pin.ExpectedName():
 			expectedData = []byte(f.Data)
 		case variantRuby(pin, f.Name) != "":
