@@ -264,3 +264,8 @@ func re2RuneCost(lo, hi rune) int {
 	}
 	return 8
 }
+
+// RE2Verdict says whether RE2 compiles pattern, as RE2::Regexp.new(pattern,
+// log_errors: false).ok? does with the re2 gem GitLab bundles; certain is
+// false when the tool does not decide it (see re2Verdict).
+func RE2Verdict(pattern string) (valid, certain bool) { return re2Verdict(pattern) }

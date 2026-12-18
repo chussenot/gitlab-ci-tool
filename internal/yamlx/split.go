@@ -449,10 +449,3 @@ func Load[D Doc](data []byte, maxYAMLSizeBytes int64, parse ParseFunc[D]) (*Load
 	}
 	return res, nil
 }
-
-// HeaderUnsupported is the TOOL diagnostic for a file with a spec: header:
-// inputs and interpolation are not implemented yet (feature header.spec), so
-// the result is incomplete. span is the header's position, nil when unknown.
-func HeaderUnsupported(path prov.Path, span *prov.Span) diag.Diagnostic {
-	return diag.Unsupported("header.spec", prov.StageLoaded, path, span)
-}

@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
-	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 const defaultMaxYAMLSize = 2 * 1024 * 1024
@@ -254,18 +253,6 @@ func TestPieceSource(t *testing.T) {
 	p := &pieces[1]
 	if s := p.Source(); s.Offset != 13 || s.Line != 4 || p.Column != 4 {
 		t.Fatalf("source = %+v, column %d", s, p.Column)
-	}
-}
-
-func TestHeaderUnsupported(t *testing.T) {
-	d := HeaderUnsupported(prov.Path{}, nil)
-	if d.Code != diag.TOOLUnsupported || d.Feature != "header.spec" || d.Stage != prov.StageLoaded {
-		t.Fatalf("d = %+v", d)
-	}
-	var l diag.List
-	l.Add(d)
-	if !l.Incomplete() {
-		t.Fatal("a header must make the result incomplete")
 	}
 }
 

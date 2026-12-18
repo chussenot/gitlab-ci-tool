@@ -57,7 +57,37 @@ Loading: YAML syntax, document structure, size and depth limits, tags. Stage: `l
 
 Interpolation: `spec:` headers, inputs and `$[[ ]]` blocks. Stage: `loaded`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `INP001` | error | Invalid `spec:` header | `<location> <message>` |
+| `INP002` | error | Inputs are not a hash | `Given inputs must be a hash` |
+| `INP003` | error | Inputs given to a file without a header | `` Given inputs not defined in the `spec` section of the included configuration file `` |
+| `INP004` | error | Unknown input type | `` unknown input specification for `<name>` (valid types: array, boolean, number, string) `` |
+| `INP005` | error | Required input not provided | `` `<name>` input: required value has not been provided `` |
+| `INP006` | error | Input value of the wrong type | `` `<name>` input: <default or provided> value is not a number `` |
+| `INP007` | error | Input value not among its options | `` `<name>` input: `<value>` cannot be used because it is not in the list of allowed options `` |
+| `INP008` | error | Input value does not match its regex | `` `<name>` input: <default or provided> value does not match required RegEx pattern `` |
+| `INP009` | error | Unknown input arguments | `unknown input arguments: <names>` |
+| `INP010` | error | Invalid interpolation access | `` unknown interpolation provided: `<key>` in `<access>` `` |
+| `INP011` | error | Invalid interpolation function | `` error in `<function>` function: <message> `` |
+| `INP012` | error | Too many interpolation blocks | `too many interpolation blocks` |
+| `INP013` | error | Configuration too large to interpolate | `config too large` |
+| `INP014` | error | String too large to interpolate | `config node too large` |
+
+- **`INP001`** (`diag.INPHeader`): The header document fails a check of GitLab's `Header::Root`, `Spec`, `Inputs`, `Input`, `Rules`, `Rule` or `Component` entry: an unknown key, a value of the wrong type, `rules` with `options` or `default`, a rule without a default. The file is not interpolated. Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:51`.
+- **`INP002`** (`diag.INPInputsNotHash`): Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:42`.
+- **`INP003`** (`diag.INPInputsWithoutHeader`): Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:46`.
+- **`INP004`** (`diag.INPInputSpec`): An input's `type:` is none of the four types; with `type: null` no type matches either. Upstream: `lib/ci/inputs/builder.rb:95`.
+- **`INP005`** (`diag.INPInputRequired`): An input has no `default:` (and no rule with one) and the file is given no value for it. Upstream: `lib/ci/inputs/base_input.rb:36`.
+- **`INP006`** (`diag.INPInputType`): The default or the given value of a number, boolean or array input, after GitLab's JSON coercion of its `to_s`, is not of that type: the message ends `a number`, `a boolean` or `an array`. Upstream: `lib/ci/inputs/number_input.rb:16`.
+- **`INP007`** (`diag.INPInputOptions`): The value is not one of the input's `options` (compared as strings for a string input, with `==` for a number, item by item for an array), or a boolean input declares `options`. Upstream: `lib/ci/inputs/string_input.rb:36`.
+- **`INP008`** (`diag.INPInputRegex`): A string input's value does not match its RE2 `regex` (unanchored), the regex does not compile, or an input of another type declares `regex`. Upstream: `lib/ci/inputs/string_input.rb:49`.
+- **`INP009`** (`diag.INPUnknownInputs`): Upstream: `lib/gitlab/ci/config/interpolation/inputs.rb:41`.
+- **`INP010`** (`diag.INPAccess`): A block's access path is not `<context>.<name>`, names a context or input that does not exist, indexes a value that is not an array or past its end, or is over 1 024 bytes. Interpolation stops at the first invalid block. Upstream: `lib/gitlab/ci/config/interpolation/access.rb:67`.
+- **`INP011`** (`diag.INPFunction`): A block names an unknown function, more than three, `split` before the last place, or a function that fails on its value (for example `truncate` on a number). Upstream: `lib/gitlab/ci/config/interpolation/functions/base.rb:42`.
+- **`INP012`** (`diag.INPTooManyBlocks`): Upstream: `lib/gitlab/ci/config/interpolation/template.rb:85`.
+- **`INP013`** (`diag.INPConfigTooLarge`): Interpolation visits more than 500 000 values of the content document (a Symbol counts twice, an alias each time it is used). Upstream: `lib/gitlab/ci/config/interpolation/config.rb:74`.
+- **`INP014`** (`diag.INPNodeTooLarge`): Upstream: `lib/gitlab/ci/config/interpolation/config.rb:77`.
 
 ## `SRC`
 

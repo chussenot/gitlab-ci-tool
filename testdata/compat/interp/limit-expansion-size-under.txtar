@@ -1,6 +1,6 @@
 The same under the failure limit.
 area: interp
-features: [header.spec, interp.limits]
+features: [header.spec, interp.limits, yaml.limits.parsed-size]
 source: hand-written
 -- case.yaml --
 mode: lint
