@@ -81,14 +81,14 @@ func TestDeepMergeProvenance(t *testing.T) {
 	winner := NewStr("ruby:3.4", at(0, 7, 10))
 	kept := NewSeq([]*Node{NewStr("echo", at(1, 4, 5))}, at(1, 4, 3))
 	added := NewStr("deploy", at(0, 8, 10))
-	baseKey := NewSym("job", at(1, 2, 1))
-	base := mapOf(baseKey, mapOf(sym("image"), loser, sym("script"), kept))
-	over := mapOf(NewSym("job", at(0, 6, 1)), mapOf(sym("image"), winner, sym("stage"), added))
+	overKey := NewSym("job", at(0, 6, 1))
+	base := mapOf(NewSym("job", at(1, 2, 1)), mapOf(sym("image"), loser, sym("script"), kept))
+	over := mapOf(overKey, mapOf(sym("image"), winner, sym("stage"), added))
 
 	got := DeepMerge(base, over, includeOpts)
 	checkAll(t, got)
-	if got.Map().At(0).Key != baseKey {
-		t.Fatal("shared key must keep the first key node")
+	if got.Map().At(0).Key != overKey {
+		t.Fatal("shared key must take the winning side's key node")
 	}
 	job, _ := got.Get("job")
 	if s, _ := job.Get("script"); s != kept {
@@ -365,5 +365,15 @@ func BenchmarkBuilderCopy1000(b *testing.B) {
 		bd := m.Builder()
 		bd.Set(k, v)
 		bd.Freeze()
+	}
+}
+
+// One written value reaching a key by two routes overrides nothing.
+func TestMergeSameOriginsRecordsNoOverride(t *testing.T) {
+	v := NewStr("alpine", at(0, 2, 10))
+	again := v.WithDerivation(prov.Override(prov.StageLoaded, nil, v.Derivation(), nil, prov.OverrideDetail{Cause: prov.OpYAMLMerge}))
+	got := DeepMerge(mapOf(sym("image"), v), mapOf(sym("image"), again), includeOpts)
+	if img, _ := got.Get("image"); img != again {
+		t.Fatalf("recorded an override between one value and itself: %v", img.Derivation())
 	}
 }

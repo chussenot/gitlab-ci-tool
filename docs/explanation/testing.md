@@ -157,15 +157,14 @@ derivation) and the diagnostics' marking rules. A position is "the same" when th
 are: the sites of the operations on the way (an `extends` name, a `<<` key) are not where a
 value was written. A test per invariant breaks it on purpose and checks that it is caught.
 
-Two invariants are broken by the engine today. They are not weakened: each is reported as a
-skipped `known-gap/<name>` sub-test with its reason, until its owner decides.
+No invariant is skipped. An invariant the engine breaks would be reported as a skipped
+`known-gap/<name>` sub-test with its reason, never weakened. Two merge rules follow from
+the invariants:
 
-- `monotonic-key`: a key present on both sides of a deep merge keeps the receiver's key
-  node, as Ruby's `Hash#merge!` keeps the existing key object, so after includes and
-  `extends` a job's own key can carry the position of the same key in a base or another file.
-- `override-same-source`: one written value reaches a key by two routes (a merge key or an
-  alias, and `extends` or an include) and the merge records the second as overriding the
-  first, so winner and shadowed value were written at the same place.
+- a key present on both sides of a merge takes the winning side's key node, so a job's own
+  key reports where the job wrote it, not the position of the same key in a base;
+- one written value that reaches a key by two routes (a merge key or an alias, and
+  `extends` or an include) records no override: nothing was shadowed.
 
 ## 5. Determinism
 

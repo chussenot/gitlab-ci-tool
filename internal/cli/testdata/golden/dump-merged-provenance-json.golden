@@ -25,14 +25,14 @@ exit: 0
           {"key": {"$prov": 28, "value": {"$sym": "extends"}}, "value": {"$prov": 30, "value": ".base-template"}}
         ]}},
       {"key": {"$prov": 31, "value": {"$sym": "build"}}, "value": {"$prov": 33, "entries": [
-          {"key": {"$prov": 9, "value": {"$sym": "image"}}, "value": {"$prov": 34, "value": "golang:1.25"}},
-          {"key": {"$prov": 12, "value": {"$sym": "tags"}}, "value": {"$prov": 37, "items": [
-              {"$prov": 38, "value": "docker"}
+          {"key": {"$prov": 34, "value": {"$sym": "image"}}, "value": {"$prov": 36, "value": "golang:1.25"}},
+          {"key": {"$prov": 12, "value": {"$sym": "tags"}}, "value": {"$prov": 39, "items": [
+              {"$prov": 40, "value": "docker"}
             ]}},
-          {"key": {"$prov": 16, "value": {"$sym": "script"}}, "value": {"$prov": 39, "items": [
-              {"$prov": 40, "value": "make"}
+          {"key": {"$prov": 16, "value": {"$sym": "script"}}, "value": {"$prov": 41, "items": [
+              {"$prov": 42, "value": "make"}
             ]}},
-          {"key": {"$prov": 28, "value": {"$sym": "extends"}}, "value": {"$prov": 41, "value": ".go-template"}}
+          {"key": {"$prov": 43, "value": {"$sym": "extends"}}, "value": {"$prov": 45, "value": ".go-template"}}
         ]}}
     ]},
     "$prov": {
@@ -75,16 +75,20 @@ exit: 0
         "31": {"stage": "loaded", "op": "coerce", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 32}, "end": {"line": 2, "col": 6, "offset": 37}}, "detail": "\"build\" by rule symbolize-key to !ruby/symbol", "inputs": [32], "shadowed": []},
         "32": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 2, "col": 1, "offset": 32}, "end": {"line": 2, "col": 6, "offset": 37}}, "detail": "lexeme \"build\" style plain tag !!str", "inputs": [], "shadowed": []},
         "33": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 3, "offset": 41}, "end": {"line": 5, "col": 1, "offset": 84}}, "detail": "lexeme \"\" style block tag !!map", "inputs": [], "shadowed": []},
-        "34": {"stage": "extended", "op": "override", "span": {"doc": 0, "start": {"line": 4, "col": 10, "offset": 72}, "end": {"line": 4, "col": 21, "offset": 83}}, "detail": "by extends, doc0 over [doc2]", "inputs": [35], "shadowed": [36]},
-        "35": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 4, "col": 10, "offset": 72}, "end": {"line": 4, "col": 21, "offset": 83}}, "detail": "lexeme \"golang:1.25\" style plain tag !!str", "inputs": [], "shadowed": []},
-        "36": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [23], "shadowed": []},
-        "37": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [24], "shadowed": []},
-        "38": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [25], "shadowed": []},
-        "39": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [26], "shadowed": []},
-        "40": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [27], "shadowed": []},
-        "41": {"stage": "extended", "op": "override", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "by extends, doc0 over [doc1]", "inputs": [42], "shadowed": [43]},
-        "42": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "lexeme \".go-template\" style plain tag !!str", "inputs": [], "shadowed": []},
-        "43": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template", "inputs": [30], "shadowed": []}
+        "34": {"stage": "loaded", "op": "coerce", "span": {"doc": 0, "start": {"line": 4, "col": 3, "offset": 65}, "end": {"line": 4, "col": 8, "offset": 70}}, "detail": "\"image\" by rule symbolize-key to !ruby/symbol", "inputs": [35], "shadowed": []},
+        "35": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 4, "col": 3, "offset": 65}, "end": {"line": 4, "col": 8, "offset": 70}}, "detail": "lexeme \"image\" style plain tag !!str", "inputs": [], "shadowed": []},
+        "36": {"stage": "extended", "op": "override", "span": {"doc": 0, "start": {"line": 4, "col": 10, "offset": 72}, "end": {"line": 4, "col": 21, "offset": 83}}, "detail": "by extends, doc0 over [doc2]", "inputs": [37], "shadowed": [38]},
+        "37": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 4, "col": 10, "offset": 72}, "end": {"line": 4, "col": 21, "offset": 83}}, "detail": "lexeme \"golang:1.25\" style plain tag !!str", "inputs": [], "shadowed": []},
+        "38": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [23], "shadowed": []},
+        "39": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [24], "shadowed": []},
+        "40": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [25], "shadowed": []},
+        "41": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [26], "shadowed": []},
+        "42": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template → .base-template", "inputs": [27], "shadowed": []},
+        "43": {"stage": "loaded", "op": "coerce", "span": {"doc": 0, "start": {"line": 3, "col": 3, "offset": 41}, "end": {"line": 3, "col": 10, "offset": 48}}, "detail": "\"extends\" by rule symbolize-key to !ruby/symbol", "inputs": [44], "shadowed": []},
+        "44": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 3, "offset": 41}, "end": {"line": 3, "col": 10, "offset": 48}}, "detail": "lexeme \"extends\" style plain tag !!str", "inputs": [], "shadowed": []},
+        "45": {"stage": "extended", "op": "override", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "by extends, doc0 over [doc1]", "inputs": [46], "shadowed": [47]},
+        "46": {"stage": "loaded", "op": "parse", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "lexeme \".go-template\" style plain tag !!str", "inputs": [], "shadowed": []},
+        "47": {"stage": "extended", "op": "extends", "span": {"doc": 0, "start": {"line": 3, "col": 12, "offset": 50}, "end": {"line": 3, "col": 24, "offset": 62}}, "detail": "build → .go-template", "inputs": [30], "shadowed": []}
       }
     }
   },
