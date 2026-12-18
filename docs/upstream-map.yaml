@@ -178,7 +178,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
   - go: internal/include/external.go
-    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); an integrity that is not a String gives TOOL001"
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String gives TOOL001"
     upstream:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 93-99
@@ -188,6 +188,8 @@ entries:
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 236-246
       - path: lib/gitlab/ci/config/external/file/component.rb
+      - path: lib/gitlab/ci/components/instance_path.rb
+        lines: 12-14
       - path: lib/gitlab/ci/config/external/file/artifact.rb
         lines: 46-58
   - go: internal/include/graph.go

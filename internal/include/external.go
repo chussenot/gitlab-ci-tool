@@ -3,6 +3,7 @@
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
 // Upstream: lib/gitlab/ci/config/external/file/component.rb
+// Upstream: lib/gitlab/ci/components/instance_path.rb:12-14
 // Upstream: lib/gitlab/ci/config/external/file/artifact.rb:46-58
 
 package include
@@ -12,6 +13,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -256,6 +258,13 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	return &source.Fetched{Location: f.location, Display: f.location, Bytes: b}, true
 }
 
+// partialVersion is InstancePath::SHORTHAND_SEMVER_PATTERN (Ruby's ^ and $
+// match at lines); fullSHA is Gitlab::Git::COMMIT_ID.
+var (
+	partialVersion = regexp.MustCompile(`(?m)^\d+(\.\d+)?$`)
+	fullSHA        = regexp.MustCompile(`^[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?$`)
+)
+
 // fetchComponent is File::Component#validate_context! and
 // #validate_content_presence! on the locked resolution
 // (docs/explanation/decisions/0013-component-version-resolution.md): lock
@@ -284,6 +293,14 @@ func (p *processor) fetchComponent(f *file, lvl *level) (*source.Fetched, bool) 
 	version := r["version"]
 	if version == "" {
 		version = "no catalog version"
+	}
+	if ref := r["reference"]; ref == "~latest" || partialVersion.MatchString(ref) || r["step"] == "ref" && !fullSHA.MatchString(ref) {
+		pinned := r["version"]
+		if pinned == "" {
+			pinned = r["sha"]
+		}
+		p.add(diag.New(diag.LINTFloatingComponent, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
+			WithMessagef("%s: the reference %s floats: lock pinned it to %s on %s; gitlab-ci-tool lock --update resolves it again", f.shown, ref, pinned, e.ResolvedAt))
 	}
 	return &source.Fetched{Location: f.location,
 		Display: fmt.Sprintf("component:%s (%s, step %s, %s@%s:%s)", f.location, version, r["step"], r["project"], r["sha"], r["path"]),
