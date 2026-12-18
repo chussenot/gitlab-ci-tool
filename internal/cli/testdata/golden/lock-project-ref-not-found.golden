@@ -50,6 +50,6 @@ $ gitlab-ci-tool includes
 exit: 1
 --- stdout ---
 .gitlab-ci.yml
-  → project: a.yml (include[0], line 2) failed: Project `group/lib` reference `nope` does not exist!
+  → project: a.yml (include[0], line 2, assumes download_code) failed: Project `group/lib` reference `nope` does not exist!
 --- stderr ---
 .gitlab-ci.yml:2:5: error INC012: Project `group/lib` reference `nope` does not exist! (lock entry project-file group/lib@nope:a.yml) (include chain: .gitlab-ci.yml → a.yml)

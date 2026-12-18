@@ -57,7 +57,7 @@ $ gitlab-ci-tool includes
 exit: 0
 --- stdout ---
 .gitlab-ci.yml
-  → component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml) (include[0], line 2)
+  → component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml) (include[0], line 2, assumes download_code)
 --- stderr ---
 $ gitlab-ci-tool explain comp-build.script
 exit: 0

@@ -95,6 +95,6 @@ $ gitlab-ci-tool includes
 exit: 0
 --- stdout ---
 .gitlab-ci.yml
-  → project:group/tree@HEAD:a.yml (include[0], line 2)
-    → group/tree@111111111111:ci/b.yml (include[0], line 1)
+  → project:group/tree@HEAD:a.yml (include[0], line 2, assumes download_code)
+    → group/tree@111111111111:ci/b.yml (include[0], line 1, assumes download_code)
 --- stderr ---

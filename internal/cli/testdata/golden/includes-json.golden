@@ -37,7 +37,14 @@ exit: 0
         "line": 1,
         "col": 10,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -50,7 +57,14 @@ exit: 0
         "line": 1,
         "col": 10,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       }
     ]
   },
