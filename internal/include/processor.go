@@ -185,9 +185,9 @@ func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
 	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs)
 	files := p.match(locs, lvl)
-	if len(files) == 0 && len(locs) == len(items) {
-		// Every entry resolved to nothing (a project include without file:):
-		// GitLab returns the content untouched.
+	if len(files) == 0 {
+		// Nothing resolved to a file (an unmatched wildcard, a project include
+		// without file:): `return @values if @external_files.empty?`.
 		return values
 	}
 	p.verify(files, lvl)

@@ -248,7 +248,8 @@ func checkProvenance(t *testing.T, res *include.Result) {
 		}
 		return true
 	})
-	if d := res.Root.Derivation(); d.Op() != prov.OpIncludeMerge {
+	// Content that included no file is returned untouched: nothing was merged.
+	if d := res.Root.Derivation(); d.Op() != prov.OpIncludeMerge && (d.Op() != prov.OpParse || len(res.Graph.Includes()) > 0) {
 		t.Errorf("root derivation is %s, want include-merge", d.Op())
 	}
 }
