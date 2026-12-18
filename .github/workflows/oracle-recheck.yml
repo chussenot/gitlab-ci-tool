@@ -1,0 +1,23 @@
+# Re-records the compatibility corpus in memory against the pinned GitLab code and fails
+# when a committed expectation differs (a hand edit, or drift): testing.md §6. Slow (it
+# clones GitLab and installs its gems), so it is scheduled, never on a pull request.
+name: oracle-recheck
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the oracle image
+        run: docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
+      - name: record --check
+        run: docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record --check testdata/compat

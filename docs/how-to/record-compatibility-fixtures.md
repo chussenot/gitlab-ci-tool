@@ -103,6 +103,21 @@ any case failed to record. It is idempotent: when nothing but the time would cha
 archive is left untouched and the previous `recorded_at` is kept. Commit the archives
 with the change that needs them.
 
+## Check that recordings were not edited by hand
+
+```sh
+tools/oracle/oracle record --check testdata/compat
+```
+
+Re-records every case in memory and writes nothing. For each case whose committed
+`expected/` member differs from what GitLab's code answers now (ignoring `recorded_at`),
+it prints `DIFFERS <case>: ... differs from GitLab's answer at <field path>` and the
+command exits 1; a case with no recording for the pin also fails. It passes on the
+committed corpus. It needs the oracle environment, so it is not in `mise run check`: the
+weekly workflow `.github/workflows/oracle-recheck.yml` builds the container
+(`tools/oracle/Dockerfile`) and runs it, and `mise run oracle-check` does the same
+locally with docker. A failure means either a hand edit (re-record to undo it) or drift.
+
 Both commands refuse to run on another Ruby or another GitLab commit than the pin;
 `--allow-unpinned` lifts the commit check for experiments, never for committed fixtures.
 `--gitlab DIR` overrides `GITLAB_DIR`.

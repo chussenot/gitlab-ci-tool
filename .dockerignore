@@ -1,0 +1,7 @@
+# The oracle image needs only gitlab-pin.yaml and tools/oracle (tools/oracle/Dockerfile).
+.git
+.beads
+.pact
+.claude
+dist
+site
