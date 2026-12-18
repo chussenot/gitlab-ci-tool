@@ -36,7 +36,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
 | `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check --format gitlab` (the CI Lint JSON) is not implemented yet |
-| `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes` |
+| `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job` |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 
 Standard output carries only the result. In text mode the diagnostics of every command

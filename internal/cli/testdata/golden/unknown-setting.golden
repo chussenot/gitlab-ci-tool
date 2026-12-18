@@ -1,7 +1,7 @@
 exit: 3
 --- stdout ---
 --- stderr ---
-gitlab-ci-tool: --setting: unknown setting "no_such_setting" (known: max_yaml_size_bytes, max_yaml_depth, ci_max_includes, ci_max_total_yaml_size_bytes)
+gitlab-ci-tool: --setting: unknown setting "no_such_setting" (known: max_yaml_size_bytes, max_yaml_depth, ci_max_includes, ci_max_total_yaml_size_bytes, ci_max_caches_per_job)
 
 gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
 

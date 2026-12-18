@@ -65,6 +65,7 @@ func TestDefaultProfile(t *testing.T) {
 		{"MaxYAMLDepth", int64(p.MaxYAMLDepth), 100},
 		{"MaxIncludes", int64(p.MaxIncludes), 150},
 		{"MaxTotalYAMLSizeBytes", p.MaxTotalYAMLSizeBytes, 314572800},
+		{"MaxCachesPerJob", int64(p.MaxCachesPerJob), 4},
 		{"MaxExtendsNesting", int64(p.MaxExtendsNesting), 10},
 		{"MaxWarnings", int64(p.MaxWarnings), 25},
 		{"MaxInterpolationBlocks", int64(p.MaxInterpolationBlocks), 10000},
@@ -97,6 +98,7 @@ func TestWithSetting(t *testing.T) {
 		{SettingMaxYAMLDepth, "7", func(p Profile) bool { return p.MaxYAMLDepth == 7 }},
 		{SettingCIMaxIncludes, "3", func(p Profile) bool { return p.MaxIncludes == 3 }},
 		{SettingCIMaxTotalYAMLSizeByte, "99", func(p Profile) bool { return p.MaxTotalYAMLSizeBytes == 99 }},
+		{SettingCIMaxCachesPerJob, "2", func(p Profile) bool { return p.MaxCachesPerJob == 2 }},
 	}
 	for _, c := range cases {
 		got, err := base.WithSetting(c.name, c.value)

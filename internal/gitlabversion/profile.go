@@ -13,6 +13,7 @@ const (
 	SettingMaxYAMLDepth           = "max_yaml_depth"
 	SettingCIMaxIncludes          = "ci_max_includes"
 	SettingCIMaxTotalYAMLSizeByte = "ci_max_total_yaml_size_bytes"
+	SettingCIMaxCachesPerJob      = "ci_max_caches_per_job"
 )
 
 // Profile holds the limits, settings and feature-flag defaults of the pinned
@@ -38,6 +39,10 @@ type Profile struct {
 	// application_setting_implementation.rb:60 (314572800 = 2 MiB * 150);
 	// enforced lib/gitlab/ci/config/external/context.rb:70-71, mapper/verifier.rb:70.
 	MaxTotalYAMLSizeBytes int64
+	// MaxCachesPerJob is ci_max_caches_per_job: the most items a job's `cache:`
+	// array may have. application_setting_implementation.rb:334;
+	// enforced lib/gitlab/ci/config/entry/caches.rb:16-18.
+	MaxCachesPerJob int
 
 	// MaxExtendsNesting is the deepest extends ancestry; a constant, not a
 	// setting. lib/gitlab/ci/config/extendable/entry.rb:14,96 (MAX_NESTING_LEVELS).
@@ -92,6 +97,7 @@ func DefaultProfile() Profile {
 		MaxYAMLDepth:            100,
 		MaxIncludes:             150,
 		MaxTotalYAMLSizeBytes:   314572800,
+		MaxCachesPerJob:         4,
 		MaxExtendsNesting:       10,
 		MaxWarnings:             25,
 		MaxInterpolationBlocks:  10000,
@@ -105,8 +111,9 @@ func DefaultProfile() Profile {
 type UnknownSettingError struct{ Name string }
 
 func (e *UnknownSettingError) Error() string {
-	return fmt.Sprintf("unknown setting %q (known: %s, %s, %s, %s)", e.Name,
-		SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte)
+	return fmt.Sprintf("unknown setting %q (known: %s, %s, %s, %s, %s)", e.Name,
+		SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte,
+		SettingCIMaxCachesPerJob)
 }
 
 // InvalidSettingError reports a value that is not a positive integer.
@@ -121,7 +128,8 @@ func (e *InvalidSettingError) Error() string {
 // *UnknownSettingError or *InvalidSettingError, and leaves the receiver intact.
 func (p Profile) WithSetting(name, value string) (Profile, error) {
 	switch name {
-	case SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte:
+	case SettingMaxYAMLSizeBytes, SettingMaxYAMLDepth, SettingCIMaxIncludes, SettingCIMaxTotalYAMLSizeByte,
+		SettingCIMaxCachesPerJob:
 	default:
 		return p, &UnknownSettingError{Name: name}
 	}
@@ -145,6 +153,11 @@ func (p Profile) WithSetting(name, value string) (Profile, error) {
 		out.MaxIncludes = int(n)
 	case SettingCIMaxTotalYAMLSizeByte:
 		out.MaxTotalYAMLSizeBytes = n
+	case SettingCIMaxCachesPerJob:
+		if n > int64(int(^uint(0)>>1)) {
+			return p, &InvalidSettingError{Name: name, Value: value}
+		}
+		out.MaxCachesPerJob = int(n)
 	}
 	return out, nil
 }
