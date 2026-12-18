@@ -105,6 +105,7 @@ nav:
           - explanation/decisions/0007-pin-upstream-gitlab-version.md
           - explanation/decisions/0008-oracle-strategy.md
           - explanation/decisions/0009-scope-config-processing-vs-pipeline-simulation.md
+          - explanation/decisions/0010-origins-and-routes.md
       - Phase 0 study:
           - explanation/research/index.md
           - Source map: explanation/research/source-map.md
