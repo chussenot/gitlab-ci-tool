@@ -5,6 +5,9 @@
 # the pin that is neither mapped nor listed here. Only EE file names are
 # listed: nothing is ported or copied from ee/ (decision gct-czm), and an EE
 # behaviour the tool has is implemented from oracle recordings, named in the reason.
+ee/lib/ee/gitlab/ci/config/entry/job.rb | EE keys of a job (secrets, identity, dast_configuration), implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar, identity-*.txtar, ee-dast-*.txtar
+ee/lib/ee/gitlab/ci/config/entry/need.rb | EE bridge and cross-project needs, implemented from recordings (gct-t3a.5), not ported: testdata/compat/keywords/ee-needs-*.txtar
+ee/lib/ee/gitlab/ci/config/entry/needs.rb | EE limit on cross-project needs, implemented from recordings (gct-t3a.5), not ported: testdata/compat/keywords/ee-needs-project-*.txtar
 ee/lib/gitlab/ci/config/entry/akeyless/secret.rb | EE secrets provider, not a key of a secret as recorded (secrets-akeyless-key.txtar): not implemented
 ee/lib/gitlab/ci/config/entry/aws_secrets_manager/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
 ee/lib/gitlab/ci/config/entry/azure_key_vault/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar

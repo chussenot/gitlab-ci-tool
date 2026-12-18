@@ -400,13 +400,13 @@ entries:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 207-218
   - go: internal/entry/keyword/needs.go
+    note: "the limit on cross-project needs comes from recordings: testdata/compat/keywords/ee-needs-project-*.txtar"
     upstream:
       - path: lib/gitlab/ci/config/entry/needs.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/needs.rb
   - go: internal/entry/keyword/need.go
+    note: "the bridge and cross-project needs come from recordings: testdata/compat/keywords/ee-needs-*.txtar"
     upstream:
       - path: lib/gitlab/ci/config/entry/need.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/need.rb
   - go: internal/entry/keyword/rules.go
     upstream:
       - path: lib/gitlab/ci/config/entry/rules.rb
