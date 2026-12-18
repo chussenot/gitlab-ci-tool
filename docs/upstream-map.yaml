@@ -262,6 +262,8 @@ entries:
       - path: lib/gitlab/ci/config/external/file/template.rb
       - path: lib/gitlab/ci/config/external/context.rb
         lines: 108-122
+      - path: lib/gitlab/ci/pipeline/chain/config/process.rb
+        lines: 33-40
   - go: internal/include/ruby.go
     note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
     upstream:
@@ -648,7 +650,9 @@ entries:
       - path: lib/gitlab/template/base_template.rb
         lines: 22-24
       - path: lib/gitlab/path_traversal.rb
-        lines: 10-12
+        lines: 12-34
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
+        lines: 20-27
   - go: internal/source/online/online.go
     note: "the http source of lock --allow-network: File::Remote's timeouts and status handling (a 4xx is locked as GitLab's error; a 5xx, a timeout or a connection error is not locked); one attempt where GitLab retries; the address, redirect and credential rules are the tool's own"
     upstream:

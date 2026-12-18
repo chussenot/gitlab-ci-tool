@@ -79,7 +79,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (44 of 45 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
-| `include.template` | `template:` from the pinned version's bundle | Partial (30 of 31 cases pass) | slice 4 |
+| `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
 | `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Implemented | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Implemented | slice 4 |

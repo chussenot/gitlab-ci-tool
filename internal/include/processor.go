@@ -4,6 +4,7 @@
 // Upstream: lib/gitlab/ci/config/external/file/local.rb
 // Upstream: lib/gitlab/ci/config/external/file/template.rb
 // Upstream: lib/gitlab/ci/config/external/context.rb:108-122
+// Upstream: lib/gitlab/ci/pipeline/chain/config/process.rb:33-40
 
 package include
 
@@ -280,8 +281,18 @@ func (p *processor) verify(files []*file, lvl *level) {
 		p.validateLocation(f, lvl)
 	}
 
-	// Pass 2 (context and content preloading) has no observable effect for
-	// local files; pass 3 fetches, loads, expands and measures each file.
+	// Pass 2 (context and content preloading): reading a template checks its
+	// name, which raises past Config; nothing else is observable.
+	for _, f := range files {
+		if f.valid() && f.kind == source.KindTemplate {
+			if _, _, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix)); err != nil {
+				p.templateRaised(f, lvl, err)
+				return
+			}
+		}
+	}
+
+	// Pass 3 fetches, loads, expands and measures each file.
 	for _, f := range files {
 		if p.aborted {
 			return
@@ -586,17 +597,30 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 	return fetched, true
 }
 
-// fetchTemplate reads an include:template file from the vendored bundle
-// (File::Template#content, validate_content_presence!).
-func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
-	content, ok, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))
-	if err != nil {
-		// GitLab raises Gitlab::PathTraversal::PathTraversalAttackError, which
-		// Config does not rescue: there is no GitLab message to reproduce.
+// correlationID stands for the request's correlation id (Labkit) in
+// GitLab's catch-all error, different on every real request: the oracle's
+// fixed one.
+const correlationID = "00000000000000000000000000"
+
+// templateRaised is the exception a template name's path check raises in
+// pass 2: Chain::Config::Process turns it into its catch-all error, the
+// pipeline's only one; the CI Lint, which rescues nothing, has no result.
+func (p *processor) templateRaised(f *file, lvl *level, err error) {
+	p.aborted = true
+	if p.opts.Mode == ModeLint {
 		f.status = EdgeUnsupported
-		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v", f.shown, err))
-		return nil, false
+		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v: GitLab raises, and the CI Lint returns no result", f.shown, err))
+		return
 	}
+	p.add(p.fileDiag(diag.INCTemplatePath, f, lvl, "Undefined error ("+correlationID+")",
+		fmt.Sprintf("%s: %v: GitLab raises, and pipeline creation fails with its catch-all error", f.shown, err)))
+}
+
+// fetchTemplate reads an include:template file from the vendored bundle
+// (File::Template#content, validate_content_presence!); pass 2 has checked
+// its name.
+func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
+	content, ok, _ := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))
 	if !ok || source.Blank(content) {
 		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
 			fmt.Sprintf("Included file `%s` is empty or does not exist!", f.shown),

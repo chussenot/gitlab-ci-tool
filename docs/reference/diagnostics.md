@@ -154,6 +154,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC019` | error | Component include in a file without a project | `Unable to use components outside of a project context` |
 | `INC020` | error | Component not resolved | `Component '<address>' - <reason>` |
 | `INC021` | error | Artifact include outside a child pipeline | `Including configs from artifacts is only allowed when triggering child pipelines` |
+| `INC022` | error | Template name fails the path check | `Undefined error (<correlation id>)` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -176,6 +177,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC019`** (`diag.INCComponentNoProject`): A file included by `template:` or `remote:` has no project, so a `component:` include inside it is refused. Upstream: `lib/gitlab/ci/config/external/file/component.rb:57`.
 - **`INC020`** (`diag.INCComponent`): The lock entry of a `component:` include records GitLab's failure: an address of another instance, a `~latest` or partial version of a project that is not a catalog resource, or no template at the resolved version (`content not found`). Upstream: `lib/gitlab/ci/config/external/file/component.rb:61`.
 - **`INC021`** (`diag.INCArtifact`): `artifact:` includes resolve only in a child pipeline triggered with `trigger:include`, which the tool does not analyse. Upstream: `lib/gitlab/ci/config/external/file/artifact.rb:51`.
+- **`INC022`** (`diag.INCTemplatePath`): A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
 
 ## `EXT`
 

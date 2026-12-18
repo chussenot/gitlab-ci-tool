@@ -254,6 +254,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
   content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`
   (`SRC010`): see [Lock external includes](../how-to/lock-external-includes.md);
+- in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
+  template directory once URL-decoded, for example), on which the CI Lint returns no result
+  (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

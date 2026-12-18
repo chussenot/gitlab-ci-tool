@@ -1,16 +1,17 @@
 // Upstream: lib/gitlab/template/finders/global_template_finder.rb
 // Upstream: lib/gitlab/template/gitlab_ci_yml_template.rb:4-62
 // Upstream: lib/gitlab/template/base_template.rb:22-24
-// Upstream: lib/gitlab/path_traversal.rb:10-12
+// Upstream: lib/gitlab/path_traversal.rb:12-34
+// Upstream: gems/gitlab-utils/lib/gitlab/utils.rb:20-27
 
 package source
 
 import (
 	"embed"
 	"errors"
-	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // The bundle under templates/ holds verbatim copies of GitLab's CI templates
@@ -36,10 +37,12 @@ const TemplateSuffix = ".gitlab-ci.yml"
 // puts it, and a newline, before the file's bytes.
 const templateDescription = "# This file is a template, and might need editing before it works on your project."
 
-// ErrTemplatePathTraversal reports that the template name matches
-// Gitlab::PathTraversal's pattern, for which GitLab raises
-// PathTraversalAttackError, an error Config does not rescue.
-var ErrTemplatePathTraversal = errors.New("path traversal in template name")
+// ErrTemplatePathTraversal reports that Gitlab::PathTraversal.check_path_traversal!
+// raises on the template name: decoded, it climbs out of the template
+// directory or holds a newline (PathTraversalAttackError), it was encoded
+// twice (Gitlab::Utils::DoubleEncodingError), or it is not valid UTF-8 (the
+// pattern match raises ArgumentError). Config rescues none of them.
+var ErrTemplatePathTraversal = errors.New("the template name fails GitLab's path check")
 
 // The categories of GitlabCiYmlTemplate.categories, in lookup order, as
 // directories of the bundle; "SAST" adds "Security" for its own file name
@@ -63,10 +66,6 @@ var pathTraversal = regexp.MustCompile(`(?s)^(\.{1,2})$|^\.\.[/\\]|[/\\]\.\.$|[/
 // TemplateSuffix), with GitLab's description line before it, or ok=false when
 // no template has that name. A name that matches the path traversal pattern
 // fails with ErrTemplatePathTraversal.
-//
-// shortcut: the name is URL-decoded with net/url, Ruby's CGI.unescape
-// semantics for "+" and bad escapes are not checked against Gitlab::Utils;
-// verify when a fixture records a percent-encoded template name.
 func FindTemplate(name string) (content []byte, ok bool, err error) {
 	_, content, ok, err = LookupTemplate(name)
 	return content, ok, err
@@ -82,11 +81,10 @@ func LookupTemplate(name string) (path string, content []byte, ok bool, err erro
 		}
 	}
 	file := name + TemplateSuffix
-	decoded := file
-	if d, derr := url.QueryUnescape(file); derr == nil {
-		decoded = d
-	}
-	if pathTraversal.MatchString(decoded) {
+	// Gitlab::Utils.decode_path, then the pattern; the lookup uses the name
+	// as written.
+	decoded := cgiUnescape(file)
+	if decoded != cgiUnescape(decoded) || !utf8.ValidString(decoded) || pathTraversal.MatchString(decoded) {
 		return "", nil, false, ErrTemplatePathTraversal
 	}
 	categories := templateCategories
@@ -108,4 +106,36 @@ func LookupTemplate(name string) (path string, content []byte, ok bool, err erro
 		return p, append([]byte(templateDescription+"\n"), b...), true, nil
 	}
 	return "", nil, false, nil
+}
+
+// cgiUnescape is CGI.unescape: "+" is a space, "%" and two hex digits the
+// byte they spell; anything else, a malformed escape included, is kept.
+func cgiUnescape(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '+':
+			b.WriteByte(' ')
+		case c == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]):
+			b.WriteByte(unhex(s[i+1])<<4 | unhex(s[i+2]))
+			i += 2
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+func isHex(c byte) bool {
+	return '0' <= c && c <= '9' || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F'
+}
+
+func unhex(c byte) byte {
+	switch {
+	case c <= '9':
+		return c - '0'
+	case c <= 'F':
+		return c - 'A' + 10
+	}
+	return c - 'a' + 10
 }
