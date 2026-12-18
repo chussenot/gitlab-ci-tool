@@ -12,6 +12,12 @@
 #         - path: lib/gitlab/ci/config/entry/image.rb
 #           lines: 10-48                        # optional, 1-based, inclusive
 #
+# A path `gem:<name>-<version>/<path in the gem>` names a file of a gem GitLab
+# depends on; with a checkout, the check verifies that GitLab's Gemfile.lock pins
+# that version (the gem's files are not in the checkout). A `go:` path that is not
+# a Go file, with one upstream path, is a verbatim copy; with a checkout, the
+# check compares its bytes with the upstream file.
+#
 version: 1
 entries:
   - go: internal/engine/engine.go
@@ -412,3 +418,36 @@ entries:
     note: "the syntax of variables expressions is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/policy.rb
+  - go: internal/jsonschema/jsonschema.go
+    note: "json_schemer 2.4.0 (MIT, David Harsha), only the keywords, classic output and templates the vendored schemas use (ADR-0012)"
+    upstream:
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/schema.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/result.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/location.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/core.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/applicator.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft202012/vocab/validation.rb
+      - path: gem:json_schemer-2.4.0/lib/json_schemer/draft7/vocab.rb
+  - go: internal/jsonschema/schemas.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/imageable/executor_opts.json
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/dashboard.json
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/managed_resources.json
+      - path: app/validators/json_schemas/ci_job_definition_run_steps.json
+  - go: internal/jsonschema/schemas/executor_opts.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/imageable/executor_opts.json
+  - go: internal/jsonschema/schemas/dashboard.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/dashboard.json
+  - go: internal/jsonschema/schemas/managed_resources.json
+    upstream:
+      - path: lib/gitlab/ci/config/entry/schemas/kubernetes/managed_resources.json
+  - go: internal/jsonschema/schemas/ci_job_definition_run_steps.json
+    upstream:
+      - path: app/validators/json_schemas/ci_job_definition_run_steps.json
+  - go: internal/entry/jsonschema.go
+    note: "JsonSchemaValidator with detail_errors and hash_conversion; Oj's rails-mode dump is reproduced for the size limit, not byte for byte"
+    upstream:
+      - path: app/validators/json_schema_validator.rb

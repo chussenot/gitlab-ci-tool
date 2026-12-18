@@ -100,8 +100,10 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 
 - `rules:if` and `only:variables` expressions;
 - Onigmo regular expressions in `rules:changes` and `rules:exists`;
-- keys GitLab validates with a JSON schema: `image:docker`, `image:kubernetes`,
-  `environment:kubernetes` (`managed_resources`, `dashboard`) and `run`;
+- a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
+  `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
+  as GitLab converts it (a non-finite float, a binary string); every other value is checked
+  against GitLab's schema, with GitLab's messages;
 - the `parallel` of a need;
 - the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`, `secrets`,
   `coverage`, the content of `trigger`, `parallel`, `publish`, `identity`,

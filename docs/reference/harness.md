@@ -112,6 +112,10 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
   the `package` clause, with one `// Upstream: <gitlab path>` line per GitLab file (a
   `:FROM-TO` suffix is allowed). The test in `tools/upstream` fails when such a path is not
   listed for that file, or for a directory containing it, in the map.
+- A path `gem:<name>-<version>/<path in the gem>` names a file of a gem GitLab depends on
+  (the `json_schemer` port); with a checkout, the check verifies that GitLab's `Gemfile.lock`
+  pins that version. A mapped file that is not Go (a vendored schema) is a verbatim copy; with
+  a checkout, the check compares its bytes with the upstream file.
 
 | Command | Does |
 |---|---|

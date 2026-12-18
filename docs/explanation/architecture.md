@@ -130,6 +130,7 @@ internal/
   inject/                    recorded server-side injections (later)
   entry/                     Entry framework: node kinds, validators, :new/:composed passes, gating, inheritance
     keyword/                 one file per GitLab keyword entry (root, jobs, job, bridge, image, cache, rules, …)
+  jsonschema/                json_schemer subset and the vendored GitLab schemas (run, executor_opts, kubernetes)
   normalize/                 parallel / parallel:matrix expansion
   logic/                     logical validations, DAG cycle detection
   expr/                      CI expression language (rules:if): lexer, parser, evaluator, Ruby truthiness
@@ -171,7 +172,7 @@ L4  explain · render · simulate
 L3  engine
 L2  include · extends · reference · edgestages · inject · entry/keyword · normalize · logic · interp
 L1  source · rules · entry · expr · vars · yamlx
-L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml
+L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml · jsonschema
 ```
 
 - `prov` imports nothing from this module. `tree` imports `prov` and `rubycompat/rstr` (Ruby's String and Symbol inspect, which its Ruby `to_s`/`inspect` of keys needs). `diag` imports `prov`.

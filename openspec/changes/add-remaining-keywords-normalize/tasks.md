@@ -35,8 +35,8 @@ is copied.
 
 ## 6. Decide how JSON-schema keys are checked (gct-zu8)
 
-- [ ] 6.1 Record `json_schemer` messages for every schema key and compare at least two Go libraries and a hand port of the schemas on them; verify the comparison table is in the ADR
-- [ ] 6.2 Write the ADR in `docs/explanation/decisions/` with the person's decision, per key: library, hand port or category comparison; verify it is listed in the index
+- [x] 6.1 Record `json_schemer` messages for every schema key and compare at least two Go libraries and a hand port of the schemas on them; verify the comparison table is in the ADR
+- [x] 6.2 Write the ADR in `docs/explanation/decisions/` with the person's decision (ADR-0012, option 1: a port of `json_schemer` over the vendored schemas, for every key); verify it is listed in the index
 
 ## 7. Implement the remaining entries (gct-d4r)
 
@@ -47,7 +47,8 @@ is copied.
 
 ## 8. Implement the JSON-schema keys (gct-2hn)
 
-- [ ] 8.1 Apply the ADR's choice to `run`, `executor_opts` (image and services) and the kubernetes schemas, pinning any new dependency as the ADR requires; verify the `schema-validated-keys` scenarios under the ADR's comparison policy
+- [ ] 8.1 Vendor the four pinned schema files (upstream path and commit recorded) and port the subset of `json_schemer` 2.4.0 they use, with its MIT notice, in a leaf package listed in `internal/archtest`; verify a test loads each schema and fails on a keyword the port lacks
+- [ ] 8.2 Check `run`, `executor_opts` (image and services) and the kubernetes schemas with the port, with the 64 KiB size limit of the kubernetes keys; verify the `schema-validated-keys` scenarios byte-exact and that the corpus cases blocked only by these keys pass
 
 ## 9. Implement the EE entries (gct-xi9)
 

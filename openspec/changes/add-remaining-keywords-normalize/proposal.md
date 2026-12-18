@@ -40,7 +40,8 @@ What remains was established from the code and the corpus, not from the plan alo
   from EE oracle recordings only.
 - The keys GitLab checks against a JSON schema (`run`, `image`/`services` `docker` and
   `kubernetes`, `environment:kubernetes:managed_resources` and `:dashboard`): their observable
-  behaviour. How the tool checks them is the open ADR `gct-zu8`, not chosen here.
+  behaviour, checked by a port of `json_schemer` 2.4.0 over the vendored schema files
+  (ADR-0012, decided by `gct-zu8`).
 - Stage 7, normalisation: jobs expanded per `parallel` instance and matrix row, generated names
   and order, `needs` and `dependencies` rewritten, matrix interpolation in `needs`, the
   normaliser's joined error, and a `matrix-expand` derivation naming the row.
@@ -89,5 +90,5 @@ not implemented (`entry-parity`). Archive `add-entry-validation` first.
 - `internal/diag` registers `NRM` codes and more `KEY`/`LOG` codes; the diagnostics page is
   regenerated. `tools/compatgen/features.txt` splits `keyword.other` into per-keyword ids.
 - `tools/oracle`: EE recordings (`gct-1xd`), the `identity` crash (`gct-t3a.1`).
-- `docs/upstream-map.yaml` gains one line per ported file. A runtime dependency is possible
-  only if the ADR of `gct-zu8` chooses one.
+- `docs/upstream-map.yaml` gains one line per ported file, gem files included. No runtime
+  dependency is added (ADR-0012).

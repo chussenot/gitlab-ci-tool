@@ -168,3 +168,33 @@ func TestCheckAgainstGitlabAndDiff(t *testing.T) {
 		t.Errorf("without a checkout only the Go path is checked, got %v", probs)
 	}
 }
+
+// TestGemAndVerbatimSources: a gem: source is checked against Gemfile.lock,
+// and a mapped non-Go file must be a byte-for-byte copy of its upstream.
+func TestGemAndVerbatimSources(t *testing.T) {
+	root, gl := t.TempDir(), t.TempDir()
+	write := func(p, body string) {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(gl, "Gemfile.lock"), "GEM\n  specs:\n    json_schemer (2.4.0)\n      hana (~> 1.3)\n")
+	write(filepath.Join(gl, "lib/s.json"), "{}\n")
+	write(filepath.Join(root, "internal/p/p.go"), "package p\n")
+	write(filepath.Join(root, "internal/p/s.json"), "{}\n")
+	m, err := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: gem:json_schemer-2.4.0/lib/json_schemer/result.rb\n  - go: internal/p/s.json\n    upstream:\n      - path: lib/s.json\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if probs := Check(root, gl, m); len(probs) != 0 {
+		t.Fatalf("clean map: %v", probs)
+	}
+	write(filepath.Join(root, "internal/p/s.json"), "{ }\n")
+	bad, _ := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: gem:json_schemer-2.5.0/lib/json_schemer/result.rb\n      - path: gem:json_schemer/lib/x.rb\n  - go: internal/p/s.json\n    upstream:\n      - path: lib/s.json\n"))
+	if probs := Check(root, gl, bad); len(probs) != 3 {
+		t.Errorf("want 3 problems (unpinned version, malformed gem path, changed copy), got %v", probs)
+	}
+}

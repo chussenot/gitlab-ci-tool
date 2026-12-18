@@ -17,7 +17,7 @@ Constraints:
   recorded output (decision `gct-czm`).
 - The GitLab view is byte-exact; anything the tool does not reproduce is a `TOOL` diagnostic
   and an incomplete result, never an approximation (ADR-0006).
-- No new runtime dependency unless the ADR of `gct-zu8` chooses one.
+- No new runtime dependency: ADR-0012 ports the part of `json_schemer` the pinned schemas use.
 - Feature flags and settings come from the `gitlabversion.Profile`, at their upstream
   defaults (`ci_parallel_matrix_value_alias` and `ci_check_limits_during_job_normalization`
   off).
@@ -62,15 +62,18 @@ value comes from a recording, and a shape without a recording stays `TOOL`;
 `docs/upstream-map.yaml` names the recordings they were derived from. Alternative rejected: reading `ee/` to write the port, which the
 licence decision excludes.
 
-### D3. The JSON-schema mechanism stays open; the behaviour does not
+### D3. JSON-schema keys: a port of json_schemer over the vendored schemas (ADR-0012)
 
-The specs fix what any mechanism must show: a valid value gives nothing, an invalid one gives
-GitLab's message list, at GitLab's place in the validation order. The one change the ADR may
-make is to compare some key by category, through a fixture-format policy registered for that
-key. Until the ADR is accepted the keys keep their `TOOL`. The recorded messages
-(`run object at `/0` is missing required properties: step`, `executor opts object property at
-`/kubernetes/opt` is a disallowed additional property`) are the evidence the ADR compares
-candidates on. Alternative rejected: choosing here, which the plan assigns to a person.
+ADR-0012 (accepted, option 1) settles the mechanism: the four schema files of the pin are
+vendored verbatim (MIT, from `lib/` and `app/`, none from `ee/`) and the subset of
+`json_schemer` 2.4.0 they use is ported (keyword evaluation order, `classic` error flattening,
+message templates), so the GitLab view of these keys is byte-exact, order and duplicates
+included. A schema that uses a keyword the port lacks fails when it is loaded, in a test, and is
+never approximated. No dependency is added. The recorded messages (`run object at `/0` is
+missing required properties: step`, `executor opts object property at `/kubernetes/opt` is a
+disallowed additional property`) are the fixtures. Alternatives rejected in the ADR: a Go JSON
+Schema library (validity only, not the messages), a hand port per schema, and a comparison by
+category (permanent known differences).
 
 ### D4. Normalisation builds new jobs that point back at the composed ones
 
@@ -136,8 +139,9 @@ which leaves the matrix rows of slice-2 keywords reporting failures that belong 
 
 ## Risks / Trade-offs
 
-- [`json_schemer` messages are hard to reproduce for every schema] → the ADR decides per key;
-  category comparison is allowed and visible in the fixture format.
+- [`json_schemer` messages are hard to reproduce for every schema] → ADR-0012 ports the
+  library's evaluation for the keywords the pinned schemas use; a schema needing more fails a
+  test at load time instead of being approximated.
 - [The EE oracle cannot record some EE behaviour (`identity` crashes)] → those parts stay
   `TOOL`; the bug is its own bead.
 - [Matrix expansion is quadratic in jobs × needs] → a 200-instance matrix is benchmarked
