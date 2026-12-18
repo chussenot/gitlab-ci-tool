@@ -1,0 +1,148 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/online"
+)
+
+// runLock is `lock [FILE]`: run the analysis up to include expansion, serve
+// every external request from the lockfile, the template bundle or, with
+// --allow-network, the network, and write .gitlab-ci-tool.lock and its store
+// (the lockfile spec of add-inputs-includes-lockfile).
+//
+// Exit codes: 0 every request is locked; 1 a certain GitLab error stops
+// include expansion before every request is known (nothing is written); 2 a
+// request stays unresolved (what was resolved is written, earlier pins of
+// requests not seen are kept, and --locked on a stale lockfile, which
+// writes nothing); 3 usage or internal error.
+func runLock(inv *invocation) (int, error) {
+	fs := newFlagSet("lock")
+	c := &config{cmd: "lock"}
+	c.register(fs)
+	var allowNetwork, allowPrivate, update bool
+	var tokenEnv string
+	fs.BoolVar(&allowNetwork, "allow-network", false, "resolve through the network")
+	fs.BoolVar(&allowPrivate, "allow-private-network", false, "allow non-public addresses")
+	fs.BoolVar(&update, "update", false, "resolve every request again")
+	fs.StringVar(&tokenEnv, "token-env", "GITLAB_TOKEN", "environment variable holding the GitLab token")
+	pos, help, err := parse(fs, inv.args)
+	if err != nil {
+		return 0, err
+	}
+	if help {
+		fmt.Fprint(inv.stdout, usageText)
+		return 0, nil
+	}
+	switch {
+	case c.offline && allowNetwork:
+		return 0, briefUsagef("lock", "--offline and --allow-network conflict: one forbids the network, the other allows it")
+	case tokenEnv == "":
+		return 0, briefUsagef("lock", "--token-env: want the name of an environment variable")
+	}
+	if _, err := c.checkFormat([]string{"text"}, nil); err != nil {
+		return 0, err
+	}
+	now := inv.env.Now
+	if now == nil {
+		now = time.Now
+	}
+	var sess *lock.Session
+	c.newSource = func(lf *lock.File, ectx evalctx.Context, prof gitlabversion.Profile) lock.Source {
+		sess = &lock.Session{Dir: c.dir, Old: lf, Now: now, Keep: lf != nil && !update && c.stale(lf) == ""}
+		if allowNetwork {
+			sess.Resolver = online.New(online.Options{ServerFQDN: ectx.ServerFQDN, Token: os.Getenv(tokenEnv),
+				AllowPrivate: allowPrivate, MaxBytes: prof.MaxYAMLSizeBytes, Transport: inv.env.Transport})
+		}
+		return sess
+	}
+	s, err := c.run(inv, pos, prov.StageIncluded)
+	if err != nil {
+		return 0, err
+	}
+	// --locked: a stale lockfile or template entry is an error, as for
+	// check; lock writes nothing rather than resolve it again.
+	refused := ""
+	if c.locked {
+		refused = c.stale(s.lockFile)
+	}
+	// The include stage reads templates from the bundle itself; their
+	// entries record the bundle's digest for drift.
+	for _, d := range s.res.Registry.Docs() {
+		if d.Kind != source.KindTemplate {
+			continue
+		}
+		req := lock.Template(d.Location)
+		if e := s.lockFile.Entry(req.Key()); c.locked && refused == "" && e != nil && lock.TemplateStale(e) {
+			refused = fmt.Sprintf("%s: the bundled template differs from the one locked (%s)", e.Key, e.Digest)
+		}
+		if _, _, err := sess.Get(inv.ctx, req); err != nil {
+			s.res.Diags.Add(lockErrorDiag(err))
+		}
+	}
+	if refused != "" {
+		s.res.Diags.Add(diag.New(diag.SRCLockStaleRefused, prov.Path{}, nil).WithStage(prov.StageIncluded).
+			WithMessagef("%s; run gitlab-ci-tool lock without --locked to resolve it again", refused))
+		emitDiagnostics(inv, s)
+		fmt.Fprintf(inv.stdout, "%s: not written: stale under --locked\n", lock.FileName)
+		return diag.ExitIncomplete, nil
+	}
+	emitDiagnostics(inv, s)
+	certain, incomplete := false, false
+	for _, d := range s.res.Diags.All() {
+		if d.Stage > prov.StageIncluded {
+			continue
+		}
+		certain = certain || d.Reported && d.Certain && d.IsError()
+		incomplete = incomplete || d.Code.Info().Incomplete
+	}
+	// A recorded failure outcome is itself a certain GitLab error, and is
+	// what lock is for: it only stops lock when no entry explains it.
+	if certain && sess.Failures() == 0 {
+		fmt.Fprintf(inv.stdout, "%s: not written: the configuration has an error\n", lock.FileName)
+		return diag.ExitInvalid, nil
+	}
+	code := diag.ExitValid
+	if incomplete || sess.Unresolved() > 0 {
+		code = diag.ExitIncomplete
+	}
+	f := sess.File(lock.File{Tool: version(inv), GitLab: lock.GitLab{Version: gitlabversion.Current.Version,
+		Edition: gitlabversion.Current.Edition, Commit: gitlabversion.Current.Commit},
+		ContextDigest: c.contextDigest, GeneratedAt: now().UTC().Format(time.RFC3339)}, code != diag.ExitValid && sess.Keep)
+	written, err := lock.Write(c.dir, f, s.lockFile, sess.Objects())
+	if err != nil {
+		return 0, failf("writing %s: %v", lock.FileName, err)
+	}
+	state := "unchanged"
+	if written {
+		state = "written"
+	}
+	fmt.Fprintf(inv.stdout, "%s: %d entries, %s\n", lock.FileName, len(f.Entries), state)
+	return code, nil
+}
+
+// lockErrorDiag is the SRC diagnostic of a failed lock.Source Get.
+func lockErrorDiag(err error) diag.Diagnostic {
+	code := diag.SRCFetch
+	var le *lock.Error
+	if errors.As(err, &le) {
+		code = le.Code()
+	}
+	return diag.New(code, prov.Path{}, nil).WithStage(prov.StageIncluded).WithMessage(err.Error())
+}
+
+func version(inv *invocation) string {
+	if inv.env.Version == "" {
+		return "dev"
+	}
+	return inv.env.Version
+}

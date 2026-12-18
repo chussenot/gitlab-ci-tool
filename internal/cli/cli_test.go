@@ -178,7 +178,15 @@ var goldenCases = []goldenCase{
 	{"no-command", "threefile", nil, 3},
 	{"simulate", "threefile", []string{"simulate", "--context", "ctx.json"}, 3},
 	{"diff", "threefile", []string{"diff", "a", "b"}, 3},
-	{"lock", "threefile", []string{"lock"}, 3},
+	// lock writes into the fixture: only its usage errors are goldens here;
+	// lock_test.go runs it in temporary directories.
+	{"lock-offline-network", "threefile", []string{"lock", "--offline", "--allow-network"}, 3},
+	{"check-allow-network", "threefile", []string{"check", "--allow-network"}, 3},
+	// The lockfile fixtures are not under fixtures/, which every check
+	// --format gitlab test walks.
+	{"check-lockfile-version", "", []string{"check", "-C", "lockfiles/version"}, 3},
+	{"check-lock-stale", "", []string{"check", "-C", "lockfiles/stale"}, 0},
+	{"check-lock-stale-locked", "", []string{"check", "-C", "lockfiles/stale", "--locked"}, 2},
 	{"setting-applied", "local-chain", []string{"check", "--setting", "ci_max_includes=1"}, 1},
 	{"version", "threefile", []string{"version"}, 0},
 }

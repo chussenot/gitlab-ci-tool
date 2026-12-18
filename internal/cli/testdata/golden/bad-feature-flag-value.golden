@@ -16,10 +16,11 @@ Commands:
   explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
   trace --job NAME [FILE]  Show the derivation of one job, key by key
   where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
+  lock [FILE]           Write .gitlab-ci-tool.lock: pin every external include
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
-Not implemented in this slice: diff, lock, simulate.
+Not implemented in this slice: diff, simulate.
 
 Flags of the configuration commands:
   -C DIR                repository root (default .)
@@ -31,7 +32,16 @@ Flags of the configuration commands:
   --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
                         CI variables include locations and include:rules read, the
                         changed paths of rules:changes; without it, none are set
+  --locked              a stale lockfile is an error (exit 2), not a warning
+  --offline             use no network: the default of every command
+
+Flags of lock (no other command uses the network):
+  --allow-network       resolve requests not locked over the network
+  --allow-private-network  allow loopback, private and link-local addresses
+  --update              resolve every request again
+  --token-env NAME      environment variable holding the GitLab token
+                        (default GITLAB_TOKEN; never written anywhere)
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
-            dump, trace, explain: stages 1-6), 1 certain error,
-            2 incomplete, 3 usage or internal error.
+            dump, trace, explain: stages 1-6; lock: every request
+            locked), 1 certain error, 2 incomplete, 3 usage or internal error.

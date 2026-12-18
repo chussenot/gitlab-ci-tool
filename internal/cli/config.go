@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
@@ -18,6 +19,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 )
 
 // config holds the flags every configuration command shares.
@@ -30,6 +32,16 @@ type config struct {
 	settings multiFlag
 	flags    multiFlag
 	context  string
+	// locked: --locked, a stale lockfile is an error. offline: --offline,
+	// the default stated (no command but lock --allow-network uses the
+	// network).
+	locked, offline bool
+	// contextDigest is the lockfile's context_digest of --context; "" without.
+	contextDigest string
+	// newSource builds the run's source of external content from the
+	// lockfile (nil when there is none), the context and the profile; nil
+	// means a lock.Reader. lock sets it to build its Session.
+	newSource func(*lock.File, evalctx.Context, gitlabversion.Profile) lock.Source
 }
 
 // register declares the shared flags on fs.
@@ -42,6 +54,8 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.Var(&c.settings, "setting", "NAME=VALUE")
 	fs.Var(&c.flags, "feature-flag", "NAME=BOOL")
 	fs.StringVar(&c.context, "context", "", "evaluation context file")
+	fs.BoolVar(&c.locked, "locked", false, "a stale lockfile is an error")
+	fs.BoolVar(&c.offline, "offline", false, "use no network (the default)")
 }
 
 // session is one engine run with everything the commands render from.
@@ -52,6 +66,10 @@ type session struct {
 	graph  *explain.Graph
 	format string
 	prof   gitlabversion.Profile
+	// lock serves the run's external content (gct-t5o passes it to the
+	// include stage); lockFile is the lockfile read, nil when none.
+	lock     lock.Source
+	lockFile *lock.File
 }
 
 // profile builds the GitLab profile from --setting and --feature-flag.
@@ -120,11 +138,18 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		if err == nil {
 			ectx, err = evalctx.Parse(data)
 		}
+		if err == nil {
+			c.contextDigest, err = lock.ContextDigest(data)
+		}
 		if err != nil {
 			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
 		}
 	}
 	ectx.Profile = prof
+	lf, err := lock.Read(c.dir)
+	if err != nil {
+		return nil, failf("%v", err)
+	}
 	wt, err := source.NewWorktree(c.dir)
 	if err != nil {
 		return nil, failf("-C %s: %v", c.dir, errors.Unwrap(err))
@@ -138,9 +163,84 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		}
 		return nil, failf("entry file %s: %v", entry, err)
 	}
+	var src lock.Source
+	if c.newSource != nil {
+		src = c.newSource(lf, ectx, prof)
+	} else {
+		src = lock.NewReader(c.dir, lf, c.locked && c.stale(lf) != "")
+	}
 	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Context: &ectx, Stop: stop})
 	t := docTable{reg: res.Registry, graph: res.Graph}
-	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof}, nil
+	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf}
+	if r, ok := src.(*lock.Reader); ok && lf != nil {
+		c.lockDiagnostics(s, r)
+	}
+	return s, nil
+}
+
+// lockDiagnostics reports what the lockfile says about the run: stale
+// (SRC009, or SRC010 under --locked), and its unused entries (SRC011, info or
+// a warning under --locked) when the include stage saw every request. The
+// exit code is recomputed with them.
+func (c *config) lockDiagnostics(s *session, r *lock.Reader) {
+	lf := s.lockFile
+	complete := includeComplete(s.res)
+	stale := diag.SRCLockStale
+	if c.locked {
+		stale = diag.SRCLockStaleRefused
+	}
+	add := func(d diag.Diagnostic) { s.res.Diags.Add(d.WithStage(prov.StageIncluded)) }
+	if why := c.stale(lf); why != "" {
+		add(diag.New(stale, prov.Path{}, nil).WithMessagef("%s; run gitlab-ci-tool lock to resolve it again", why))
+	}
+	seen := map[string]bool{}
+	for _, d := range s.res.Registry.Docs() {
+		key := lock.Template(d.Location).Key()
+		e := lf.Entry(key)
+		if d.Kind != source.KindTemplate || e == nil || seen[key] {
+			continue
+		}
+		seen[key] = true
+		r.Use(key)
+		if lock.TemplateStale(e) {
+			add(diag.New(stale, prov.Path{}, nil).WithMessagef("%s: the bundled template differs from the one locked (%s); the bundle is used; run gitlab-ci-tool lock", key, e.Digest))
+		}
+	}
+	if complete {
+		for _, e := range r.Unused() {
+			d := diag.New(diag.SRCLockUnused, prov.Path{}, nil).WithMessagef("%s: no request of the analysis uses this lock entry; gitlab-ci-tool lock removes it", e.Key)
+			if c.locked {
+				d = d.WithSeverity(diag.SeverityWarning)
+			}
+			add(d)
+		}
+	}
+	s.res.ExitCode = s.res.Diags.ExitCode(s.res.Complete)
+}
+
+// stale says why lf is stale for the pin and the context, "" when it is not.
+func (c *config) stale(lf *lock.File) string {
+	if lf == nil {
+		return ""
+	}
+	if why := lf.Stale(gitlabversion.Current, c.contextDigest); len(why) > 0 {
+		return lock.FileName + " is stale: " + strings.Join(why, "; ")
+	}
+	return ""
+}
+
+// includeComplete reports whether the include stage ran and saw every
+// request: no error and nothing incomplete up to it.
+func includeComplete(res *engine.Result) bool {
+	if res.Graph == nil {
+		return false
+	}
+	for _, d := range res.Diags.All() {
+		if d.Stage <= prov.StageIncluded && (d.IsError() || d.Code.Info().Incomplete) {
+			return false
+		}
+	}
+	return true
 }
 
 func entryReason(e *source.Error) string {

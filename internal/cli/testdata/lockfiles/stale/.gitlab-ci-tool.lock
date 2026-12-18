@@ -1,0 +1,12 @@
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "18.0.0",
+    "edition": "ee",
+    "commit": "0000000000000000000000000000000000000000"
+  },
+  "context_digest": null,
+  "generated_at": "2026-12-01T10:00:00Z",
+  "entries": []
+}

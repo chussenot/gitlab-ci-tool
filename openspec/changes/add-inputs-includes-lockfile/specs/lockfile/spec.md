@@ -105,11 +105,18 @@ A `project-tree` entry's key fields SHALL be `<project>@<ref>`; `request` SHALL 
 - **THEN** `lock` writes a `project-tree` entry for that project at the file's SHA (golden `lock-project-tree`)
 
 ### Requirement: A component entry pins a component address
-A `component` entry's key field SHALL be the expanded address; `request` SHALL hold `address`; `resolved` SHALL hold `project`, `sha`, `path` (`templates/<name>.yml` or `templates/<name>/template.yml`), `name`, `version` (empty unless a catalog release) and `reference` (the text after `@`); its content SHALL be the template file. Its failure SHALL be `component-error`, `failure.message` holding GitLab's text after `Component '<address>' - `.
+A `component` entry's key field SHALL be the expanded address; `request` SHALL hold `address`; `resolved` SHALL hold `project`, `sha`, `path` (`templates/<name>.yml` or `templates/<name>/template.yml`), `name`, `version` (empty unless a catalog release), `reference` (the text after `@`) and `step`; its content SHALL be the template file. Its failure SHALL be `component-error`, `failure.message` holding GitLab's text after `Component '<address>' - `.
 
 #### Scenario: Partial version
 - **WHEN** `lock --allow-network` resolves `gitlab.com/group/comp/build@1.2` to release `1.2.3`
 - **THEN** the entry's `resolved` holds `"version": "1.2.3"` and `"reference": "1.2"` (golden `lock-component`)
+
+### Requirement: A component entry records the step that matched
+A `component` entry's `resolved.step` SHALL be the step of ADR-0013's order that gave the SHA: `catalog` (a published catalog version), `release` (a release whose tag is the reference) or `ref` (any branch, tag or SHA).
+
+#### Scenario: Reference that is only a branch
+- **WHEN** `lock --allow-network` resolves `gitlab.com/group/comp/build@main` and `main` is neither a catalog version nor a release
+- **THEN** the entry's `resolved` holds `"step": "ref"` and `"version": ""`
 
 ### Requirement: A template entry records the bundled template for drift
 A `template` entry's key field SHALL be the template name; `request` SHALL hold `name`; `resolved` SHALL hold `name`, `path` (the path in the bundle) and `gitlab_version`; its content SHALL be the bundled file. It has no failure: a template not in the bundle is not locked.

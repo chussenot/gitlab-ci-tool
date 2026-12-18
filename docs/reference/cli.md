@@ -7,7 +7,8 @@ audience: users
 # Command line
 
 `gitlab-ci-tool` composes a GitLab CI configuration made of local files and explains
-where every value comes from. It never runs a pipeline and never uses the network.
+where every value comes from. It never runs a pipeline, and no command but
+[`lock --allow-network`](#lock) uses the network.
 `check` runs GitLab's stages 1 to 8, validates the keywords it supports and exits 0 only
 when it checked everything ([What `check` does not check](#what-check-does-not-check)).
 The design is in [Architecture §7](../explanation/architecture.md#7-command-line).
@@ -24,12 +25,13 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
-| `diff`, `lock`, `simulate` | Not implemented in this slice: an error and exit 3 |
+| `lock [FILE]` | Write `.gitlab-ci-tool.lock` and its content store: pin every external request of the configuration ([below](#lock)) |
+| `diff`, `simulate` | Not implemented in this slice: an error and exit 3 |
 
 ## Flags
 
 The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
-`where-used`) share these flags, which may come before or after the arguments.
+`where-used`, `lock`) share these flags, which may come before or after the arguments.
 
 | Flag | Meaning |
 |---|---|
@@ -40,6 +42,8 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
+| `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again |
+| `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 
 Standard output carries only the result. In text mode the diagnostics of every command
 but `check` go to standard error. JSON output is one object with `"schema":
@@ -86,7 +90,12 @@ $ gitlab-ci-tool check --format gitlab
 | 0 | No error, and the analysis was complete. For `check`: stages 1 to 8 ran, nothing out of scope was met and the GitLab view holds no error. For `dump`, `trace` and `explain`: stages 1 to 6 (every stage for a `trace` or `explain` answered from the normalised jobs or the builds) |
 | 1 | The GitLab view holds a certain error |
 | 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
-| 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
+| 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a lockfile that does not parse or has another `lockfile_version`, a command or format not implemented in this slice, or an internal error |
+
+`lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
+expansion before every request is known (it writes nothing), 2 when a request stays
+unresolved (it writes what it resolved and keeps the earlier pins it did not see) or
+`--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
 `dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
 error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
@@ -95,7 +104,8 @@ the merged configuration and exits 1.
 ## Context file
 
 `--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
-usage error naming the file and the field (exit 3). The tool reads no environment variable.
+usage error naming the file and the field (exit 3). The tool reads no environment variable
+but the token variable of `lock --allow-network`.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -112,6 +122,37 @@ masked value is masked in every message. `changed_paths` is the push's changed f
 `[]` means nothing changed; `--mode lint` ignores it, as CI Lint has no push. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
+
+## lock
+
+`lock [FILE]` runs stages 1 and 2 as `check` does, with the same flags, and writes
+`.gitlab-ci-tool.lock` at the repository root: one entry per external request (a remote
+URL, a project file, a project's file list, a component, a template), with its outcome, what
+it resolved to and the SHA-256 of its content, which goes to
+`.gitlab-ci-tool/store/sha256/<digest>`. Commit both. Every other command reads them and
+nothing else: an include with no entry, or a store object whose bytes no longer match, is a
+`SRC` error that makes the result incomplete (exit 2); a recorded failure, such as a
+missing project file, is GitLab's error for it (exit 1). The format is in the `lockfile`
+specification of `openspec/changes/add-inputs-includes-lockfile` and
+[ADR-0014](../explanation/decisions/0014-lockfile-format.md).
+
+| Flag | Meaning |
+|---|---|
+| `--allow-network` | Resolve the requests not already locked: remote URLs over HTTP, project files, trees and components through the API of `https://<server_fqdn>` (the context's, default `gitlab.com`). Without it, a request that needs the network is a `SRC012` error. Templates are always locked from the bundle |
+| `--allow-private-network` | Allow loopback, private, link-local and multicast addresses, which are refused otherwise, after DNS resolution |
+| `--update` | Resolve every request again instead of keeping the entries whose object verifies |
+| `--token-env NAME` | The environment variable holding the GitLab token (default `GITLAB_TOKEN`); without it, requests are anonymous. The token is sent in the `PRIVATE-TOKEN` header to `server_fqdn` only and written nowhere |
+
+`lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
+GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
+the lockfile only when its content, timestamps excluded, changed. A redirect to another
+host, a body over `max_yaml_size_bytes`, an HTTP 5xx, a timeout or a connection error is a
+`SRC013` error and never an entry; an HTTP 4xx is locked as GitLab's error. Proxies are
+not used.
+
+In this slice the include stage does not yet read `remote`, `project` and `component`
+includes from the lockfile: they are still reported as not checked (`TOOL001`), so `lock`
+locks the templates a configuration includes and exits 2 when it meets one of them.
 
 ## What `check` does not check
 

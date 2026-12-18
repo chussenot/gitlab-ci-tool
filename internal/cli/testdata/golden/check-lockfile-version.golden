@@ -1,0 +1,4 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: .gitlab-ci-tool.lock: lockfile version 2 is not supported (this tool reads version 1)
