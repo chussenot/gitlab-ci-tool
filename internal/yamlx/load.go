@@ -200,10 +200,10 @@ func (d *Document) checkRaw() []diag.Diagnostic {
 			WithGitLab(msgInvalidFormat))
 	}
 	if len(s.placeholders) > 0 {
-		// Only inside a !reference, which DeepSize does not enter, can a
-		// collection contain itself and pass the limits.
+		// A YAML alias cycle (a collection containing itself, e.g. through a
+		// merge key or inside a !reference, which DeepSize does not enter).
 		out = append(out, diag.Unsupported("yaml.anchors", prov.StageLoaded, prov.Path{}, d.rootSpan()).
-			WithMessage("a !reference contains a collection that contains itself (an alias to an enclosing anchor); GitLab accepts it here, the tool cannot represent it"))
+			WithMessage("a YAML alias cycle: a collection contains itself through an alias to an enclosing anchor; GitLab accepts it here, the tool cannot represent it"))
 	}
 	return out
 }

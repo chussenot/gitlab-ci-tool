@@ -74,7 +74,7 @@ func TestExplainThreeFileImage(t *testing.T) {
 
 	want := `build.image = "golang:1.25"
   written at  .gitlab-ci.yml:4:10
-  overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
+  overrides   "alpine" (by extends)
     written at  templates/base.yml:2:10
     include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
     via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
@@ -116,7 +116,7 @@ func TestExplainNilGraph(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(e.Text(), "overrides   \"alpine\" (by extends at doc0:4:10)\n    written at  doc2:2:10\n    via") {
+	if !strings.Contains(e.Text(), "overrides   \"alpine\" (by extends)\n    written at  doc2:2:10\n    via") {
 		t.Errorf("text:\n%s", e.Text())
 	}
 	if len(e.Origins[0].Includes) != 0 {
@@ -214,14 +214,14 @@ func TestTraceThreeFile(t *testing.T) {
 own file .gitlab-ci.yml
   image = "golang:1.25"
     written at  .gitlab-ci.yml:4:10
-    overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
+    overrides   "alpine" (by extends)
       written at  templates/base.yml:2:10
       include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
       via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
       via         extends .go-template → .base-template (templates/language.yml:3:12)
   extends = ".go-template"
     written at  .gitlab-ci.yml:3:12
-    overrides   ".base-template" (by extends at .gitlab-ci.yml:3:12)
+    overrides   ".base-template" (by extends)
       written at  templates/language.yml:3:12
       include     templates/language.yml ← .gitlab-ci.yml (include[0])
       via         extends build → .go-template (.gitlab-ci.yml:3:12)
