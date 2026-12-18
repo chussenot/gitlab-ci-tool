@@ -66,7 +66,7 @@ entry.framework | Validation passes, gating, message format (lowercasing, locati
 entry.classification | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | slice 2
 default.inheritance | Top-level → `default:`, shared-object inheritance, error duplication | slice 2
 inherit | `inherit:default`, `inherit:variables` | slice 2
-implicit-defaults | `stage: test`, implicit `only`, `when: on_success` | slice 2
+implicit-defaults | `stage: test`, implicit `only` | slice 2
 keyword.core | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | slice 2
 keyword.core.root | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | slice 2
 keyword.core.job | `Job`: allowed keys, `script` presence, unknown keys, job classification | slice 2

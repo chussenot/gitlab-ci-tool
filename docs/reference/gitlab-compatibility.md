@@ -106,7 +106,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Not implemented | slice 2 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Composition matches, validation pending (22 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Composition matches, validation pending (30 of 30 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `implicit-defaults` | `stage: test`, implicit `only`, `when: on_success` | Not implemented | slice 2 |
+| `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
 | `keyword.core` | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | Composition matches, validation pending (777 of 777 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.root` | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | Composition matches, validation pending (188 of 188 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.job` | `Job`: allowed keys, `script` presence, unknown keys, job classification | Composition matches, validation pending (231 of 231 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
