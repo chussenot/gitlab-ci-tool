@@ -44,7 +44,7 @@ func TestStagesRunInGitLabOrder(t *testing.T) {
 	for _, s := range r.Snapshots {
 		order = append(order, s.Stage)
 	}
-	want := []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageComposed}
+	want := []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageComposed, prov.StageNormalized}
 	if len(order) != len(want) {
 		t.Fatalf("snapshots %v, want %v", order, want)
 	}

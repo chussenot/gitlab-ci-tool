@@ -76,3 +76,4 @@ LOG013 LOGDependencyUndefined
 LOG014 LOGDependencyStageOrder
 LOG015 LOGPagesPublish
 LOG016 LOGIdentityUnavailable
+NRM001 NRMMatrixVariable

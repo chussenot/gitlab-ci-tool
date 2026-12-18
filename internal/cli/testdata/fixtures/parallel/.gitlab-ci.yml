@@ -1,0 +1,14 @@
+build:
+  stage: build
+  script: [make]
+  parallel:
+    matrix:
+      - PROVIDER: [aws, gcp]
+test:
+  script: [make test]
+  parallel: 2
+  needs:
+    - job: build
+      parallel:
+        matrix:
+          - PROVIDER: gcp

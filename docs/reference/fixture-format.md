@@ -93,9 +93,19 @@ not one of them):
 |---|---|---|
 | one differs | any | `fail` (or `known-difference`, if listed) |
 | all match | none | `pass` |
-| all match | only `stages` and `jobs` | `pass-at-o2`: GitLab's `Result#builds`, compared from slice 3 |
-| all match | others | `not-implemented`; the results file names the fields not compared (`not_compared`) |
+| all match | any | `not-implemented`; the results file names the fields not compared (`not_compared`) |
 | none | | `not-implemented` |
+
+`stages` and `jobs` (GitLab's `Result#builds`, observation point O3) are compared like every
+other field since slice 3: no case passes without them. The slice-2 status `pass-at-o2`,
+for a case whose only uncompared fields were those two, is gone.
+
+Every `not-implemented` case also names, in `blocked_by`, why the engine did not claim
+every field: the feature id of each `TOOL` diagnostic it met (`expr`, `include.template`, …)
+or a reason of the engine adapter (`case.variables` and `case.feature-flags` for a case the
+runner does not replay, `render.merged` for a value it cannot write, the code of an
+incomplete diagnostic such as an unreadable source). The replay test logs the count of cases
+per status and of not-implemented cases per reason.
 
 A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,
 `jobs` and `includes` as null when processing stops on an error, and a case is not passed

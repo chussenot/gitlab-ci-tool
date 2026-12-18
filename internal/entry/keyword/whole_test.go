@@ -12,6 +12,8 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
+	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 // wholeKnown are the complete cases (no TOOL diagnostic) whose result does
@@ -56,7 +58,7 @@ func gitlabErrors(res *entry.Result, logical []diag.Diagnostic) []string {
 		return got
 	}
 	for _, d := range logical {
-		if d.Code.Mnemonic() == "LOG" {
+		if m := d.Code.Mnemonic(); m == "LOG" || m == "NRM" {
 			return []string{d.GitLab}
 		}
 	}
@@ -137,7 +139,15 @@ func TestWholeConfigurationAgainstGitLab(t *testing.T) {
 		if res.Value() != nil {
 			checkComposed(t, res.Value())
 		}
-		logical := logic.Validate(res)
+		var logical []diag.Diagnostic
+		if !res.Raised && len(res.Errors) == 0 {
+			nr := normalize.Run(res.Root.Child("jobs").Value(), f.profile)
+			if msg := nr.Message(); msg != "" {
+				logical = []diag.Diagnostic{diag.New(diag.NRMMatrixVariable, prov.Path{}, nil).WithGitLab(msg)}
+			} else {
+				logical = logic.Validate(res, nr.Jobs, nr.Shared)
+			}
+		}
 		why := wholeOutcome(f, res, logical)
 		if wholeMustMatch[name] && (why != "" || !res.Complete() || !logicalComplete(logical)) {
 			t.Errorf("%s: must match GitLab exactly: complete %v, %s", name, res.Complete() && logicalComplete(logical), why)

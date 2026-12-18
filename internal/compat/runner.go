@@ -19,11 +19,7 @@ type Status string
 
 // The statuses of a case in the per-case results file.
 const (
-	StatusPass Status = "pass"
-	// StatusPassO2: every compared field matches and only the fields of a
-	// later observation point (stages and jobs, Result#builds at O3) are not
-	// compared (entry-parity spec).
-	StatusPassO2          Status = "pass-at-o2"
+	StatusPass            Status = "pass"
 	StatusFail            Status = "fail"
 	StatusKnownDifference Status = "known-difference"
 	StatusNotImplemented  Status = "not-implemented"
@@ -45,7 +41,11 @@ type CaseResult struct {
 	// match, names the recorded fields the engine does not implement yet:
 	// what stands between the case and a pass.
 	NotCompared []string `json:"not_compared,omitempty"`
-	Detail      string   `json:"detail,omitempty"`
+	// BlockedBy, on a not-implemented case, is why the engine did not claim
+	// every field (Observed.Blocked): the TOOL feature ids it met, or a
+	// reason of the engine adapter.
+	BlockedBy []string `json:"blocked_by,omitempty"`
+	Detail    string   `json:"detail,omitempty"`
 }
 
 // Report is the whole replay: the per-case results plus problems that belong
@@ -257,10 +257,6 @@ func Run(opts Options, engine Engine) (*Report, error) {
 	return rep, nil
 }
 
-// laterStages are the fields of observation point O3 (Result#builds): a case
-// whose other fields all match passes at O2.
-const laterStages = FieldStages | FieldJobs
-
 // replay decides the status of one case. A case passes only when every
 // recorded field was compared and matched; a mismatch on any compared field
 // fails it, whatever the other fields; otherwise it is not implemented. A
@@ -294,7 +290,7 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 	v := c.Expected.Valid
 	r.Valid = &v
 	obs := engine.Run(c)
-	if i := slices.IndexFunc(obs.Blocked, func(f string) bool { return !slices.Contains(c.Features, f) }); i >= 0 {
+	if i := slices.IndexFunc(obs.Blocked, func(f string) bool { return isFeatureID(f) && !slices.Contains(c.Features, f) }); i >= 0 {
 		r.Status, r.Detail = StatusFail, fmt.Sprintf("the engine reports feature %q as not checked, which the case does not declare in features:", obs.Blocked[i])
 		return r
 	}
@@ -302,7 +298,7 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 		if kd.ID != "" {
 			return staleKD("the engine does not support it")
 		}
-		r.Status = StatusNotImplemented
+		r.Status, r.BlockedBy = StatusNotImplemented, obs.Blocked
 		return r
 	}
 	out := Compare(c.Expected, obs)
@@ -315,19 +311,56 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 	case out.Compared == 0 && kd.ID != "":
 		return staleKD("the engine implements none of its fields")
 	case out.Compared == 0:
-		r.Status = StatusNotImplemented
+		r.Status, r.BlockedBy = StatusNotImplemented, obs.Blocked
 	case missing != 0 && kd.ID != "":
 		return staleKD("its compared fields match and " + strings.Join(missing.Names(), ", ") + " is not compared yet")
-	case missing != 0 && missing&^laterStages == 0:
-		r.Status, r.NotCompared = StatusPassO2, missing.Names()
 	case missing != 0:
-		r.Status, r.NotCompared = StatusNotImplemented, missing.Names()
+		r.Status, r.NotCompared, r.BlockedBy = StatusNotImplemented, missing.Names(), obs.Blocked
 	case kd.ID != "":
 		return staleKD("it passes")
 	default:
 		r.Status = StatusPass
 	}
 	return r
+}
+
+// Summary counts the cases per status, then the not-implemented ones per
+// reason (each case under every reason it names; "unknown" when it names
+// none), most frequent first.
+func (r *Report) Summary() string {
+	statuses, reasons := map[Status]int{}, map[string]int{}
+	for _, c := range r.Cases {
+		statuses[c.Status]++
+		if c.Status != StatusNotImplemented {
+			continue
+		}
+		if len(c.BlockedBy) == 0 {
+			reasons["unknown"]++
+		}
+		for _, b := range c.BlockedBy {
+			reasons[b]++
+		}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d cases:", len(r.Cases))
+	for _, s := range []Status{StatusPass, StatusFail, StatusKnownDifference, StatusNotImplemented, StatusUnrecorded} {
+		fmt.Fprintf(&b, " %s %d", s, statuses[s])
+	}
+	names := make([]string, 0, len(reasons))
+	for k := range reasons {
+		names = append(names, k)
+	}
+	sort.Slice(names, func(i, j int) bool {
+		if reasons[names[i]] != reasons[names[j]] {
+			return reasons[names[i]] > reasons[names[j]]
+		}
+		return names[i] < names[j]
+	})
+	b.WriteString("\nnot implemented, by reason:")
+	for _, n := range names {
+		fmt.Fprintf(&b, " %s %d", n, reasons[n])
+	}
+	return b.String()
 }
 
 // WriteResults writes the report as JSON to path, creating its directory.
@@ -370,6 +403,7 @@ func RunAllWith(t *testing.T, engine Engine, opts Options) {
 	for _, p := range rep.Problems {
 		t.Error(p)
 	}
+	t.Log(rep.Summary())
 	report(t, rep, opts)
 	// Every other Ruby of the pin (ADR-0011): the same cases, each against its
 	// recording for that Ruby; the results file stays the default Ruby's.
@@ -399,10 +433,14 @@ func report(t *testing.T, rep *Report, opts Options) {
 					t.Skip("unrecorded")
 				}
 			case StatusNotImplemented:
-				t.Skip("not implemented")
-			case StatusPassO2:
-				t.Skip("passes at O2: " + strings.Join(c.NotCompared, ", ") + " not compared yet")
+				t.Skip("not implemented: blocked by " + strings.Join(c.BlockedBy, ", "))
 			}
 		})
 	}
+}
+
+// isFeatureID tells a feature id from the other reasons of Observed.Blocked:
+// a diagnostic code (SRC001) or a reason of the runner's own (case.*, render.*).
+func isFeatureID(f string) bool {
+	return f != strings.ToUpper(f) && !strings.HasPrefix(f, "case.") && !strings.HasPrefix(f, "render.")
 }

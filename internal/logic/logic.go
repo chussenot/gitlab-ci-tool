@@ -32,15 +32,23 @@ type checker struct {
 	jobs   []job
 	byName map[string]*job // @jobs[name.to_sym]: Symbol keys only
 	out    []diag.Diagnostic
+	// shared is normalize.Result.Shared; validated is @validated_needs
+	// (compare_by_identity), nil when the normaliser expanded nothing: each
+	// job then holds its own lists, as in Ruby.
+	shared    map[*tree.Node]*tree.Node
+	validated map[*tree.Node]map[string]bool
 }
 
-// Validate runs run_logical_validations! on the composed configuration of res
-// and returns its diagnostics in GitLab's order: LOG for the errors GitLab
-// raises (the first is GitLab's, the others the extended view's), TOOL for
-// the checks of later-slice keywords. It returns nil when stage 8 does not
-// run: res raised or holds an error. A diagnostic after a TOOL one, or after
-// any when res is incomplete, is not certain.
-func Validate(res *entry.Result) []diag.Diagnostic {
+// Validate runs run_logical_validations! on jobs, the normalised Config#jobs
+// (normalize.Result.Jobs) of the composed configuration of res, and returns
+// its diagnostics in GitLab's order: LOG for the errors GitLab raises (the
+// first is GitLab's, the others the extended view's), TOOL for the checks the
+// tool does not port. shared is normalize.Result.Shared: a needs list shared
+// with an earlier job's is checked once per stage, as YamlProcessor does. It
+// returns nil when stage 8 does not run: res raised or holds an error (the
+// caller does not call it after a normaliser error). A diagnostic after a TOOL
+// one, or after any when res is incomplete, is not certain.
+func Validate(res *entry.Result, jobs *tree.Node, shared map[*tree.Node]*tree.Node) []diag.Diagnostic {
 	if res == nil || res.Root == nil || res.Raised || len(res.Errors) > 0 {
 		return nil
 	}
@@ -50,15 +58,22 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		c.stages = append(c.stages, t)
 	}
 	jobsEntry := res.Root.Child("jobs")
-	if m := mapOf(jobsEntry); m != nil {
+	if jobs != valueOf(jobsEntry) {
+		c.shared, c.validated = shared, map[*tree.Node]map[string]bool{}
+	}
+	if jobs != nil && jobs.Map() != nil {
+		m := jobs.Map()
 		for k, v := range m.All() {
 			name, ok := k.Text()
 			if !ok {
 				name = k.String()
 			}
 			j := job{name: name, value: v}
-			if e := jobsEntry.ChildAt(k); e != nil {
-				j.path, j.cfg = e.Path(), e.Config()
+			if jobsEntry != nil {
+				j.path = jobsEntry.Path().Key(name)
+				if e := jobsEntry.ChildAt(k); e != nil {
+					j.path, j.cfg = e.Path(), e.Config()
+				}
 			}
 			c.jobs = append(c.jobs, j)
 		}
@@ -70,15 +85,18 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 	}
 
 	if res.Root.FeatureFlag("ci_check_limits_during_job_normalization") {
-		// shortcut: the normaliser's needs size limit is not ported; port it with stage 7 (slice 3).
+		// shortcut: the normaliser's needs size limit is not ported (flag off upstream); port it if the flag is ever replayed.
 		c.tool(prov.StageNormalized, prov.Path{}, nil, "normalize.parallel",
 			"the normaliser's needs size limit (feature flag ci_check_limits_during_job_normalization) is not checked")
 	}
 	for i := range c.jobs {
-		c.expandedByNormalizer(&c.jobs[i])
-	}
-	for i := range c.jobs {
 		j := &c.jobs[i]
+		if id, ok := j.value.Get("identity"); ok {
+			// EE's validate_job! checks identity where no recording shows yet
+			// (gct-t3a.1): this job's checks and every later one are uncertain.
+			c.tool(prov.StageLogic, j.path.Key("identity"), spanOf(id, j.cfg), "keyword.identity",
+				"the EE logical check of `identity` is not reproduced: the oracle cannot record it yet")
+		}
 		c.validateStage(j)
 		c.validateDependencies(j)
 		c.validateNeeds(j)
@@ -97,25 +115,6 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		}
 	}
 	return c.out
-}
-
-// expandedByNormalizer reports a job `parallel` expands, or a need that
-// selects the rows of a matrix: the normaliser (stage 7) renames those jobs
-// and rewrites the needs and dependencies that point at them, so what follows
-// is not certain. shortcut: reported as TOOL until stage 7 is implemented.
-func (c *checker) expandedByNormalizer(j *job) {
-	if p := get(j.value, "parallel"); p != nil {
-		c.tool(prov.StageNormalized, j.path.Key("parallel"), spanOf(p, j.cfg), "normalize.parallel",
-			"`parallel` expands this job, which the normaliser (stage 7) does not do yet: its name, needs and dependencies are not checked after expansion")
-		return
-	}
-	for i, n := range items(get(get(j.value, "needs"), "job")) {
-		if p := get(n, "parallel"); p != nil {
-			c.tool(prov.StageNormalized, j.path.Key("needs").Index(i).Key("parallel"), spanOf(p, j.cfg), "normalize.matrix",
-				"a need's `parallel:matrix` selects expanded jobs, which the normaliser (stage 7) does not do yet")
-			return
-		}
-	}
 }
 
 // validateStage is validate_job_stage!, with the reserved-stage check of
@@ -139,9 +138,7 @@ func (c *checker) validateStage(j *job) {
 	}
 }
 
-// validateDependencies is validate_job_dependencies!. A dependency on a job
-// parallel expands is renamed by the normaliser; the entry stage reports
-// parallel as TOOL, so such a result is incomplete before stage 8.
+// validateDependencies is validate_job_dependencies!.
 func (c *checker) validateDependencies(j *job) {
 	deps := get(j.value, "dependencies")
 	at := j.path.Key("dependencies")
@@ -178,13 +175,26 @@ func (c *checker) validateNeeds(j *job) {
 	}
 }
 
-// validateNeedsSpecification checks the `job` needs of one list. Ruby
-// memoises by list identity for the jobs parallel expands, which the tool
-// reports as TOOL before stage 8.
+// validateNeedsSpecification checks the `job` needs of one list, once per
+// list and stage (@validated_needs).
 func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.Path) {
 	list := get(needs, "job")
 	if !truthy(list) {
 		return
+	}
+	if c.validated != nil {
+		id := list
+		if s, ok := c.shared[list]; ok {
+			id = s
+		}
+		stage := rubyToS(get(j.value, "stage"))
+		if c.validated[id] == nil {
+			c.validated[id] = map[string]bool{}
+		}
+		if c.validated[id][stage] {
+			return
+		}
+		c.validated[id][stage] = true
 	}
 	var names []string
 	for _, n := range items(list) {
@@ -334,13 +344,6 @@ func valueOf(e *entry.Node) *tree.Node {
 		return nil
 	}
 	return e.Value()
-}
-
-func mapOf(e *entry.Node) *tree.Map {
-	if v := valueOf(e); v != nil {
-		return v.Map()
-	}
-	return nil
 }
 
 // get is hash[key] for a Symbol key: nil when n is not a Hash or has no key.

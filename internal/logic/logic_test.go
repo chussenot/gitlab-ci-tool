@@ -11,6 +11,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
+	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 )
 
@@ -22,7 +23,14 @@ func run(t *testing.T, yaml string, prof gitlabversion.Profile) (*entry.Result, 
 		t.Fatalf("stages 1-5 failed on %q", yaml)
 	}
 	er := entry.Run(keyword.Root, res.Merged(), entry.Options{Profile: prof})
-	return er, logic.Validate(er)
+	if er.Raised || len(er.Errors) > 0 {
+		return er, logic.Validate(er, nil, nil)
+	}
+	nr := normalize.Run(er.Root.Child("jobs").Value(), prof)
+	if nr.Message() != "" {
+		t.Fatalf("normaliser error %q", nr.Message())
+	}
+	return er, logic.Validate(er, nr.Jobs, nr.Shared)
 }
 
 func messages(ds []diag.Diagnostic) []string {
@@ -108,20 +116,56 @@ func TestEntryErrorFirst(t *testing.T) {
 	}
 }
 
-// TestLaterSlice: a logical error after a TOOL is not certain; parallel
-// (which the normaliser expands) and the normaliser's limits are TOOL.
+// TestLaterSlice: a logical error after a TOOL is not certain; the
+// normaliser's limits and EE's identity check are TOOL.
 func TestLaterSlice(t *testing.T) {
-	res, ds := run(t, `{a: {script: [x], parallel: 2}, b: {script: [x], dependencies: [a, ghost]}}`, gitlabversion.DefaultProfile())
-	if !res.Complete() || len(ds) != 2 || ds[0].Code != diag.TOOLUnsupported || ds[1].Code != diag.LOGDependencyUndefined || ds[1].Certain {
-		t.Errorf("parallel dependency: complete %v, %v", res.Complete(), ds)
-	}
-	res, ds = run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
+	res, ds := run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
 	if res.Complete() || len(ds) != 1 || ds[0].GitLab != "test job: undefined need: unknown_job" || ds[0].Certain {
 		t.Errorf("rules:if: complete %v, %v", res.Complete(), ds)
 	}
 	_, ds = run(t, `{a: {script: [x]}}`, gitlabversion.DefaultProfile().WithFeatureFlag("ci_check_limits_during_job_normalization", true))
 	if len(ds) != 1 || ds[0].Code != diag.TOOLUnsupported {
 		t.Errorf("normaliser limits: %v", ds)
+	}
+}
+
+// TestNormalized: stage 8 reads the normalised jobs, so the needs and
+// dependencies of parallel jobs are certain (logical-validation spec).
+func TestNormalized(t *testing.T) {
+	for _, c := range []struct{ name, yaml, want string }{
+		{"need on an expanded job of a later stage", `{lint: {stage: test, script: [x], needs: [test]}, test: {stage: deploy, script: [x], parallel: 2}}`,
+			"lint job: need test 1/2 is not defined in current or prior stages"},
+		{"dependency on an expanded job", `{a: {script: [x], parallel: 2}, b: {script: [x], dependencies: [a, ghost]}}`,
+			"b job: undefined dependency: ghost"},
+		{"cycle through generated names", `{a: {script: [x], parallel: 2, needs: [b]}, b: {script: [x], needs: [a]}}`,
+			`The pipeline has circular dependencies: topological sort failed: ["a 1/2", "b", "a 2/2"]`},
+		{"shared undefined need", `{t: {script: [x], parallel: 3, needs: [ghost]}}`, "t 1/3 job: undefined need: ghost"},
+		{"shared list, another stage", `{t: {script: [x], parallel: 2, needs: [ghost]}, u: {stage: build, script: [x], needs: [ghost]}}`,
+			"t 1/2 job: undefined need: ghost|u job: undefined need: ghost"},
+		{"long generated name", `{` + strings.Repeat("n", 255) + `: {script: [x], parallel: 1}, test1: {script: [x], needs: [` + strings.Repeat("n", 255) + `]}}`,
+			"test1 job: need `" + strings.Repeat("n", 255) + " 1/1` name is too long (maximum is 255 characters)"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, ds := run(t, c.yaml, gitlabversion.DefaultProfile())
+			if got := strings.Join(messages(ds), "|"); got != c.want {
+				t.Errorf("got  %q\nwant %q", got, c.want)
+			}
+			for _, d := range ds {
+				if !d.Certain {
+					t.Errorf("%s is not certain", d)
+				}
+			}
+		})
+	}
+}
+
+// TestIdentity: EE's identity check is TOOL until it can be recorded.
+func TestIdentity(t *testing.T) {
+	_, ds := run(t, `{a: {script: [x], identity: google_cloud, stage: nope}}`, gitlabversion.DefaultProfile())
+	for _, d := range ds {
+		if d.Code.Mnemonic() == "LOG" && d.Certain {
+			t.Errorf("%s is certain after identity", d)
+		}
 	}
 }
 

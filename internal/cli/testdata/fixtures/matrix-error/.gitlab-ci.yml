@@ -1,0 +1,17 @@
+build:
+  stage: build
+  script: [make]
+  parallel:
+    matrix:
+      - PROVIDER: [aws, gcp]
+deploy:
+  stage: deploy
+  script: [make deploy]
+  parallel:
+    matrix:
+      - PROVIDER: [aws, gcp]
+  needs:
+    - job: build
+      parallel:
+        matrix:
+          - PROVIDER: $[[ matrix.REGION ]]

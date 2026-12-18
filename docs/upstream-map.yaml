@@ -27,6 +27,17 @@ entries:
         lines: 200-253
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 21-38
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 64-75
+  - go: internal/engine/builds.go
+    note: "build_attributes, build_options and build_execution_config over the normalised jobs, with transform_to_array; a job key of EE code gives TOOL (its attributes come from EE recordings only)"
+    upstream:
+      - path: lib/gitlab/ci/yaml_processor/result.rb
+        lines: 50-55
+      - path: lib/gitlab/ci/yaml_processor/result.rb
+        lines: 152-218
+      - path: lib/gitlab/ci/variables/helpers.rb
+        lines: 17-27
   - go: internal/entry/keyword/composed.go
     note: "the readers of Config the pipeline builder calls; the {stages, variables, workflow, jobs} grouping is the tool's own"
     upstream:
@@ -361,6 +372,7 @@ entries:
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
     note: "stage, dependencies, needs, trigger:include, on_stop and pages:publish checks; the reserved-stage and identity checks of EE are implemented from recordings (testdata/compat/logic/ee-reserved-stage-*.txtar, testdata/compat/keywords/identity-*.txtar); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs (once per shared list and stage), trigger:include, on_stop and pages:publish checks on the normalised jobs, with EE's reserved-stage check; EE's identity check and the needs size limit are TOOL; the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 64-205

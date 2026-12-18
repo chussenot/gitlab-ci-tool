@@ -1,0 +1,4 @@
+exit: 1
+--- stdout ---
+--- stderr ---
+.gitlab-ci.yml:17:23: error NRM001: deploy job: 'REGION' does not exist in matrix configuration
