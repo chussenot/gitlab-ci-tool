@@ -1,0 +1,240 @@
+---
+title: "ADR-0013: Resolve component versions as GitLab's code does at the pin, and lock the result"
+description: "How the VERSION after @ in a component include is resolved: the order GitLab v19.7.0 actually applies, where the published documentation says otherwise, and what the lockfile pins so check stays deterministic."
+audience: contributors
+---
+
+# ADR-0013: Resolve component versions as GitLab's code does at the pin, and lock the result
+
+- Status: proposed
+- Date: 2026-12-18
+- Bead: gct-3i4 (slice 4). The owner decides; this record carries the evidence and a
+  recommendation.
+
+## Context
+
+`include: - component: <fqdn>/<project path>/<name>@<VERSION>` names a version that GitLab
+turns into a commit SHA against live server state: the CI/CD Catalog tables, the project's
+releases, and the repository's refs ([research/includes.md §6](../research/includes.md)).
+The tool is offline: `lock` resolves once and pins the result, `check` never fetches
+([ADR-0005](0005-explicit-external-resolution.md)). So the question is which resolution
+`lock` reproduces, and what `check` says when the pinned answer could have moved.
+
+GitLab's published documentation and its code at the pin ([ADR-0007](0007-pin-upstream-gitlab-version.md),
+v19.7.0-ee, `e550935b`) describe different orders.
+
+### What the code does (read at v19.7.0-ee)
+
+All references below are in the GitLab checkout at the pin, outside `ee/` and `doc/`.
+`ee/lib/ee/gitlab/ci/components/instance_path.rb` overrides only the access check (pipeline
+execution policies); it does not touch resolution.
+
+1. **Address split.** `Ci::Components::FetchService` accepts the address only if it contains
+   `@` and starts with `"#{server_fqdn}/"` (`lib/gitlab/ci/components/instance_path.rb:16-22`);
+   otherwise `Component '<address>' - the component path is not supported`
+   (`app/services/ci/components/fetch_service.rb:20-24`). The address is split on the first
+   `@` (`instance_path.rb:25`); the project path is everything before the last `/`, the
+   component name what follows (`:73-81`, `:323-330`).
+2. **Project.** `Project.find_by_full_path(path, follow_redirects: true)` (`:44-53`): a renamed
+   project still resolves through its redirect.
+3. **Bundle first.** Before any project lookup, `fetch_content!` tries a bundled component
+   (`:30-32`, `:101-116`, `:149-200`): for `~latest` or a partial version the bundle's
+   `versions.latest(major, minor)`, for anything else a bundled version whose parsed semver
+   equals VERSION (`app/models/ci/catalog/bundled_resource.rb:44-54`). A hit wins over the
+   repository and skips the `download_code` check (`:37`).
+4. **SHA.** `find_catalog_version&.sha || sha_by_released_tag || sha_by_ref`
+   (`instance_path.rb:55-64`), memoised per request by `(project id, VERSION)`:
+   1. *Catalog version*, only if the project is a catalog resource (`:286-305`). `version_match`
+      (`:192-200`) classifies VERSION: `~latest` (`LATEST`, `:14`) → `versions.latest`;
+      `/^\d+(\.\d+)?$/` (`SHORTHAND_SEMVER_PATTERN`, `:12`) → `versions.latest(major[, minor])`;
+      anything else → `versions.by_name(VERSION).first`, a published version whose release
+      **tag equals VERSION byte for byte** (`app/models/ci/catalog/resources/version.rb:28`).
+      `latest` keeps rows with a semver, drops prereleases, filters major/minor and orders by
+      major, minor, patch descending (`version.rb:52-62`,
+      `app/models/concerns/semantic_versionable.rb:10-15`). That order has no tie-break, so
+      tags `v1.2.0` and `1.2.0` both published make the winner database-dependent (`version.rb:31`
+      adds an id tie-break to a different scope, not this one).
+   2. *Release tag*: `project.releases.find_by_tag(VERSION)&.sha` (`instance_path.rb:307-309`),
+      for any project, catalog or not. The SHA is the one stored on the release row, which
+      cannot change after creation (`app/models/release.rb:43`, `:114-116`), not the tag's
+      current target.
+   3. *Git ref*: `project.commit(VERSION)&.id` (`instance_path.rb:311-313`) →
+      `Repository#commit` → `Gitlab::Git::Commit.find` → Gitaly `FindCommit` with VERSION as a
+      revision (`app/models/repository.rb:126-131`, `:1683-1691`;
+      `lib/gitlab/git/commit.rb:69-81`; `lib/gitlab/gitaly_client/commit_service.rb:482-507`,
+      `:721-730`). VERSION is refused locally if it starts with `-` or contains `:`, NUL or
+      whitespace (`commit.rb:492-499`). How a name that is both a tag and a branch, or a short
+      hex string, is resolved is decided by Gitaly/git, not by GitLab's Ruby.
+5. **Version reported.** `matched_version` is the catalog version's semver string, with the
+   `v` kept when the tag had one (`instance_path.rb:66-71`,
+   `semantic_versionable.rb:24-30`); it is nil when step 4.1 did not match, so a release-tag
+   or git-ref hit has an empty `$[[ component.version ]]`.
+6. **File.** `templates/<name>.yml`, then `templates/<name>/template.yml`, at the SHA
+   (`instance_path.rb:202-212`, `:258-264`).
+7. **Payload.** On success the include records `{project, sha, name, version, reference}`,
+   `reference` being VERSION as written (`fetch_service.rb:39-48`;
+   `lib/gitlab/ci/config/external/file/component.rb:146-173`), and the nested context reads the
+   component project at that SHA (`component.rb:106-116`).
+
+Errors, all prefixed `Component '<address>' -` with the address unmasked
+(`fetch_service.rb:49-76`), checked in this order once nothing was fetched:
+
+| Condition | Message suffix | Line |
+|---|---|---|
+| VERSION is `~latest`, project exists, not a catalog resource | `The ~latest version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead.` | `fetch_service.rb:49-53`, `instance_path.rb:83-85` |
+| VERSION matches `^\d+(\.\d+)?$`, project exists, not a catalog resource | `The partial semantic version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead.` | `fetch_service.rb:54-58`, `instance_path.rb:87-89` |
+| No project, VERSION is a full SHA or not semver-like, a bundle row exists for the path | ``Only released versions of GitLab-maintained components can be used on this instance. Use a version such as `1.2.3`, `1.2`, or `~latest` instead.`` | `fetch_service.rb:59-63`, `instance_path.rb:91-93`, `:123-130` |
+| Anything else unresolved (no project, no SHA, no file) | `content not found` | `fetch_service.rb:64-65` |
+| `download_code` denied | ``project is `Internal`, it cannot be accessed by an External User`` or `project does not exist or you don't have sufficient permissions` | `fetch_service.rb:67-76` |
+
+The two non-catalog messages fire only when **nothing resolved**: a release or ref literally
+named `1.2` on a non-catalog project is used without complaint.
+
+### What the documentation says
+
+The published [CI/CD components page](https://docs.gitlab.com/ci/components/#component-versions)
+(fetched 2026-12-18; it carries 19.7 history notes) lists, highest priority first: a commit
+SHA, which it says wins over a tag of the same name; a tag, which wins over a branch of the
+same name; a branch; then `~latest` or a partial version, which select the latest published
+catalog version matching the pattern, never a prerelease, and which it says work only for
+published catalog components. It says `component.version` is set only for a released catalog
+version. Its [troubleshooting section](https://docs.gitlab.com/ci/components/#content-not-found-message)
+attributes `content not found` with `~latest` to a catalog project with no release. It does
+not mention bundled components, project redirects, `v`-prefixed tags, abbreviated SHAs,
+releases on non-catalog projects, or what a partial version does when no published version
+matches. (Described, not quoted: the page is CC BY-SA and excluded from this repository.)
+
+### Where they differ
+
+| VERSION form | Code at v19.7.0 | Documentation | Verdict |
+|---|---|---|---|
+| Full semver `1.2.3`, published catalog release tagged `1.2.3` | Catalog version → release SHA; `version` = `1.2.3` | Tag; `version` set | Agree |
+| `1.2.3` when the tag is `v1.2.3` | Exact tag match fails at 4.1 and 4.2; git ref `1.2.3` does not exist → `content not found` | Silent | Gap |
+| Partial `1` / `1.2`, catalog, a match exists | Highest non-prerelease published version of that major[.minor], `v`-prefixed tags included; tie `v1.2.0`/`1.2.0` unordered | Latest matching published version, no prereleases | Agree, except the unordered tie |
+| Partial, catalog, **no** published match | Falls through to a release tagged `1`, then a git ref `1` (a branch named `1` is used silently); else `content not found` | Selects published versions only | **Differ** |
+| Partial, non-catalog | Release or ref literally named `1`/`1.2` if one exists; else the partial-version error | Only works for catalog components | **Differ** |
+| `~latest`, catalog | Highest non-prerelease published version; none → `content not found` | Same, and the troubleshooting note | Agree |
+| `~latest`, non-catalog | The `~latest` error | Only for catalog components | Agree (message not documented) |
+| Full 40-hex SHA | Catalog/release tag named with that string first, then the commit; `version` empty | SHA wins over a same-named tag | **Differ** (edge: release-tag shadowing) |
+| Abbreviated SHA | Passed to Gitaly as a revision; resolved by git's rules (unverified live) | Only full SHAs shown | Gap |
+| Tag with a release, non-catalog | The release row's stored SHA, even if the tag was later moved | "A tag" | **Differ** when a tag moved |
+| Tag without a release | Gitaly ref resolution; tag over branch by git's ref order (unverified live) | Tag over branch | Agree, pending live check |
+| Branch | Gitaly ref resolution; `version` empty | Lowest-priority named ref | Agree; result moves |
+| Bundled component (semver, partial, `~latest`) | Bundle wins over the repository; no access check; SHA/branch refused with the "Only released versions" error when no project exists | Not documented | Gap |
+| Renamed project | Redirect followed | Not documented | Gap |
+
+The documented precedence SHA > tag > branch describes git's ref lookup in step 4.3; the code
+puts two database lookups in front of it, so any release whose tag equals VERSION wins first.
+
+### What was observed
+
+Nothing live. The tier-2 GitLab 19.7.0-ee container (`http://127.0.0.1:8929`) was not
+listening when this record was written (connection refused), and starting it is outside
+the scope of a decision task. The tier-1 oracle runs GitLab's Ruby without a database or
+Gitaly, so component resolution there would exercise our own stubs of the catalog tables,
+not GitLab. Everything above is read from code; the rows marked "unverified live" depend on
+Gitaly. The probes to run once tier 2 is up, before the slice 4 exit:
+
+| Probe (throwaway project with `templates/x.yml` whose `spec:component: [sha, version, reference]` echoes into a job's variables, read from `POST /projects/:id/ci/lint` merged YAML) | Confirms |
+|---|---|
+| Non-catalog; tags `1.0.0`, `v1.1.0`; `@1`, `@1.0`, `@~latest` | Both non-catalog errors and their wording |
+| Non-catalog; a branch named `1`; `@1` | Partial version silently resolved as a ref |
+| Tag `dup` and branch `dup` on different commits; `@dup` | Tag over branch in Gitaly |
+| A tag named like another commit's 7-char prefix; `@<prefix>` | Ref over abbreviated SHA |
+| A release on tag `r`, then the tag deleted and recreated elsewhere; `@r` | Release row SHA wins |
+| Catalog project; publish `1.0.0`, `1.1.0`, `2.0.0-rc.1`, `v1.2.0`; `@1`, `@~latest`, `@3` with a branch `3` | Partial/latest selection, prerelease exclusion, `v` handling, fall-through |
+| Rename the project; old path | Redirect followed |
+
+## Decision drivers
+
+- [ADR-0007](0007-pin-upstream-gitlab-version.md): the target is GitLab's behaviour at the pin,
+  not its prose. A pipeline that GitLab accepts must lock to the SHA GitLab would use.
+- [ADR-0005](0005-explicit-external-resolution.md): `check` reads only the lock and local
+  sources; anything that could have moved since `lock` must be visible, not hidden.
+- [ADR-0006](0006-dual-diagnostics-model.md): what GitLab would report and what the tool
+  adds are separate diagnostics.
+
+## Options
+
+### A. Follow the code at the pin (recommended)
+
+`lock` reproduces steps 3-7 exactly, with the `gitlab` source's API reads standing in for the
+database (catalog versions, releases by tag, commit by ref, in that order), and records which
+step matched. GitLab's error messages are reproduced byte for byte. The doc/code differences
+above are recorded as known discrepancies, not "fixed".
+
+- Lock results match what GitLab runs, including the silent fall-throughs.
+- The API emulation must be calibrated against tier 2 (the probes above), and moves with the
+  pin.
+- Users who read the docs can be surprised; the `explain`/`includes` output must say which
+  step resolved the version.
+
+### B. Follow the documentation
+
+`lock` applies SHA > tag > branch > `~latest`/partial (catalog only), never falling through.
+
+- Simple to explain and matches what users read.
+- Locks a different SHA than GitLab in the "Differ" rows (moved release tags, release-tag
+  shadowing, partial fall-through), so `check` would certify a pipeline GitLab composes
+  differently. Contradicts ADR-0007.
+- The documented order is ambiguous where it is silent (bundles, redirects, `v` prefixes).
+
+### C. Refuse ambiguous addresses: require a full version or SHA in the lockfile
+
+`lock` accepts only a full 40-hex SHA or a full semver that matches a published catalog
+release; `~latest`, partials, branches and bare tags are refused.
+
+- Every lock entry is immutable by construction; no "moved" state to report.
+- Rejects configurations GitLab accepts (branch references are common in development, and
+  `@$CI_COMMIT_SHA` self-references are the documented testing pattern), so the tool would
+  fail where GitLab succeeds.
+- Still needs A's order to check that a full semver really is the catalog release GitLab
+  picks. C is therefore a policy that can sit on top of A, not an alternative to it.
+
+## Implications for the lockfile
+
+Whatever the option, a component lock entry needs, for `check` to be deterministic and for
+the tool to say what moved:
+
+| Field | Why |
+|---|---|
+| Address as written and as expanded, with the variables used | Lock key; `$CI_SERVER_FQDN` and `$CI_COMMIT_SHA` are common in addresses |
+| Requested reference (VERSION) and its kind (`latest`, `partial`, `semver`, `sha`, `other`, the classes of `instance_path.rb:123-130`) | Decides whether the result can move |
+| Step that matched: `bundle`, `catalog`, `release`, `ref` | Explains the result; the docs predict a different step in the "Differ" rows |
+| Project full path requested and resolved (after redirect) | Nested `local:` includes resolve in the resolved project |
+| Resolved commit SHA (full) | What GitLab reads |
+| Matched catalog version (with its `v` if any) or empty | Feeds `$[[ component.version ]]` |
+| Template path matched (`templates/x.yml` or `templates/x/template.yml`) | Which file was read |
+| `sha256` of the content | Detects a lock edited by hand or a corrupted store |
+| Resolution time and server FQDN | "resolved on <date> against <host>" |
+
+`check` never re-resolves. It reports the lock entry as GitLab would see it, plus, for an
+entry whose kind is `latest`, `partial`, or `other` resolved through `ref` (a branch or a tag
+without a release), a tool-side advisory (ADR-0006), not a GitLab error: the reference floats,
+the lock pinned it to `<version or sha>` on `<date>`, and `lock --update` would re-resolve
+it. An entry resolved through `release` or `catalog` for a full semver, or a full SHA through
+`ref`, gets no advisory. An address with no lock entry stays "not checked" (exit 2), as the
+tool already reports unresolved includes. A self-reference to the project being checked
+(`<fqdn>/<this project>/x@$CI_COMMIT_SHA`) should be read from the worktree rather than the
+lock; that belongs to the lockfile decision being drafted in parallel.
+
+## Recommendation
+
+Option A, with the floating-reference advisory, and C kept available as a later opt-in
+policy (for example `lock --require-immutable`) rather than the default. Before slice 4
+exits, run the tier-2 probes and amend this record with what Gitaly does for the rows marked
+"unverified live".
+
+## Question for the owner
+
+Should `lock` resolve a component's VERSION exactly as GitLab v19.7.0's code does (catalog
+version, then release tag, then git ref, with the silent fall-throughs), even where that
+contradicts the documented SHA > tag > branch precedence, with `check` reporting `~latest`,
+partial and branch references as a tool-side advisory rather than refusing them?
+
+## Consequences
+
+To be completed when the owner decides. If A is accepted: the `gitlab` source implements the
+three-step lookup and records the step; `includes` and `explain` show requested reference,
+step, version and SHA; research/includes.md §6.2 and §11 point here; and the tier-2 probes
+become compatibility cases.
