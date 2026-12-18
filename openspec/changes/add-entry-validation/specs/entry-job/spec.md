@@ -40,7 +40,7 @@ A `Job` SHALL allow the keys of `Job::ALLOWED_KEYS`, the EE keys and the process
 - **THEN** the message is `jobs:a start in should not exceed the limit`
 
 ### Requirement: Bridge is checked for structure
-A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys; SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean; and after composition SHALL report `config should contain either a trigger or a needs:pipeline` unless it has a `trigger` or a bridge need, and `config should contain at most one bridge need` for more than one. The content of `trigger` SHALL be a `TOOL` diagnostic (slice 3).
+A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys; SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean; and after composition SHALL report `config should contain either a trigger or a needs:pipeline` unless it has a `trigger` or a bridge need, and `config should contain at most one bridge need` for more than one. The content of `trigger` SHALL be a `TOOL` diagnostic: bridge and `trigger` cases (tagged `keyword.other`) count in slice 3, with `trigger` (decision gct-auo.4).
 
 #### Scenario: Bridge with job-only values
 - **WHEN** bridge `b` has `trigger: p`, `when: delayed` and `allow_failure: {exit_codes: 1}`
