@@ -95,7 +95,9 @@ $ gitlab-ci-tool check --format gitlab
 
 `lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
 expansion before every request is known (it writes nothing), 2 when a request stays
-unresolved (it writes what it resolved and keeps the earlier pins it did not see) or
+unresolved (with an existing lockfile it writes nothing and keeps the lockfile and the
+store as they are; without one it writes what it resolved), when the analysis is incomplete
+(it keeps the earlier pins it did not see), or when
 `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether

@@ -294,3 +294,47 @@ func TestLockTokenNotLeaked(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestLockUnresolvedKeepsPins: a lock run that cannot resolve a request
+// again (no network, a transport error) keeps the lockfile and the store as
+// they are, says so and exits 2.
+func TestLockUnresolvedKeepsPins(t *testing.T) {
+	dir := writeCI(t, "include: https://example.com/ci.yml\n")
+	ctx := filepath.Join(dir, "ctx.json")
+	if err := os.WriteFile(ctx, []byte(`{"schema": "gitlab-ci-tool/context/v1"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock --allow-network:\n%s", transcript(got))
+	}
+	name := filepath.Join(dir, lock.FileName)
+	pinned, objs := readFile(t, name), storeObjects(t, dir)
+	if len(objs) != 1 {
+		t.Fatalf("store: %v", objs)
+	}
+	kept := func(what string, got result) {
+		t.Helper()
+		if got.code != 2 || !strings.Contains(got.stdout, "not written") {
+			t.Errorf("%s: want exit 2 and not written:\n%s", what, transcript(got))
+		}
+		if readFile(t, name) != pinned {
+			t.Errorf("%s rewrote the lockfile:\n%s", what, readFile(t, name))
+		}
+		if now := storeObjects(t, dir); len(now) != 1 || now[0] != objs[0] {
+			t.Errorf("%s changed the store: %v", what, now)
+		}
+	}
+	// A context the lockfile was not made with: stale, and no network.
+	kept("lock --context", runIn(t, dir, "lock", "--context", ctx))
+	// Every request again, through a failing network.
+	kept("lock --update", runEnv(t, dir, Env{Version: "test", Transport: &countingTransport{}}, "lock", "--allow-network", "--update"))
+	// A corrupt store object, offline.
+	obj := filepath.Join(dir, lock.StoreDir, objs[0])
+	if err := os.WriteFile(obj, []byte("altered"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	kept("lock --offline", runIn(t, dir, "lock", "--offline"))
+	if readFile(t, obj) != "altered" {
+		t.Error("lock --offline rewrote the store object")
+	}
+}

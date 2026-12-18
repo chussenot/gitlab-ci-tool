@@ -24,7 +24,7 @@ exit: 2
 $ gitlab-ci-tool lock --allow-network --context ctx.json
 exit: 2
 --- stdout ---
-.gitlab-ci-tool.lock: 0 entries, unchanged
+.gitlab-ci-tool.lock: not written: 2 requests could not be resolved; the existing entries and store objects are kept
 --- stderr ---
 .gitlab-ci.yml:2:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/ci.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/ci.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/ci.yml)
 .gitlab-ci.yml:3:5: error SRC013: remote https://example.com/[MASKED]xxxxxxxxxx/missing.yml: could not be resolved, nothing was locked: Get "https://example.com/[MASKED]xxxxxxxxxx/missing.yml": the network is not allowed in this test (include chain: .gitlab-ci.yml → https://example.com/[MASKED]xxxxxxxxxx/missing.yml)
