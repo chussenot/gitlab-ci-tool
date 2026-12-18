@@ -1,0 +1,218 @@
+# frozen_string_literal: true
+
+require 'json'
+require 'yaml'
+require_relative 'txtar'
+
+# Tier-2 calibration (ADR-0008): the pure part. Loads a compatibility case, builds the
+# request a real GitLab's CI Lint API gets for it, and compares the API's answer with the
+# tier-1 recording. No network, no Docker: tools/oracle/test/tier2_test.rb runs it on fake
+# responses. The I/O (container, project, HTTP) is tools/oracle/tier2.
+#
+# Every explained difference is a named rule below, and is listed in
+# docs/how-to/record-compatibility-fixtures.md. Anything else is unexplained and fails.
+module Tier2
+  FIELDS = %w[valid errors warnings merged_yaml includes].freeze
+  WARNINGS_MAX = 25 # Gitlab::Ci::Warnings::MAX_LIMIT: the API cuts warnings to this
+  INSTANCE_URL_KEYS = %w[blob raw context_project context_sha].freeze
+
+  # What a case needs from the instance, as the API call sees it.
+  Case = Struct.new(:name, :files, :entry, :mode, :settings, :feature_flags, :variables, :recording,
+                    keyword_init: true)
+  Request = Struct.new(:content, :needs_repo, keyword_init: true)
+  Diff = Struct.new(:case_name, :field, :tier1, :tier2, keyword_init: true)
+
+  module_function
+
+  def load_case(path, root)
+    archive = Txtar.parse(File.binread(path))
+    files = archive.files.to_h
+    kase = YAML.safe_load(files.fetch('case.yaml', '')) || {}
+    rec_name = files.keys.find { |n| n.start_with?('expected/gitlab-src@') }
+    Case.new(
+      name: path.delete_prefix("#{root}/"),
+      files: files.reject { |n, _| n == 'case.yaml' || n.start_with?('expected/') },
+      entry: kase['entry'] || '.gitlab-ci.yml', mode: kase['mode'] || 'pipeline',
+      settings: kase['settings'] || {}, feature_flags: kase['feature_flags'] || {},
+      variables: kase['variables'] || {},
+      recording: rec_name && decode(JSON.parse(files[rec_name], max_nesting: false))
+    )
+  end
+
+  # Tier-1 tags ({"$sym": "local"}) become the plain value the REST API would give.
+  def decode(value)
+    case value
+    when Array then value.map { |v| decode(v) }
+    when Hash then value.keys == ['$sym'] ? value['$sym'] : value.transform_values { |v| decode(v) }
+    else value
+    end
+  end
+
+  # Rule not-expressible: cases the CI Lint API cannot express, or that need more than the
+  # scratch instance has. Skipped and counted; never compared. Returns a rule name or nil.
+  def skip_rule(kase)
+    text = kase.files.values.map { |v| v.dup.force_encoding('UTF-8') }.join("\n")
+    return 'skip-invalid-utf8' unless text.valid_encoding? # JSON carries UTF-8 only
+    return 'skip-case-environment' unless kase.feature_flags.empty? && kase.variables.empty?
+    # include:remote/project/component need the network or other projects: tier 1 fakes them.
+    return 'skip-instance-includes' if text.match?(/^\s*(-\s*)?(remote|component):/) ||
+                                       text.match?(/^\s*(-\s*)?project:\s*\S+\s*$/) && text.include?('file:')
+
+    nil
+  end
+
+  # The CI Lint call for a case. Lint mode sends the entry file as `content`, the static
+  # check the REST API and web page run. Pipeline mode sends what GitLab's ProjectSetting
+  # source builds for a project whose CI file is in the repository: an
+  # `include: [{local: <entry>}]` wrapper (static, not dry_run: tier 1 does not model the
+  # pipeline chain either). Rule pipeline-wrapper.
+  def request_for(kase)
+    entry = kase.files.fetch(kase.entry).dup.force_encoding('UTF-8')
+    if kase.mode == 'pipeline'
+      Request.new(content: { 'include' => [{ 'local' => kase.entry }] }.to_yaml, needs_repo: true)
+    else
+      others = kase.files.keys != [kase.entry]
+      Request.new(content: entry, needs_repo: others || entry.match?(/include|exists|component/))
+    end
+  end
+
+  # Returns [diffs, explained_rule_names]. `api` is the parsed JSON body of the response.
+  def compare(kase, api)
+    rec = kase.recording
+    return [[Diff.new(case_name: kase.name, field: 'recording', tier1: 'none', tier2: '')], []] unless rec
+
+    diffs = []
+    rules = []
+    a = rec.slice(*FIELDS)
+    b = normalize_addresses(api.slice(*FIELDS))
+    text = kase.files.values.join("\n")
+    predefined = text.match?(/[$]\{?(CI|GITLAB)_/)
+
+    # Rule yaml-syntax-category (fixture-format.md): libyaml's wording is not compared, only
+    # that GitLab reports one error at the same line and column.
+    if rec['yaml_error']
+      rules << 'yaml-syntax-category'
+      e = Array(b['errors'])
+      m = e.first.to_s.match(/line (\d+) column (\d+)/)
+      ok = e.size == 1 && m && m[1].to_i == rec['yaml_error']['line'] && m[2].to_i == rec['yaml_error']['column']
+      a['errors'] = b['errors'] = nil
+      diffs << Diff.new(case_name: kase.name, field: 'yaml_error', tier1: rec['yaml_error'].slice('line', 'column'),
+                        tier2: e.first(1)) unless ok
+    end
+
+    # Rule warnings-cap: the API (legacy_static_validation) takes the first 25 warnings.
+    if a['warnings'].is_a?(Array) && a['warnings'].size > WARNINGS_MAX
+      rules << 'warnings-cap'
+      a['warnings'] = a['warnings'].first(WARNINGS_MAX)
+    end
+
+    # Rule pipeline-wrapper-include: in pipeline mode we send the wrapper
+    # `include: [{local: <entry>}]`. Pipeline creation passes pipeline_config, so GitLab
+    # (Config::External::Context#internal_include_prepended?) leaves the wrapper's own include
+    # out of `includes`; the static lint has no pipeline_config and lists it first.
+    if kase.mode == 'pipeline' && b['includes'].is_a?(Array) && b['includes'].first&.values_at('type', 'location') == ['local', kase.entry]
+      rules << 'pipeline-wrapper-include'
+      b['includes'] = b['includes'].drop(1)
+    end
+
+    # ... and the limit's message names the raised limit; put the case's own back.
+    if (n = kase.settings['ci_max_includes']).is_a?(Integer) && kase.mode == 'pipeline' && b['errors'].is_a?(Array)
+      fixed = b['errors'].map { |e| e.sub("Maximum of #{n + 1} nested includes", "Maximum of #{n} nested includes") }
+      rules << 'pipeline-wrapper-include' if fixed != b['errors']
+      b['errors'] = fixed
+    end
+
+    # Rules include-type-file and include-instance-identity: the API shows an include of
+    # type `project` as `file`; and blob/raw/context_* hold the instance's URL, project and
+    # sha, which differ from tier 1's fixed ones, so only their presence is compared.
+    if a['includes'].is_a?(Array) && b['includes'].is_a?(Array)
+      masked = [a['includes'], b['includes']].map do |list|
+        list.map { |i| i.merge('type' => i['type'] == 'project' ? 'file' : i['type']) }
+      end
+      rules << 'include-type-file' if a['includes'] != masked[0]
+      rules << 'include-instance-identity' if masked[0].zip(masked[1]).any? { |x, y| INSTANCE_URL_KEYS.any? { |k| x&.[](k) != y&.[](k) } }
+      a['includes'], b['includes'] = masked.map do |list|
+        list.map { |i| i.merge(INSTANCE_URL_KEYS.to_h { |k| [k, i[k].nil? ? nil : true] }) }
+      end
+    end
+
+    FIELDS.each do |f|
+      next if a[f] == b[f] || (a[f].nil? && b[f].nil?)
+      # Rule ruby-version (pending gct-tj3): see ruby_version_effect?.
+      if ruby_version_effect?(kase, a, b, f)
+        rules << 'ruby-version'
+        next
+      end
+      # Rule predefined-variables: tier 1 has no predefined CI_* variables; a case that
+      # mentions one can legitimately differ, in any field.
+      if predefined
+        rules << 'predefined-variables'
+        next
+      end
+      diffs << Diff.new(case_name: kase.name, field: f, tier1: a[f], tier2: b[f])
+    end
+    [diffs, rules.uniq]
+  end
+
+  # Rule ruby-version. The omnibus image runs Ruby 3.3.14 / Psych 5.1.2; the pin and tier 1
+  # run 3.4.13 / Psych 5.2.2. Which one the tool reproduces is the owner's decision
+  # (bead gct-tj3): until then each of these differences is explained by its nature, and
+  # only if it is the whole difference (the field is equal after the one rewrite):
+  #  - Hash#inspect: 3.4 prints `{"b" => "c"}`, 3.3 `{"b"=>"c"}` (errors, merged_yaml);
+  #  - Psych 5.2 quotes the plain scalars Y and N when dumping merged_yaml, 5.1 does not;
+  #  - Psych 5.1 raises on the integer literals `0x_` and `0b_` (Integer("0x")), so GitLab
+  #    answers `Invalid YAML syntax` for the whole file; 5.2 keeps them as strings.
+  # Checked with both Rubies on the same snippets (div-01, div-02b, div-11, div-14c, div-14h).
+  # To remove or confirm: when gct-tj3 is decided, delete this method and its call (Ruby
+  # 3.3 chosen: re-pin and re-record; 3.4 chosen: keep it and list it in the how-to).
+  def ruby_version_effect?(kase, a, b, field)
+    t1 = a[field]
+    t2 = b[field]
+    case field
+    when 'errors'
+      return invalid_int_literal?(kase) if t2 == ['Invalid YAML syntax']
+
+      t1.is_a?(Array) && t1.map { |e| e.gsub('" => ', '"=>') } == t2
+    when 'merged_yaml'
+      return invalid_int_literal?(kase) if t2.nil?
+
+      t1.is_a?(String) && [t1.gsub('" => ', '"=>'), t1.gsub(/^(\s*(?:- |[^:\n]+: ))"([YN])"$/, '\1\2')].include?(t2)
+    when 'includes'
+      t2.nil? && invalid_int_literal?(kase)
+    else false
+    end
+  end
+
+  def invalid_int_literal?(kase)
+    kase.files.values.any? { |v| v.dup.force_encoding('UTF-8').match?(/:[ \t]+0[xXbB]_*[ \t]*$/) }
+  end
+
+  # fixture-format.md: `#<Name:0x...>` is compared as `#<Name:0xXXXXXXXX>`. Tier 1 recorded
+  # that way already; the live answer gets it here. Rule ruby-object-address.
+  def normalize_addresses(value)
+    case value
+    when String then value.gsub(/(#<[\w:]+:)0x\h+>/, '\10xXXXXXXXX>')
+    when Array then value.map { |v| normalize_addresses(v) }
+    when Hash then value.transform_values { |v| normalize_addresses(v) }
+    else value
+    end
+  end
+
+  # Rule pipeline-wrapper-include, second half: the wrapper include counts towards
+  # ci_max_includes in a static lint (no pipeline_config), so the limit gets one more.
+  def settings_for(kase)
+    s = kase.settings.dup
+    s['ci_max_includes'] += 1 if kase.mode == 'pipeline' && s['ci_max_includes'].is_a?(Integer)
+    s
+  end
+
+  def short(value, max = 200)
+    s = value.is_a?(String) ? value : JSON.generate(value)
+    s.length > max ? "#{s[0, max]}…" : s
+  end
+
+  # GitHub workflow-command escaping for a message.
+  def escape(msg)
+    msg.to_s.gsub('%', '%25').gsub("\r", '%0D').gsub("\n", '%0A')
+  end
+end

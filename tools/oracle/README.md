@@ -26,4 +26,6 @@ Setup, recording, the stubs and their limits:
 | `lib/runner.rb` | One case: `case.yaml`, lint or pipeline mode, the result JSON |
 | `lib/txtar.rb`, `lib/encode.rb` | The archive format; Ruby values to tagged JSON |
 | `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |
+| `tier2`, `lib/tier2.rb` | Tier 2: the corpus through a real GitLab EE container's CI Lint API, compared with the recordings (how-to, "Calibrate against a real GitLab") |
+| `test/tier2_test.rb` | Unit tests of its comparison: `ruby tools/oracle/test/tier2_test.rb` |
 | `Dockerfile` | The same, pinned, as a container |

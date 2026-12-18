@@ -315,16 +315,15 @@ module OracleStubs
   # Gitlab::Saas.enabled?, which `identity:` reaches through feature_available?: false,
   # as on an instance whose url is not gitlab.com.
   # Rails.application.routes.url_helpers.help_page_url is the documentation link of a
-  # warning or error message: the route `help/*path` on the instance url, without the
-  # `.md` (and `_index`) the callers write. config/routes is not in the checkout; the
-  # shape is that of GitLab's own help links.
+  # warning or error message: the route `help/*path` on the instance url, the path as the
+  # caller wrote it (`.md` and `_index` kept: tier 2 saw `.../code_intelligence.md`).
   # Commit stands for ::Commit, which Entry::Release resolves `Commit` to:
   # `release: ref:` accepts a full SHA (Commit.reference_valid?, a pattern match).
   def define_instance_identity
     Gitlab.define_singleton_method(:com?) { false }
 
     help_page = lambda do |path, anchor: nil|
-      url = "#{INSTANCE_URL}/help/#{path.sub(/\.md\z/, '').sub(%r{(\A|/)_index\z}, '')}"
+      url = "#{INSTANCE_URL}/help/#{path}"
       anchor ? "#{url}##{anchor}" : url
     end
     routes = Module.new { define_singleton_method(:url_helpers) { Module.new { define_singleton_method(:help_page_url, &help_page) } } }

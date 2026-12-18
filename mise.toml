@@ -107,6 +107,10 @@ run = ["go vet ./...", "golangci-lint run ./..."]
 description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
 run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
 
+[tasks."oracle-tier2-test"]
+description = "Unit tests of the tier-2 comparison (fake API responses; Ruby standard library; not in `check`: Ruby is not a pinned tool)"
+run = "ruby tools/oracle/test/tier2_test.rb"
+
 [tasks."oracle-check"]
 description = "Slow, not in `check`: build the oracle container and run `record --check` on testdata/compat (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
 run = [

@@ -34,12 +34,12 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:33:36Z"
+    "recorded_at": "2026-12-18T03:48:31Z"
   },
   "valid": true,
   "errors": [],
   "warnings": [
-    "jobs:code_navigation:artifacts:reports uses `lsif`, which is deprecated in 19.7. Code Intelligence is planned for removal in 20.0. See http://localhost/help/user/project/code_intelligence"
+    "jobs:code_navigation:artifacts:reports uses `lsif`, which is deprecated in 19.7. Code Intelligence is planned for removal in 20.0. See http://localhost/help/user/project/code_intelligence.md"
   ],
   "yaml_error": null,
   "merged": {
