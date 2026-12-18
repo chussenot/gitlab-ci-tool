@@ -76,9 +76,13 @@ type Observed struct {
 	Warnings  []string
 	YAMLError *YAMLError // nil: no syntax error
 	Merged    Value      // Null when loading failed
-	Stages    []string   // nil when loading failed (recorded as null)
-	Jobs      Value      // an Array, or Null
-	Includes  Value      // an Array, or Null
+	// MaskedPaths are "key:subkey" paths (such as "artifacts:reports") removed
+	// from every top-level entry of merged, on both sides, before comparing:
+	// GitLab's typed entries rewrite them in place (internal/entryrewrite).
+	MaskedPaths []string
+	Stages      []string // nil when loading failed (recorded as null)
+	Jobs        Value    // an Array, or Null
+	Includes    Value    // an Array, or Null
 }
 
 // Engine is the thing under test: it computes its GitLab view of a case.

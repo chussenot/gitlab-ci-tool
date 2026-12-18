@@ -47,9 +47,10 @@
 // # Provenance
 //
 // A resolved value is the referenced value (after its own resolution) with a
-// prov.OpReference derivation: its input is the referenced value's
-// derivation, its position the !reference site, its detail the target path
-// and the tag span. Children keep their own derivations. A failed reference
+// prov.OpReference derivation: its inputs are the referenced value's
+// derivation and the Ref node's own derivation (so the extends or << route by
+// which the tag reached its position is kept), its position the !reference
+// site, its detail the target path and the tag span. Children keep their own derivations. A failed reference
 // becomes a null whose OpReference derivation has the Ref node's derivation
 // as input.
 package reference
@@ -353,22 +354,24 @@ func (r *resolver) indexOf(l loc) int {
 	return -1
 }
 
-// wrap gives the resolved value v its reference derivation.
+// wrap gives the resolved value v its reference derivation. The tag's own
+// derivation is the second input: it keeps the route (extends, <<) by which
+// the tag reached this position.
 func (r *resolver) wrap(v, ref *tree.Node, target prov.Path) *tree.Node {
-	return v.WithDerivation(derivation(v.Derivation(), ref, target))
+	return v.WithDerivation(derivation(ref, target, v.Derivation(), ref.Derivation()))
 }
 
 // null is the placeholder of a failed reference.
 func (r *resolver) null(ref *tree.Node, target prov.Path) *tree.Node {
-	return tree.NewNull(tree.Meta{Span: ref.Span(), Deriv: derivation(ref.Derivation(), ref, target)})
+	return tree.NewNull(tree.Meta{Span: ref.Span(), Deriv: derivation(ref, target, ref.Derivation())})
 }
 
-func derivation(input *prov.Derivation, ref *tree.Node, target prov.Path) *prov.Derivation {
+func derivation(ref *tree.Node, target prov.Path, inputs ...*prov.Derivation) *prov.Derivation {
 	sp := ref.Span()
 	return prov.New(prov.Spec{
 		Op:     prov.OpReference,
 		Pos:    spanPtr(sp),
-		Inputs: []*prov.Derivation{input},
+		Inputs: inputs,
 		Detail: prov.ReferenceDetail{Target: target, Tag: sp},
 	})
 }

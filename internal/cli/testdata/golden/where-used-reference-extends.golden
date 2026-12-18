@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+via viaextends.script = ["x"] (extends at .gitlab-ci.yml:8:12)
+via viaextends.script[0] = "x" (extends at .gitlab-ci.yml:8:12)
+origin viaextends.extends = ".a" (parse at .gitlab-ci.yml:8:12)
+--- stderr ---

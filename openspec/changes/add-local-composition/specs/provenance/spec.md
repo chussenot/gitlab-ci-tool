@@ -55,7 +55,11 @@ The tool SHALL record `parse`, `coerce` (a plain scalar resolved to a non-string
 
 #### Scenario: Resolved reference
 - **WHEN** `job.script` is resolved from `!reference [.setup, script]`
-- **THEN** its derivation is `reference`, positioned at the tag, with the referenced value's derivation as input
+- **THEN** its derivation is `reference`, positioned at the tag, with the referenced value's derivation as input, then the tag's own derivation
+
+#### Scenario: Reference inherited through extends
+- **WHEN** `.a.script` is `!reference [.x, script]` and `job` has `extends: .a`
+- **THEN** the derivation of `job.script` reaches the `extends` derivation that carried the tag to `job`, and `explain`, `trace` and `where-used` show that `extends`, while the value's origins are still only where `.x.script` was written
 
 ### Requirement: Overrides record what lost
 Every merge that replaces a non-mapping value (includes, `extends`, merge keys, duplicate keys) SHALL produce an `override` derivation whose shadowed list holds the replaced values and whose detail names the operation that caused it.

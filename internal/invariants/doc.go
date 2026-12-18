@@ -37,6 +37,10 @@
 //     node's derivation in the previous snapshot; at any snapshot, a value
 //     equal to the one at the same path in the previous snapshot whose
 //     derivation is older than the stage keeps the very same derivation.
+//   - reference: in the referenced snapshot, a value at the position of a
+//     !reference of the extended snapshot has a derivation whose inputs reach
+//     that tag's derivation, so the route (extends, <<) that brought the tag
+//     there is kept.
 //   - diag: no internal error (a recovered panic); at most one GitLab-view
 //     error from the stages that stop at their first, and it is
 //     Diags.Fatal(); nothing is in the GitLab view after it; every reported

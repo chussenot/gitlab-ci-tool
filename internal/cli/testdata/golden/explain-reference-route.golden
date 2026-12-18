@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+viaextends.script = ["x"]
+  written at  .gitlab-ci.yml:2:11
+  via         !reference ".x".script at .gitlab-ci.yml:4:11
+  via         extends viaextends → .a (.gitlab-ci.yml:8:12)
+derivation
+  referenced reference .gitlab-ci.yml:4:11-4:34 {!reference [.x, script]}
+    loaded parse .gitlab-ci.yml:2:11-2:14 {lexeme "" style flow tag !!seq}
+    extended extends .gitlab-ci.yml:8:12-8:14 {viaextends → .a}
+      loaded parse .gitlab-ci.yml:4:11-4:34 {lexeme "" style flow tag !reference}
+--- stderr ---

@@ -179,17 +179,29 @@ keyword validation, and `where-used` was added to the commands.
 
 ## 5. Rough effort
 
-For one experienced Go engineer with oracle access. These are order-of-magnitude figures, with
-**low confidence** until slice 1 is done, which is the point at which they should be revised.
+Revised on 2026-12-18, after slices 0 and 1.
 
-| Slice | Effort |
-|---|---|
-| 0 | 1–2 weeks |
-| 1 | 4–6 weeks |
-| 2 | 3–5 weeks |
-| 3 | 3–5 weeks |
-| 4 | 4–6 weeks |
-| 5 | 4–6 weeks |
+The bead estimates are engineer-hours for one experienced Go engineer with oracle access.
+They are kept as **relative sizes**. What slices 0 and 1 showed is how they convert:
+
+| | Estimated | Observed |
+|---|---|---|
+| Slices 0 and 1 | 373 engineer-hours (41 beads) | about 7 hours of wall-clock, with 4 to 8 agents in worktrees, an independent review per slice and one usage-limit pause |
+
+Coding was not the constraint. The elapsed time went to landing branches in order
+(`docs/upstream-map.yaml` conflicts on most merges), to the full check after each landing,
+and to the exit reviews and the fixes they asked for. Expect the same for the next slices:
+
+| Slice | Bead estimate | Expected elapsed with an agent fleet | What bounds it |
+|---|---|---|---|
+| 2 | 212 h | 1 to 2 working days | the entry framework is one serial bead that the keyword beads wait on; tier-2 oracle access ([§6](#6-decisions-needed-before-slice-0)) is needed before the exit |
+| 3 | 148 h | 1 day | one human decision: how schema-validated keys are checked |
+| 4 | 222 h | 1 to 2 days | one human decision (component versions); fixtures for the remaining include forms need tier-3 access; wildcards are already built (slice 1) |
+| 5 | 182 h | 1 to 2 days | a new oracle for pipeline creation has to be spiked first |
+
+Confidence: medium for slice 2, low beyond. The observed ratio comes from composition work
+with a recorded oracle; validation work has more message-level parity, which is where the
+slice 1 reviews found the defects. Revise again at the slice 2 exit.
 
 ## 6. Decisions needed before slice 0
 

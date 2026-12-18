@@ -3,6 +3,8 @@ package compat
 import (
 	"fmt"
 	"regexp"
+	"slices"
+	"strings"
 )
 
 // Outcome is the result of comparing one observed result with the recorded one.
@@ -62,7 +64,7 @@ func Compare(exp *Expected, obs Observed) Outcome {
 		}
 	}
 	if mark(FieldMerged) {
-		if d := Diff(exp.Merged, obs.Merged); d != "" {
+		if d := Diff(maskPaths(exp.Merged, obs.MaskedPaths), maskPaths(obs.Merged, obs.MaskedPaths)); d != "" {
 			fail("merged %s", d)
 		}
 	}
@@ -87,6 +89,38 @@ func Compare(exp *Expected, obs Observed) Outcome {
 		}
 	}
 	return o
+}
+
+// maskPaths returns v without the job-relative "key:subkey" paths in each
+// top-level member that is an object; everything else, key order included, is
+// kept.
+func maskPaths(v Value, paths []string) Value {
+	if len(paths) == 0 || v.Kind != Object {
+		return v
+	}
+	out := Value{Kind: Object}
+	for _, m := range v.Members {
+		if m.Value.Kind == Object {
+			var job []Member
+			for _, path := range paths {
+				k, sub, _ := strings.Cut(path, ":")
+				i := slices.IndexFunc(m.Value.Members, func(x Member) bool { return x.Key == k })
+				if i < 0 || m.Value.Members[i].Value.Kind != Object {
+					continue
+				}
+				if job == nil {
+					job = slices.Clone(m.Value.Members)
+				}
+				inner := slices.DeleteFunc(slices.Clone(job[i].Value.Members), func(x Member) bool { return x.Key == sub })
+				job[i].Value = Value{Kind: Object, Members: inner}
+			}
+			if job != nil {
+				m.Value = Value{Kind: Object, Members: job}
+			}
+		}
+		out.Members = append(out.Members, m)
+	}
+	return out
 }
 
 // compareSyntaxError is the category policy: exactly one error, a YAML

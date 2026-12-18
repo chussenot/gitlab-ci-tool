@@ -114,8 +114,12 @@ func use(g *Graph, d *prov.Derivation, outer []*prov.Derivation, t Target) (Use,
 	}
 	// Inputs-reachable derivations: origins and via steps.
 	var lost []*prov.Derivation
+	origins := map[*prov.Derivation]bool{}
+	for _, o := range d.Origins() {
+		origins[o] = true
+	}
 	d.Walk(prov.InputEdges, func(x *prov.Derivation) bool {
-		if x.IsLeaf() {
+		if origins[x] {
 			consider(x, RoleOrigin)
 		} else {
 			consider(x, RoleVia)

@@ -105,7 +105,9 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 
 - **Implemented**: every case for the feature passes, the feature has at least one valid
   and one invalid case, and there are no known differences.
-- **Not implemented** is also what a case reports when it matches on every field the tool
+- **Composition matches, validation pending** is the state of a feature whose cases all match on every
+  field the tool computes while the recordings hold fields it does not compare yet.
+- **Not implemented**: no case matches on the fields computed. A single case reports *not implemented* when it matches on every field the tool
   computes but the recording holds a field the tool does not compare. A case passes only when
   every recorded field is compared and equal ([fixture format](../reference/fixture-format.md#comparison)).
   A valid configuration records `valid`, `stages`, `jobs` and the rest, which need keyword
@@ -153,7 +155,8 @@ and goldens instead.
 generated multi-file configurations (`invariants.Generate`: includes, `extends` chains,
 `!reference`, anchors, merge keys, duplicate and typed keys), together with stage legality
 of every derivation, stage monotonicity (a value a stage did not touch keeps the very same
-derivation) and the diagnostics' marking rules. A position is "the same" when the origins
+derivation), reference routes (a resolved `!reference` reaches the tag's own derivation, so
+the `extends` or `<<` that carried it is kept) and the diagnostics' marking rules. A position is "the same" when the origins
 are: the sites of the operations on the way (an `extends` name, a `<<` key) are not where a
 value was written. A test per invariant breaks it on purpose and checks that it is caught.
 

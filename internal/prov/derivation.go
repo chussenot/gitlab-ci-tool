@@ -184,7 +184,31 @@ func (d *Derivation) Walk(edges Edges, fn func(*Derivation) bool) {
 // original values that contributed to d ("why-provenance"). They are parse
 // derivations, or inject / policy-inject derivations for synthesised values.
 // Each appears once, in Walk order. d itself is returned when it is a leaf.
-func (d *Derivation) Origins() []*Derivation { return d.leaves(InputEdges) }
+// Only the first input of an OpReference is followed: its second is the
+// route of the !reference tag, which did not write the value.
+func (d *Derivation) Origins() []*Derivation {
+	var out []*Derivation
+	seen := map[*Derivation]bool{}
+	var rec func(x *Derivation)
+	rec = func(x *Derivation) {
+		if x == nil || seen[x] {
+			return
+		}
+		seen[x] = true
+		if x.IsLeaf() {
+			out = append(out, x)
+		}
+		in := x.inputs
+		if x.op == OpReference && len(in) > 1 {
+			in = in[:1]
+		}
+		for _, i := range in {
+			rec(i)
+		}
+	}
+	rec(d)
+	return out
+}
 
 // Leaves returns every leaf reachable from d through Inputs and Shadowed:
 // the origins of d and of every value it, or any of its inputs, overrode.

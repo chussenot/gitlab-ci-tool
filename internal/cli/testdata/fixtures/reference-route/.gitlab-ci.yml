@@ -1,0 +1,8 @@
+.x:
+  script: [x]
+.a: &a
+  script: !reference [.x, script]
+viamerge:
+  <<: *a
+viaextends:
+  extends: .a

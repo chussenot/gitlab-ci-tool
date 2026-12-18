@@ -74,7 +74,8 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 			continue
 		}
 		obs := compat.LocalEngine{}.Run(c)
-		if obs.Unsupported || !obs.Implemented.Has(compat.FieldMerged) || !obs.Merged.Equal(c.Expected.Merged) {
+		// A masked case's merged differs from GitLab's by design: dump warns and exits 2.
+		if obs.Unsupported || len(obs.MaskedPaths) > 0 || !obs.Implemented.Has(compat.FieldMerged) || !obs.Merged.Equal(c.Expected.Merged) {
 			skipped++
 			continue
 		}

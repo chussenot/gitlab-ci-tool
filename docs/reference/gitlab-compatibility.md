@@ -8,23 +8,27 @@ audience: users, contributors
 
 > **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
 > ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
-> **Status: nothing is implemented.** This page makes no compatibility claim yet.
+> **Status: slice 1.** Composition of local files (stages 1–5: loading, local includes, `extends`, `!reference`, edge stages) is
+> implemented and compared against recorded GitLab results. Keyword validation (stage 6 on) is not: `valid`, `errors`,
+> `warnings`, `stages` and `jobs` are not computed for a configuration that composes, so no feature below is **Implemented** yet.
 
 ## How to read this page
 
-A feature is in one of four states:
+A feature is in one of five states:
 
 | State | Meaning |
 |---|---|
 | **Implemented** | Every compatibility fixture for the feature passes against recorded GitLab results; the feature has at least one valid and one invalid case; there is no known difference. |
 | **Partial** | Some fixtures pass, or known differences exist. The differences are listed. |
+| **Composition matches, validation pending** | Every case's compared fields (`merged`, `includes`, `yaml_error`) match the recorded GitLab results, but the recordings hold fields that need keyword validation (`valid`, `errors`, `warnings`, `stages`, `jobs`), which the tool does not compute yet. Nothing compared differs; the feature is not complete. |
 | **Not implemented** | The tool emits a `TOOL` diagnostic when it meets the feature and reports the analysis as incomplete (exit code 2). It never guesses. |
 | **Out of scope** | Not reproducible offline, or not configuration processing (see the end of this page). |
 
-Once `tools/compatgen` exists (slice 0, [implementation-plan.md](../explanation/implementation-plan.md)),
-the matrix below is **generated from fixture results** and cannot be edited by hand
-([testing.md §2.4](../explanation/testing.md#24-the-compatibility-matrix-is-generated-not-asserted)).
-Until then it lists the planned features and the slice that will deliver each one.
+The matrix below is **generated from fixture results** by `tools/compatgen` (`mise run compat-matrix`) and
+cannot be edited by hand ([testing.md §2.4](../explanation/testing.md#24-the-compatibility-matrix-is-generated-not-asserted)).
+`merged` is compared exactly, key order included, except under the key paths GitLab's typed entries rewrite
+in place (`artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes`, `release:assets`):
+those are masked on both sides until stage 6 exists, and every other part of `merged` is still compared.
 
 Every result is relative to one GitLab version, one edition (CE or EE) and one set of feature
 flags and instance settings, recorded in each fixture's `stamp`.
@@ -40,8 +44,8 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Partial (9 of 27 cases pass; 15 of 27 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Partial (6 of 18 cases pass; 12 of 18 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (8 of 15 cases pass; 6 of 15 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.merge-keys` | Psych `<<` semantics | Not implemented (16 of 16 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `yaml.duplicate-keys` | Last value, first position | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.merge-keys` | Psych `<<` semantics | Composition matches, validation pending (16 of 16 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.duplicate-keys` | Last value, first position | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Partial (1 of 8 cases pass; 7 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (5 of 10 cases pass; 4 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Partial (8 of 13 cases pass; 5 of 13 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
@@ -64,7 +68,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `include.local` | `include: path`, `{local:}`, lists | Partial (22 of 58 cases pass; 36 of 58 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Partial (2 of 8 cases pass; 6 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Not implemented (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Composition matches, validation pending (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Partial (4 of 9 cases pass; 5 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Partial (3 of 6 cases pass; 3 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (2 of 9 cases pass; 7 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
@@ -82,23 +86,23 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
 | `extends` | Single and multiple bases, order, nesting limit, error messages | Partial (8 of 33 cases pass; 25 of 33 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.multiple` | Several bases, later base wins | Not implemented (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.chain` | A base that itself extends another | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.multiple` | Several bases, later base wins | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.chain` | A base that itself extends another | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `extends.nesting` | Nesting limit of 10 | Partial (1 of 2 cases pass; 1 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `extends.default` | `extends` and `default:` | Not implemented (3 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.default` | `extends` and `default:` | Composition matches, validation pending (3 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Partial (6 of 11 cases pass; 5 of 11 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `reference` | `!reference` resolution, circular chains, not found | Partial (9 of 26 cases pass; 17 of 26 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference.nested` | A referenced value that itself holds `!reference` | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.nested` | A referenced value that itself holds `!reference` | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `reference.errors` | Missing, circular and malformed references | Partial (7 of 8 cases pass; 1 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `reference.extends-order` | `!reference` resolved after `extends` | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
-| `stages.edge` | `.pre` / `.post` | Not implemented (17 of 17 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.extends-order` | `!reference` resolved after `extends` | Composition matches, validation pending (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `stages.edge` | `.pre` / `.post` | Composition matches, validation pending (17 of 17 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 ### Entry tree (stage 6)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Not implemented (1 of 1 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 2 |
+| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Not implemented | slice 2 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Not implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Not implemented | slice 2 |
@@ -112,7 +116,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
-| `logic.stages` | Job stage must exist | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `logic.stages` | Job stage must exist | Composition matches, validation pending (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `logic.needs` | `needs` and `dependencies` checks | Not implemented | slice 3 |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Not implemented | slice 3 |
 | `logic.dag` | Circular `needs` | Not implemented | slice 3 |
@@ -133,7 +137,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file and compared on `merged` | Not implemented (116 of 134 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Not implemented (116 of 134 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 
