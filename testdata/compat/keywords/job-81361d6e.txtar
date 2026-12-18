@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:37Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": true,
   "errors": [],
@@ -115,5 +115,52 @@ job:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"schedule\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          },
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "ls"
+        ],
+        "cache": [
+          {
+            "key": "test",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

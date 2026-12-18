@@ -66,7 +66,7 @@ pages:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -172,5 +172,67 @@ pages:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "pages": {
+        "name": {
+          "$sym": "pages"
+        },
+        "stage": "deploy",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "npm install swagger-ui-dist@3.22.1"
+        ],
+        "script": [
+          "mkdir public",
+          "cp -rp node_modules/swagger-ui-dist/* public",
+          "cp -rp $DOCS_FOLDER/* public",
+          "sed -i \"s#https://petstore\\.swagger\\.io/v2/swagger\\.json#$SPEC_TO_DISPLAY#g\" public/index.html"
+        ],
+        "image": {
+          "name": "node:10-alpine"
+        },
+        "cache": [
+          {
+            "paths": [
+              "./node_modules"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "public"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

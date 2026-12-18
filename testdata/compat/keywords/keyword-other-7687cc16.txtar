@@ -1,0 +1,223 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor release returns release info
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2535
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:stages:
+- build
+- test
+- release
+:release:
+  :stage: release
+  :only:
+  - tags
+  :script:
+  - make changelog | tee release_changelog.txt
+  :release:
+    :tag_name: "$CI_COMMIT_TAG"
+    :tag_message: Annotated tag message
+    :name: Release $CI_TAG_NAME
+    :description: "./release_changelog.txt"
+    :ref: b3235930aa443112e639f941c69c578912189bdd
+    :released_at: '2019-03-15T08:00:00Z'
+    :milestones:
+    - m1
+    - m2
+    - m3
+    :assets:
+      :links:
+      - :name: cool-app.zip
+        :url: http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip
+      - :name: cool-app.exe
+        :url: http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:33:34Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "release",
+      ".post"
+    ],
+    "release": {
+      "stage": "release",
+      "only": [
+        "tags"
+      ],
+      "script": [
+        "make changelog | tee release_changelog.txt"
+      ],
+      "release": {
+        "tag_name": "$CI_COMMIT_TAG",
+        "tag_message": "Annotated tag message",
+        "name": "Release $CI_TAG_NAME",
+        "description": "./release_changelog.txt",
+        "ref": "b3235930aa443112e639f941c69c578912189bdd",
+        "released_at": "2019-03-15T08:00:00Z",
+        "milestones": [
+          "m1",
+          "m2",
+          "m3"
+        ],
+        "assets": {
+          "links": [
+            {
+              "name": "cool-app.zip",
+              "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip"
+            },
+            {
+              "name": "cool-app.exe",
+              "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- release\n- \".post\"\nrelease:\n  stage: release\n  only:\n  - tags\n  script:\n  - make changelog | tee release_changelog.txt\n  release:\n    tag_name: \"$CI_COMMIT_TAG\"\n    tag_message: Annotated tag message\n    name: Release $CI_TAG_NAME\n    description: \"./release_changelog.txt\"\n    ref: b3235930aa443112e639f941c69c578912189bdd\n    released_at: '2019-03-15T08:00:00Z'\n    milestones:\n    - m1\n    - m2\n    - m3\n    assets:\n      links:\n      - name: cool-app.zip\n        url: http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip\n      - name: cool-app.exe\n        url: http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "release",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 3,
+      "stage": "release",
+      "name": "release",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "make changelog | tee release_changelog.txt"
+        ],
+        "release": {
+          "tag_name": "$CI_COMMIT_TAG",
+          "tag_message": "Annotated tag message",
+          "name": "Release $CI_TAG_NAME",
+          "description": "./release_changelog.txt",
+          "ref": "b3235930aa443112e639f941c69c578912189bdd",
+          "released_at": "2019-03-15T08:00:00Z",
+          "milestones": [
+            "m1",
+            "m2",
+            "m3"
+          ],
+          "assets": {
+            "links": [
+              {
+                "name": "cool-app.zip",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip"
+              },
+              {
+                "name": "cool-app.exe",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "release",
+      ".post"
+    ],
+    "jobs": {
+      "release": {
+        "name": {
+          "$sym": "release"
+        },
+        "stage": "release",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "tags"
+          ]
+        },
+        "script": [
+          "make changelog | tee release_changelog.txt"
+        ],
+        "release": {
+          "tag_name": "$CI_COMMIT_TAG",
+          "tag_message": "Annotated tag message",
+          "name": "Release $CI_TAG_NAME",
+          "description": "./release_changelog.txt",
+          "ref": "b3235930aa443112e639f941c69c578912189bdd",
+          "released_at": "2019-03-15T08:00:00Z",
+          "milestones": [
+            "m1",
+            "m2",
+            "m3"
+          ],
+          "assets": {
+            "links": [
+              {
+                "name": "cool-app.zip",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.zip"
+              },
+              {
+                "name": "cool-app.exe",
+                "url": "http://my.awesome.download.site/1.0-$CI_COMMIT_SHORT_SHA.exe"
+              }
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

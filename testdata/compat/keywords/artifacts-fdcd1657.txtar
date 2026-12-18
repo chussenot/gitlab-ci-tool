@@ -1,0 +1,147 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Reports #warnings when lsif is specified adds a non-blocking deprecation warning
+area: keywords
+features: [keyword.core.artifacts, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/reports_spec.rb:142
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  artifacts:
+    reports:
+      lsif: lsif.json
+      junit: junit.xml
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:33:32Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "jobs:job:artifacts:reports uses `lsif`, which is deprecated in 19.7. Code Intelligence is planned for removal in 20.0. See http://localhost/help/user/project/code_intelligence"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "artifacts": {
+        "reports": {
+          "lsif": [
+            "lsif.json"
+          ],
+          "junit": [
+            "junit.xml"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  artifacts:\n    reports:\n      lsif:\n      - lsif.json\n      junit:\n      - junit.xml\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "artifacts": {
+          "reports": {
+            "lsif": [
+              "lsif.json"
+            ],
+            "junit": [
+              "junit.xml"
+            ]
+          }
+        },
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "artifacts": {
+          "reports": {
+            "lsif": [
+              "lsif.json"
+            ],
+            "junit": [
+              "junit.xml"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

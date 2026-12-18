@@ -26,7 +26,7 @@ a: 2024-1-1
       "ci_max_total_yaml_size_bytes": 314572800,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:37Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -38,5 +38,6 @@ a: 2024-1-1
   "merged_yaml": null,
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": null
 }

@@ -40,7 +40,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": true,
   "errors": [],
@@ -116,5 +116,56 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec": {
+        "name": {
+          "$sym": "rspec"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches"
+          ]
+        },
+        "script": [
+          "rspec"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "prod": {
+        "name": {
+          "$sym": "prod"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "tags"
+          ]
+        },
+        "script": [
+          "cap prod"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

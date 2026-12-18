@@ -131,7 +131,7 @@ stop_dast_ecs_environment:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": false,
   "errors": [
@@ -357,5 +357,245 @@ stop_dast_ecs_environment:
   "merged_yaml": "---\nvariables:\n  DAST_AUTO_DEPLOY_IMAGE_VERSION: v2.151.0\n\".dast-auto-deploy\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}\"\n\".common_rules\":\n- if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME\"\n  when: never\n- if: \"$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH\"\n  when: never\n- if: \"$DAST_WEBSITE\"\n  when: never\ndast_environment_deploy:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}\"\n  extends: \".dast-auto-deploy\"\n  stage: review\n  script:\n  - auto-deploy check_kube_domain\n  - auto-deploy download_chart\n  - auto-deploy use_kube_context || true\n  - auto-deploy ensure_namespace\n  - auto-deploy initialize_tiller\n  - auto-deploy create_secret\n  - auto-deploy deploy\n  - auto-deploy persist_environment_url\n  environment:\n    name: dast-default\n    url: http://dast-$CI_PROJECT_ID-$CI_ENVIRONMENT_SLUG.$KUBE_INGRESS_BASE_DOMAIN\n    on_stop: stop_dast_environment\n  artifacts:\n    paths:\n    - environment_url.txt\n  rules:\n  - - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME\"\n      when: never\n    - if: \"$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH\"\n      when: never\n    - if: \"$DAST_WEBSITE\"\n      when: never\n  - if: \"$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES\n      =~ /\\\\bdast\\\\b/\"\nstop_dast_environment:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}\"\n  extends: \".dast-auto-deploy\"\n  stage: cleanup\n  variables:\n    GIT_STRATEGY: none\n  script:\n  - auto-deploy use_kube_context || true\n  - auto-deploy initialize_tiller\n  - auto-deploy delete\n  environment:\n    name: dast-default\n    action: stop\n  needs:\n  - dast\n  rules:\n  - - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME\"\n      when: never\n    - if: \"$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH\"\n      when: never\n    - if: \"$DAST_WEBSITE\"\n      when: never\n  - if: \"$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES\n      =~ /\\\\bdast\\\\b/\"\n    when: always\n\".ecs_image\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n\".ecs_rules\":\n- if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n  when: never\n- if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n  when: never\ndast_ecs_environment_deploy:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".ecs_image\"\n  stage: review\n  script:\n  - ecs update-task-definition\n  - echo \"http://$(ecs get-task-hostname)\" > environment_url.txt\n  environment:\n    name: dast-default\n    on_stop: stop_dast_ecs_environment\n  artifacts:\n    paths:\n    - environment_url.txt\n  rules:\n  - - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME\"\n      when: never\n    - if: \"$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH\"\n      when: never\n    - if: \"$DAST_WEBSITE\"\n      when: never\n  - - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n      when: never\n    - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n      when: never\n  - if: \"$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\\\bdast\\\\b/\"\nstop_dast_ecs_environment:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".ecs_image\"\n  stage: cleanup\n  variables:\n    GIT_STRATEGY: none\n  script:\n  - ecs stop-task\n  allow_failure: true\n  environment:\n    name: dast-default\n    action: stop\n  needs:\n  - dast\n  rules:\n  - - if: \"$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME\"\n      when: never\n    - if: \"$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH\"\n      when: never\n    - if: \"$DAST_WEBSITE\"\n      when: never\n  - - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n      when: never\n    - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n      when: never\n  - if: \"$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\\\bdast\\\\b/\"\n    when: always\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "dast_environment_deploy": {
+        "name": {
+          "$sym": "dast_environment_deploy"
+        },
+        "stage": "review",
+        "extends": ".dast-auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "url": "http://dast-$CI_PROJECT_ID-$CI_ENVIRONMENT_SLUG.$KUBE_INGRESS_BASE_DOMAIN",
+          "on_stop": "stop_dast_environment"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_dast_environment": {
+        "name": {
+          "$sym": "stop_dast_environment"
+        },
+        "stage": "cleanup",
+        "extends": ".dast-auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "when": "always"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "action": "stop"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "auto-deploy use_kube_context || true",
+          "auto-deploy initialize_tiller",
+          "auto-deploy delete"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "dast",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "dast_ecs_environment_deploy": {
+        "name": {
+          "$sym": "dast_ecs_environment_deploy"
+        },
+        "stage": "review",
+        "extends": ".ecs_image",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "on_stop": "stop_dast_ecs_environment"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "ecs update-task-definition",
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_dast_ecs_environment": {
+        "name": {
+          "$sym": "stop_dast_ecs_environment"
+        },
+        "stage": "cleanup",
+        "extends": ".ecs_image",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "when": "always"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "action": "stop"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "needs": {
+          "job": [
+            {
+              "name": "dast",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

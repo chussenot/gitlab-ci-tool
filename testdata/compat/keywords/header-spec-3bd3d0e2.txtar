@@ -52,7 +52,7 @@ linux:test:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:42Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": true,
   "errors": [],
@@ -193,5 +193,94 @@ linux:test:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "linux:build": {
+        "name": {
+          "$sym": "linux:build"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo \"Building production on linux...\""
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "linux:test": {
+        "name": {
+          "$sym": "linux:test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo \"Testing production on linux...\""
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "linux:build",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "PROVIDER": [
+                      "$[[ matrix.PROVIDER ]]"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

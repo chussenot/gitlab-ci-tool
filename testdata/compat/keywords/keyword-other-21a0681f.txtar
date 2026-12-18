@@ -92,7 +92,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:21:44Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": true,
   "errors": [],
@@ -443,5 +443,226 @@ mode: lint
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "var_default": {
+        "name": {
+          "$sym": "var_default"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$VAR == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "var_when": {
+        "name": {
+          "$sym": "var_when"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "var_and_changes": {
+        "name": {
+          "$sym": "var_and_changes"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "changes": {
+              "paths": [
+                "README"
+              ]
+            },
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes_not_var": {
+        "name": {
+          "$sym": "changes_not_var"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$VAR != null",
+            "changes": {
+              "paths": [
+                "README"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "var_not_changes": {
+        "name": {
+          "$sym": "var_not_changes"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "changes": {
+              "paths": [
+                "other/file.rb"
+              ]
+            },
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "nothing": {
+        "name": {
+          "$sym": "nothing"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "var_never": {
+        "name": {
+          "$sym": "var_never"
+        },
+        "stage": "deploy",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "var_delayed": {
+        "name": {
+          "$sym": "var_delayed"
+        },
+        "stage": "deploy",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "when": "delayed",
+            "start_in": "3 hours"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "two_rules": {
+        "name": {
+          "$sym": "two_rules"
+        },
+        "stage": "deploy",
+        "rules": [
+          {
+            "if": "$VAR == null",
+            "when": "on_success"
+          },
+          {
+            "changes": {
+              "paths": [
+                "README"
+              ]
+            },
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

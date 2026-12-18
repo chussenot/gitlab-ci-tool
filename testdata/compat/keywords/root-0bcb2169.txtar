@@ -34,7 +34,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:41Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": false,
   "errors": [
@@ -53,5 +53,6 @@ mode: lint
   "merged_yaml": "---\ndeploy_to_production:\n  stage: deploy\n  script: test\n  timeout: not-a-number\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

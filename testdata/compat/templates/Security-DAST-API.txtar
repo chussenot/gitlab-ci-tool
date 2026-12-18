@@ -116,7 +116,7 @@ dast_api:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": false,
   "errors": [
@@ -193,5 +193,84 @@ dast_api:
   "merged_yaml": "---\nvariables:\n  SECURE_ANALYZERS_PREFIX: \"$CI_TEMPLATE_REGISTRY_HOST/security-products\"\n  DAST_API_VERSION: '6'\n  DAST_API_IMAGE_SUFFIX: ''\n  DAST_API_IMAGE: api-security\ndast_api:\n  stage: dast\n  image: \"$SECURE_ANALYZERS_PREFIX/$DAST_API_IMAGE:$DAST_API_VERSION$DAST_API_IMAGE_SUFFIX\"\n  allow_failure: true\n  rules:\n  - if: \"$DAST_API_DISABLED == 'true' || $DAST_API_DISABLED == '1'\"\n    when: never\n  - if: \"$DAST_API_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH ==\n      $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: \"$DAST_API_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME\"\n    when: never\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      && $CI_GITLAB_FIPS_MODE == \"true\"\n    variables:\n      DAST_API_IMAGE_SUFFIX: \"-fips\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: $AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS\n    when: never\n  - if: $CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\"\n    variables:\n      DAST_API_IMAGE_SUFFIX: \"-fips\"\n  - if: \"$CI_COMMIT_BRANCH\"\n  script:\n  - \"/peach/analyzer-dast-api\"\n  artifacts:\n    access: developer\n    when: always\n    paths:\n    - gl-assets\n    - gl-dast-api-report.json\n    - gl-*.log\n    reports:\n      dast:\n      - gl-dast-api-report.json\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "dast_api": {
+        "name": {
+          "$sym": "dast_api"
+        },
+        "stage": "dast",
+        "rules": [
+          {
+            "if": "$DAST_API_DISABLED == 'true' || $DAST_API_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_API_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_API_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DAST_API_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DAST_API_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "/peach/analyzer-dast-api"
+        ],
+        "image": {
+          "name": "$SECURE_ANALYZERS_PREFIX/$DAST_API_IMAGE:$DAST_API_VERSION$DAST_API_IMAGE_SUFFIX"
+        },
+        "artifacts": {
+          "access": "developer",
+          "when": "always",
+          "paths": [
+            "gl-assets",
+            "gl-dast-api-report.json",
+            "gl-*.log"
+          ],
+          "reports": {
+            "dast": [
+              "gl-dast-api-report.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:19:49Z"
+    "recorded_at": "2026-12-18T02:33:33Z"
   },
   "valid": false,
   "errors": [
@@ -71,5 +71,59 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  needs:\n  - job: job_name\n    parallel:\n      matrix:\n      - platform:\n        - p1\n        - p2\n        stack: s1\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_name",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "platform": [
+                      "p1",
+                      "p2"
+                    ],
+                    "stack": [
+                      "s1"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

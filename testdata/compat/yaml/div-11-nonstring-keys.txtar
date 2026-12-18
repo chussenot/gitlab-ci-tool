@@ -43,7 +43,7 @@ y: y_key
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:56Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -76,5 +76,6 @@ y: y_key
   "merged_yaml": "---\nsym: symbol\n\"y\": y_key\n'1': int\n'true': yes_key\n'false': off_key\n'': nullkey\n'1.5': float\n'8': octal\n'[\"a\", \"b\"]': seq_key\n'{\"x\" => 1}': map_key\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

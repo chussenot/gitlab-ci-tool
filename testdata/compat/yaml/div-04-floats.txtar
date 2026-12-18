@@ -48,7 +48,7 @@ s: .Inf
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:32Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -109,5 +109,6 @@ s: .Inf
   "merged_yaml": "---\na: .inf\nb: -.inf\nc: .nan\nd: 1e3\ne: 1000.0\nf: 1.5e3\ng: 0.0015\nh: 1.5\ni: 0.5\nj: 5.0\nk: 0.5\nl: 685230.15\nm: 1000.5\n\"n\": 1000.5\no: \".\"\np: 1E3\nq: 0.1\nr: -.inf\ns: .inf\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

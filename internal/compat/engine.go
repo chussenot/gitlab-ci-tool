@@ -14,6 +14,8 @@ const (
 	FieldStages
 	FieldJobs
 	FieldIncludes
+	// FieldComposed is the entry stage's output at O2 (Config#stages, Config#jobs).
+	FieldComposed
 )
 
 // Has reports whether f contains every field of g.
@@ -25,7 +27,7 @@ var fieldNames = []struct {
 }{
 	{FieldValid, "valid"}, {FieldErrors, "errors"}, {FieldWarnings, "warnings"},
 	{FieldYAMLError, "yaml_error"}, {FieldMerged, "merged"}, {FieldStages, "stages"},
-	{FieldJobs, "jobs"}, {FieldIncludes, "includes"},
+	{FieldJobs, "jobs"}, {FieldComposed, "composed"}, {FieldIncludes, "includes"},
 }
 
 // Names returns the recording's names of the fields in f, in recording order.
@@ -83,6 +85,7 @@ type Observed struct {
 	Stages      []string // nil when loading failed (recorded as null)
 	Jobs        Value    // an Array, or Null
 	Includes    Value    // an Array, or Null
+	Composed    Value    // {stages, jobs}, or Null
 }
 
 // Engine is the thing under test: it computes its GitLab view of a case.

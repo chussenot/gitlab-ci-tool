@@ -82,7 +82,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -208,5 +208,93 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "apt-get update -qq && apt-get install -y -qq unzip",
+          "curl -sSL https://get.sdkman.io | bash",
+          "echo sdkman_auto_answer=true >> ~/.sdkman/etc/config",
+          "source ~/.sdkman/bin/sdkman-init.sh",
+          "sdk install gradle $GRADLE_VERSION < /dev/null",
+          "sdk use gradle $GRADLE_VERSION",
+          "echo grailsVersion=$GRAILS_VERSION > gradle.properties",
+          "echo gradleWrapperVersion=2.14 >> gradle.properties",
+          "./gradlew --refresh-dependencies",
+          "echo '{\"allow_root\":true}' > ~/.bowerrc"
+        ],
+        "script": [
+          "./gradlew build"
+        ],
+        "image": {
+          "name": "java:8"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "apt-get update -qq && apt-get install -y -qq unzip",
+          "curl -sSL https://get.sdkman.io | bash",
+          "echo sdkman_auto_answer=true >> ~/.sdkman/etc/config",
+          "source ~/.sdkman/bin/sdkman-init.sh",
+          "sdk install gradle $GRADLE_VERSION < /dev/null",
+          "sdk use gradle $GRADLE_VERSION",
+          "echo grailsVersion=$GRAILS_VERSION > gradle.properties",
+          "echo gradleWrapperVersion=2.14 >> gradle.properties",
+          "./gradlew --refresh-dependencies",
+          "echo '{\"allow_root\":true}' > ~/.bowerrc"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "java:8"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

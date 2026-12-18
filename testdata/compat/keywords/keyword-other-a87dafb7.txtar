@@ -46,7 +46,7 @@ release:components:versioning:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:41Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -85,5 +85,59 @@ release:components:versioning:
   "merged_yaml": "---\nstages:\n- \".pre\"\n- version\n- \".post\"\nversion:\n  stage: version\n  dependencies:\n  - release:components:versioning\n  script:\n  - \"./versioning/versioning\"\n\".release_go\":\n  stage: build\n  script:\n  - cd versioning\nrelease:components:versioning:\n  stage: build\n  script:\n  - cd versioning\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "version",
+      ".post"
+    ],
+    "jobs": {
+      "version": {
+        "name": {
+          "$sym": "version"
+        },
+        "stage": "version",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "./versioning/versioning"
+        ],
+        "dependencies": [
+          "release:components:versioning"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "release:components:versioning": {
+        "name": {
+          "$sym": "release:components:versioning"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "cd versioning"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

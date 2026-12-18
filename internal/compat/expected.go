@@ -18,6 +18,8 @@ type Expected struct {
 	Stages    []string // nil when null
 	Jobs      Value
 	Includes  Value
+	// Composed is {stages, jobs} of Config (the entry stage's output), or null.
+	Composed Value
 	// Recorded lists the comparable fields the recording holds, null or not.
 	Recorded Fields
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
@@ -70,6 +72,11 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 			}
 		case "merged":
 			e.Merged = v
+		case "composed":
+			if v.Kind != Object && v.Kind != Null {
+				return nil, errors.New("composed must be an object or null")
+			}
+			e.Composed = v
 		case "merged_yaml":
 			if v.Kind != String && v.Kind != Null {
 				return nil, errors.New("merged_yaml must be a string or null")

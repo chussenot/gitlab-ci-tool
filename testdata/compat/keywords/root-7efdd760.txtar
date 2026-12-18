@@ -40,7 +40,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": false,
   "errors": [
@@ -76,5 +76,65 @@ mode: lint
   "merged_yaml": "---\nbuild:\n  stage: build\n  script: echo\n  rules:\n  - when: always\ntest:\n  stage: test\n  script: echo\n  rules:\n  - if: \"$var == null\"\n    needs:\n    - unknown_job\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$var == null",
+            "needs": {
+              "job": [
+                {
+                  "name": "unknown_job",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

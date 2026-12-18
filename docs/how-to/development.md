@@ -59,7 +59,9 @@ runs before the session's first command and:
 3. builds the beads database from `.beads/issues.jsonl` and installs bd's git hooks;
 4. installs the Ponytail plugin at user scope, if it is not installed yet;
 5. hands the session `bd prime`'s workflow context and the result of a network
-   probe.
+   probe;
+6. starts the Docker daemon when the image ships one (the tier-2 oracle runs a
+   GitLab container). A failure here is reported, not fatal.
 
 A fresh container takes about 15 seconds; a snapshotted one about 2. The hook does
 nothing outside the cloud (`CLAUDE_CODE_REMOTE` is not `true` on a laptop).

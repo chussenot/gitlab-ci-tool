@@ -161,7 +161,7 @@ production_fargate:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": false,
   "errors": [
@@ -435,5 +435,298 @@ production_fargate:
   "merged_yaml": "---\n\".ecs_image\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n\".deploy_to_ecs\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".ecs_image\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n\".review_ecs_base\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".deploy_to_ecs\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: review\n  after_script:\n  - echo \"http://$(ecs get-task-hostname)\" > environment_url.txt\n  artifacts:\n    paths:\n    - environment_url.txt\n\".production_ecs_base\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".deploy_to_ecs\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: production\n  environment:\n    name: production\n\".stop_review_ecs_base\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".ecs_image\"\n  stage: cleanup\n  allow_failure: true\n  script:\n  - ecs stop-task\nreview_ecs:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".review_ecs_base\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: review\n  after_script:\n  - echo \"http://$(ecs get-task-hostname)\" > environment_url.txt\n  artifacts:\n    paths:\n    - environment_url.txt\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    on_stop: stop_review_ecs\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\nstop_review_ecs:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".stop_review_ecs_base\"\n  stage: cleanup\n  allow_failure: true\n  script:\n  - ecs stop-task\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    action: stop\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n    when: manual\nreview_fargate:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".review_ecs_base\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: review\n  after_script:\n  - echo \"http://$(ecs get-task-hostname)\" > environment_url.txt\n  artifacts:\n    paths:\n    - environment_url.txt\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    on_stop: stop_review_fargate\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\nstop_review_fargate:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".stop_review_ecs_base\"\n  stage: cleanup\n  allow_failure: true\n  script:\n  - ecs stop-task\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    action: stop\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n    when: manual\nproduction_ecs:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".production_ecs_base\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: production\n  environment:\n    name: production\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\nproduction_fargate:\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest\"\n  extends: \".production_ecs_base\"\n  dependencies: []\n  script:\n  - ecs update-task-definition\n  stage: production\n  environment:\n    name: production\n  rules:\n  - if: $AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"\n    when: never\n  - if: \"$CI_KUBERNETES_ACTIVE || $KUBECONFIG\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "review_ecs": {
+        "name": {
+          "$sym": "review_ecs"
+        },
+        "stage": "review",
+        "extends": ".review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "on_stop": "stop_review_ecs"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "after_script": [
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_review_ecs": {
+        "name": {
+          "$sym": "stop_review_ecs"
+        },
+        "stage": "cleanup",
+        "extends": ".stop_review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review_fargate": {
+        "name": {
+          "$sym": "review_fargate"
+        },
+        "stage": "review",
+        "extends": ".review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "on_stop": "stop_review_fargate"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "after_script": [
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_review_fargate": {
+        "name": {
+          "$sym": "stop_review_fargate"
+        },
+        "stage": "cleanup",
+        "extends": ".stop_review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_ecs": {
+        "name": {
+          "$sym": "production_ecs"
+        },
+        "stage": "production",
+        "extends": ".production_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_fargate": {
+        "name": {
+          "$sym": "production_fargate"
+        },
+        "stage": "production",
+        "extends": ".production_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

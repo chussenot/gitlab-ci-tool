@@ -23,7 +23,7 @@ type Outcome struct {
 //     at the same line and column; the wording is not compared. This reads
 //     both errors and yaml_error, so it runs only when both are implemented,
 //     and then counts as comparing both;
-//   - merged, jobs: exact, object key order included.
+//   - merged, jobs, composed: exact, object key order included.
 //
 // Ruby object addresses in the engine's strings are normalised first, as the
 // oracle normalises GitLab's (see normalizeAddresses).
@@ -81,6 +81,11 @@ func Compare(exp *Expected, obs Observed) Outcome {
 	if mark(FieldJobs) {
 		if d := Diff(exp.Jobs, obs.Jobs); d != "" {
 			fail("jobs %s", d)
+		}
+	}
+	if mark(FieldComposed) {
+		if d := Diff(exp.Composed, obs.Composed); d != "" {
+			fail("composed %s", d)
 		}
 	}
 	if mark(FieldIncludes) {
@@ -165,6 +170,7 @@ func normalizeObserved(obs Observed) Observed {
 	}
 	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), strs(obs.Stages)
 	obs.Merged, obs.Jobs, obs.Includes = normalizeValue(obs.Merged), normalizeValue(obs.Jobs), normalizeValue(obs.Includes)
+	obs.Composed = normalizeValue(obs.Composed)
 	return obs
 }
 

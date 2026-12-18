@@ -42,7 +42,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": false,
   "errors": [
@@ -80,5 +80,6 @@ job:
   "merged_yaml": "---\njob:\n  script: echo\n  services:\n  - name: postgresql:9.5\n    command:\n    - cmd\n    - run\n    entrypoint:\n    - \"/bin/sh\"\n    - run\n    ports:\n    - number: 80\n      protocol: http\n      name: foobar\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

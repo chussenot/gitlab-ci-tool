@@ -48,7 +48,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": false,
   "errors": [
@@ -83,5 +83,6 @@ mode: lint
   "merged_yaml": "---\nrspec:\n  cache:\n    paths:\n    - binaries/\n    key:\n      files:\n      - file0\n      - file1\n      - file2\n      - file3\n      - file4\n      - file5\n      - file6\n      - file7\n      - file8\n      - file9\n  script: rspec\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -51,7 +51,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:21:44Z"
+    "recorded_at": "2026-12-18T02:33:34Z"
   },
   "valid": false,
   "errors": [
@@ -93,5 +93,6 @@ mode: lint
   "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\nbuild2:\n  stage: build\n  script: test\nparallel:\n  stage: build\n  script: test\n  parallel: 2\ntest1:\n  stage: test\n  script: test\n  needs:\n    job: build1\n  dependencies: deploy\ntest2:\n  stage: test\n  script: test\ndeploy:\n  stage: deploy\n  script: test\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -127,7 +127,7 @@ production:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -525,5 +525,235 @@ production:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "review",
+      "staging",
+      "production",
+      "cleanup",
+      ".post"
+    ],
+    "jobs": {
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [],
+        "script": [
+          "echo run tests"
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test2": {
+        "name": {
+          "$sym": "test2"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [],
+        "script": [
+          "echo run tests"
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review": {
+        "name": {
+          "$sym": "review"
+        },
+        "stage": "review",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "APP": {
+            "value": "review-$CI_COMMIT_REF_NAME"
+          },
+          "APP_HOST": {
+            "value": "$CI_PROJECT_NAME-$CI_ENVIRONMENT_SLUG.$OPENSHIFT_DOMAIN"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "url": "http://$CI_PROJECT_NAME-$CI_ENVIRONMENT_SLUG.$OPENSHIFT_DOMAIN",
+          "on_stop": "stop-review"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "oc login \"$OPENSHIFT_SERVER\" --token=\"$OPENSHIFT_TOKEN\" --insecure-skip-tls-verify",
+          "oc project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\" 2> /dev/null || oc new-project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\""
+        ],
+        "script": [
+          "oc get services $APP 2> /dev/null || oc new-app . --name=$APP --strategy=docker",
+          "oc start-build $APP --from-dir=. --follow || sleep 3s && oc start-build $APP --from-dir=. --follow",
+          "oc get routes $APP 2> /dev/null || oc expose service $APP --hostname=$APP_HOST"
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop-review": {
+        "name": {
+          "$sym": "stop-review"
+        },
+        "stage": "cleanup",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "APP": {
+            "value": "review-$CI_COMMIT_REF_NAME"
+          },
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "oc login \"$OPENSHIFT_SERVER\" --token=\"$OPENSHIFT_TOKEN\" --insecure-skip-tls-verify",
+          "oc project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\" 2> /dev/null || oc new-project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\""
+        ],
+        "script": [
+          "oc delete all -l \"app=$APP\""
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "staging": {
+        "name": {
+          "$sym": "staging"
+        },
+        "stage": "staging",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "APP": {
+            "value": "staging"
+          },
+          "APP_HOST": {
+            "value": "$CI_PROJECT_NAME-staging.$OPENSHIFT_DOMAIN"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging",
+          "url": "http://$CI_PROJECT_NAME-staging.$OPENSHIFT_DOMAIN"
+        },
+        "environment_name": "staging",
+        "before_script": [
+          "oc login \"$OPENSHIFT_SERVER\" --token=\"$OPENSHIFT_TOKEN\" --insecure-skip-tls-verify",
+          "oc project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\" 2> /dev/null || oc new-project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\""
+        ],
+        "script": [
+          "oc get services $APP 2> /dev/null || oc new-app . --name=$APP --strategy=docker",
+          "oc start-build $APP --from-dir=. --follow || sleep 3s && oc start-build $APP --from-dir=. --follow",
+          "oc get routes $APP 2> /dev/null || oc expose service $APP --hostname=$APP_HOST"
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production": {
+        "name": {
+          "$sym": "production"
+        },
+        "stage": "production",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "APP": {
+            "value": "production"
+          },
+          "APP_HOST": {
+            "value": "$CI_PROJECT_NAME.$OPENSHIFT_DOMAIN"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_NAME.$OPENSHIFT_DOMAIN"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "oc login \"$OPENSHIFT_SERVER\" --token=\"$OPENSHIFT_TOKEN\" --insecure-skip-tls-verify",
+          "oc project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\" 2> /dev/null || oc new-project \"$CI_PROJECT_NAME-$CI_PROJECT_ID\""
+        ],
+        "script": [
+          "oc get services $APP 2> /dev/null || oc new-app . --name=$APP --strategy=docker",
+          "oc start-build $APP --from-dir=. --follow || sleep 3s && oc start-build $APP --from-dir=. --follow",
+          "oc get routes $APP 2> /dev/null || oc expose service $APP --hostname=$APP_HOST"
+        ],
+        "image": {
+          "name": "openshift/origin-cli"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

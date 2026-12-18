@@ -117,7 +117,7 @@ diffblue-cover:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -190,5 +190,43 @@ diffblue-cover:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      ".post"
+    ],
+    "jobs": {
+      "diffblue-cover": {
+        "name": {
+          "$sym": "diffblue-cover"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == 'merge_request_event'"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "mvn test-compile --batch-mode --no-transfer-progress",
+          "dcover ci activate validate --maven create --maven"
+        ],
+        "image": {
+          "name": "diffblue/cover-cli:latest-jdk17"
+        },
+        "artifacts": {
+          "paths": [
+            "**/.diffblue/"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -44,7 +44,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:40Z"
+    "recorded_at": "2026-12-18T02:33:36Z"
   },
   "valid": false,
   "errors": [
@@ -86,5 +86,68 @@ mode: lint
   "merged_yaml": "---\nstages:\n- \".pre\"\n- test\n- \".post\"\ntest_job_1:\n  stage: test\n  script: echo lint_job\n  rules:\n  - if: \"$var == null\"\n    needs:\n    - test_job_2\n    - job: test_job_2\ntest_job_2:\n  stage: test\n  script: echo job\n  rules:\n  - if: \"$var == null\"\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "test",
+      ".post"
+    ],
+    "jobs": {
+      "test_job_1": {
+        "name": {
+          "$sym": "test_job_1"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$var == null",
+            "needs": {
+              "job": [
+                {
+                  "name": "test_job_2",
+                  "artifacts": true,
+                  "optional": false
+                },
+                {
+                  "name": "test_job_2",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo lint_job"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test_job_2": {
+        "name": {
+          "$sym": "test_job_2"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$var == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo job"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

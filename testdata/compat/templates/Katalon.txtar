@@ -93,7 +93,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": false,
   "errors": [
@@ -140,5 +140,6 @@ mode: lint
   "merged_yaml": "---\n\".katalon_tests\":\n  image: katalonstudio/katalon\n  services:\n  - docker:dind\n  variables:\n    KATALON_PROJECT_DIR: \"$CI_PROJECT_DIR\"\n  script:\n  - |-\n    if [[ $KATALON_ORG_ID == \"\" ]]; then\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    else\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -orgID=$KATALON_ORG_ID -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    fi\n\".katalon_tests_with_artifacts\":\n  image: katalonstudio/katalon\n  services:\n  - docker:dind\n  variables:\n    KATALON_PROJECT_DIR: \"$CI_PROJECT_DIR\"\n  script:\n  - |-\n    if [[ $KATALON_ORG_ID == \"\" ]]; then\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    else\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -orgID=$KATALON_ORG_ID -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    fi\n  extends: \".katalon_tests\"\n  artifacts:\n    when: always\n    paths:\n    - Reports/\n    reports:\n      junit: Reports/*/*/*/*.xml\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

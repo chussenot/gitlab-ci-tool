@@ -187,7 +187,10 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
+| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
+| `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
+| `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` without `.md` and `_index`, plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout, so this shape is not read from the source |
+| `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
 | `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
 | `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
@@ -262,3 +265,18 @@ produced. Details the format page leaves open:
   the stack before about 1500 levels, so deeper configs cannot be recorded.
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.
+
+## Arrange tier-3 access (gitlab.com)
+
+Tier 3 is the gitlab.com probe of [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
+It is not set up yet, and nothing before slice 5 needs it. Only the repository owner can do
+this:
+
+1. On gitlab.com, create a private, empty project to use as a scratch project.
+2. In that project, create a project access token with the `api` scope and the Developer
+   role, with a short expiry.
+3. In this repository's GitHub settings, add two Actions repository secrets:
+   `GITLAB_COM_TOKEN` (the token) and `GITLAB_COM_PROJECT` (the project's numeric id).
+
+The token goes in the secrets only: never in the repository, an issue or a chat. When it
+expires, create a new one and replace the secret.

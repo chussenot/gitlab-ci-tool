@@ -35,7 +35,7 @@ i: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:21:31Z"
+    "recorded_at": "2026-12-18T02:33:39Z"
   },
   "valid": false,
   "errors": [
@@ -47,5 +47,6 @@ i: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]
   "merged_yaml": null,
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": null
 }

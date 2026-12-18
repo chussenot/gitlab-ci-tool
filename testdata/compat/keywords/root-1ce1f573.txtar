@@ -29,7 +29,7 @@ rspec_Mix_UPPER:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-18T02:16:39Z"
+    "recorded_at": "2026-12-18T02:33:35Z"
   },
   "valid": false,
   "errors": [
@@ -44,5 +44,6 @@ rspec_Mix_UPPER:
   "merged_yaml": "---\nrspec_Mix_UPPER:\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

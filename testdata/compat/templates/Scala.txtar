@@ -66,7 +66,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T02:33:38Z"
   },
   "valid": true,
   "errors": [],
@@ -185,5 +185,91 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "apt-get update -yqq",
+          "apt-get install apt-transport-https -yqq",
+          "echo \"deb https://repo.scala-sbt.org/scalasbt/debian /\" | tee -a /etc/apt/sources.list.d/sbt.list",
+          "mkdir -p /root/.gnupg",
+          "gpg --recv-keys --no-default-keyring --keyring gnupg-ring:/etc/apt/trusted.gpg.d/scalasbt-release.gpg --keyserver hkp://keyserver.ubuntu.com:80 2EE0EA64E40A89B84B2DF73499E82A75642AC823",
+          "chmod 644 /etc/apt/trusted.gpg.d/scalasbt-release.gpg",
+          "apt-get update -yqq",
+          "apt-get install sbt -yqq",
+          "sbt sbtVersion"
+        ],
+        "script": [
+          "sbt clean test"
+        ],
+        "image": {
+          "name": "openjdk:8"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "apt-get update -yqq",
+          "apt-get install apt-transport-https -yqq",
+          "echo \"deb https://repo.scala-sbt.org/scalasbt/debian /\" | tee -a /etc/apt/sources.list.d/sbt.list",
+          "mkdir -p /root/.gnupg",
+          "gpg --recv-keys --no-default-keyring --keyring gnupg-ring:/etc/apt/trusted.gpg.d/scalasbt-release.gpg --keyserver hkp://keyserver.ubuntu.com:80 2EE0EA64E40A89B84B2DF73499E82A75642AC823",
+          "chmod 644 /etc/apt/trusted.gpg.d/scalasbt-release.gpg",
+          "apt-get update -yqq",
+          "apt-get install sbt -yqq",
+          "sbt sbtVersion"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "openjdk:8"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

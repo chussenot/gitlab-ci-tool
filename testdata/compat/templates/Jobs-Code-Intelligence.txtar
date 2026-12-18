@@ -45,7 +45,7 @@ code_intelligence_go:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T02:33:37Z"
   },
   "valid": true,
   "errors": [],
@@ -132,5 +132,56 @@ code_intelligence_go:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "code_intelligence_go": {
+        "name": {
+          "$sym": "code_intelligence_go"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CODE_INTELLIGENCE_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.go"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "lsif-go"
+        ],
+        "image": {
+          "name": "sourcegraph/lsif-go:v1"
+        },
+        "artifacts": {
+          "reports": {
+            "lsif": [
+              "dump.lsif"
+            ]
+          }
+        },
+        "ignore": true,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }
