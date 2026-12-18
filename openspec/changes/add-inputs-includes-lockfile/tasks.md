@@ -62,15 +62,17 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 ## 11. Implement the lockfile, external sources and the lock command (gct-b79)
 
 - [x] 11.1 Implement the lockfile reader and writer and the content store exactly as the `lockfile` spec lists the fields (after the owner accepts ADR-0014), and the `lock` source with digest verification; verify the canonical-form, version and mismatch scenarios
-- [ ] 11.2 Implement `check`'s handling of missing, failed, stale and unused entries and `--locked`; verify the `check-lock-stale` golden and that no failure ever makes a network call (failing transport)
+- [x] 11.2 Implement `check`'s handling of missing, failed, stale and unused entries and `--locked`; verify the `check-lock-stale` golden and that no failure ever makes a network call (failing transport)
   - Done in gct-b79: stale, unused and `--locked`, the `check-lock-stale` golden and the failing-transport test (`internal/cli/lock_test.go`); `lock.Reader` returns missing and failed entries, which reach `check` when gct-t5o routes the include stage through it.
+  - Done in gct-t5o: the include stage reads `lock.Reader`; missing and altered entries are the `check-remote-not-locked` and `check-lock-digest-mismatch` goldens (`internal/cli/testdata/lockfiles/`), failed entries GitLab's messages.
 - [ ] 11.3 Implement the `http`, `gitlab` and `gitrepo` sources and the `lock` command with `--allow-network`, `--offline`, `--allow-private-network` and `--token-env`; verify the `lock-*` goldens, determinism apart from timestamps, and a `/security-review` of the `http` source with its findings closed
   - Done in gct-b79: the `http` and `gitlab` sources (`internal/source/online`, httptest only), `lock` with every flag, determinism, and a review of the `http` source (findings closed: `server_fqdn` validated before the token is sent; redirects to another host refused). Open: the `gitrepo` source, and the `lock-*` goldens of remote, project and component includes, which need gct-t5o's include wiring.
+  - Done in gct-t5o: the `lock-remote`, `lock-remote-404`, `lock-project-file`, `lock-project-ref-not-found`, `lock-component`, `lock-project-tree` and `lock-network-disabled` goldens (`internal/cli/lock_golden_test.go`, answered in memory); 100.64.0.0/10 is not a public address. `lock-project-tree` too. Open: the `gitrepo` source.
 
 ## 12. Implement project, remote, component and artifact includes (gct-t5o)
 
-- [ ] 12.1 Port `File::Project`, `File::Remote` (integrity on locked bytes, `cache` as `info`) and the matcher and location expander for them, with nested contexts and metadata; verify the `include.project` and `include.remote` cases offline from a lockfile
-- [ ] 12.2 Port `File::Component` and the address checks per the decision of group 2, reading the resolution from the lock, and `File::Artifact`'s root-pipeline error; verify the `include.component` and `include.artifact` cases, and that a request without a lock entry is incomplete with a `SRC` diagnostic, never a fetch
+- [x] 12.1 Port `File::Project`, `File::Remote` (integrity on locked bytes, `cache` as `info`) and the matcher and location expander for them, with nested contexts and metadata; verify the `include.project` and `include.remote` cases offline from a lockfile
+- [x] 12.2 Port `File::Component` and the address checks per the decision of group 2, reading the resolution from the lock, and `File::Artifact`'s root-pipeline error; verify the `include.component` and `include.artifact` cases, and that a request without a lock entry is incomplete with a `SRC` diagnostic, never a fetch
 
 ## 13. Implement diff (gct-khl)
 
