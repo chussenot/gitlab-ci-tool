@@ -34,14 +34,19 @@ func TestRubyInspect(t *testing.T) {
 		{mapOf(), "{}"},
 	}
 	for _, tt := range tests {
-		if got := rubyInspect(tt.n); got != tt.want {
+		if got := rubyInspect(tt.n, true); got != tt.want {
 			t.Errorf("inspect %v = %s, want %s", tt.n, got, tt.want)
 		}
 	}
-	if got := rubyToS(tree.NewNull(meta)); got != "" {
+	// Ruby 3.3, the default profile's.
+	h := mapOf(sym("a"), tree.NewInt(1, meta), sym("b c"), str("x"), str("k"), tree.NewNull(meta))
+	if got, want := rubyToS(h, false), `{:a=>1, :"b c"=>"x", "k"=>nil}`; got != want {
+		t.Errorf("Ruby 3.3 to_s = %s, want %s", got, want)
+	}
+	if got := rubyToS(tree.NewNull(meta), false); got != "" {
 		t.Errorf("nil.to_s = %q", got)
 	}
-	if got := rubyToS(tree.NewFloat(1, meta)); got != "1.0" {
+	if got := rubyToS(tree.NewFloat(1, meta), false); got != "1.0" {
 		t.Errorf("1.0.to_s = %q", got)
 	}
 }

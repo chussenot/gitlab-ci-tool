@@ -1,0 +1,182 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Error handling when the pipeline has a circular dependency behaves like returns errors adds a message when an error is encountered
+area: keywords
+features: [logic.dag]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job_a:
+  stage: test
+  script: build
+  needs: [job_c]
+
+job_b:
+  stage: test
+  script: test
+  needs: [job_a]
+
+job_c:
+  stage: test
+  script: deploy
+  needs: [job_b]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:52Z"
+  },
+  "valid": false,
+  "errors": [
+    "The pipeline has circular dependencies: topological sort failed: [\"job_a\", \"job_c\", \"job_b\"]"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job_a": {
+      "stage": "test",
+      "script": "build",
+      "needs": [
+        "job_c"
+      ]
+    },
+    "job_b": {
+      "stage": "test",
+      "script": "test",
+      "needs": [
+        "job_a"
+      ]
+    },
+    "job_c": {
+      "stage": "test",
+      "script": "deploy",
+      "needs": [
+        "job_b"
+      ]
+    }
+  },
+  "merged_yaml": "---\njob_a:\n  stage: test\n  script: build\n  needs:\n  - job_c\njob_b:\n  stage: test\n  script: test\n  needs:\n  - job_a\njob_c:\n  stage: test\n  script: deploy\n  needs:\n  - job_b\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job_a": {
+        "name": {
+          "$sym": "job_a"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "build"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_c",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "job_b": {
+        "name": {
+          "$sym": "job_b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_a",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "job_c": {
+        "name": {
+          "$sym": "job_c"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "deploy"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_b",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

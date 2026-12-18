@@ -77,8 +77,8 @@ mode: lint
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_config_fetch_timeout_override": false,
@@ -93,7 +93,7 @@ mode: lint
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": false,
   "errors": [
@@ -140,5 +140,6 @@ mode: lint
   "merged_yaml": "---\n\".katalon_tests\":\n  image: katalonstudio/katalon\n  services:\n  - docker:dind\n  variables:\n    KATALON_PROJECT_DIR: \"$CI_PROJECT_DIR\"\n  script:\n  - |-\n    if [[ $KATALON_ORG_ID == \"\" ]]; then\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    else\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -orgID=$KATALON_ORG_ID -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    fi\n\".katalon_tests_with_artifacts\":\n  image: katalonstudio/katalon\n  services:\n  - docker:dind\n  variables:\n    KATALON_PROJECT_DIR: \"$CI_PROJECT_DIR\"\n  script:\n  - |-\n    if [[ $KATALON_ORG_ID == \"\" ]]; then\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    else\n      katalonc.sh -projectPath=$KATALON_PROJECT_DIR -apiKey=$KATALON_API_KEY -browserType=\"Chrome\" -retry=0 -statusDelay=20 -orgID=$KATALON_ORG_ID -testSuitePath=\"$KATALON_TEST_SUITE_PATH\" -reportFolder=Reports/\n    fi\n  extends: \".katalon_tests\"\n  artifacts:\n    when: always\n    paths:\n    - Reports/\n    reports:\n      junit: Reports/*/*/*/*.xml\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -1,0 +1,156 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Cache validations when entry config value is correct #value with `when` with_them
+area: keywords
+features: [keyword.core.cache, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/cache_spec.rb:109
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+cache:
+  key: some key
+  untracked: true
+  paths:
+  - some/path/
+  unprotect: false
+  when: on_failure
+  fallback_keys: []
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:49Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "cache": {
+      "key": "some key",
+      "untracked": true,
+      "paths": [
+        "some/path/"
+      ],
+      "unprotect": false,
+      "when": "on_failure",
+      "fallback_keys": []
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\ncache:\n  key: some key\n  untracked: true\n  paths:\n  - some/path/\n  unprotect: false\n  when: on_failure\n  fallback_keys: []\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": "some key",
+          "unprotect": false,
+          "untracked": true,
+          "paths": [
+            "some/path/"
+          ],
+          "fallback_keys": [],
+          "policy": "pull-push",
+          "when": "on_failure"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "cache": [
+          {
+            "key": "some key",
+            "unprotect": false,
+            "untracked": true,
+            "paths": [
+              "some/path/"
+            ],
+            "fallback_keys": [],
+            "policy": "pull-push",
+            "when": "on_failure"
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

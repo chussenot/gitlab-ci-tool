@@ -12,7 +12,7 @@ import (
 //	build.image = "golang:1.25"
 //	  written at  .gitlab-ci.yml:4:10
 //	  include     .gitlab-ci.yml
-//	  overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
+//	  overrides   "alpine" (by extends)
 //	    written at  templates/base.yml:2:10
 //	    include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
 //	    via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
@@ -63,6 +63,12 @@ func (t *JobTrace) Text() string {
 			sb.WriteString("\n")
 		case SourceInjected:
 			sb.WriteString("injected\n")
+		case SourceDefault:
+			sb.WriteString("inherited from default:\n")
+		case SourceVariables:
+			sb.WriteString("received global variables\n")
+		case SourceImplicit:
+			sb.WriteString("GitLab implicit defaults\n")
 		}
 		for _, en := range gr.Entries {
 			sb.WriteString("  " + en.Key.Dotted() + " = " + en.Value + "\n")
@@ -131,10 +137,7 @@ func writeDerived(sb *strings.Builder, d Derived, pad string) {
 		} else {
 			line += o.Op
 		}
-		if o.At != nil {
-			line += " at " + o.At.String()
-		}
-		sb.WriteString(line + ")\n")
+		sb.WriteString(line + ")\n") // the derivation does not carry the causing operation's site, only the winner's (shown as "written at")
 		writeDerived(sb, o.Lost, pad+"  ")
 	}
 }

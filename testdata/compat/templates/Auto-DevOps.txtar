@@ -203,8 +203,8 @@ dast_environment_deploy:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -223,7 +223,7 @@ dast_environment_deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": true,
   "errors": [],
@@ -7797,6 +7797,3837 @@ dast_environment_deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      "review",
+      "dast",
+      "staging",
+      "canary",
+      "production",
+      "incremental rollout 10%",
+      "incremental rollout 25%",
+      "incremental rollout 50%",
+      "incremental rollout 100%",
+      "performance",
+      "cleanup",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if [[ -z \"$CI_COMMIT_TAG\" ]]; then\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_SHA}\nelse\n  export CI_APPLICATION_REPOSITORY=${CI_APPLICATION_REPOSITORY:-$CI_REGISTRY_IMAGE}\n  export CI_APPLICATION_TAG=${CI_APPLICATION_TAG:-$CI_COMMIT_TAG}\nfi\n",
+          "/build/build.sh"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-build-image:${AUTO_BUILD_IMAGE_VERSION}"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "dotenv": [
+              "gl-auto-build-variables.env"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build_artifact": {
+        "name": {
+          "$sym": "build_artifact"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$BUILD_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET == \"EC2\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "printf \"To build your project, please create a build_artifact job into your .gitlab-ci.yml file.\\nMore information at https://docs.gitlab.com/ee/ci/cloud_deployment\\n\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TEST_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "POSTGRES_VERSION": {
+            "value": "9.6.16"
+          },
+          "POSTGRES_DB": {
+            "value": "test"
+          },
+          "POSTGRES_USER": {
+            "value": "user"
+          },
+          "POSTGRES_PASSWORD": {
+            "value": "testing-password"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "export DATABASE_URL=\"postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}\"",
+          "cp -R . /tmp/app",
+          "/bin/herokuish buildpack test"
+        ],
+        "image": {
+          "name": "gliderlabs/herokuish:latest"
+        },
+        "services": [
+          {
+            "name": "postgres:${POSTGRES_VERSION}"
+          }
+        ],
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "code_quality": {
+        "name": {
+          "$sym": "code_quality"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CODE_QUALITY_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_CERT_PATH": {
+            "value": ""
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "DOCKER_TLS_VERIFY": {
+            "value": ""
+          },
+          "CODE_QUALITY_IMAGE_TAG": {
+            "value": "0.96.0-gitlab.5"
+          },
+          "CODE_QUALITY_IMAGE": {
+            "value": "$CI_TEMPLATE_REGISTRY_HOST/gitlab-org/ci-cd/codequality:$CODE_QUALITY_IMAGE_TAG"
+          },
+          "DOCKER_SOCKET_PATH": {
+            "value": "/var/run/docker.sock"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "export SOURCE_CODE=${SOURCE_CODE:-$PWD}",
+          "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "if [ -n \"$CODECLIMATE_REGISTRY_USERNAME\" ] && [ -n \"$CODECLIMATE_REGISTRY_PASSWORD\" ] && [ -n \"$CODECLIMATE_PREFIX\" ]; then\n  CODECLIMATE_REGISTRY=${CODECLIMATE_PREFIX%%/*}\n  docker login \"$CODECLIMATE_REGISTRY\" --username \"$CODECLIMATE_REGISTRY_USERNAME\" --password \"$CODECLIMATE_REGISTRY_PASSWORD\"\nfi\n",
+          "docker pull --quiet \"$CODE_QUALITY_IMAGE\"",
+          "docker run --rm \\\n  $(propagate_env_vars \\\n    SOURCE_CODE \\\n    TIMEOUT_SECONDS \\\n    CODECLIMATE_DEBUG \\\n    CODECLIMATE_DEV \\\n    REPORT_STDOUT \\\n    REPORT_FORMAT \\\n    ENGINE_MEMORY_LIMIT_BYTES \\\n    CODECLIMATE_PREFIX \\\n    CODECLIMATE_REGISTRY_USERNAME \\\n    CODECLIMATE_REGISTRY_PASSWORD \\\n    DOCKER_SOCKET_PATH \\\n  ) \\\n  --volume \"$PWD\":/code \\\n  --volume \"$DOCKER_SOCKET_PATH\":/var/run/docker.sock \\\n  \"$CODE_QUALITY_IMAGE\" /code\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "codequality": [
+              "gl-code-quality-report.json"
+            ]
+          },
+          "paths": [
+            "gl-code-quality-report.json"
+          ],
+          "expire_in": "1 week"
+        },
+        "ignore": true,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "code_intelligence_go": {
+        "name": {
+          "$sym": "code_intelligence_go"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CODE_INTELLIGENCE_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.go"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "lsif-go"
+        ],
+        "image": {
+          "name": "sourcegraph/lsif-go:v1"
+        },
+        "artifacts": {
+          "reports": {
+            "lsif": [
+              "dump.lsif"
+            ]
+          }
+        },
+        "ignore": true,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "review": {
+        "name": {
+          "$sym": "review"
+        },
+        "stage": "review",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "url": "http://$CI_PROJECT_ID-$CI_ENVIRONMENT_SLUG.$KUBE_INGRESS_BASE_DOMAIN",
+          "on_stop": "stop_review"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_review": {
+        "name": {
+          "$sym": "stop_review"
+        },
+        "stage": "cleanup",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "auto-deploy use_kube_context || true",
+          "auto-deploy initialize_tiller",
+          "auto-deploy delete"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "staging": {
+        "name": {
+          "$sym": "staging"
+        },
+        "stage": "staging",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging",
+          "url": "http://$CI_PROJECT_PATH_SLUG-staging.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "staging",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "canary": {
+        "name": {
+          "$sym": "canary"
+        },
+        "stage": "canary",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CANARY_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary 50"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production": {
+        "name": {
+          "$sym": "production"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CANARY_ENABLED",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy delete canary",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_manual": {
+        "name": {
+          "$sym": "production_manual"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $STAGING_ENABLED",
+            "when": "manual"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CANARY_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy delete canary",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "timed rollout 10%": {
+        "name": {
+          "$sym": "timed rollout 10%"
+        },
+        "stage": "incremental rollout 10%",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "delayed",
+            "start_in": "5 minutes"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "10"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "timed rollout 25%": {
+        "name": {
+          "$sym": "timed rollout 25%"
+        },
+        "stage": "incremental rollout 25%",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "delayed",
+            "start_in": "5 minutes"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "25"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "timed rollout 50%": {
+        "name": {
+          "$sym": "timed rollout 50%"
+        },
+        "stage": "incremental rollout 50%",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "delayed",
+            "start_in": "5 minutes"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "50"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "timed rollout 100%": {
+        "name": {
+          "$sym": "timed rollout 100%"
+        },
+        "stage": "incremental rollout 100%",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "delayed",
+            "start_in": "5 minutes"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "100"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy delete canary",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "rollout 10%": {
+        "name": {
+          "$sym": "rollout 10%"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\" || $INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "10"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "resource_group": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "rollout 25%": {
+        "name": {
+          "$sym": "rollout 25%"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\" || $INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "25"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "resource_group": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "rollout 50%": {
+        "name": {
+          "$sym": "rollout 50%"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\" || $INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {
+          "ROLLOUT_PERCENTAGE": {
+            "value": "50"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "resource_group": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy canary $ROLLOUT_PERCENTAGE",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "rollout 100%": {
+        "name": {
+          "$sym": "rollout 100%"
+        },
+        "stage": "production",
+        "extends": ".auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEPLOY_FREEZE",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"timed\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$INCREMENTAL_ROLLOUT_MODE == \"manual\" || $INCREMENTAL_ROLLOUT_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "resource_group": "production",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy delete canary",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review_ecs": {
+        "name": {
+          "$sym": "review_ecs"
+        },
+        "stage": "review",
+        "extends": ".review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "on_stop": "stop_review_ecs"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "after_script": [
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_review_ecs": {
+        "name": {
+          "$sym": "stop_review_ecs"
+        },
+        "stage": "cleanup",
+        "extends": ".stop_review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review_fargate": {
+        "name": {
+          "$sym": "review_fargate"
+        },
+        "stage": "review",
+        "extends": ".review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "on_stop": "stop_review_fargate"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "after_script": [
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_review_fargate": {
+        "name": {
+          "$sym": "stop_review_fargate"
+        },
+        "stage": "cleanup",
+        "extends": ".stop_review_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "stop"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_ecs": {
+        "name": {
+          "$sym": "production_ecs"
+        },
+        "stage": "production",
+        "extends": ".production_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_fargate": {
+        "name": {
+          "$sym": "production_fargate"
+        },
+        "stage": "production",
+        "extends": ".production_ecs_base",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"FARGATE\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "script": [
+          "ecs update-task-definition"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "dependencies": [],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review_ec2": {
+        "name": {
+          "$sym": "review_ec2"
+        },
+        "stage": "review",
+        "extends": ".push-and-deploy",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "script": [
+          "gl-ec2 push-to-s3",
+          "gl-ec2 deploy-to-ec2"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production_ec2": {
+        "name": {
+          "$sym": "production_ec2"
+        },
+        "stage": "production",
+        "extends": ".push-and-deploy",
+        "rules": [
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"EC2\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "script": [
+          "gl-ec2 push-to-s3",
+          "gl-ec2 deploy-to-ec2"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ec2:latest"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dast_environment_deploy": {
+        "name": {
+          "$sym": "dast_environment_deploy"
+        },
+        "stage": "review",
+        "extends": ".dast-auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "url": "http://dast-$CI_PROJECT_ID-$CI_ENVIRONMENT_SLUG.$KUBE_INGRESS_BASE_DOMAIN",
+          "on_stop": "stop_dast_environment"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "auto-deploy check_kube_domain",
+          "auto-deploy download_chart",
+          "auto-deploy use_kube_context || true",
+          "auto-deploy ensure_namespace",
+          "auto-deploy initialize_tiller",
+          "auto-deploy create_secret",
+          "auto-deploy deploy",
+          "auto-deploy persist_environment_url"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_dast_environment": {
+        "name": {
+          "$sym": "stop_dast_environment"
+        },
+        "stage": "cleanup",
+        "extends": ".dast-auto-deploy",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($CI_KUBERNETES_ACTIVE || $KUBECONFIG) && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "when": "always"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "action": "stop"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "auto-deploy use_kube_context || true",
+          "auto-deploy initialize_tiller",
+          "auto-deploy delete"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/auto-deploy-image:${DAST_AUTO_DEPLOY_IMAGE_VERSION}"
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "dast",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "dast_ecs_environment_deploy": {
+        "name": {
+          "$sym": "dast_ecs_environment_deploy"
+        },
+        "stage": "review",
+        "extends": ".ecs_image",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "on_stop": "stop_dast_ecs_environment"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "ecs update-task-definition",
+          "echo \"http://$(ecs get-task-hostname)\" > environment_url.txt"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "artifacts": {
+          "paths": [
+            "environment_url.txt"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "stop_dast_ecs_environment": {
+        "name": {
+          "$sym": "stop_dast_ecs_environment"
+        },
+        "stage": "cleanup",
+        "extends": ".ecs_image",
+        "rules": [
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED || $DAST_DISABLED_FOR_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_WEBSITE",
+            "when": "never"
+          },
+          {
+            "if": "$AUTO_DEVOPS_PLATFORM_TARGET != \"ECS\"",
+            "when": "never"
+          },
+          {
+            "if": "$CI_KUBERNETES_ACTIVE || $KUBECONFIG",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "when": "always"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "dast-default",
+          "action": "stop"
+        },
+        "environment_name": "dast-default",
+        "script": [
+          "ecs stop-task"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cloud-deploy/aws-ecs:latest"
+        },
+        "ignore": true,
+        "needs": {
+          "job": [
+            {
+              "name": "dast",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "browser_performance": {
+        "name": {
+          "$sym": "browser_performance"
+        },
+        "stage": "performance",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$BROWSER_PERFORMANCE_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SITESPEED_IMAGE": {
+            "value": "sitespeedio/sitespeed.io"
+          },
+          "SITESPEED_VERSION": {
+            "value": "35.0.0"
+          },
+          "SITESPEED_OPTIONS": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+          "CI_ENVIRONMENT_URL=\"$(cat environment_url.txt)\"",
+          "export CI_ENVIRONMENT_URL",
+          "git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter",
+          "apk --no-cache add npm",
+          "npm install --prefix gitlab-exporter/",
+          "mkdir sitespeed-results",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "if [ -f .gitlab-urls.txt ]\nthen\n  sed -i -e 's@^@'\"$CI_ENVIRONMENT_URL\"'@' .gitlab-urls.txt\n  docker run \\\n    $(propagate_env_vars \\\n      auto_proxy \\\n      https_proxy \\\n      http_proxy \\\n      no_proxy \\\n      AUTO_PROXY \\\n      HTTPS_PROXY \\\n      HTTP_PROXY \\\n      NO_PROXY \\\n    ) \\\n    --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results .gitlab-urls.txt $SITESPEED_OPTIONS\nelse\n  docker run \\\n    $(propagate_env_vars \\\n      auto_proxy \\\n      https_proxy \\\n      http_proxy \\\n      no_proxy \\\n      AUTO_PROXY \\\n      HTTPS_PROXY \\\n      HTTP_PROXY \\\n      NO_PROXY \\\n    ) \\\n    --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results \"$CI_ENVIRONMENT_URL\" $SITESPEED_OPTIONS\nfi\n",
+          "mv sitespeed-results/data/performance.json browser-performance.json"
+        ],
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "sitespeed-results/"
+          ],
+          "reports": {
+            "browser_performance": [
+              "browser-performance.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "review:helm-2to3:migrate": {
+        "name": {
+          "$sym": "review:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".review",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            "helm-2-release-backups/"
+          ]
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "review:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "review:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".review",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "prepare"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "staging:helm-2to3:migrate": {
+        "name": {
+          "$sym": "staging:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".staging",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging"
+        },
+        "environment_name": "staging",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            "helm-2-release-backups/"
+          ]
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "staging:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "staging:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".staging",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging",
+          "action": "prepare"
+        },
+        "environment_name": "staging",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production:helm-2to3:migrate": {
+        "name": {
+          "$sym": "production:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".production",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "helm-2-release-backups/"
+          ],
+          "when": "always",
+          "expire_in": "1 week"
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "production:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "production:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".production",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "url": "http://$CI_PROJECT_PATH_SLUG.$KUBE_INGRESS_BASE_DOMAIN",
+          "action": "prepare"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "dependencies": [
+          "build"
+        ],
+        "artifacts": {
+          "paths": [
+            "environment_url.txt",
+            "tiller.log"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dast": {
+        "name": {
+          "$sym": "dast"
+        },
+        "stage": "dast",
+        "rules": [
+          {
+            "if": "$DAST_DISABLED == 'true' || $DAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED_FOR_DEFAULT_BRANCH == 'true' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$DAST_DISABLED_FOR_DEFAULT_BRANCH == '1' && $CI_DEFAULT_BRANCH == $CI_COMMIT_REF_NAME",
+            "when": "never"
+          },
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == 'true'",
+            "when": "never"
+          },
+          {
+            "if": "$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME && $REVIEW_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "variables": {
+              "DAST_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $GITLAB_FEATURES =~ /\\bdast\\b/",
+            "variables": {
+              "DAST_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "if [[ -f \"environment_url.txt\" ]]; then DAST_WEBSITE=\"${DAST_WEBSITE:-$(cat environment_url.txt)}\"; export DAST_WEBSITE; fi",
+          "/analyze"
+        ],
+        "image": {
+          "name": "$SECURE_ANALYZERS_PREFIX/dast:$DAST_VERSION$DAST_IMAGE_SUFFIX"
+        },
+        "artifacts": {
+          "access": "developer",
+          "when": "always",
+          "reports": {
+            "dast": [
+              "gl-dast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-dast-*.*"
+          ]
+        },
+        "after_script": [
+          "rm -f /zap/wrk/**/debug.log",
+          "cp -r /zap/wrk dast_artifacts"
+        ],
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "container_scanning": {
+        "name": {
+          "$sym": "container_scanning"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+            "variables": {
+              "CS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+            "variables": {
+              "CS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "gtcs scan"
+        ],
+        "image": {
+          "name": "$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "container_scanning": [
+              "gl-container-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "gl-container-scanning-report.json",
+            "gl-dependency-scanning-report.json",
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dependency_scanning": {
+        "name": {
+          "$sym": "dependency_scanning"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"$CI_JOB_NAME is used for configuration only, and its script should not be executed\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ]
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium([^-]|$)/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{Gemfile.lock,composer.lock,gems.locked,go.sum,npm-shrinkwrap.json,package-lock.json,yarn.lock,pnpm-lock.yaml,packages.lock.json,conan.lock}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium"
+          },
+          "GEMNASIUM_LIBRARY_SCAN_ENABLED": {
+            "value": "true"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-maven-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-maven-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium-maven/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips",
+              "DS_REMEDIATE": "false"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,build.sbt,pom.xml}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium-maven"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-python-dependency_scanning": {
+        "name": {
+          "$sym": "gemnasium-python-dependency_scanning"
+        },
+        "stage": "test",
+        "extends": [
+          ".ds-analyzer",
+          ".cyclonedx-reports"
+        ],
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$DS_EXCLUDED_ANALYZERS =~ /gemnasium-python/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            },
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.pip,Pipfile,Pipfile.lock,requires.txt,setup.py,poetry.lock,uv.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE && $CI_GITLAB_FIPS_MODE == \"true\"",
+            "variables": {
+              "DS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bdependency_scanning\\b/ && $PIP_REQUIREMENTS_FILE"
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/$DS_ANALYZER_NAME:$DS_MAJOR_VERSION"
+          },
+          "DS_ANALYZER_NAME": {
+            "value": "gemnasium-python"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE$DS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "sast": {
+        "name": {
+          "$sym": "sast"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"$CI_JOB_NAME is used for configuration only, and its script should not be executed\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast": {
+        "name": {
+          "$sym": "gitlab-advanced-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.go,*.java,*.jsp,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.cs,*.rb,*.php}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.go,*.java,*.jsp,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.cs,*.rb,*.php}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "2"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/gitlab-advanced-sast:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "cache": [
+          {
+            "key": "scan-metrics-$CI_COMMIT_REF_SLUG",
+            "paths": [
+              "scan_metrics.csv"
+            ],
+            "fallback_keys": [
+              "scan-metrics-$CI_DEFAULT_BRANCH"
+            ],
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success"
+          }
+        ],
+        "timeout": 10800,
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json",
+            "ts-cache.sqlite.gz"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "bandit-sast": {
+        "name": {
+          "$sym": "bandit-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "brakeman-sast": {
+        "name": {
+          "$sym": "brakeman-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "eslint-sast": {
+        "name": {
+          "$sym": "eslint-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "flawfinder-sast": {
+        "name": {
+          "$sym": "flawfinder-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "kubesec-sast": {
+        "name": {
+          "$sym": "kubesec-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /kubesec/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $SCAN_KUBERNETES_MANIFESTS == 'true'"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $SCAN_KUBERNETES_MANIFESTS == 'true'"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/kubesec:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gosec-sast": {
+        "name": {
+          "$sym": "gosec-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 14.8 and removed in GitLab 15.4\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/352554\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "mobsf-android-sast": {
+        "name": {
+          "$sym": "mobsf-android-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "mobsf-ios-sast": {
+        "name": {
+          "$sym": "mobsf-ios-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "nodejs-scan-sast": {
+        "name": {
+          "$sym": "nodejs-scan-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "phpcs-security-audit-sast": {
+        "name": {
+          "$sym": "phpcs-security-audit-sast"
+        },
+        "stage": "test",
+        "extends": ".deprecated-16.8",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 16.8 and removed in GitLab 17.0\"",
+          "echo \"For more information see https://docs.gitlab.com/update/deprecations/#sast-analyzer-coverage-changing-in-gitlab-170\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pmd-apex-sast": {
+        "name": {
+          "$sym": "pmd-apex-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /pmd-apex/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/*.cls"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.cls"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/pmd-apex:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "security-code-scan-sast": {
+        "name": {
+          "$sym": "security-code-scan-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"This job was deprecated in GitLab 15.9 and removed in GitLab 16.0\"",
+          "echo \"For more information see https://gitlab.com/gitlab-org/gitlab/-/issues/390416\"",
+          "exit 1"
+        ],
+        "image": {
+          "name": "alpine:latest"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "semgrep-sast": {
+        "name": {
+          "$sym": "semgrep-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /semgrep/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "variables": {
+              "SAST_EXCLUDED_PATHS": "$DEFAULT_SAST_EXCLUDED_PATHS, **/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php",
+              "SAST_SEMGREP_EXCLUDED_PATHS": "**/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php"
+            },
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.scala,*.sc,*.swift,*.m,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.go,*.java,*.cs,*.scala,*.sc,*.php,*.swift,*.m,*.rb,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "variables": {
+              "SAST_EXCLUDED_PATHS": "$DEFAULT_SAST_EXCLUDED_PATHS, **/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php",
+              "SAST_SEMGREP_EXCLUDED_PATHS": "**/*.py, **/*.go, **/*.java, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.cjs, **/*.mjs, **/*.cs, **/*.rb, **/*.php"
+            },
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.scala,*.sc,*.swift,*.m,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/ && $SAST_EXCLUDED_ANALYZERS !~ /(^|[,[:space:]])gitlab-advanced-sast([,[:space:]]|$)/ && ($GITLAB_ADVANCED_SAST_ENABLED == 'true' || $GITLAB_ADVANCED_SAST_ENABLED == '1')",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/{*.py,*.js,*.jsx,*.ts,*.tsx,*.cjs,*.mjs,*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp,*.go,*.java,*.cs,*.scala,*.sc,*.php,*.swift,*.m,*.rb,*.kt,*.properties,application*.yml,bootstrap*.yml,application*.yaml,bootstrap*.yaml}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/semgrep:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "sobelow-sast": {
+        "name": {
+          "$sym": "sobelow-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /sobelow/",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/mix.exs"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/mix.exs"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "6"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/sobelow:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "spotbugs-sast": {
+        "name": {
+          "$sym": "spotbugs-sast"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /spotbugs/",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/*.groovy"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/*.groovy"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "4"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "5"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/spotbugs:$SAST_ANALYZER_IMAGE_TAG"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-cpp": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-cpp"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /gitlab-advanced-sast-cpp/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_CPP_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_CPP_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp}"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/{*.c,*.cc,*.cpp,*.c++,*.cp,*.cxx,*.h,*.hpp}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "1"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/clangsa:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-ext": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-ext"
+        },
+        "stage": "test",
+        "extends": ".sast-analyzer",
+        "rules": [
+          {
+            "if": "$SAST_DISABLED == 'true' || $SAST_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$SAST_EXCLUDED_ANALYZERS =~ /gitlab-advanced-sast-ext/",
+            "when": "never"
+          },
+          {
+            "if": "$GITLAB_ADVANCED_SAST_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_ENABLED != '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/*.swift",
+                "**/*.m",
+                "**/*.mm",
+                "**/*.dart",
+                "**/*.scala",
+                "**/*.sc",
+                "**/*.kt",
+                "**/*.kts",
+                "**/*.rs"
+              ]
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bsast_advanced\\b/",
+            "exists": {
+              "paths": [
+                "**/*.swift",
+                "**/*.m",
+                "**/*.mm",
+                "**/*.dart",
+                "**/*.scala",
+                "**/*.sc",
+                "**/*.kt",
+                "**/*.kts",
+                "**/*.rs"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "SEARCH_MAX_DEPTH": {
+            "value": "20"
+          },
+          "SAST_ANALYZER_IMAGE_TAG": {
+            "value": "0"
+          },
+          "SAST_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/gitlab-advanced-sast-ext:$SAST_ANALYZER_IMAGE_TAG$SAST_IMAGE_SUFFIX"
+          },
+          "GITLAB_ADVANCED_SAST_EXT_STORE": {
+            "value": "$CI_PROJECT_DIR/.sat-store"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SAST_ANALYZER_IMAGE"
+        },
+        "cache": [
+          {
+            "key": "sat-store-$CI_COMMIT_REF_SLUG",
+            "paths": [
+              ".sat-store/"
+            ],
+            "fallback_keys": [
+              "sat-store-$CI_DEFAULT_BRANCH"
+            ],
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success"
+          }
+        ],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "sast": [
+              "gl-sast-report.json"
+            ]
+          },
+          "paths": [
+            "gl-sast-report.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "secret_detection": {
+        "name": {
+          "$sym": "secret_detection"
+        },
+        "stage": "test",
+        "extends": ".secret-analyzer",
+        "rules": [
+          {
+            "if": "$SECRET_DETECTION_DISABLED == 'true' || $SECRET_DETECTION_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && ($SECRET_DETECTION_ENABLE_GSS == 'true' || $SECRET_DETECTION_ENABLE_GSS == '1') && $GITLAB_FEATURES =~ /\\bsecret_scanning_for_source_code\\b/",
+            "variables": {
+              "SECRETS_ANALYZER_IMAGE": "$GSS_ANALYZER_IMAGE"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($SECRET_DETECTION_ENABLE_GSS == 'true' || $SECRET_DETECTION_ENABLE_GSS == '1') && $GITLAB_FEATURES =~ /\\bsecret_scanning_for_source_code\\b/",
+            "variables": {
+              "SECRETS_ANALYZER_IMAGE": "$GSS_ANALYZER_IMAGE"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "GIT_DEPTH": {
+            "value": "50"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$SECRETS_ANALYZER_IMAGE"
+        },
+        "services": [],
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "secret_detection": [
+              "gl-secret-detection-report.json"
+            ]
+          },
+          "paths": [
+            "gl-secret-detection-report*.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {

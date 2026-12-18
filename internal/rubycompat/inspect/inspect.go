@@ -1,4 +1,4 @@
-// Package inspect reproduces Ruby 3.4's #inspect for the values a tree.Node
+// Package inspect reproduces Ruby's #inspect for the values a tree.Node
 // holds, byte for byte, so that GitLab messages built with `x.inspect` (for
 // example `!reference [".a", "b"] could not be found`) can be rebuilt exactly.
 //
@@ -18,17 +18,18 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// Value returns n.inspect as Ruby 3.4 writes it: nil, true, 1, 1.0e+16, "s",
-// :sym, [1, "a"], {a: 1, "b" => nil}. Hash keys follow Ruby 3.4: a Symbol key
-// is written `key: value` (quoted as `"key": value` when it is not a plain
-// label), any other key `key => value`.
+// Value returns n.inspect as Ruby writes it: nil, true, 1, 1.0e+16, "s",
+// :sym, [1, "a"]. A Hash is written as Ruby 3.4 does when ruby34 is set
+// (the profile's RubyAtLeast("3.4")), {a: 1, "b" => nil}: a Symbol key
+// `key: value` (quoted as `"key": value` when it is not a plain label), any
+// other key `key => value`; else as Ruby 3.3 does, {:a=>1, "b"=>nil}.
 //
 // ok is false when n contains a value whose inspect Ruby writes with an object
 // address and instance variables (a Ref: Ruby's Reference object), which
 // therefore cannot be reproduced; the returned string then holds
 // tree.ReferenceToS at that place. A Tmpl is a Ruby String and is written as
 // one. See tree.Inspect.
-func Value(n *tree.Node) (s string, ok bool) { return tree.Inspect(n) }
+func Value(n *tree.Node, ruby34 bool) (s string, ok bool) { return tree.Inspect(n, ruby34) }
 
 // String returns the inspect form of a UTF-8 String (rb_str_inspect).
 func String(s string) string { return rstr.String(s) }

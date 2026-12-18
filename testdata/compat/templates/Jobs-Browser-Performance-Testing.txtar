@@ -89,8 +89,8 @@ browser_performance:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -106,7 +106,7 @@ browser_performance:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": false,
   "errors": [
@@ -174,5 +174,88 @@ browser_performance:
   "merged_yaml": "---\nbrowser_performance:\n  stage: performance\n  image: docker:27.3\n  allow_failure: true\n  variables:\n    DOCKER_TLS_CERTDIR: ''\n    SITESPEED_IMAGE: sitespeedio/sitespeed.io\n    SITESPEED_VERSION: 35.0.0\n    SITESPEED_OPTIONS: ''\n  services:\n  - name: docker:27.3-dind\n    command:\n    - \"--tls=false\"\n    - \"--host=tcp://0.0.0.0:2375\"\n  script:\n  - |\n    if ! docker info &>/dev/null; then\n      if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n        export DOCKER_HOST='tcp://localhost:2375'\n      fi\n    fi\n  - CI_ENVIRONMENT_URL=\"$(cat environment_url.txt)\"\n  - export CI_ENVIRONMENT_URL\n  - git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter\n  - apk --no-cache add npm\n  - npm install --prefix gitlab-exporter/\n  - mkdir sitespeed-results\n  - |\n    function propagate_env_vars() {\n      CURRENT_ENV=$(printenv)\n\n      for VAR_NAME; do\n        echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n      done\n    }\n  - |\n    if [ -f .gitlab-urls.txt ]\n    then\n      sed -i -e 's@^@'\"$CI_ENVIRONMENT_URL\"'@' .gitlab-urls.txt\n      docker run \\\n        $(propagate_env_vars \\\n          auto_proxy \\\n          https_proxy \\\n          http_proxy \\\n          no_proxy \\\n          AUTO_PROXY \\\n          HTTPS_PROXY \\\n          HTTP_PROXY \\\n          NO_PROXY \\\n        ) \\\n        --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results .gitlab-urls.txt $SITESPEED_OPTIONS\n    else\n      docker run \\\n        $(propagate_env_vars \\\n          auto_proxy \\\n          https_proxy \\\n          http_proxy \\\n          no_proxy \\\n          AUTO_PROXY \\\n          HTTPS_PROXY \\\n          HTTP_PROXY \\\n          NO_PROXY \\\n        ) \\\n        --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results \"$CI_ENVIRONMENT_URL\" $SITESPEED_OPTIONS\n    fi\n  - mv sitespeed-results/data/performance.json browser-performance.json\n  artifacts:\n    paths:\n    - sitespeed-results/\n    reports:\n      browser_performance:\n      - browser-performance.json\n  rules:\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$BROWSER_PERFORMANCE_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "browser_performance": {
+        "name": {
+          "$sym": "browser_performance"
+        },
+        "stage": "performance",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$BROWSER_PERFORMANCE_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SITESPEED_IMAGE": {
+            "value": "sitespeedio/sitespeed.io"
+          },
+          "SITESPEED_VERSION": {
+            "value": "35.0.0"
+          },
+          "SITESPEED_OPTIONS": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+          "CI_ENVIRONMENT_URL=\"$(cat environment_url.txt)\"",
+          "export CI_ENVIRONMENT_URL",
+          "git clone --branch 2.0.0 https://gitlab.com/gitlab-org/gl-performance.git gitlab-exporter",
+          "apk --no-cache add npm",
+          "npm install --prefix gitlab-exporter/",
+          "mkdir sitespeed-results",
+          "function propagate_env_vars() {\n  CURRENT_ENV=$(printenv)\n\n  for VAR_NAME; do\n    echo $CURRENT_ENV | grep \"${VAR_NAME}=\" > /dev/null && echo \"--env $VAR_NAME \"\n  done\n}\n",
+          "if [ -f .gitlab-urls.txt ]\nthen\n  sed -i -e 's@^@'\"$CI_ENVIRONMENT_URL\"'@' .gitlab-urls.txt\n  docker run \\\n    $(propagate_env_vars \\\n      auto_proxy \\\n      https_proxy \\\n      http_proxy \\\n      no_proxy \\\n      AUTO_PROXY \\\n      HTTPS_PROXY \\\n      HTTP_PROXY \\\n      NO_PROXY \\\n    ) \\\n    --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results .gitlab-urls.txt $SITESPEED_OPTIONS\nelse\n  docker run \\\n    $(propagate_env_vars \\\n      auto_proxy \\\n      https_proxy \\\n      http_proxy \\\n      no_proxy \\\n      AUTO_PROXY \\\n      HTTPS_PROXY \\\n      HTTP_PROXY \\\n      NO_PROXY \\\n    ) \\\n    --shm-size=1g --rm -v \"$(pwd)\":/sitespeed.io $SITESPEED_IMAGE:$SITESPEED_VERSION --plugins.add ./gitlab-exporter/index.js --cpu --outputFolder sitespeed-results \"$CI_ENVIRONMENT_URL\" $SITESPEED_OPTIONS\nfi\n",
+          "mv sitespeed-results/data/performance.json browser-performance.json"
+        ],
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "sitespeed-results/"
+          ],
+          "reports": {
+            "browser_performance": [
+              "browser-performance.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

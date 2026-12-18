@@ -1,0 +1,60 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when mutually exclusive keys are used with run with_them returns error about mutua...
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:266
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  before_script: rspec
+  run:
+  - name: step1
+    step: some reference
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:50Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job config these keys cannot be used together: before_script, run"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "before_script": "rspec",
+      "run": [
+        {
+          "name": "step1",
+          "step": "some reference"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  before_script: rspec\n  run:\n  - name: step1\n    step: some reference\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

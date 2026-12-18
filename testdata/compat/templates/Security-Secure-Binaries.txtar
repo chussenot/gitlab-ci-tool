@@ -300,8 +300,8 @@ api-security:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -317,7 +317,7 @@ api-security:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T04:10:55Z"
   },
   "valid": true,
   "errors": [],
@@ -2781,5 +2781,1423 @@ api-security:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "bandit": {
+        "name": {
+          "$sym": "bandit"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bbandit\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "2"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "brakeman": {
+        "name": {
+          "$sym": "brakeman"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bbrakeman\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gosec": {
+        "name": {
+          "$sym": "gosec"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bgosec\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "3"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "spotbugs": {
+        "name": {
+          "$sym": "spotbugs"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bspotbugs\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "5"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "flawfinder": {
+        "name": {
+          "$sym": "flawfinder"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bflawfinder\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "phpcs-security-audit": {
+        "name": {
+          "$sym": "phpcs-security-audit"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bphpcs-security-audit\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "security-code-scan": {
+        "name": {
+          "$sym": "security-code-scan"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bsecurity-code-scan\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "3"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "nodejs-scan": {
+        "name": {
+          "$sym": "nodejs-scan"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bnodejs-scan\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "eslint": {
+        "name": {
+          "$sym": "eslint"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\beslint\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "2"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "secrets": {
+        "name": {
+          "$sym": "secrets"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bsecrets\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "7"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-secret-scanning": {
+        "name": {
+          "$sym": "gitlab-secret-scanning"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bgitlab-secret-scanning\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "1"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "semgrep": {
+        "name": {
+          "$sym": "semgrep"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bsemgrep\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast": {
+        "name": {
+          "$sym": "gitlab-advanced-sast"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /(^|[,\\s])gitlab-advanced-sast([,\\s]|$)/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "2"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-cpp": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-cpp"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /(^|[,\\s])gitlab-advanced-sast-cpp([,\\s]|$)/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "clangsa"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "1"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gitlab-advanced-sast-ext": {
+        "name": {
+          "$sym": "gitlab-advanced-sast-ext"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /(^|[,\\s])gitlab-advanced-sast-ext([,\\s]|$)/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "0"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "sobelow": {
+        "name": {
+          "$sym": "sobelow"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bsobelow\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pmd-apex": {
+        "name": {
+          "$sym": "pmd-apex"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bpmd-apex\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "kubesec": {
+        "name": {
+          "$sym": "kubesec"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bkubesec\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "kics": {
+        "name": {
+          "$sym": "kics"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bkics\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium": {
+        "name": {
+          "$sym": "gemnasium"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bgemnasium\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-maven": {
+        "name": {
+          "$sym": "gemnasium-maven"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bgemnasium-maven\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "gemnasium-python": {
+        "name": {
+          "$sym": "gemnasium-python"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bgemnasium-python\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dependency-scanning": {
+        "name": {
+          "$sym": "dependency-scanning"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bdependency-scanning\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "2"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "license-finder": {
+        "name": {
+          "$sym": "license-finder"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\blicense-finder\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "4"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dast": {
+        "name": {
+          "$sym": "dast"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bdast\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dast-runner-validation": {
+        "name": {
+          "$sym": "dast-runner-validation"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bdast-runner-validation\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "1"
+          },
+          "SECURE_BINARIES_IMAGE": {
+            "value": "${CI_TEMPLATE_REGISTRY_HOST}/security-products/${CI_JOB_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "api-security": {
+        "name": {
+          "$sym": "api-security"
+        },
+        "stage": "test",
+        "extends": ".download_images",
+        "rules": [
+          {
+            "if": "$SECURE_BINARIES_DOWNLOAD_IMAGES == \"true\" && $SECURE_BINARIES_ANALYZERS =~ /\\bapi-security\\b/"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_DRIVER": {
+            "value": "overlay2"
+          },
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "SECURE_BINARIES_IMAGE_NAME": {
+            "value": "$CI_JOB_NAME"
+          },
+          "SECURE_BINARIES_ANALYZER_VERSION": {
+            "value": "6"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "docker info",
+          "if [ -z \"$SECURE_BINARIES_IMAGE\" ]; then export SECURE_BINARIES_IMAGE=\"${SECURE_ANALYZERS_PREFIX}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\"; fi",
+          "docker pull --quiet ${SECURE_BINARIES_IMAGE}",
+          "mkdir -p output/$(dirname ${SECURE_BINARIES_IMAGE_NAME})",
+          "if [ \"$SECURE_BINARIES_SAVE_ARTIFACTS\" = \"true\" ]; then\n  docker save ${SECURE_BINARIES_IMAGE} | gzip > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz\n  sha256sum output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz > output/${SECURE_BINARIES_IMAGE_NAME}_${SECURE_BINARIES_ANALYZER_VERSION}.tar.gz.sha256sum\nfi\n",
+          "if [ \"$SECURE_BINARIES_PUSH_IMAGES\" = \"true\" ]; then\n  docker login -u gitlab-ci-token -p $CI_JOB_TOKEN $CI_REGISTRY\n  docker tag ${SECURE_BINARIES_IMAGE} ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\n  docker push ${CI_REGISTRY_IMAGE}/${SECURE_BINARIES_IMAGE_NAME}:${SECURE_BINARIES_ANALYZER_VERSION}\nfi\n"
+        ],
+        "image": {
+          "name": "docker:29.1.4"
+        },
+        "services": [
+          {
+            "name": "docker:29.1.4-dind"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "output/"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

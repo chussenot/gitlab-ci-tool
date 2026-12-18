@@ -10,11 +10,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 )
 
-// noValidation is said by every check: slice 1 composes and merges the
-// configuration but does not validate keywords, so no result of check is
-// "valid".
-const noValidation = "Keyword validation is not implemented in this slice: this configuration is not reported as valid."
-
 func runCheck(inv *invocation) (int, error) {
 	fs := newFlagSet("check")
 	c := &config{cmd: "check"}
@@ -27,10 +22,7 @@ func runCheck(inv *invocation) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	}
-	if c.format == "gitlab" {
-		return 0, failf("--format gitlab (the CI Lint JSON) is not implemented in this slice: it arrives with keyword validation")
-	}
-	format, err := c.checkFormat([]string{"text", "json"}, nil)
+	format, err := c.checkFormat([]string{"text", "json", "gitlab"}, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -38,13 +30,18 @@ func runCheck(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	noteTypedRewrites(s.res)
-	// The one exit code check never has in this slice is 0.
+	// Design D1: 0 only when stages 1–8 ran, nothing was out of scope and no
+	// error is in the GitLab view; 1 on a certain error; 2 otherwise.
 	code := exitFor(s)
-	if code == diag.ExitValid {
-		code = diag.ExitIncomplete
-	}
 	complete := s.res.Complete && !s.res.Diags.Incomplete()
+	if format == "gitlab" {
+		data, err := lintAnswer(s, code)
+		if err != nil {
+			return 0, err
+		}
+		_, _ = fmt.Fprintf(inv.stdout, "%s\n", data)
+		return code, nil
+	}
 	if format == "json" {
 		data, err := json.MarshalIndent(newCheckData(s, code, complete), "", "  ")
 		if err != nil {
@@ -71,9 +68,20 @@ func runCheck(inv *invocation) (int, error) {
 	} else {
 		sb.WriteString("  " + strings.ReplaceAll(strings.TrimSuffix(text, "\n"), "\n", "\n  ") + "\n")
 	}
-	sb.WriteString("\n" + noValidation + "\n")
-	if !complete {
-		sb.WriteString("The analysis is also incomplete: an unsupported feature or an unreadable source was met, so the result may differ from GitLab's.\n")
+	sb.WriteString("\n")
+	switch code {
+	case diag.ExitValid:
+		sb.WriteString("The configuration is valid: every stage ran and nothing out of scope was met.\n")
+	case diag.ExitInvalid:
+		sb.WriteString("The configuration is invalid.\n")
+	}
+	if nc := notChecked(s); len(nc) > 0 {
+		sb.WriteString("Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):\n")
+		for _, m := range nc {
+			sb.WriteString("  - " + m + "\n")
+		}
+	} else if code == diag.ExitIncomplete {
+		sb.WriteString("The GitLab view holds only uncertain errors: this configuration is not reported as valid.\n")
 	}
 	_, _ = fmt.Fprint(inv.stdout, sb.String())
 	return code, nil
@@ -86,16 +94,31 @@ type checkMessage struct {
 }
 
 type checkData struct {
-	Verdict           string         `json:"verdict"`
-	ExitCode          int            `json:"exit_code"`
-	KeywordValidation string         `json:"keyword_validation"`
-	Complete          bool           `json:"complete"`
-	GitLabView        []checkMessage `json:"gitlab_view"`
+	Verdict    string         `json:"verdict"`
+	ExitCode   int            `json:"exit_code"`
+	Complete   bool           `json:"complete"`
+	GitLabView []checkMessage `json:"gitlab_view"`
+	NotChecked []string       `json:"not_checked"`
+}
+
+// notChecked is what the analysis left unchecked: the message of each
+// diagnostic whose code makes it incomplete (an unsupported feature, an
+// unreadable source), in diagnostic order.
+func notChecked(s *session) []string {
+	out := []string{}
+	for _, d := range s.res.Diags.All() {
+		if d.Code.Info().Incomplete {
+			out = append(out, d.Message)
+		}
+	}
+	return out
 }
 
 func newCheckData(s *session, code int, complete bool) checkData {
-	d := checkData{ExitCode: code, KeywordValidation: "not-implemented", Complete: complete, GitLabView: []checkMessage{}}
+	d := checkData{ExitCode: code, Complete: complete, GitLabView: []checkMessage{}, NotChecked: notChecked(s)}
 	switch code {
+	case diag.ExitValid:
+		d.Verdict = "valid"
 	case diag.ExitInvalid:
 		d.Verdict = "invalid"
 	case diag.ExitError:

@@ -75,3 +75,25 @@ feature-flag states and settings. Comparisons declare a match policy per field: 
   decision is made (see open questions in the [study](../research/index.md)).
 - A dependency on Docker Hub access (authenticated or mirrored) and, for tier 3, on a
   gitlab.com token and scratch project, which only the project owner can provide.
+
+## Access (2026-12-18)
+
+How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository.
+
+| Tier | Runs | Needs | State |
+|---|---|---|---|
+| 2 | GitHub Actions, hosted runner | `gitlab/gitlab-ee:19.7.0-ee.0`, pinned by digest in `tools/oracle/tier2` | The image is public on Docker Hub and pulls without credentials; `.github/workflows/oracle-tier2.yml` (which replaced the pull probe) runs it on a runner |
+| 3 | GitHub Actions, scheduled | A gitlab.com project access token and a scratch project | Not arranged: only the repository owner can create them |
+
+- **No Docker Hub account and no mirror.** One pull a week stays far under the anonymous
+  limit (100 pulls an hour per address). If hosted runners start hitting it, add
+  `docker/login-action` with a read-only token in the secrets `DOCKERHUB_USERNAME` and
+  `DOCKERHUB_TOKEN`; a mirror is not worth running for one image.
+- **Tier 3 secrets**, as GitHub Actions repository secrets, never in the repository:
+  `GITLAB_COM_TOKEN`, a project access token on the scratch project with the `api` scope
+  and the Developer role (what `POST /projects/:id/ci/lint` requires), with the shortest
+  expiry the owner will renew; and `GITLAB_COM_PROJECT`, the project's numeric id. The
+  project is private and empty apart from the probe files the run commits.
+- **Re-pin.** The image digest changes with the GitLab pin
+  ([ADR-0007](0007-pin-upstream-gitlab-version.md)): update it with the tag.
+- Scheduled and manual workflows run from the repository's default branch only.

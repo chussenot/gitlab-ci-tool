@@ -155,11 +155,19 @@ write the value, so `Derivation.Origins` does not follow it.
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
 builds its value (`Array(cfg).flatten` in `Commands`, `Rules`, `Stages`). It therefore
 belongs to the entry stage, `composed` (`opStages` in `internal/prov/op.go` agrees). No code
-emits it yet: it arrives with stage 6.
+emits it yet.
 
 `override` is the operation that answers "which definition overrides this value?". It is
 emitted by every merge-like operation, so the same query works whether the override came from
 an include, an `extends` chain, a YAML merge key or `default:`.
+
+When the two sides of a merge are the same written value (one value reaching a key by two
+routes, such as `<<: *t` and `extends: .t`), nothing is replaced and no `override` is recorded.
+The result gets a *join*: a derivation of the merging op (`extends`, `yaml-merge`,
+`include-merge`) with no position and no detail, whose inputs are the winning side's
+derivation, then the other side's. A join is not a step of its own: `explain` and `trace` show
+each input's route, and `where-used` finds the value from either route's line
+([ADR-0010](decisions/0010-origins-and-routes.md), rule 2).
 
 ## 4. Answering the questions from the brief
 

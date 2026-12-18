@@ -6,7 +6,7 @@ audience: contributors
 
 # The Entry validation and composition tree (`Entry::Root.new(config).compose!`)
 
-> Research note, Phase 0. Reference: `gitlab-org/gitlab` (CE+EE) @ `0f651619c804` (19.8.0-pre, 2026-12-17).
+> Research note, Phase 0. Reference: `gitlab-org/gitlab` (CE+EE) @ `e550935b1397` (v19.7.0-ee, the pin of ADR-0007; first written against `0f651619c804`, 19.8.0-pre, then corrected).
 > All paths are relative to that repository.
 Citations are `file:line` (line numbers from that commit).
 
@@ -194,8 +194,8 @@ errors.full_messages.map { |e| "#{location} #{e}".downcase.gsub(/jobs ([a-z\s]+)
   "jobs #{$1.tr(' ', '_')} config should implement" } }
 ```
 * `full_messages` (ActiveModel): attribute `:base` → message only; otherwise `"<Human attribute> <message>"` where the
-  human attribute name is `attr.to_s.humanize` (ActiveSupport: drop leading `_`, **drop trailing `_id`**, `_`→space,
-  capitalize). The Validator class reports `name == 'Validator'` (`validator.rb:18-20`). (Uncertainty: an
+  human attribute name is `attr.to_s.humanize` (ActiveSupport 8.0.5.2, `inflector/methods.rb:135-157`: `_`→space, then `lstrip` (so leading underscores and
+  leading spaces are dropped), **drop trailing `_id`**, capitalize). The Validator class reports `name == 'Validator'` (`validator.rb:18-20`). (Uncertainty: an
   `activemodel.attributes.validator.*` i18n key would override `humanize`; none is known — the harness and specs agree with
   plain `humanize`.)
 * The **entire string is lowercased** (Ruby Unicode `String#downcase`) — including the location (job names!), user
@@ -246,6 +246,8 @@ errors.full_messages.map { |e| "#{location} #{e}".downcase.gsub(/jobs ([a-z\s]+)
   (`stuck_or_timeout_failure`, `job_execution_timeout`; `app/models/concerns/enums/ci/commit_status.rb`).
 * `Node#log_and_warn_deprecated_entry` (`node.rb:135-151`) + `entry … deprecation:` exist but **no entry declares a
   deprecation** today (dead code).
+
+The Entry stage does not cap warnings: the cap of 25 (`Gitlab::Ci::Warnings::MAX_LIMIT`, `lib/gitlab/ci/warnings.rb:4`) is applied by Lint (`lib/gitlab/ci/lint.rb:141,154,169`).
 
 ### 1.11 `opt()` metadata lookup
 
@@ -603,7 +605,7 @@ CE). Feature flags are named inline where they change a rule (`timeout`, `cache:
 | `extends` | raw (`processable.rb:40`) | String or array of strings (already resolved by `Extendable`) | `extends should be an array of strings or a string` | – | no | – | raw |
 | `resource_group` | raw | String | `resource group should be a string` | – | no | – | raw (+ `resource_group_key` in `Result`) |
 | `description` | raw (`job_description`) | String ≤128 | `job description should be a string`, `job description is too long (maximum is 128 characters)` | – | no | – | `.presence` |
-| `when` | raw | Job: `on_success on_failure always manual delayed` | `when should be one of: on_success, on_failure, always, manual, delayed` (also `when should be a string`) | – (Result uses `'on_success'`, `result.rb:157`) | no | – | raw |
+| `when` | raw | Job: `on_success on_failure always manual delayed` | `when should be one of: on_success, on_failure, always, manual, delayed` (also `when should be a string`) | – (Result uses `'on_success'`, `result.rb:160`) | no | – | raw |
 | `allow_failure` | `AllowFailure` (`allow_failure.rb`) + job-level `hash_or_boolean` | Boolean or `{exit_codes: Integer|[Integer]}` | `allow failure should be a hash or a boolean value`; child: `config contains unknown keys: …`, `exit codes should be an array of integers or an integer` | – | no | no | `ignore:` (§3.4), `allow_failure_criteria: {exit_codes: [..]}` (Array.wrap) |
 | `start_in` | raw | duration String, only with `when: delayed`, ≤ 1 week | `start in should be a duration`, `start in should not exceed the limit`, `start in must be blank` | – | no | – | raw |
 | `dependencies` | raw | array of strings | `dependencies should be an array of strings`; composed: §3.4 | – | no | – | raw |
@@ -716,7 +718,7 @@ Job-name length vs `Ci::BuildNeed::MAX_JOB_NAME_LENGTH = 255` (`app/models/ci/bu
 
 | Node | Rules → Msg | Value |
 |---|---|---|
-| `Environment` | `config should be a hash or a string`; `name can't be blank`; name type/format message `name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'` (`Gitlab::Regex.environment_name_regex`, `lib/gitlab/regex.rb:63-77`; non-String name gets it twice, verified); Hash: keys `name url action on_stop auto_stop_in kubernetes deployment_tier`, `url should be a string` / `is too long (maximum is 255 characters)`, `action should be start, stop, prepare, verify, or access`, `deployment tier should be a string` (no enum check here), `on stop should be a string`, `kubernetes should be a hash`, `auto stop in should be a string` (no duration check here) | String → `{name:, action: 'start'}`; Hash → raw (no default `action` inserted); `environment_name` = name |
+| `Environment` | `config should be a hash or a string`; `name can't be blank`; name type/format message `name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'` (`Gitlab::Regex.environment_name_regex`, `lib/gitlab/regex.rb:63-77`; a String name that fails the format gets it once (`environment: production:staging`), an absent or non-String name gets it twice, after `name can't be blank` (`environment: 1`, `environment: {url: u}`); verified by the oracle cases `root-6028e875`, `root-ba3f70ea`, `environment-ef47f9e1`); Hash: keys `name url action on_stop auto_stop_in kubernetes deployment_tier`, `url should be a string` / `is too long (maximum is 255 characters)`, `action should be start, stop, prepare, verify, or access`, `deployment tier should be a string` (no enum check here), `on stop should be a string`, `kubernetes should be a hash`, `auto stop in should be a string` (no duration check here) | String → `{name:, action: 'start'}`; Hash → raw (no default `action` inserted); `environment_name` = name |
 | `Kubernetes` | `config should be a hash` (+`can't be blank`); keys `namespace agent flux_resource_path managed_resources dashboard`; `namespace`/`agent`/`flux_resource_path` String; `namespace can't be blank` if flux_resource_path; `agent can't be blank` if flux_resource_path, dashboard, or `managed_resources.enabled == true`; `managed_resources` / `dashboard` JSON schemas (`schemas/kubernetes/*.json`, 64 KiB size limit → `is too large. Maximum size allowed is 64 KB`); `namespace cannot be specified when dashboard.namespace is set`; `flux resource path cannot be specified when dashboard.flux_resource_path is set` | raw |
 
 ### 4.10 Retry (`retry.rb`) — location is always `retry`
@@ -875,7 +877,7 @@ config; also `{value: null}` → `""`, `1e20` → `"1.0e+20"`, `t20.rb`); in `ru
 
 ## 7. Server-state-dependent validations and constants
 
-| Where | Dependency | Value at `0f651619c804` | Effect |
+| Where | Dependency | Value at `e550935b1397` | Effect |
 |---|---|---|---|
 | `Caches` (`caches.rb:17`) | `Gitlab::CurrentSettings.ci_max_caches_per_job` (application setting) | default **4** (`app/models/application_setting.rb`, must be > 0) | `config no more than N caches can be created` |
 | `Timeout` (`timeout.rb:14`) | `Project::MAX_BUILD_TIMEOUT` | `1.month` = 2 629 746 s (ActiveSupport month); limit string `"1 mo 10 hrs 29 mins 6 secs"`; `ChronicDuration.parse("1 month")` = 2 592 000 ⇒ `"1 month"` passes, `"31 days"` fails | `should not exceed the limit` |

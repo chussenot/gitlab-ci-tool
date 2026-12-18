@@ -1,0 +1,75 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Files validations #errors when a maximum is given when entry value exceeds the maximum saves errors
+area: keywords
+features: [keyword.core.cache, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/files_spec.rb:136
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  cache:
+    key:
+      files:
+      - file1
+      - file2
+      - file3
+      - file4
+    paths:
+    - p
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "increase_ci_cache_key_files_limit": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:49Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job:cache:key:files config has too many items (maximum is 2)"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "cache": {
+        "key": {
+          "files": [
+            "file1",
+            "file2",
+            "file3",
+            "file4"
+          ]
+        },
+        "paths": [
+          "p"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  cache:\n    key:\n      files:\n      - file1\n      - file2\n      - file3\n      - file4\n    paths:\n    - p\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

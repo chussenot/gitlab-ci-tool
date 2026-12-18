@@ -18,12 +18,15 @@ type Expected struct {
 	Stages    []string // nil when null
 	Jobs      Value
 	Includes  Value
+	// Composed is {stages, jobs} of Config (the entry stage's output), or null.
+	Composed Value
 	// Recorded lists the comparable fields the recording holds, null or not.
 	Recorded Fields
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
 }
 
-func parseExpected(data []byte, pin Pin) (*Expected, error) {
+// parseExpected reads a recording made under ruby ("": not checked).
+func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 	root, err := ParseValue(data)
 	if err != nil {
 		return nil, err
@@ -70,6 +73,11 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 			}
 		case "merged":
 			e.Merged = v
+		case "composed":
+			if v.Kind != Object && v.Kind != Null {
+				return nil, errors.New("composed must be an object or null")
+			}
+			e.Composed = v
 		case "merged_yaml":
 			if v.Kind != String && v.Kind != Null {
 				return nil, errors.New("merged_yaml must be a string or null")
@@ -92,18 +100,18 @@ func parseExpected(data []byte, pin Pin) (*Expected, error) {
 			return nil, fmt.Errorf("missing field %q", k)
 		}
 	}
-	if err := checkStamp(e.Stamp, pin); err != nil {
+	if err := checkStamp(e.Stamp, pin, ruby); err != nil {
 		return nil, err
 	}
 	return e, nil
 }
 
-func checkStamp(stamp Value, pin Pin) error {
+func checkStamp(stamp Value, pin Pin, ruby string) error {
 	// The commit and the Ruby are checked when the pin names them: a recording
 	// made with --allow-unpinned, or on another Ruby, is not one for this pin.
 	for _, f := range []struct{ key, want string }{
 		{"gitlab_version", pin.Version}, {"edition", pin.Edition},
-		{"gitlab_commit", pin.Commit}, {"ruby", pin.Ruby},
+		{"gitlab_commit", pin.Commit}, {"ruby", ruby},
 	} {
 		k, want := f.key, f.want
 		if want == "" {

@@ -494,8 +494,8 @@ variables:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -512,7 +512,7 @@ variables:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": true,
   "errors": [],
@@ -1205,5 +1205,377 @@ variables:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "dependency-scanning": {
+        "name": {
+          "$sym": "dependency-scanning"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\" && ($DS_PIP_MANIFEST_FILE_NAME_PATTERN || $PIP_REQUIREMENTS_FILE || $DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN || \"\" != \"\" || \"\" != \"\")"
+          },
+          {
+            "if": "$DS_SKIP_IF_NO_SUPPORTED_FILES == \"true\" && ($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/{*.csproj,*.vbproj,build.gradle,build.gradle.kts,build.sbt,bun.lock,Cargo.lock,composer.lock,conan.lock,conda-lock.yml,dependencies-compile.dot,dependencies.lock,Gemfile.lock,gems.locked,go.graph,go.mod,gradle.lockfile,ivy-report.xml,maven.graph.json,npm-shrinkwrap.json,package-lock.json,Package.resolved,Pipfile,Pipfile.lock,pipenv.graph.json,pipdeptree.json,pnpm-lock.yaml,Podfile.lock,poetry.lock,pom.xml,pubspec.lock,requirements.pip,requirements.txt,requires.txt,setup.py,uv.lock,yarn.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$DS_SKIP_IF_NO_SUPPORTED_FILES != \"true\" && ($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($DS_PIP_MANIFEST_FILE_NAME_PATTERN || $PIP_REQUIREMENTS_FILE || $DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN || \"\" != \"\" || \"\" != \"\")"
+          },
+          {
+            "if": "$DS_SKIP_IF_NO_SUPPORTED_FILES == \"true\" && $CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/{*.csproj,*.vbproj,build.gradle,build.gradle.kts,build.sbt,bun.lock,Cargo.lock,composer.lock,conan.lock,conda-lock.yml,dependencies-compile.dot,dependencies.lock,Gemfile.lock,gems.locked,go.graph,go.mod,gradle.lockfile,ivy-report.xml,maven.graph.json,npm-shrinkwrap.json,package-lock.json,Package.resolved,Pipfile,Pipfile.lock,pipenv.graph.json,pipdeptree.json,pnpm-lock.yaml,Podfile.lock,poetry.lock,pom.xml,pubspec.lock,requirements.pip,requirements.txt,requires.txt,setup.py,uv.lock,yarn.lock}"
+              ]
+            }
+          },
+          {
+            "if": "$DS_SKIP_IF_NO_SUPPORTED_FILES != \"true\" && $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/dependency-scanning:2"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "echo \"Using Dependency-Scanning.v2.gitlab-ci.yml\"",
+          "export ADDITIONAL_CA_CERT_BUNDLE=\"${ADDITIONAL_CA_CERT_BUNDLE:-}\"",
+          "export DS_PIPCOMPILE_REQUIREMENTS_FILE_NAME_PATTERN=\"${DS_PIPCOMPILE_REQUIREMENTS_FILE_NAME_PATTERN:-}\"",
+          "export DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN=\"${DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN:-}\"",
+          "export DS_PIP_MANIFEST_FILE_NAME_PATTERN=\"${DS_PIP_MANIFEST_FILE_NAME_PATTERN:-}\"",
+          "export DS_MAX_DEPTH=\"${DS_MAX_DEPTH:-2}\"",
+          "export DS_EXCLUDED_PATHS=\"${DS_EXCLUDED_PATHS:-**/spec,**/test,**/tests,**/tmp,**/node_modules,**/.bundle,**/vendor,**/.git}\"",
+          "export DS_INCLUDE_DEV_DEPENDENCIES=\"${DS_INCLUDE_DEV_DEPENDENCIES:-true}\"",
+          "export DS_STATIC_REACHABILITY_ENABLED=\"${DS_STATIC_REACHABILITY_ENABLED:-false}\"",
+          "export SECURE_LOG_LEVEL=\"${SECURE_LOG_LEVEL:-info}\"",
+          "export DS_ENABLE_VULNERABILITY_SCAN=\"${DS_ENABLE_VULNERABILITY_SCAN:-true}\"",
+          "export DS_API_TIMEOUT=\"${DS_API_TIMEOUT:-10}\"",
+          "export DS_API_SCAN_DOWNLOAD_DELAY=\"${DS_API_SCAN_DOWNLOAD_DELAY:-3}\"",
+          "export DS_ENABLE_MANIFEST_FALLBACK=\"${DS_ENABLE_MANIFEST_FALLBACK:-true}\"",
+          "/analyzer run"
+        ],
+        "image": {
+          "name": "$DS_ANALYZER_IMAGE"
+        },
+        "artifacts": {
+          "access": "developer",
+          "paths": [
+            "**/gl-sbom-*.cdx.json",
+            "gl-dependency-scanning-report.json"
+          ],
+          "reports": {
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ],
+            "dependency_scanning": [
+              "gl-dependency-scanning-report.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dependency-scanning:maven-resolution": {
+        "name": {
+          "$sym": "dependency-scanning:maven-resolution"
+        },
+        "stage": ".pre",
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "\"\" =~ /\\bmaven\\b/ || $DS_DISABLED_RESOLUTION_JOBS =~ /\\bmaven\\b/",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/pom.xml"
+              ]
+            }
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/pom.xml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/dependency-scanning:2"
+          },
+          "DS_MAVEN_RESOLUTION_IMAGE": {
+            "value": "registry.gitlab.com/security-products/dependency-resolution/ubi9/openjdk-21:1"
+          },
+          "DS_MAVEN_RESOLUTION_EXPORTED_VARS": {
+            "value": "ADDITIONAL_CA_CERT_BUNDLE DS_MAX_DEPTH DS_EXCLUDED_PATHS DS_INCLUDE_DEV_DEPENDENCIES SECURE_LOG_LEVEL DS_MAVEN_DEPENDENCY_PLUGIN_VERSION MAVEN_ARGS"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "export ADDITIONAL_CA_CERT_BUNDLE=\"${ADDITIONAL_CA_CERT_BUNDLE:-}\"",
+          "export DS_MAX_DEPTH=\"${DS_MAX_DEPTH:-2}\"",
+          "export DS_EXCLUDED_PATHS=\"${DS_EXCLUDED_PATHS:-**/spec,**/test,**/tests,**/tmp,**/node_modules,**/.bundle,**/vendor,**/.git}\"",
+          "export DS_INCLUDE_DEV_DEPENDENCIES=\"${DS_INCLUDE_DEV_DEPENDENCIES:-true}\"",
+          "export SECURE_LOG_LEVEL=\"${SECURE_LOG_LEVEL:-info}\"",
+          "export DS_MAVEN_DEPENDENCY_PLUGIN_VERSION=\"${DS_MAVEN_DEPENDENCY_PLUGIN_VERSION:-3.7.0}\"",
+          "export MAVEN_ARGS=\"${MAVEN_ARGS:-$MAVEN_CLI_OPTS}\"",
+          "mkdir -p .gitlab_ds && chmod 777 .gitlab_ds",
+          "touch .gitlab_ds/env && chmod 666 .gitlab_ds/env",
+          "for var in $DS_MAVEN_RESOLUTION_EXPORTED_VARS; do printf '%s=%s\\n' \"$var\" \"$(printenv \"$var\")\"; done > .gitlab_ds/env",
+          "touch \".gitlab_ds/ready_${CI_JOB_ID}\" && chmod 666 \".gitlab_ds/ready_${CI_JOB_ID}\"",
+          "TIMEOUT=60\nELAPSED=0\nwhile [ ! -f .gitlab_ds/dependency_resolution.sh ] && [ $ELAPSED -lt $TIMEOUT ]; do\n  sleep 1\n  ELAPSED=$((ELAPSED + 1))\ndone\n\n# Display service container logs in main job logs\ncat .gitlab_ds/service.log || echo \"WARNING: no service logs found\"\n\nif [ ! -f .gitlab_ds/dependency_resolution.sh ]; then\n  echo \"ERROR: .gitlab_ds/dependency_resolution.sh script not found after $TIMEOUT seconds. Use 'resolution_jobs_checkout_timeout' and 'resolution_jobs_script_timeout' to configure this value.\"\n  exit 1\nfi\n",
+          "sh .gitlab_ds/dependency_resolution.sh"
+        ],
+        "image": {
+          "name": "$DS_MAVEN_RESOLUTION_IMAGE"
+        },
+        "services": [
+          {
+            "name": "$DS_ANALYZER_IMAGE",
+            "command": [
+              "/analyzer",
+              "dependency-resolution-service",
+              "--project-types",
+              "maven",
+              "--checkout-timeout=60"
+            ],
+            "alias": "ds-analyzer"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "**/maven.graph.json"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dependency-scanning:python-resolution": {
+        "name": {
+          "$sym": "dependency-scanning:python-resolution"
+        },
+        "stage": ".pre",
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "\"\" =~ /\\bpython\\b/ || $DS_DISABLED_RESOLUTION_JOBS =~ /\\bpython\\b/",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\" && ($DS_PIP_MANIFEST_FILE_NAME_PATTERN || $PIP_REQUIREMENTS_FILE || \"\" != \"\")"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.in,requirements.pip,requires.txt,setup.py,setup.cfg,pyproject.toml}"
+              ]
+            }
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && ($DS_PIP_MANIFEST_FILE_NAME_PATTERN || $PIP_REQUIREMENTS_FILE || \"\" != \"\")"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/{requirements.txt,requirements.in,requirements.pip,requires.txt,setup.py,setup.cfg,pyproject.toml}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/dependency-scanning:2"
+          },
+          "DS_PYTHON_RESOLUTION_IMAGE": {
+            "value": "registry.gitlab.com/security-products/dependency-resolution/ubi9/python-312-minimal-with-piptools-7:9"
+          },
+          "DS_PYTHON_RESOLUTION_EXPORTED_VARS": {
+            "value": "ADDITIONAL_CA_CERT_BUNDLE DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN DS_PIP_MANIFEST_FILE_NAME_PATTERN DS_PIPCOMPILE_REQUIREMENTS_FILE_NAME_PATTERN PIP_REQUIREMENTS_FILE DS_PIP_DEPENDENCY_PATH DS_MAX_DEPTH DS_EXCLUDED_PATHS DS_INCLUDE_DEV_DEPENDENCIES SECURE_LOG_LEVEL"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "export ADDITIONAL_CA_CERT_BUNDLE=\"${ADDITIONAL_CA_CERT_BUNDLE:-}\"",
+          "export DS_PIPCOMPILE_REQUIREMENTS_FILE_NAME_PATTERN=\"${DS_PIPCOMPILE_REQUIREMENTS_FILE_NAME_PATTERN:-}\"",
+          "export DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN=\"${DS_PIPCOMPILE_LOCKFILE_FILE_NAME_PATTERN:-}\"",
+          "export DS_PIP_MANIFEST_FILE_NAME_PATTERN=\"${DS_PIP_MANIFEST_FILE_NAME_PATTERN:-}\"",
+          "export DS_MAX_DEPTH=\"${DS_MAX_DEPTH:-2}\"",
+          "export DS_EXCLUDED_PATHS=\"${DS_EXCLUDED_PATHS:-**/spec,**/test,**/tests,**/tmp,**/node_modules,**/.bundle,**/vendor,**/.git}\"",
+          "export DS_INCLUDE_DEV_DEPENDENCIES=\"${DS_INCLUDE_DEV_DEPENDENCIES:-true}\"",
+          "export SECURE_LOG_LEVEL=\"${SECURE_LOG_LEVEL:-info}\"",
+          "mkdir -p .gitlab_ds && chmod 777 .gitlab_ds",
+          "touch .gitlab_ds/env && chmod 666 .gitlab_ds/env",
+          "for var in $DS_PYTHON_RESOLUTION_EXPORTED_VARS; do printf '%s=%s\\n' \"$var\" \"$(printenv \"$var\")\"; done > .gitlab_ds/env",
+          "touch \".gitlab_ds/ready_${CI_JOB_ID}\" && chmod 666 \".gitlab_ds/ready_${CI_JOB_ID}\"",
+          "TIMEOUT=60\nELAPSED=0\nwhile [ ! -f .gitlab_ds/dependency_resolution.sh ] && [ $ELAPSED -lt $TIMEOUT ]; do\n  sleep 1\n  ELAPSED=$((ELAPSED + 1))\ndone\n\n# Display service container logs in main job logs\ncat .gitlab_ds/service.log || echo \"WARNING: no service logs found\"\n\nif [ ! -f .gitlab_ds/dependency_resolution.sh ]; then\n  echo \"ERROR: .gitlab_ds/dependency_resolution.sh script not found after $TIMEOUT seconds. Use 'resolution_jobs_checkout_timeout' and 'resolution_jobs_script_timeout' to configure this value.\"\n  exit 1\nfi\n",
+          "sh .gitlab_ds/dependency_resolution.sh"
+        ],
+        "image": {
+          "name": "$DS_PYTHON_RESOLUTION_IMAGE"
+        },
+        "services": [
+          {
+            "name": "$DS_ANALYZER_IMAGE",
+            "command": [
+              "/analyzer",
+              "dependency-resolution-service",
+              "--project-types",
+              "python",
+              "--checkout-timeout=60"
+            ],
+            "alias": "ds-analyzer"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "**/pipcompile.lock.txt"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "dependency-scanning:gradle-resolution": {
+        "name": {
+          "$sym": "dependency-scanning:gradle-resolution"
+        },
+        "stage": ".pre",
+        "rules": [
+          {
+            "if": "$DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "\"\" =~ /\\bgradle\\b/ || $DS_DISABLED_RESOLUTION_JOBS =~ /\\bgradle\\b/",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,settings.gradle,settings.gradle.kts}"
+              ]
+            }
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "exists": {
+              "paths": [
+                "**/{build.gradle,build.gradle.kts,settings.gradle,settings.gradle.kts}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {
+          "DS_ANALYZER_IMAGE": {
+            "value": "$SECURE_ANALYZERS_PREFIX/dependency-scanning:2"
+          },
+          "DS_GRADLE_RESOLUTION_IMAGE": {
+            "value": "registry.gitlab.com/security-products/dependency-resolution/ubi9/openjdk-17-with-gradle-8:1"
+          },
+          "DS_GRADLE_RESOLUTION_EXPORTED_VARS": {
+            "value": "ADDITIONAL_CA_CERT_BUNDLE DS_MAX_DEPTH DS_EXCLUDED_PATHS DS_INCLUDE_DEV_DEPENDENCIES GRADLE_CLI_OPTS SECURE_LOG_LEVEL"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "export ADDITIONAL_CA_CERT_BUNDLE=\"${ADDITIONAL_CA_CERT_BUNDLE:-}\"",
+          "export DS_MAX_DEPTH=\"${DS_MAX_DEPTH:-2}\"",
+          "export DS_EXCLUDED_PATHS=\"${DS_EXCLUDED_PATHS:-**/spec,**/test,**/tests,**/tmp,**/node_modules,**/.bundle,**/vendor,**/.git}\"",
+          "export DS_INCLUDE_DEV_DEPENDENCIES=\"${DS_INCLUDE_DEV_DEPENDENCIES:-true}\"",
+          "export SECURE_LOG_LEVEL=\"${SECURE_LOG_LEVEL:-info}\"",
+          "mkdir -p .gitlab_ds && chmod 777 .gitlab_ds",
+          "touch .gitlab_ds/env && chmod 666 .gitlab_ds/env",
+          "for var in $DS_GRADLE_RESOLUTION_EXPORTED_VARS; do printf '%s=%s\\n' \"$var\" \"$(printenv \"$var\")\"; done > .gitlab_ds/env",
+          "touch \".gitlab_ds/ready_${CI_JOB_ID}\" && chmod 666 \".gitlab_ds/ready_${CI_JOB_ID}\"",
+          "TIMEOUT=60\nELAPSED=0\nwhile [ ! -f .gitlab_ds/dependency_resolution.sh ] && [ $ELAPSED -lt $TIMEOUT ]; do\n  sleep 1\n  ELAPSED=$((ELAPSED + 1))\ndone\n\n# Display service container logs in main job logs\ncat .gitlab_ds/service.log || echo \"WARNING: no service logs found\"\n\nif [ ! -f .gitlab_ds/dependency_resolution.sh ]; then\n  echo \"ERROR: .gitlab_ds/dependency_resolution.sh script not found after $TIMEOUT seconds. Use 'resolution_jobs_checkout_timeout' and 'resolution_jobs_script_timeout' to configure this value.\"\n  exit 1\nfi\n",
+          "sh .gitlab_ds/dependency_resolution.sh"
+        ],
+        "image": {
+          "name": "$DS_GRADLE_RESOLUTION_IMAGE"
+        },
+        "services": [
+          {
+            "name": "$DS_ANALYZER_IMAGE",
+            "command": [
+              "/analyzer",
+              "dependency-resolution-service",
+              "--project-types",
+              "gradle",
+              "--checkout-timeout=60"
+            ],
+            "alias": "ds-analyzer"
+          }
+        ],
+        "artifacts": {
+          "paths": [
+            "**/gradle.graph.txt"
+          ],
+          "when": "always"
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

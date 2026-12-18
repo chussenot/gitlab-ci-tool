@@ -38,7 +38,8 @@ func TestRecordedStages(t *testing.T) {
 			continue
 		}
 		src, _ := c.File(".gitlab-ci.yml")
-		if strings.Contains(src, "include:") {
+		// A Ruby-symbol key (:stages:) is the loader's business (yamlx), not Inject's.
+		if strings.Contains(src, "include:") || strings.Contains(src, ":stages:") {
 			continue
 		}
 		b := tree.NewMapBuilder(1)

@@ -35,8 +35,8 @@ rspec-rails-modified-path-specs:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -52,7 +52,7 @@ rspec-rails-modified-path-specs:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:59Z"
+    "recorded_at": "2026-12-18T04:10:55Z"
   },
   "valid": true,
   "errors": [],
@@ -119,5 +119,46 @@ rspec-rails-modified-path-specs:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec-rails-modified-path-specs": {
+        "name": {
+          "$sym": "rspec-rails-modified-path-specs"
+        },
+        "stage": ".pre",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"merged_result\" || $CI_MERGE_REQUEST_EVENT_TYPE == \"merge_train\"",
+            "changes": {
+              "paths": [
+                "**/*.rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "gem install test_file_finder",
+          "spec_files=$(tff $(git diff --name-only \"$CI_MERGE_REQUEST_TARGET_BRANCH_SHA..$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA\"))",
+          "if [ -n \"$spec_files\" ]\nthen\n  bundle install\n  bundle exec rspec -- $spec_files\nelse\n  echo \"No relevant spec files found by tff\"\n  exit 0\nfi\n"
+        ],
+        "image": {
+          "name": "ruby:2.6"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

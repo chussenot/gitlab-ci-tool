@@ -14,6 +14,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -266,7 +267,7 @@ func TestProvenanceYAMLGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	golden(t, "provenance/merged.prov.yaml", out)
-	plain, err := render.MergedYAML(root)
+	plain, err := render.MergedYAML(root, gitlabversion.Profile{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +289,7 @@ func TestProvenanceYAMLGolden(t *testing.T) {
 func TestProvenanceYAMLKeepsBytes(t *testing.T) {
 	for _, c := range recordedCases(t) {
 		root := fromValue(t, c.merged)
-		plain, err := render.MergedYAML(root)
+		plain, err := render.MergedYAML(root, gitlabversion.Profile{})
 		if err != nil {
 			continue
 		}
@@ -447,7 +448,7 @@ func TestDiagnosticsText(t *testing.T) {
 func TestJSONEnvelopeGolden(t *testing.T) {
 	root, docs := mergedTree()
 	names := render.DocNames(docs)
-	merged, err := render.MergedJSON(root)
+	merged, err := render.MergedJSON(root, gitlabversion.Profile{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -483,9 +484,9 @@ func TestOutputsDeterministic(t *testing.T) {
 		root, docs := mergedTree()
 		names := render.DocNames(docs)
 		var sb strings.Builder
-		my, _ := render.MergedYAML(root)
+		my, _ := render.MergedYAML(root, gitlabversion.Profile{})
 		pj, _ := render.ProvenanceJSON(root, docs)
-		mj, _ := render.MergedJSON(root)
+		mj, _ := render.MergedJSON(root, gitlabversion.Profile{})
 		py, _ := render.ProvenanceYAML(root, names)
 		lt := loadedTree()
 		sb.WriteString(my)

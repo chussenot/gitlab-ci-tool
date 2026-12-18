@@ -104,7 +104,7 @@ func TestSymbolHashKey(t *testing.T) {
 		{"a]", "{\"a]\": 1}"},
 	} {
 		n := mapOf(tree.NewSym(c.in, meta()), num(1))
-		if got, ok := Value(n); got != c.want || !ok {
+		if got, ok := Value(n, true); got != c.want || !ok {
 			t.Errorf("Value({%q: 1}) = %s, %v, want %s", c.in, got, ok, c.want)
 		}
 	}
@@ -171,9 +171,26 @@ func TestValue(t *testing.T) {
 			`[:"foo bar", "\xC3\xA9"]`, true},
 		{"reference", tree.NewSeq([]*tree.Node{ref}, m), "[" + tree.ReferenceToS + "]", false},
 	} {
-		got, ok := Value(c.in)
+		got, ok := Value(c.in, true)
 		if got != c.want || ok != c.ok {
 			t.Errorf("%s: Value = %s, %v, want %s, %v", c.name, got, ok, c.want, c.ok)
 		}
+	}
+}
+
+// Ruby 3.3's Hash#inspect, the default profile's (ADR-0011), as
+// `p({a: 1, "a b": 2, "x"=>[{y: nil}], 1=>2.0, nil=>true})` prints it.
+func TestValueRuby33(t *testing.T) {
+	m := meta()
+	in := mapOf(tree.NewSym("a", m), num(1), tree.NewSym("a b", m), num(2),
+		tree.NewStr("x", m), tree.NewSeq([]*tree.Node{mapOf(tree.NewSym("y", m), tree.NewNull(m))}, m),
+		num(1), tree.NewFloat(2, m), tree.NewNull(m), tree.NewBool(true, m))
+	want33 := `{:a=>1, :"a b"=>2, "x"=>[{:y=>nil}], 1=>2.0, nil=>true}`
+	want34 := `{a: 1, "a b": 2, "x" => [{y: nil}], 1 => 2.0, nil => true}`
+	if got, ok := Value(in, false); got != want33 || !ok {
+		t.Errorf("Ruby 3.3: %s, %v", got, ok)
+	}
+	if got, ok := Value(in, true); got != want34 || !ok {
+		t.Errorf("Ruby 3.4: %s, %v", got, ok)
 	}
 }

@@ -7,9 +7,12 @@ audience: contributors
 # Tier-1 compatibility oracle
 
 GitLab v19.7.0-ee's own Ruby code (`Gitlab::Ci::YamlProcessor`, includes, `extends`,
-`!reference`, validation, normalization) run on Ruby 3.4.13 outside Rails, against
-compatibility cases in `testdata/compat/`. It writes the `expected/gitlab-src@<tag>.json`
-member of each case, in the [fixture format](../../docs/reference/fixture-format.md).
+`!reference`, validation, normalization) run outside Rails, against compatibility cases
+in `testdata/compat/`, under each Ruby of the pin: 3.3.14 (the default) and 3.4.13
+([ADR-0011](../../docs/explanation/decisions/0011-ruby-version-is-a-profile-setting.md)).
+It writes the `expected/gitlab-src@<tag>.json` member of each case, and
+`expected/gitlab-src@<tag>+ruby-3.4.13.json` where 3.4.13 answers differently, in the
+[fixture format](../../docs/reference/fixture-format.md).
 
 Setup, recording, the stubs and their limits:
 [docs/how-to/record-compatibility-fixtures.md](../../docs/how-to/record-compatibility-fixtures.md).
@@ -17,6 +20,7 @@ Setup, recording, the stubs and their limits:
 | File | What it does |
 |---|---|
 | `oracle` | The command: `run <case.txtar>`, `record <path>...` |
+| `mine` | Mines cases out of GitLab's own specs into `testdata/compat/keywords/` and records them (`lib/minispec.rb`, `lib/mining.rb`, `lib/mining_seeds.rb`) |
 | `setup` | Checks the Ruby, clones the pinned GitLab checkout if missing, installs the gems |
 | `Gemfile`, `Gemfile.lock` | Every gem pinned to the version in GitLab's own `Gemfile.lock` |
 | `lib/boot.rb` | Loads GitLab the way `spec/fast_spec_helper.rb` does |
@@ -25,4 +29,6 @@ Setup, recording, the stubs and their limits:
 | `lib/runner.rb` | One case: `case.yaml`, lint or pipeline mode, the result JSON |
 | `lib/txtar.rb`, `lib/encode.rb` | The archive format; Ruby values to tagged JSON |
 | `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |
+| `tier2`, `lib/tier2.rb` | Tier 2: the corpus through a real GitLab EE container's CI Lint API, compared with the recordings (how-to, "Calibrate against a real GitLab") |
+| `test/tier2_test.rb` | Unit tests of its comparison: `ruby tools/oracle/test/tier2_test.rb` |
 | `Dockerfile` | The same, pinned, as a container |

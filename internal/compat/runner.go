@@ -18,7 +18,11 @@ type Status string
 
 // The statuses of a case in the per-case results file.
 const (
-	StatusPass            Status = "pass"
+	StatusPass Status = "pass"
+	// StatusPassO2: every compared field matches and only the fields of a
+	// later observation point (stages and jobs, Result#builds at O3) are not
+	// compared (entry-parity spec).
+	StatusPassO2          Status = "pass-at-o2"
 	StatusFail            Status = "fail"
 	StatusKnownDifference Status = "known-difference"
 	StatusNotImplemented  Status = "not-implemented"
@@ -67,6 +71,9 @@ type Options struct {
 	KnownDifferencesFile string // default <Root>/known-differences.yaml
 	ResultsFile          string // where to write the per-case results; empty: nowhere
 	RequireRecorded      bool   // an unrecorded case fails
+	// Ruby is the Ruby of the pin the cases are replayed for: each case's
+	// recording for it (Case.ForRuby). "" is the default Ruby.
+	Ruby string
 }
 
 // DefaultOptions finds the module root from the test's working directory and
@@ -234,6 +241,9 @@ func Run(opts Options, engine Engine) (*Report, error) {
 			rep.Cases = append(rep.Cases, CaseResult{Case: rel, Features: []string{}, Status: StatusFail, Detail: "invalid case: " + err.Error()})
 			continue
 		}
+		if opts.Ruby != "" {
+			c = c.ForRuby(opts.Ruby)
+		}
 		rep.Cases = append(rep.Cases, replay(c, engine, knownBy[c.Path]))
 	}
 	sort.Slice(rep.Cases, func(i, j int) bool { return rep.Cases[i].Case < rep.Cases[j].Case })
@@ -245,6 +255,10 @@ func Run(opts Options, engine Engine) (*Report, error) {
 	}
 	return rep, nil
 }
+
+// laterStages are the fields of observation point O3 (Result#builds): a case
+// whose other fields all match passes at O2.
+const laterStages = FieldStages | FieldJobs
 
 // replay decides the status of one case. A case passes only when every
 // recorded field was compared and matched; a mismatch on any compared field
@@ -299,6 +313,8 @@ func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
 		r.Status = StatusNotImplemented
 	case missing != 0 && kd.ID != "":
 		return staleKD("its compared fields match and " + strings.Join(missing.Names(), ", ") + " is not compared yet")
+	case missing != 0 && missing&^laterStages == 0:
+		r.Status, r.NotCompared = StatusPassO2, missing.Names()
 	case missing != 0:
 		r.Status, r.NotCompared = StatusNotImplemented, missing.Names()
 	case kd.ID != "":
@@ -349,6 +365,23 @@ func RunAllWith(t *testing.T, engine Engine, opts Options) {
 	for _, p := range rep.Problems {
 		t.Error(p)
 	}
+	report(t, rep, opts)
+	// Every other Ruby of the pin (ADR-0011): the same cases, each against its
+	// recording for that Ruby; the results file stays the default Ruby's.
+	for _, ruby := range rep.Pin.Rubies[min(1, len(rep.Pin.Rubies)):] {
+		o := opts
+		o.Ruby, o.ResultsFile = ruby, ""
+		r, err := Run(o, engine)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Run("ruby-"+ruby, func(t *testing.T) { report(t, r, o) })
+	}
+}
+
+// report turns each case result into a subtest.
+func report(t *testing.T, rep *Report, opts Options) {
+	t.Helper()
 	for _, c := range rep.Cases {
 		t.Run(strings.TrimSuffix(c.Case, ".txtar"), func(t *testing.T) {
 			switch c.Status {
@@ -362,6 +395,8 @@ func RunAllWith(t *testing.T, engine Engine, opts Options) {
 				}
 			case StatusNotImplemented:
 				t.Skip("not implemented")
+			case StatusPassO2:
+				t.Skip("passes at O2: " + strings.Join(c.NotCompared, ", ") + " not compared yet")
 			}
 		})
 	}

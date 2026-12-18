@@ -1,0 +1,131 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Scripts handling before_script in global context in default context with_them
+area: keywords
+features: [keyword.core.root, keyword.core.default, keyword.core.job, keyword.core.script, keyword.core, default.inheritance, inherit]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1097
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:default:
+  :before_script:
+  - global script
+:test:
+  :script:
+  - script
+  :inherit:
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:52Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "default": {
+      "before_script": [
+        "global script"
+      ]
+    },
+    "test": {
+      "script": [
+        "script"
+      ],
+      "inherit": null
+    }
+  },
+  "merged_yaml": "---\ndefault:\n  before_script:\n  - global script\ntest:\n  script:\n  - script\n  inherit:\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "before_script": [
+          "global script"
+        ],
+        "script": [
+          "script"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "global script"
+        ],
+        "script": [
+          "script"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

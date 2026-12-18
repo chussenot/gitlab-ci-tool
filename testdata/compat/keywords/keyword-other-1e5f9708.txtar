@@ -1,0 +1,266 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs parallel job when parallel job has matrix specified when expanded job name is too long returns an error
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3051
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:build1:
+  :stage: build
+  :script: test
+:build2:
+  :stage: build
+  :script: test
+:parallel:
+  :stage: build
+  :script: test
+  :parallel:
+    :matrix:
+    - :VAR1: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111'
+      :VAR2: '2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222'
+:test1:
+  :stage: test
+  :script: test
+  :needs:
+  - parallel
+  :dependencies:
+:test2:
+  :stage: test
+  :script: test
+:deploy:
+  :stage: deploy
+  :script: test
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:50Z"
+  },
+  "valid": false,
+  "errors": [
+    "test1 job: need `parallel: [1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111, 2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222]` name is too long (maximum is 255 characters)"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build1": {
+      "stage": "build",
+      "script": "test"
+    },
+    "build2": {
+      "stage": "build",
+      "script": "test"
+    },
+    "parallel": {
+      "stage": "build",
+      "script": "test",
+      "parallel": {
+        "matrix": [
+          {
+            "VAR1": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "VAR2": "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    "test1": {
+      "stage": "test",
+      "script": "test",
+      "needs": [
+        "parallel"
+      ],
+      "dependencies": null
+    },
+    "test2": {
+      "stage": "test",
+      "script": "test"
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "test"
+    }
+  },
+  "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\nbuild2:\n  stage: build\n  script: test\nparallel:\n  stage: build\n  script: test\n  parallel:\n    matrix:\n    - VAR1: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111'\n      VAR2: '2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222'\ntest1:\n  stage: test\n  script: test\n  needs:\n  - parallel\n  dependencies:\ntest2:\n  stage: test\n  script: test\ndeploy:\n  stage: deploy\n  script: test\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build1": {
+        "name": {
+          "$sym": "build1"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build2": {
+        "name": {
+          "$sym": "build2"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "parallel": {
+        "name": {
+          "$sym": "parallel"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "VAR1": [
+                "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+              ],
+              "VAR2": [
+                "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "parallel",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "test2": {
+        "name": {
+          "$sym": "test2"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

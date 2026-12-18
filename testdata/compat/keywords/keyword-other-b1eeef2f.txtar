@@ -1,0 +1,175 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs when jobs in different stages have the same needs behaves like returns errors adds a message when an error is encountered
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:test:
+  :stage: test
+  :script: test
+  :parallel: 2
+:deploy:
+  :stage: deploy
+  :script: test
+  :needs:
+  - test
+:lint:
+  :stage: build
+  :script: test
+  :needs:
+  - test
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "lint job: need test 1/2 is not defined in current or prior stages"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "test": {
+      "stage": "test",
+      "script": "test",
+      "parallel": 2
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "test",
+      "needs": [
+        "test"
+      ]
+    },
+    "lint": {
+      "stage": "build",
+      "script": "test",
+      "needs": [
+        "test"
+      ]
+    }
+  },
+  "merged_yaml": "---\ntest:\n  stage: test\n  script: test\n  parallel: 2\ndeploy:\n  stage: deploy\n  script: test\n  needs:\n  - test\nlint:\n  stage: build\n  script: test\n  needs:\n  - test\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "parallel": {
+          "number": 2
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "test",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "lint": {
+        "name": {
+          "$sym": "lint"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "test",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

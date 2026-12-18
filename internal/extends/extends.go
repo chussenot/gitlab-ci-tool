@@ -355,17 +355,19 @@ func inherit(v *tree.Node, job, base string, via prov.Span) *tree.Node {
 }
 
 // chainRest returns the links after the first of the extends chain d's value
-// already came through, looking through overrides at the winning value: for a
+// already came through, looking through overrides and joins at the winning value: for a
 // value base inherited from .common, [.common]; nil for base's own value.
 func chainRest(d *prov.Derivation) []prov.ExtendsLink {
 	for d != nil {
-		switch d.Op() {
-		case prov.OpExtends:
+		switch {
+		case d.IsJoin():
+			d = d.Inputs()[0]
+		case d.Op() == prov.OpExtends:
 			if det, ok := d.Detail().(prov.ExtendsDetail); ok && len(det.Chain) > 1 {
 				return det.Chain[1:]
 			}
 			return nil
-		case prov.OpOverride:
+		case d.Op() == prov.OpOverride:
 			if len(d.Inputs()) == 0 {
 				return nil
 			}

@@ -1,0 +1,185 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor with parent-child pipeline when project and file are specified
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3564
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:build1:
+  :stage: build
+  :script: test
+:test1:
+  :stage: test
+  :trigger:
+    :include:
+    - :file: generated.yml
+      :project: my-namespace/my-project
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build1": {
+      "stage": "build",
+      "script": "test"
+    },
+    "test1": {
+      "stage": "test",
+      "trigger": {
+        "include": [
+          {
+            "file": "generated.yml",
+            "project": "my-namespace/my-project"
+          }
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\ntest1:\n  stage: test\n  trigger:\n    include:\n    - file: generated.yml\n      project: my-namespace/my-project\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "trigger": {
+          "include": [
+            {
+              "file": "generated.yml",
+              "project": "my-namespace/my-project"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build1": {
+        "name": {
+          "$sym": "build1"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "trigger": {
+          "include": [
+            {
+              "file": "generated.yml",
+              "project": "my-namespace/my-project"
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

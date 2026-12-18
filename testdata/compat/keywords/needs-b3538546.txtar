@@ -1,0 +1,140 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Need with cross pipeline artifacts needs when pipeline is provided when artifacts is provided
+area: keywords
+features: [keyword.core.needs, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/need_spec.rb:320
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  needs:
+  - job: job_name
+    pipeline: "$THE_PIPELINE_ID"
+    artifacts: false
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "needs": [
+        {
+          "job": "job_name",
+          "pipeline": "$THE_PIPELINE_ID",
+          "artifacts": false
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  needs:\n  - job: job_name\n    pipeline: \"$THE_PIPELINE_ID\"\n    artifacts: false\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "cross_dependencies": [
+          {
+            "job": "job_name",
+            "pipeline": "$THE_PIPELINE_ID",
+            "artifacts": false,
+            "optional": false
+          }
+        ],
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "cross_dependency": [
+            {
+              "job": "job_name",
+              "pipeline": "$THE_PIPELINE_ID",
+              "artifacts": false,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

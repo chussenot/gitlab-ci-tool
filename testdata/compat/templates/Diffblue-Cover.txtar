@@ -100,8 +100,8 @@ diffblue-cover:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -117,7 +117,7 @@ diffblue-cover:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": true,
   "errors": [],
@@ -190,5 +190,43 @@ diffblue-cover:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      ".post"
+    ],
+    "jobs": {
+      "diffblue-cover": {
+        "name": {
+          "$sym": "diffblue-cover"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == 'merge_request_event'"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "mvn test-compile --batch-mode --no-transfer-progress",
+          "dcover ci activate validate --maven create --maven"
+        ],
+        "image": {
+          "name": "diffblue/cover-cli:latest-jdk17"
+        },
+        "artifacts": {
+          "paths": [
+            "**/.diffblue/"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

@@ -1,6 +1,6 @@
 ---
 title: "Record compatibility fixtures"
-description: "Set up the tier-1 oracle (Ruby 3.4.13, the pinned GitLab checkout, GitLab's gems) and record the expected results of compatibility cases."
+description: "Set up the tier-1 oracle (Ruby 3.3.14 and 3.4.13, the pinned GitLab checkout, GitLab's gems) and record the expected results of compatibility cases."
 audience: contributors
 ---
 
@@ -8,7 +8,8 @@ audience: contributors
 
 The tier-1 oracle, [`tools/oracle`](../../tools/oracle/README.md), runs GitLab's own CI
 configuration code on a compatibility case and writes what GitLab answered into the case's
-`expected/gitlab-src@v19.7.0-ee.json`. The case layout and the JSON are specified in
+`expected/gitlab-src@v19.7.0-ee.json`, under each Ruby of the pin
+([ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md)). The case layout and the JSON are specified in
 [Compatibility fixture format](../reference/fixture-format.md); why GitLab's own code is
 the oracle is [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
 
@@ -17,19 +18,20 @@ need this page only to add a case or to re-record after a re-pin.
 
 ## 1. Set up
 
-You need the three things `gitlab-pin.yaml` names: Ruby **3.4.13**, the GitLab checkout at
-commit `e550935b…` (tag `v19.7.0-ee`), and GitLab's locked gems.
+You need the three things `gitlab-pin.yaml` names: both of its Rubies, **3.3.14** (the
+default) and **3.4.13**, the GitLab checkout at commit `e550935b…` (tag `v19.7.0-ee`), and
+GitLab's locked gems for each Ruby.
 
 ```sh
-# Ruby 3.4.13 on PATH (any installer; with mise: `mise install ruby@3.4.13`)
-ruby -v                                   # ruby 3.4.13
+mise install ruby@3.3.14 ruby@3.4.13      # or any installer; mise has both precompiled
 
 export GITLAB_DIR=$HOME/src/gitlab        # an existing checkout, or where to clone one
 export ORACLE_BUNDLE_PATH=$HOME/.cache/gitlab-ci-tool/oracle/bundle   # the default
-tools/oracle/setup
+for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/setup; done
 ```
 
-`setup` is idempotent. It checks the Ruby version, clones GitLab (blobless, sparse:
+`setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
+gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
 `lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
 checkout, refuses a checkout at another commit, and runs `bundle install` into
@@ -39,14 +41,18 @@ The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which r
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
 GitLab's version (63 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
 `gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
-Psych is Ruby's own: Psych 5.2.2 with libyaml 0.2.5, as in production.
+Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the omnibus
+image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
-Without a local Ruby, use the container (built from the repository root; **not built or
-tested yet**):
+Without a local Ruby, use the container, one image per Ruby (built from the repository
+root; `RUBY_VERSION` defaults to 3.3.14; **not built or tested yet**). An image has one Ruby, so it records or checks
+that Ruby's answers only and says the other was not found:
 
 ```sh
 docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
-docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat
+docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitlab-ci-tool-oracle:ruby-3.4.13 .
+docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat              # first
+docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle:ruby-3.4.13 record testdata/compat
 ```
 
 ## 2. Write a case
@@ -97,13 +103,42 @@ tools/oracle/oracle run testdata/compat/include/local-missing-file.txtar   # pri
 tools/oracle/oracle record testdata/compat                                  # write expected/ files
 ```
 
-`record` takes files or directories (walked for `*.txtar`), prints one line per case
-(`recorded` or `unchanged`, `valid` or `invalid`, milliseconds), and exits non-zero if
-any case failed to record. It is idempotent: when nothing but the time would change, the
+`record` runs once per Ruby of the pin, the default first: the oracle starts itself again
+under each Ruby it finds (the one running it, `ORACLE_RUBY_3_3_14`-style variables naming
+an interpreter, or `mise where ruby@<version>`) and warns about one it cannot find. The
+default Ruby writes `expected/gitlab-src@v19.7.0-ee.json`; another Ruby writes
+`expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json` only when its answer differs, and removes
+it when it no longer does. Re-recording the whole corpus, both Rubies, takes about 16 s:
+
+```sh
+GITLAB_DIR=... ORACLE_BUNDLE_PATH=... tools/oracle/oracle record testdata/compat
+```
+
+It takes files or directories (walked for `*.txtar`), prints one line per case and Ruby
+(`recorded`, `unchanged`, `removed` or `default`, `valid` or `invalid`, milliseconds), and
+exits non-zero if any case failed to record. It is idempotent: when nothing but the time would change, the
 archive is left untouched and the previous `recorded_at` is kept. Commit the archives
 with the change that needs them.
 
-Both commands refuse to run on another Ruby or another GitLab commit than the pin;
+## Check that recordings were not edited by hand
+
+```sh
+tools/oracle/oracle record --check testdata/compat
+```
+
+Re-records every case in memory and writes nothing. For each case whose committed
+`expected/` member differs from what GitLab's code answers now (ignoring `recorded_at`),
+it prints `DIFFERS <case>: ... differs from GitLab's answer at <field path>` and the
+command exits 1; a case with no recording for the pin also fails. It checks under each
+pinned Ruby it finds, and says which one it could not: under 3.4.13 a case with no second
+recording must answer as the default one does, and a second recording equal to the default
+fails too. It passes on the
+committed corpus. It needs the oracle environment, so it is not in `mise run check`: the
+weekly workflow `.github/workflows/oracle-recheck.yml` builds the container
+(`tools/oracle/Dockerfile`) once per Ruby and runs it in each, and `mise run oracle-check`
+does the same locally with docker. A failure means either a hand edit (re-record to undo it) or drift.
+
+Both commands refuse to run on a Ruby the pin does not list or another GitLab commit;
 `--allow-unpinned` lifts the commit check for experiments, never for committed fixtures.
 `--gitlab DIR` overrides `GITLAB_DIR`.
 
@@ -111,6 +146,92 @@ Cost, measured on a 4-vCPU container: about 0.6 s to boot, then 1–20 ms per ca
 first case of a run pays about 180 ms of lazy loading). The 241 cases of
 `testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
+
+## Calibrate against a real GitLab (tier 2)
+
+Tier 2 ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)) proves the tier-1
+recordings equal what a real GitLab EE says. [`tools/oracle/tier2`](../../tools/oracle/tier2)
+starts the pinned container (`gitlab/gitlab-ee@sha256:91c499dd…`, 19.7.0-ee; a minimal
+single-node omnibus with Prometheus, the registry and KAS off), waits for `/-/readiness`
+(10 minutes at most), creates a root token with `gitlab-rails runner` and a private project,
+and sends each case to `POST /projects/:id/ci/lint`. Only Ruby's standard library, Docker
+and a free port are needed.
+
+```sh
+tools/oracle/tier2 run                  # up, compare, down; about 10 minutes
+tools/oracle/tier2 up                   # or keep the container: up, compare [--filter SUBSTR] [--limit N], down
+ruby tools/oracle/test/tier2_test.rb    # the comparison's own tests: no Docker
+```
+
+CI runs it weekly and when the script changes: `.github/workflows/oracle-tier2.yml`. The run
+fails on any unexplained difference; the annotations give the count and the first eight, the
+full list is `differences.txt` in the `tier2-differences` artifact.
+
+What is sent. A **lint-mode** case sends the entry file as `content` (the static check, as
+tier 1 does). A **pipeline-mode** case sends the wrapper GitLab builds for a repository CI
+file, `include: [{local: <entry>}]`, also static: tier 1 does not model the pipeline chain, so
+`dry_run` would add errors it cannot match. A case with other files (or an `include`) is first
+committed to the project's `main` branch, replacing the previous case's tree, because local
+includes resolve against its head. `settings:` are applied with `PUT /application/settings`
+for the case and restored. Compared: `valid`, `errors`, `warnings`, `merged_yaml`, `includes`
+(`jobs` are not: the API returns 12 fields, tier 1 the build attributes).
+
+Explained differences are these named rules (`tools/oracle/lib/tier2.rb`); the report counts
+the cases each applied to. Anything else is unexplained.
+
+| Rule | What differs, and why it is not a harness bug |
+|---|---|
+| `yaml-syntax-category` | libyaml's wording is compared as a category: one error at the recorded line and column |
+| `warnings-cap` | The API returns the first 25 warnings; tier 1 records all |
+| `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
+| `include-type-file` | The API shows an include of type `project` as `file` |
+| `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
+| `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
+| `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
+| `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
+| `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
+
+First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
+unexplained, all tier-1 harness findings. Fixed: `keywords/root-49284cab` (ChronicDuration now
+runs in raising mode) and the `help_page_url` stand-in, which dropped the `.md` the real one keeps
+(four `lsif` warning cases). Five `yaml/div-*` cases were the Ruby/Psych version difference
+between the image (Ruby 3.3.14) and tier 1 (then 3.4.13 only); since
+[ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md) the default
+recording is 3.3.14's and they agree with no rule (2026-12-18: 1,486 cases, 1,484 compared,
+0 unexplained).
+
+No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
+neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
+is fixed in the harness; never a silent tolerance. The tier-3 sentinel (gitlab.com) is not
+built yet: what it needs is in ADR-0008, "Access".
+
+## Mine cases from GitLab's specs
+
+`tools/oracle/mine` fills `testdata/compat/keywords/` from GitLab's own specs, so the
+inputs are the ones GitLab's authors thought of. It runs the specs of
+`spec/lib/gitlab/ci/config/entry/**` and `spec/lib/gitlab/ci/yaml_processor*` (MIT; never
+anything under `doc/` or `ee/`, which it refuses) with a small RSpec stand-in
+([`minispec.rb`](../../tools/oracle/lib/minispec.rb): groups, `let`, `where`/`with_them`
+tables, shared examples; expectations are not evaluated), under the oracle's own boot,
+with a recorder prepended to `Entry::Node`, `Simplifiable`, `YamlProcessor` and `Config`.
+Every configuration a spec constructs becomes a candidate; an entry-level input (an
+`image:` value) is wrapped into the smallest configuration that uses it; candidates are
+de-duplicated by content, tagged with `features:` ids from the keywords they use, and
+recorded through `oracle record`. A case that records a logical-validation error
+(`logic.*`) is tagged with that id, and one using a keyword of slice 3 or later is tagged
+`keyword.other`: neither counts against the slice 2 keyword ids. Cases with `include:` are
+skipped (the include forms have their own cases), and a small hand-written seed table
+([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
+one valid and one invalid case. The run fails when a core id lacks either.
+
+```sh
+GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; rewrites testdata/compat/keywords/
+mise run compat-matrix                                    # replay, regenerate the matrix
+```
+
+At a new pin, `mine` runs against the new checkout and re-records everything; review the
+diff like any re-record. Spec files that move or vanish are reported, never fatal. A
+case the oracle cannot record is dropped and listed on stderr with the reason.
 
 ## 4. What the oracle runs, and what it does not
 
@@ -144,7 +265,10 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does |
+| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
+| `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
+| `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` as the caller wrote it (`.md` kept), plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout; the shape was calibrated against a real instance by tier 2 |
+| `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
 | `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default) |
 | `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567`: `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at` |
@@ -219,3 +343,18 @@ produced. Details the format page leaves open:
   the stack before about 1500 levels, so deeper configs cannot be recorded.
 - `stamp.feature_flags` and `stamp.settings` list the flags and settings the case actually
   read, sorted by name, not every flag of the instance.
+
+## Arrange tier-3 access (gitlab.com)
+
+Tier 3 is the gitlab.com probe of [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
+It is not set up yet, and nothing before slice 5 needs it. Only the repository owner can do
+this:
+
+1. On gitlab.com, create a private, empty project to use as a scratch project.
+2. In that project, create a project access token with the `api` scope and the Developer
+   role, with a short expiry.
+3. In this repository's GitHub settings, add two Actions repository secrets:
+   `GITLAB_COM_TOKEN` (the token) and `GITLAB_COM_PROJECT` (the project's numeric id).
+
+The token goes in the secrets only: never in the repository, an issue or a chat. When it
+expires, create a new one and replace the secret.

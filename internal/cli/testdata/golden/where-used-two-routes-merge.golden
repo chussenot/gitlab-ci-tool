@@ -1,0 +1,4 @@
+exit: 0
+--- stdout ---
+via job.image = "alpine" (yaml-merge at .gitlab-ci.yml:4:3)
+--- stderr ---

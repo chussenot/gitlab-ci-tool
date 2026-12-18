@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+---
+job:
+  script: x # .gitlab-ci.yml:2
+  retry:
+    when:
+    - always # .gitlab-ci.yml:4
+  artifacts:
+    reports:
+      junit:
+      - a # .gitlab-ci.yml:7
+--- stderr ---

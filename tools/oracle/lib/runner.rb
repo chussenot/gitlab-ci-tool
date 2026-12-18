@@ -33,8 +33,17 @@ module OracleRunner
       Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
     end
 
-    def expected_name
+    # The recording of the default Ruby (the first of gitlab-pin.yaml `ruby`).
+    def default_name
       "expected/#{ORACLE_ID}@#{pin.fetch('tag')}.json"
+    end
+
+    # The recording of the running Ruby: the default one, or the variant a case carries
+    # where its answer under this Ruby differs (ADR-0011).
+    def expected_name
+      return default_name if RUBY_VERSION == pin.fetch('ruby').split.first
+
+      "expected/#{ORACLE_ID}@#{pin.fetch('tag')}+ruby-#{RUBY_VERSION}.json"
     end
 
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
@@ -119,6 +128,7 @@ module OracleRunner
         'merged_yaml' => (yaml = metadata[:merged_yaml]&.call) && OracleEncode.text(yaml),
         'stages' => result.valid? ? OracleEncode.value(result.stages) : nil,
         'jobs' => result.valid? ? OracleEncode.value(result.builds) : nil,
+        'composed' => composed(result.ci_config),
         'includes' => metadata[:includes].nil? ? nil : OracleEncode.value(metadata[:includes])
       }
       out['stamp'] = stamp
@@ -128,6 +138,14 @@ module OracleRunner
       end
 
       out
+    end
+
+    # O2: the entry stage's output. Config#stages and Config#jobs exist whenever Config was
+    # built and is valid, even if logical validation (stage 7) then fails the result.
+    def composed(config)
+      return unless config&.valid?
+
+      OracleEncode.value('stages' => config.stages, 'jobs' => config.jobs)
     end
 
     def yaml_error(result)

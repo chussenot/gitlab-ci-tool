@@ -1,0 +1,92 @@
+---
+title: Validate a configuration in CI
+description: Gate a pipeline on gitlab-ci-tool check, read its three answers by exit code, and decide what to do when it reports something not checked.
+audience: users
+---
+
+# Validate a configuration in CI
+
+Use `check` as a gate: it exits 0 only when it checked the whole configuration and found
+no error. The exit codes and flags are in the [command line](../reference/cli.md).
+
+## Gate on the exit code
+
+Run it from the repository root, in a job that has the binary:
+
+```console
+$ gitlab-ci-tool check
+```
+
+| Exit | What to do |
+|---|---|
+| 0 | Nothing: the configuration is valid and every stage ran |
+| 1 | Fix the errors printed under `GitLab view`: they are what GitLab itself would report |
+| 2 | Read the `Not checked` list ([below](#when-check-exits-2)) |
+| 3 | Fix the command line, the path of the entry file, or report a bug if the message says it is internal |
+
+A certain error looks like this:
+
+```console
+$ gitlab-ci-tool check
+GitLab view
+-----------
+  error: build job: chosen stage test does not exist; available stages are .pre, build, .post
+
+Extended view
+-------------
+  .gitlab-ci.yml:3:10: error LOG001: build job: chosen stage test does not exist; available stages are .pre, build, .post
+
+The configuration is invalid.
+```
+
+The `Extended view` adds the file, line and column, and a [diagnostic code](../reference/diagnostics.md).
+
+## When check exits 2
+
+Exit 2 means the tool found no certain error but did not check everything, so it will not
+say "valid". The list says what was skipped:
+
+```console
+$ gitlab-ci-tool check
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:4:11: warning TOOL001: jobs:build:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - jobs:build:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here
+```
+
+Each entry names a feature of the [compatibility matrix](../reference/gitlab-compatibility.md#matrix)
+(here `expr`) that is not implemented yet; [What `check` does not check](../reference/cli.md#what-check-does-not-check)
+lists them. You cannot make the tool check it by changing the configuration. Decide per
+pipeline:
+
+- To treat it as a pass, accept exit 2 in the gate: `gitlab-ci-tool check || [ $? -eq 2 ]`.
+  Errors the tool did find still fail (exit 1), but a problem in what it skipped goes unseen.
+- To treat it as a failure, gate on exit 0 alone. A configuration that uses `rules:if` then
+  never passes, until that feature is implemented.
+
+## Read the answer in a script
+
+`check --format gitlab` prints one line in the shape of GitLab's CI Lint API answer
+(`valid`, `errors`, `warnings`, `merged_yaml`, `includes`), so a script written against
+the API can read it:
+
+```console
+$ gitlab-ci-tool check --format gitlab
+{"valid":false,"errors":["build job: chosen stage test does not exist; available stages are .pre, build, .post"],"warnings":[],"merged_yaml":"---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: test\n  script:\n  - make\n","includes":[]}
+```
+
+- The format implies `--mode lint`, so the messages are the API's byte for byte. With an
+  explicit `--mode pipeline` some errors are prefixed with `` `.gitlab-ci.yml`: ``.
+- On exit 2 the object also has a non-empty `not_checked`, and `valid` is `false` although `errors` is
+  empty. Read the exit code, not only `valid`, to tell the two apart.
+- Four fields of each `includes` item (`blob`, `raw`, `context_project`, `context_sha`) are
+  always `null`: they name a GitLab instance and project, which the tool cannot know offline.
+
+For the tool's own fields, including `not_checked` as a list, use `--format json`
+([Output formats](../reference/output-formats.md#8-check)).

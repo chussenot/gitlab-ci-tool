@@ -11,14 +11,14 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 )
 
-// recordedMergedYAML returns the merged_yaml of the recording for pin in a
-// case archive: the recording is the file expected/<pin>.json of the txtar.
-func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, bool) {
+// recording returns the recording for pin in a case archive (the file
+// expected/<pin>.json of the txtar), false when there is none.
+func recording(t *testing.T, archive string, pin compat.Pin) (compat.Value, bool) {
 	t.Helper()
 	marker := "\n-- " + pin.ExpectedName() + " --\n"
 	i := strings.Index(archive, marker)
 	if i < 0 {
-		return "", false
+		return compat.Value{}, false
 	}
 	body := archive[i+len(marker):]
 	if j := strings.Index(body, "\n-- "); j >= 0 {
@@ -27,6 +27,17 @@ func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, b
 	v, err := compat.ParseValue([]byte(body))
 	if err != nil {
 		t.Fatalf("recording: %v", err)
+	}
+	return v, true
+}
+
+// recordedMergedYAML returns the merged_yaml of the recording for pin in a
+// case archive, false when it has none or it is null.
+func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, bool) {
+	t.Helper()
+	v, ok := recording(t, archive, pin)
+	if !ok {
+		return "", false
 	}
 	m, ok := v.Get("merged_yaml")
 	if !ok || m.Kind != compat.String {
@@ -74,7 +85,6 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 			continue
 		}
 		obs := compat.LocalEngine{}.Run(c)
-		// A masked case's merged differs from GitLab's by design: dump warns and exits 2.
 		if obs.Unsupported || len(obs.MaskedPaths) > 0 || !obs.Implemented.Has(compat.FieldMerged) || !obs.Merged.Equal(c.Expected.Merged) {
 			skipped++
 			continue
@@ -104,7 +114,9 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 				args = append(args, "--setting", k+"="+c.Settings[k])
 			}
 			got := runIn(t, testdata, args...)
-			if got.code != 0 {
+			// dump exits with the verdict of stages 1–6: 2 when the entry
+			// stage met something out of scope, never 1 on a valid recording.
+			if got.code != 0 && got.code != 2 {
 				t.Fatalf("exit %d\n%s", got.code, transcript(got))
 			}
 			if got.stdout != want {

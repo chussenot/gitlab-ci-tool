@@ -25,8 +25,8 @@ lost:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -45,7 +45,7 @@ lost:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:00:03Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": false,
   "errors": [
@@ -80,5 +80,99 @@ lost:
   "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- deploy\n- \".post\"\nfirst:\n  stage: \".pre\"\n  script: echo first\ncompile:\n  stage: build\n  script: make\nlast:\n  stage: \".post\"\n  script: echo last\nlost:\n  stage: test\n  script: echo lost\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "first": {
+        "name": {
+          "$sym": "first"
+        },
+        "stage": ".pre",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo first"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "compile": {
+        "name": {
+          "$sym": "compile"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "make"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "last": {
+        "name": {
+          "$sym": "last"
+        },
+        "stage": ".post",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo last"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "lost": {
+        "name": {
+          "$sym": "lost"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo lost"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

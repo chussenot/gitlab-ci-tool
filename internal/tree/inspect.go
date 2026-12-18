@@ -13,21 +13,22 @@ import (
 // GitLab prints it when a !reference is used as a hash key.
 const ReferenceToS = "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>"
 
-// Inspect returns n.inspect as Ruby 3.4 writes it: nil, true, 1, 1.0e+16,
-// "s", :sym, [1, "a"], {a: 1, "b" => nil}. A Symbol hash key is written
-// `key: value` (quoted as `"key": value` when it is not a plain label), any
-// other key `key => value`. A Tmpl is a Ruby String and is written as one.
+// Inspect returns n.inspect as Ruby writes it: nil, true, 1, 1.0e+16, "s",
+// :sym, [1, "a"], and a Hash as Ruby 3.4 writes it when ruby34 is set,
+// {a: 1, "b" => nil} (a Symbol key `key: value`, quoted as `"key": value`
+// when it is not a plain label, any other key `key => value`), else as Ruby
+// 3.3 does, {:a=>1, "b"=>nil}. A Tmpl is a Ruby String and is written as one.
 //
 // ok is false when n contains a Ref: Ruby's inspect of the Reference object
 // shows its address and instance variables, which cannot be reproduced; the
 // string then holds ReferenceToS at that place.
-func Inspect(n *Node) (s string, ok bool) {
+func Inspect(n *Node, ruby34 bool) (s string, ok bool) {
 	var sb strings.Builder
-	ok = inspectRuby(&sb, n)
+	ok = inspectRuby(&sb, n, ruby34)
 	return sb.String(), ok
 }
 
-func inspectRuby(sb *strings.Builder, n *Node) bool {
+func inspectRuby(sb *strings.Builder, n *Node, ruby34 bool) bool {
 	if n == nil {
 		sb.WriteString("nil")
 		return true
@@ -52,7 +53,7 @@ func inspectRuby(sb *strings.Builder, n *Node) bool {
 			if i > 0 {
 				sb.WriteString(", ")
 			}
-			ok = inspectRuby(sb, it) && ok
+			ok = inspectRuby(sb, it, ruby34) && ok
 		}
 		sb.WriteByte(']')
 		return ok
@@ -63,14 +64,18 @@ func inspectRuby(sb *strings.Builder, n *Node) bool {
 			if i > 0 {
 				sb.WriteString(", ")
 			}
-			if k := e.key.val(); k.kind == KindSym {
+			switch k := e.key.val(); {
+			case ruby34 && k.kind == KindSym:
 				sb.WriteString(rstr.HashKey(k.s))
 				sb.WriteByte(' ')
-			} else {
-				ok = inspectRuby(sb, e.key) && ok
+			case ruby34:
+				ok = inspectRuby(sb, e.key, ruby34) && ok
 				sb.WriteString(" => ")
+			default:
+				ok = inspectRuby(sb, e.key, ruby34) && ok
+				sb.WriteString("=>")
 			}
-			ok = inspectRuby(sb, e.value) && ok
+			ok = inspectRuby(sb, e.value, ruby34) && ok
 		}
 		sb.WriteByte('}')
 		return ok

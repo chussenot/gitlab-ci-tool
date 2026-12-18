@@ -24,9 +24,10 @@ Files:
 
 | File | Written by | Content |
 |---|---|---|
-| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty) |
+| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording |
 | any other path not under `expected/` | author | The repository files of the case |
-| `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below |
+| `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below, under the default Ruby of the pin (the first of `gitlab-pin.yaml` `ruby`, 3.3.14) |
+| `expected/gitlab-src@v<version>-<edition>+ruby-<ruby>.json` | **recorder only** | The result under another pinned Ruby (3.4.13), present only when it differs from the default one apart from `stamp`; without it, that Ruby's expected answer is the default one. Never without the default recording |
 
 Every file's content is kept exactly as written: unlike `golang.org/x/tools/txtar`,
 neither the reader (`internal/compat/txtar.go`, the contract) nor the recorder adds a
@@ -42,7 +43,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `stamp` | object | `oracle` (`gitlab-src`), `gitlab_version`, `gitlab_commit`, `edition`, `ruby`, `psych`, `libyaml`, `feature_flags`, `settings`, `recorded_at` |
+| `stamp` | object | `oracle` (`gitlab-src`), `gitlab_version`, `gitlab_commit`, `edition`, `ruby` (the Ruby that answered, one of the pin; the runner refuses any other, or a Ruby that does not match the file name), `psych`, `libyaml`, `feature_flags`, `settings`, `recorded_at` |
 | `valid` | bool | `YamlProcessor::Result#valid?` |
 | `errors` | string[] | GitLab's messages, in order |
 | `warnings` | string[] | In order |
@@ -51,6 +52,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
 | `stages` | string[] or null | |
 | `jobs` | object[] or null | `Result#builds`, in order |
+| `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
 
 Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0`,
@@ -77,21 +79,22 @@ recorder keeps the previous value when nothing else changed.
 | `valid`, `stages`, `includes` | exact |
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
 | YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
-| `merged`, `jobs` | exact, key order included |
+| `merged`, `jobs`, `composed` | exact, key order included |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
 
 `stamp` and `merged_yaml` are not compared.
 
 A field is compared only once the tool implements the stage that produces it. A case's
 status follows from the fields its recording holds (`valid`, `errors`, `warnings`,
-`yaml_error`, `merged`, `stages`, `jobs`, `includes`; a field absent from the recording is
+`yaml_error`, `merged`, `stages`, `jobs`, `composed`, `includes`; a field absent from the recording is
 not one of them):
 
 | Compared fields | Recorded fields not compared | Status |
 |---|---|---|
 | one differs | any | `fail` (or `known-difference`, if listed) |
 | all match | none | `pass` |
-| all match | some | `not-implemented`; the results file names the fields not compared (`not_compared`) |
+| all match | only `stages` and `jobs` | `pass-at-o2`: GitLab's `Result#builds`, compared from slice 3 |
+| all match | others | `not-implemented`; the results file names the fields not compared (`not_compared`) |
 | none | | `not-implemented` |
 
 A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,

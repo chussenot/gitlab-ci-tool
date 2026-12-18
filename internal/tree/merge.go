@@ -48,7 +48,12 @@ type MergeOptions struct {
 // [loser's derivation], Pos = the winner's span when it has one, Detail
 // filled from opts. A loser that itself overrode something keeps its own
 // override derivation, so shadowing chains nest. A replacement by the very
-// same node, or by a value written at the same places, records nothing. Entries present on one side only are shared by
+// same node records nothing. A replacement by a value written at the same
+// places (the same value arriving by a second route) shadows nothing: the
+// winner gets a join, a derivation of op opts.Cause with no position and no
+// detail whose inputs are the winner's derivation then the loser's, so both
+// routes stay visible; when the loser is a leaf (it took no route) the
+// winner is kept as it is. Entries present on one side only are shared by
 // pointer, unchanged. When base is nil, over is returned unchanged; when over
 // is nil, base is.
 func DeepMerge(base, over *Node, opts MergeOptions) *Node { return merge(base, over, &opts, true) }
@@ -105,8 +110,16 @@ func merge(base, over *Node, o *MergeOptions, deep bool) *Node {
 
 // override returns winner with an override derivation recording loser.
 func override(loser, winner *Node, o *MergeOptions) *Node {
-	if loser == winner || sameOrigins(loser.Derivation(), winner.Derivation()) {
+	if loser == winner {
 		return winner
+	}
+	if ld, wd := loser.Derivation(), winner.Derivation(); sameOrigins(ld, wd) {
+		if ld.IsLeaf() {
+			return winner // the loser took no route: nothing to add
+		}
+		// One value arriving twice (ADR-0010 rule 2): keep both routes under
+		// a join (the merging op, no site, no detail), shadow nothing.
+		return winner.WithDerivation(prov.New(prov.Spec{Op: o.Cause, Stage: o.Stage, Inputs: []*prov.Derivation{wd, ld}}))
 	}
 	var pos *prov.Span
 	if sp := winner.Span(); sp.IsValid() {

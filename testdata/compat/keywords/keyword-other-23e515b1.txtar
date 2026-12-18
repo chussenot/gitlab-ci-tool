@@ -1,0 +1,375 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Job Needs needs with parallel:matrix does create jobs with valid specification
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:3197
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:build1:
+  :stage: build
+  :script: build
+  :parallel:
+    :matrix:
+    - :PROVIDER:
+      - aws
+      :STACK:
+      - monitoring
+      - app1
+      - app2
+:test1:
+  :stage: test
+  :script: test
+  :needs:
+  - :job: build1
+    :parallel:
+      :matrix:
+      - :PROVIDER:
+        - aws
+        :STACK:
+        - app1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:50Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build1": {
+      "stage": "build",
+      "script": "build",
+      "parallel": {
+        "matrix": [
+          {
+            "PROVIDER": [
+              "aws"
+            ],
+            "STACK": [
+              "monitoring",
+              "app1",
+              "app2"
+            ]
+          }
+        ]
+      }
+    },
+    "test1": {
+      "stage": "test",
+      "script": "test",
+      "needs": [
+        {
+          "job": "build1",
+          "parallel": {
+            "matrix": [
+              {
+                "PROVIDER": [
+                  "aws"
+                ],
+                "STACK": [
+                  "app1"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nbuild1:\n  stage: build\n  script: build\n  parallel:\n    matrix:\n    - PROVIDER:\n      - aws\n      STACK:\n      - monitoring\n      - app1\n      - app2\ntest1:\n  stage: test\n  script: test\n  needs:\n  - job: build1\n    parallel:\n      matrix:\n      - PROVIDER:\n        - aws\n        STACK:\n        - app1\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1: [aws, monitoring]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "monitoring"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "build"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            }
+          ],
+          "total": 3
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1: [aws, app1]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "app1"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "build"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            }
+          ],
+          "total": 3
+        },
+        "instance": 2
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "build1: [aws, app2]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "app2"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "build"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            }
+          ],
+          "total": 3
+        },
+        "instance": 3
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "build1: [aws, app1]",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "test"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build1": {
+        "name": {
+          "$sym": "build1"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "build"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "build1",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "PROVIDER": [
+                      "aws"
+                    ],
+                    "STACK": [
+                      "app1"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

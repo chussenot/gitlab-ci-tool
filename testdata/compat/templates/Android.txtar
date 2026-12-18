@@ -99,8 +99,8 @@ debugTests:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -116,7 +116,7 @@ debugTests:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": true,
   "errors": [],
@@ -346,5 +346,165 @@ debugTests:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "lintDebug": {
+        "name": {
+          "$sym": "lintDebug"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "interruptible": true,
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint"
+        ],
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "artifacts": {
+          "paths": [
+            "app/lint/reports/lint-results-debug.html"
+          ],
+          "expose_as": "lint-report",
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "assembleDebug": {
+        "name": {
+          "$sym": "assembleDebug"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "interruptible": true,
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew assembleDebug"
+        ],
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "artifacts": {
+          "paths": [
+            "app/build/outputs/"
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "debugTests": {
+        "name": {
+          "$sym": "debugTests"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "interruptible": true,
+        "before_script": [
+          "apt-get --quiet update --yes",
+          "apt-get --quiet install --yes wget unzip",
+          "export ANDROID_HOME=\"${PWD}/android-sdk-root\"",
+          "install -d $ANDROID_HOME",
+          "wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip",
+          "unzip -q -d \"$ANDROID_HOME/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools.zip\"",
+          "mv -T \"$ANDROID_HOME/cmdline-tools/cmdline-tools\" \"$ANDROID_HOME/cmdline-tools/tools\"",
+          "export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin",
+          "sdkmanager --version",
+          "yes | sdkmanager --licenses > /dev/null || true",
+          "sdkmanager \"platforms;android-${ANDROID_COMPILE_SDK}\"",
+          "sdkmanager \"platform-tools\"",
+          "sdkmanager \"build-tools;${ANDROID_BUILD_TOOLS}\"",
+          "chmod +x ./gradlew"
+        ],
+        "script": [
+          "./gradlew -Pci --console=plain :app:testDebug"
+        ],
+        "image": {
+          "name": "eclipse-temurin:17-jdk-jammy"
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "lintDebug",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "assembleDebug",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

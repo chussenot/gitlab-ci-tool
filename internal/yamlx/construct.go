@@ -35,6 +35,8 @@ type constructor struct {
 	// bytesCap is the capacity Ruby allocated for each !!binary string.
 	bytesCap map[*tree.Node]int
 	lints    []diag.Diagnostic
+	// ruby34 selects Psych 5.2.2's scalar rules (Ruby 3.4), else 5.1.2's.
+	ruby34 bool
 }
 
 // anchorEntry is a registered anchor: a finished value, or a collection in
@@ -67,9 +69,10 @@ func (p *progress) snapshot() *tree.Node {
 	return tree.NewRef(tree.NewNull(p.meta), p.meta)
 }
 
-func newConstructor(l *locator) *constructor {
+func newConstructor(l *locator, ruby34 bool) *constructor {
 	return &constructor{
 		l:            l,
+		ruby34:       ruby34,
 		anchors:      map[string]*anchorEntry{},
 		placeholders: map[*tree.Node]*progress{},
 		bytesCap:     map[*tree.Node]int{},
@@ -246,7 +249,7 @@ func (c *constructor) deserialize(n *ynode, path *lpath) *tree.Node {
 
 // tokenized is the value of ScalarScanner#tokenize(o.value).
 func (c *constructor) tokenized(n *ynode, path *lpath) *tree.Node {
-	tok, err := tokenize(n.value)
+	tok, err := tokenize(n.value, c.ruby34)
 	if err != nil {
 		c.raise(err, n, path)
 	}
@@ -255,7 +258,7 @@ func (c *constructor) tokenized(n *ynode, path *lpath) *tree.Node {
 
 // tagFloat is `Float(@ss.tokenize(o.value))` for !!float and !float.
 func (c *constructor) tagFloat(n *ynode, path *lpath) *tree.Node {
-	tok, err := tokenize(n.value)
+	tok, err := tokenize(n.value, c.ruby34)
 	if err != nil {
 		c.raise(err, n, path)
 	}
@@ -264,7 +267,7 @@ func (c *constructor) tagFloat(n *ynode, path *lpath) *tree.Node {
 	case tree.KindInt:
 		tok.f, _ = new(big.Float).SetInt(tok.i).Float64()
 	case tree.KindStr:
-		f, ok := rubyFloat(tok.s)
+		f, ok := rubyFloat(tok.s, c.ruby34)
 		if !ok {
 			c.raise(argumentError("invalid value for Float(): "+fmt.Sprintf("%q", tok.s)), n, path)
 		}

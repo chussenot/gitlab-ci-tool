@@ -1,0 +1,140 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #warnings when error is raised after composing the config with warnings #validate_job_needs! job rule need does not exist behaves l...
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:756
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+                  build:
+                    stage: build
+                    script: echo
+                    rules:
+                      - when: always
+                  test:
+                    stage: test
+                    script: echo
+                    rules:
+                      - if: $var == null
+                        needs: [unknown_job]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:52Z"
+  },
+  "valid": false,
+  "errors": [
+    "test job: undefined need: unknown_job"
+  ],
+  "warnings": [
+    "jobs:build may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "build": {
+      "stage": "build",
+      "script": "echo",
+      "rules": [
+        {
+          "when": "always"
+        }
+      ]
+    },
+    "test": {
+      "stage": "test",
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$var == null",
+          "needs": [
+            "unknown_job"
+          ]
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nbuild:\n  stage: build\n  script: echo\n  rules:\n  - when: always\ntest:\n  stage: test\n  script: echo\n  rules:\n  - if: \"$var == null\"\n    needs:\n    - unknown_job\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$var == null",
+            "needs": {
+              "job": [
+                {
+                  "name": "unknown_job",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

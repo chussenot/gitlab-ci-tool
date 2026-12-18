@@ -93,8 +93,8 @@ container_scanning:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -110,7 +110,7 @@ container_scanning:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": true,
   "errors": [],
@@ -258,5 +258,83 @@ container_scanning:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "container_scanning": {
+        "name": {
+          "$sym": "container_scanning"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\" && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+            "variables": {
+              "CS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "$AST_ENABLE_MR_PIPELINES == \"true\" && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH && $CI_GITLAB_FIPS_MODE == \"true\" && $CS_ANALYZER_IMAGE !~ /-(fips|ubi)\\z/",
+            "variables": {
+              "CS_IMAGE_SUFFIX": "-fips"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "GIT_STRATEGY": {
+            "value": "none"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "gtcs scan"
+        ],
+        "image": {
+          "name": "$CS_ANALYZER_IMAGE$CS_IMAGE_SUFFIX"
+        },
+        "dependencies": [],
+        "artifacts": {
+          "access": "developer",
+          "reports": {
+            "container_scanning": [
+              "gl-container-scanning-report.json"
+            ],
+            "cyclonedx": [
+              "**/gl-sbom-*.cdx.json"
+            ]
+          },
+          "paths": [
+            "gl-container-scanning-report.json",
+            "gl-dependency-scanning-report.json",
+            "**/gl-sbom-*.cdx.json"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

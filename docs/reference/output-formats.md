@@ -44,7 +44,7 @@ the envelope, so standard output holds the whole result.
 |---|---|
 | `code` | The [diagnostic code](diagnostics.md), for example `SRC001` |
 | `severity` | `error`, `warning` or `info` |
-| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced` or `merged` |
+| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed` or `logic` |
 | `message` | The tool's wording |
 | `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition |
 | `reported` | `true` when it is part of the GitLab view |
@@ -237,11 +237,11 @@ $ gitlab-ci-tool check --format json
   "schema": "gitlab-ci-tool/v1",
   "command": "check",
   "data": {
-    "verdict": "incomplete",
-    "exit_code": 2,
-    "keyword_validation": "not-implemented",
+    "verdict": "valid",
+    "exit_code": 0,
     "complete": true,
-    "gitlab_view": []
+    "gitlab_view": [],
+    "not_checked": []
   },
   "diagnostics": []
 }
@@ -249,8 +249,11 @@ $ gitlab-ci-tool check --format json
 
 | Member | Meaning |
 |---|---|
-| `verdict` | `invalid` (exit 1), `incomplete` (exit 2) or `error` (exit 3). Never `valid` while keyword validation is not implemented |
+| `verdict` | `valid` (exit 0), `invalid` (exit 1), `incomplete` (exit 2) or `error` (exit 3) |
 | `exit_code` | The exit code of the process |
-| `keyword_validation` | `not-implemented` |
 | `complete` | `false` when an unsupported feature or an unreadable source was met |
 | `gitlab_view` | What GitLab would report: `[{"severity", "message", "certain"}]` |
+| `not_checked` | One string per `TOOL` diagnostic that made the analysis incomplete, in order; `[]` when there is none. A non-empty list goes with `verdict` `incomplete` |
+
+`check --format gitlab` has its own shape, not the envelope: see the
+[command line](cli.md#check---format-gitlab).

@@ -21,8 +21,8 @@ h: 1:2:3:4
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_config_fetch_timeout_override": false,
@@ -37,7 +37,7 @@ h: 1:2:3:4
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:31Z"
+    "recorded_at": "2026-12-18T04:10:55Z"
   },
   "valid": false,
   "errors": [
@@ -66,5 +66,6 @@ h: 1:2:3:4
   "merged_yaml": "---\na: 4800\nb: 4830\nc: 685230.15\nd: 1:60\ne: '1:20'\nf: 45000\ng: -1800\nh: 1:2:3:4\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

@@ -1,0 +1,125 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Mines compatibility cases out of GitLab's own specs (MIT-licensed, never doc/ or ee/):
+# executes them with a recorder prepended to Entry::Node, YamlProcessor and Config, turns
+# every configuration they construct into a case, and records GitLab's answer for each
+# through the oracle (`oracle record`). Re-runnable at any pin: it reads the checkout it
+# is given and rewrites the whole output directory.
+#
+#   tools/oracle/mine [--gitlab DIR] [--out testdata/compat/keywords] [--allow-unpinned]
+#                     [--spec PATH ...] [--no-record]
+#
+# --spec: spec files or directories under the checkout (defaults below). Cases the
+# oracle cannot record are not kept; they are listed on stderr with the reason.
+# Method and limits: docs/how-to/record-compatibility-fixtures.md ("Mine cases").
+
+require 'optparse'
+require 'yaml'
+require 'fileutils'
+
+ROOT = File.expand_path('../..', __dir__)
+DEFAULT_SPECS = %w[
+  spec/lib/gitlab/ci/config/entry
+  spec/lib/gitlab/ci/yaml_processor_spec.rb
+  spec/lib/gitlab/ci/yaml_processor
+].freeze
+FORBIDDEN = %r{(\A|/)(doc|ee)/}
+
+opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), out: File.join(ROOT, 'testdata/compat/keywords'),
+         allow_unpinned: false, specs: [], record: true }
+parser = OptionParser.new do |o|
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [options]"
+  o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
+  o.on('--out DIR', 'output directory (replaced)') { |v| opts[:out] = File.expand_path(v) }
+  o.on('--spec PATH', 'spec file or directory under the checkout (repeatable)') { |v| opts[:specs] << v }
+  o.on('--allow-unpinned', 'accept a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
+  o.on('--no-record', 'write the cases without expected/ (no oracle run)') { opts[:record] = false }
+end
+# parse, not parse!: Bundler restarts the process with the original ARGV.
+parser.parse(ARGV)
+abort('set GITLAB_DIR or pass --gitlab DIR') unless opts[:gitlab]
+opts[:specs] = DEFAULT_SPECS if opts[:specs].empty?
+
+pin = YAML.safe_load_file(File.join(ROOT, 'gitlab-pin.yaml'))
+gitlab = File.expand_path(opts[:gitlab])
+ENV['GITLAB_DIR'] = gitlab
+unless pin.fetch('ruby').split.include?(RUBY_VERSION)
+  abort("mine: Ruby #{RUBY_VERSION} is running; the pin allows only #{pin.fetch('ruby').split.join(' and ')}")
+end
+head = IO.popen(['git', '-C', gitlab, 'rev-parse', 'HEAD'], err: File::NULL, &:read).to_s.strip
+if head != pin.fetch('commit') && !opts[:allow_unpinned]
+  abort("mine: #{gitlab} is at #{head.empty? ? 'no git commit' : head}, not the pinned #{pin.fetch('commit')}")
+end
+
+# Licence rule (bead gct-czm): nothing from GitLab's doc/ or ee/ directories.
+specs = opts[:specs].flat_map do |s|
+  abort("mine: #{s} is under doc/ or ee/: not allowed") if s.match?(FORBIDDEN)
+  full = File.join(gitlab, s)
+  File.directory?(full) ? Dir.glob(File.join(full, '**', '*_spec.rb')).sort : [full]
+end
+abort('mine: no spec files') if specs.empty?
+
+require_relative 'lib/boot'
+OracleBoot.load!
+require_relative 'lib/mining'
+Mining.install!(gitlab)
+MiniSpec.reset!
+
+# Specs that call `require 'support/...'` etc. are loaded without them; load errors are
+# reported, never fatal.
+specs.each { |f| MiniSpec.load_file(f) }
+warn "mine: #{specs.size} spec files, #{MiniSpec.registry.examples.size} examples"
+MiniSpec.run_all
+warn "mine: captured #{Mining.store.entries.size} entry inputs, #{Mining.store.configs.size} configurations"
+
+candidates, skipped = Mining.candidates
+warn "mine: #{candidates.size} distinct candidates"
+skipped.sort.each { |what, n| warn "mine: skipped #{n} x #{what}" }
+
+# The output directory is rewritten, but a case that already has a recording keeps it,
+# so `oracle record` leaves recorded_at alone when GitLab's answer did not change.
+FileUtils.mkdir_p(opts[:out])
+paths = candidates.map do |c|
+  path = File.join(opts[:out], "#{Mining.slug(c)}.txtar")
+  text = Mining.archive(c)
+  if File.exist?(path)
+    old = Txtar.parse(File.binread(path)).files.select { |n, _| n.start_with?('expected/') }
+    fresh = Txtar.parse(text)
+    text = Txtar.format(Txtar::Archive.new(fresh.comment, old.reduce(fresh.files) { |fs, m| Txtar.append(fs, m) }))
+  end
+  File.binwrite(path, text)
+  path
+end
+(Dir.glob(File.join(opts[:out], '*.txtar')) - paths).each { |stale| File.delete(stale) }
+
+if opts[:record]
+  # A second process: the specs have run arbitrary GitLab code in this one.
+  oracle = File.join(__dir__, 'oracle')
+  args = [RbConfig.ruby, oracle, '--gitlab', gitlab]
+  args << '--allow-unpinned' if opts[:allow_unpinned]
+  failed = {}
+  paths.each_slice(200) do |slice|
+    IO.popen(args + ['record'] + slice, err: %i[child out], &:read).each_line(chomp: true) do |line|
+      failed[Regexp.last_match(1)] = Regexp.last_match(2) if line =~ /\Aerror\s+(\S+): (.*)\z/
+    end
+  end
+  failed.each do |path, why|
+    warn "mine: not recorded (#{File.basename(path)}): #{why[0, 160]}"
+    File.delete(path)
+  end
+  warn "mine: #{paths.size - failed.size} cases recorded, #{failed.size} dropped"
+
+  recorded = paths.select { |p| File.exist?(p) }
+  moved = Mining.retag!(recorded)
+  warn "mine: #{moved.size} cases re-tagged as logical-validation features (slice 3)" unless moved.empty?
+  cov = Mining.coverage(recorded)
+  core = cov.keys.grep(/\Akeyword\.core/) + %w[inherit default.inheritance]
+  gaps = core.uniq.sort.select { |id| cov[id].include?(0) }
+  puts format('%-34s %6s %7s', 'feature id', 'valid', 'invalid')
+  cov.sort.each { |id, (v, i)| puts format('%-34s %6d %7d', id, v, i) }
+  unless gaps.empty?
+    warn "mine: core features without a valid and an invalid case: #{gaps.join(', ')}"
+    exit 1
+  end
+end

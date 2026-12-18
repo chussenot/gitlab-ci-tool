@@ -9,9 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
-	"github.com/chussenot/gitlab-ci-tool/internal/entryrewrite"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
@@ -36,7 +34,7 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.StringVar(&c.dir, "C", ".", "repository root")
 	fs.StringVar(&c.file, "f", "", "entry file")
 	fs.StringVar(&c.file, "file", "", "entry file")
-	fs.StringVar(&c.mode, "mode", "pipeline", "pipeline or lint")
+	fs.StringVar(&c.mode, "mode", "", "pipeline or lint")
 	fs.StringVar(&c.format, "format", "", "output format")
 	fs.Var(&c.settings, "setting", "NAME=VALUE")
 	fs.Var(&c.flags, "feature-flag", "NAME=BOOL")
@@ -49,6 +47,7 @@ type session struct {
 	names  render.DocName
 	graph  *explain.Graph
 	format string
+	prof   gitlabversion.Profile
 }
 
 // profile builds the GitLab profile from --setting and --feature-flag.
@@ -97,6 +96,12 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	if entry == "" {
 		entry = include.DefaultEntry
 	}
+	if c.mode == "" { // the CI Lint answer is read as CI Lint reads it
+		c.mode = "pipeline"
+		if c.format == "gitlab" {
+			c.mode = "lint"
+		}
+	}
 	mode, err := include.ParseMode(c.mode)
 	if err != nil {
 		return nil, usagef(c.cmd, "--mode %q: want pipeline or lint", c.mode)
@@ -120,7 +125,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	}
 	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Stop: stop})
 	t := docTable{reg: res.Registry, graph: res.Graph}
-	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format}, nil
+	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof}, nil
 }
 
 func entryReason(e *source.Error) string {
@@ -207,32 +212,10 @@ func explainGraph(res *engine.Result) *explain.Graph {
 }
 
 // exitFor is the exit code of a configuration command: the verdict of the
-// stages that ran.
+// stages that ran (check: stages 1–8; dump, trace, explain: 1–6).
 func exitFor(s *session) int { return s.res.ExitCode }
 
 // envelope writes data wrapped in the JSON envelope of command.
 func envelope(inv *invocation, s *session, command string, data []byte) {
 	_, _ = inv.stdout.Write(render.JSONEnvelope(command, data, s.res.Diags.All(), s.names))
-}
-
-// noteTypedRewrites records, for the commands that report on the merged
-// configuration (check, dump --stage merged), that GitLab's typed entries may rewrite
-// some of its keys in place, which this slice does not reproduce. The
-// diagnostic is the tool's own (TOOL001, not reported by GitLab) and makes the
-// result incomplete.
-func noteTypedRewrites(res *engine.Result) {
-	merged := res.Merged()
-	if merged == nil {
-		return
-	}
-	keys := entryrewrite.Keys(merged)
-	if len(keys) == 0 {
-		return
-	}
-	d := diag.Unsupported("entry.framework", prov.StageMerged, prov.Path{}, nil).WithMessage(
-		"GitLab rewrites " + strings.Join(keys, ", ") + " in place when it validates the entries of the configuration, " +
-			"and entry validation is not implemented yet: the merged configuration can differ from GitLab's merged YAML there")
-	res.Diags.Add(d)
-	res.Complete = false
-	res.ExitCode = res.Diags.ExitCode(res.Complete)
 }

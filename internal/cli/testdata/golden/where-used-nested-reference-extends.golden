@@ -1,0 +1,8 @@
+exit: 0
+--- stdout ---
+via ".c".script = ["echo a"] (extends at .gitlab-ci.yml:6:12)
+via ".c".script[0] = "echo a" (extends at .gitlab-ci.yml:6:12)
+origin ".c".extends = ".b" (parse at .gitlab-ci.yml:6:12)
+via job.script = ["echo a"] (extends at .gitlab-ci.yml:6:12)
+via job.script[0] = "echo a" (extends at .gitlab-ci.yml:6:12)
+--- stderr ---

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -15,7 +16,7 @@ import (
 
 func TestMergedJSONRecorded(t *testing.T) {
 	for _, c := range recordedCases(t) {
-		out, err := render.MergedJSON(fromValue(t, c.merged))
+		out, err := render.MergedJSON(fromValue(t, c.merged), gitlabversion.Profile{})
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -48,7 +49,7 @@ func TestMergedJSONTags(t *testing.T) {
 	add("empty", tree.NewSeq(nil, syn()))
 	b.Set(tree.NewInt(1, syn()), tree.NewNull(syn()))
 	b.Set(tree.NewSym("1", syn()), tree.NewBool(true, syn())) // same stringified key: last value wins, first position
-	out, err := render.MergedJSON(b.Node(syn()))
+	out, err := render.MergedJSON(b.Node(syn()), gitlabversion.Profile{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func TestMergedYAMLKeysAndErrors(t *testing.T) {
 	b.Set(tree.NewSym("1", syn()), tree.NewStr("b", syn()))
 	b.Set(tree.NewNull(syn()), tree.NewInt(2, syn()))
 	b.Set(tree.NewFloat(1.5, syn()), tree.NewInt(3, syn()))
-	got, err := render.MergedYAML(b.Node(syn()))
+	got, err := render.MergedYAML(b.Node(syn()), gitlabversion.Profile{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,47 +89,54 @@ func TestMergedYAMLKeysAndErrors(t *testing.T) {
 		"seq key with a reference": keyed(tree.NewSeq([]*tree.Node{tree.NewRef(tree.NewSeq([]*tree.Node{tree.NewStr(".x", syn())}, syn()), syn())}, syn())),
 		"bad sym":                  tree.NewSym("\xff", syn()),
 	} {
-		if _, err := render.MergedYAML(n); !errors.Is(err, render.ErrUnrepresentable) {
+		if _, err := render.MergedYAML(n, gitlabversion.Profile{}); !errors.Is(err, render.ErrUnrepresentable) {
 			t.Errorf("%s: err = %v", name, err)
 		}
-		if _, err := render.MergedJSON(n); name == "bad utf8" && !errors.Is(err, render.ErrUnrepresentable) {
+		if _, err := render.MergedJSON(n, gitlabversion.Profile{}); name == "bad utf8" && !errors.Is(err, render.ErrUnrepresentable) {
 			t.Errorf("%s json: err = %v", name, err)
 		}
 	}
-	if _, err := render.MergedYAML(nil); err == nil {
+	if _, err := render.MergedYAML(nil, gitlabversion.Profile{}); err == nil {
 		t.Error("nil root")
 	}
 }
 
 // TestCollectionAndReferenceKeys: deep_stringify_keys writes a Seq or Map key
-// with Ruby 3.4's inspect and a !reference key with Object#to_s, as recorded
-// in testdata/compat/yaml/div-11-nonstring-keys and div-34-reference-key.
+// with the profile's Ruby's inspect and a !reference key with Object#to_s, as
+// recorded in testdata/compat/yaml/div-11-nonstring-keys (both Rubies) and
+// div-34-reference-key.
 func TestCollectionAndReferenceKeys(t *testing.T) {
 	b := tree.NewMapBuilder(0)
 	b.Set(tree.NewSeq([]*tree.Node{tree.NewStr("a", syn()), tree.NewStr("b", syn())}, syn()), tree.NewStr("seq_key", syn()))
 	b.Set(keyed(tree.NewStr("x", syn())), tree.NewStr("map_key", syn()))
 	b.Set(tree.NewRef(tree.NewSeq([]*tree.Node{tree.NewStr("a", syn())}, syn()), syn()), tree.NewStr("v", syn()))
 	root := b.Node(syn())
-	got, err := render.MergedYAML(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "---\n'[\"a\", \"b\"]': seq_key\n'{\"x\" => 1}': map_key\n\"#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>\": v\n"
-	if got != want {
-		t.Errorf("merged_yaml\n got %q\nwant %q", got, want)
-	}
-	js, err := render.MergedJSON(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantJS := `{
+	ruby34, _ := gitlabversion.DefaultProfile().WithSetting(gitlabversion.SettingRuby, "3.4.13")
+	for _, c := range []struct {
+		prof gitlabversion.Profile
+		hash string
+	}{{gitlabversion.DefaultProfile(), `{\"x\"=>1}`}, {ruby34, `{\"x\" => 1}`}} {
+		got, err := render.MergedYAML(root, c.prof)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "---\n'[\"a\", \"b\"]': seq_key\n'" + strings.ReplaceAll(c.hash, `\"`, `"`) + "': map_key\n\"#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>\": v\n"
+		if got != want {
+			t.Errorf("merged_yaml\n got %q\nwant %q", got, want)
+		}
+		js, err := render.MergedJSON(root, c.prof)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantJS := `{
   "[\"a\", \"b\"]": "seq_key",
-  "{\"x\" => 1}": "map_key",
+  "` + c.hash + `": "map_key",
   "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0xXXXXXXXX>": "v"
 }
 `
-	if string(js) != wantJS {
-		t.Errorf("merged JSON\n got %s\nwant %s", js, wantJS)
+		if string(js) != wantJS {
+			t.Errorf("merged JSON\n got %s\nwant %s", js, wantJS)
+		}
 	}
 }
 
@@ -241,13 +249,13 @@ func (d *decoder) node(depth int) *tree.Node {
 
 func checkRender(t testing.TB, data []byte) {
 	root := (&decoder{data: data}).node(0)
-	y1, e1 := render.MergedYAML(root)
-	y2, e2 := render.MergedYAML(root)
+	y1, e1 := render.MergedYAML(root, gitlabversion.Profile{})
+	y2, e2 := render.MergedYAML(root, gitlabversion.Profile{})
 	if y1 != y2 || (e1 == nil) != (e2 == nil) {
 		t.Fatalf("YAML is not deterministic for %x", data)
 	}
-	j1, f1 := render.MergedJSON(root)
-	j2, f2 := render.MergedJSON(root)
+	j1, f1 := render.MergedJSON(root, gitlabversion.Profile{})
+	j2, f2 := render.MergedJSON(root, gitlabversion.Profile{})
 	if string(j1) != string(j2) || (f1 == nil) != (f2 == nil) {
 		t.Fatalf("JSON is not deterministic for %x", data)
 	}

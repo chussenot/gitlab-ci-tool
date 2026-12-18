@@ -1,0 +1,62 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when run value is invalid with_them returns error about invalid run
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:308
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  stage: build
+  run:
+  - script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job run object at `/0` is missing required properties: step",
+    "jobs:job run object at `/0` is missing required properties: func",
+    "jobs:job run object property at `/0/script` is a disallowed additional property",
+    "jobs:job run object at `/0` is missing required properties: name",
+    "jobs:job run object at `/0` is missing required properties: name"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "stage": "build",
+      "run": [
+        {
+          "script": "echo"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  stage: build\n  run:\n  - script: echo\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

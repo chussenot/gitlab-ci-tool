@@ -97,8 +97,8 @@ deploy:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -115,7 +115,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": true,
   "errors": [],
@@ -306,5 +306,142 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "apt-get update -yqq",
+          "apt-get install gnupg -yqq",
+          "curl -sL https://deb.nodesource.com/setup_8.x | bash -",
+          "apt-get install git nodejs libcurl4-gnutls-dev libicu-dev libmcrypt-dev libvpx-dev libjpeg-dev libpng-dev libxpm-dev zlib1g-dev libfreetype6-dev libxml2-dev libexpat1-dev libbz2-dev libgmp3-dev libldap2-dev unixodbc-dev libpq-dev libsqlite3-dev libaspell-dev libsnmp-dev libpcre3-dev libtidy-dev -yqq",
+          "docker-php-ext-install mbstring pdo_mysql curl json intl gd xml zip bz2 opcache",
+          "pecl install xdebug",
+          "docker-php-ext-enable xdebug",
+          "curl -sS https://getcomposer.org/installer | php",
+          "php composer.phar install",
+          "npm install",
+          "cp .env.testing .env",
+          "npm run dev",
+          "php artisan key:generate",
+          "php artisan config:cache",
+          "php artisan migrate",
+          "php artisan db:seed"
+        ],
+        "script": [
+          "php vendor/bin/phpunit --coverage-text --colors=never",
+          "npm test"
+        ],
+        "image": {
+          "name": "php:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          }
+        ],
+        "cache": [
+          {
+            "paths": [
+              "vendor/",
+              "node_modules/"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "apt-get update -yqq",
+          "apt-get install gnupg -yqq",
+          "curl -sL https://deb.nodesource.com/setup_8.x | bash -",
+          "apt-get install git nodejs libcurl4-gnutls-dev libicu-dev libmcrypt-dev libvpx-dev libjpeg-dev libpng-dev libxpm-dev zlib1g-dev libfreetype6-dev libxml2-dev libexpat1-dev libbz2-dev libgmp3-dev libldap2-dev unixodbc-dev libpq-dev libsqlite3-dev libaspell-dev libsnmp-dev libpcre3-dev libtidy-dev -yqq",
+          "docker-php-ext-install mbstring pdo_mysql curl json intl gd xml zip bz2 opcache",
+          "pecl install xdebug",
+          "docker-php-ext-enable xdebug",
+          "curl -sS https://getcomposer.org/installer | php",
+          "php composer.phar install",
+          "npm install",
+          "cp .env.testing .env",
+          "npm run dev",
+          "php artisan key:generate",
+          "php artisan config:cache",
+          "php artisan migrate",
+          "php artisan db:seed"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "php:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          }
+        ],
+        "cache": [
+          {
+            "paths": [
+              "vendor/",
+              "node_modules/"
+            ],
+            "key": "default",
+            "unprotect": false,
+            "policy": "pull-push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

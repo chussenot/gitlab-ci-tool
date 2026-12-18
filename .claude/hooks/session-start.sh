@@ -27,6 +27,9 @@
 #      one event run in parallel and bd does not exist until step 2 is done.
 #   6. A probe of the hosts the work depends on, handed to the session as
 #      context, so a blocked host is known before a task needs it.
+#   7. The Docker daemon, when the image ships one: the tier-2 oracle (a pinned
+#      GitLab container) needs it, and nothing starts it in a cloud container.
+#      Never fatal: a session without Docker still does everything else.
 set -euo pipefail
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
@@ -127,9 +130,33 @@ else
   network="every host the work depends on answers (GitHub releases, Go module proxy, npm, PyPI)."
 fi
 log "network: $network"
+
+# 7. The Docker daemon. It must trust the session's proxy CA to pull images.
+if ! command -v dockerd >/dev/null 2>&1; then
+  docker="not installed in this image."
+else
+  if ! docker info >/dev/null 2>&1; then
+    log "starting dockerd (log: /tmp/dockerd.log)"
+    ca=/root/.ccr/ca-bundle.crt
+    if [ -f "$ca" ]; then export SSL_CERT_FILE="$ca"; fi
+    # setsid and closed fds: the daemon must outlive the hook, and must not
+    # hold the hook's stdout open.
+    setsid nohup dockerd >/tmp/dockerd.log 2>&1 3>&- </dev/null &
+    for _ in $(seq 30); do
+      if docker info >/dev/null 2>&1; then break; fi
+      sleep 1
+    done
+  fi
+  if docker info >/dev/null 2>&1; then
+    docker="the daemon is running. A process inside a container has no outbound network unless it is given the session proxy and CA (/root/.ccr/README.md)."
+  else
+    docker="dockerd did not start; see /tmp/dockerd.log."
+  fi
+fi
+log "docker: $docker"
 log "done"
 
-context="[session-start] mise and every tool mise.toml pins (go, golangci-lint, bd, pact, recount, openspec, cog, shellcheck, uv) are on PATH through mise's shims; the beads database is bootstrapped from .beads/issues.jsonl; the ponytail plugin is installed. network: $network
+context="[session-start] mise and every tool mise.toml pins (go, golangci-lint, bd, pact, recount, openspec, cog, shellcheck, uv) are on PATH through mise's shims; the beads database is bootstrapped from .beads/issues.jsonl; the ponytail plugin is installed. network: $network docker: $docker
 
 $prime"
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":%s}}\n' \

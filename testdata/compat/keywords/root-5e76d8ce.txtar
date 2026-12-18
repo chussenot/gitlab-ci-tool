@@ -1,0 +1,138 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Artifacts returns artifacts for when always defined
+area: keywords
+features: [keyword.core.root, keyword.core.job, keyword.core.script, keyword.core.artifacts, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2453
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:rspec:
+  :script: rspec
+  :artifacts:
+    :paths:
+    - logs/
+    - binaries/
+    :when: always
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:52Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "rspec": {
+      "script": "rspec",
+      "artifacts": {
+        "paths": [
+          "logs/",
+          "binaries/"
+        ],
+        "when": "always"
+      }
+    }
+  },
+  "merged_yaml": "---\nrspec:\n  script: rspec\n  artifacts:\n    paths:\n    - logs/\n    - binaries/\n    when: always\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "artifacts": {
+          "paths": [
+            "logs/",
+            "binaries/"
+          ],
+          "when": "always"
+        },
+        "script": [
+          "rspec"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec": {
+        "name": {
+          "$sym": "rspec"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "rspec"
+        ],
+        "artifacts": {
+          "paths": [
+            "logs/",
+            "binaries/"
+          ],
+          "when": "always"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

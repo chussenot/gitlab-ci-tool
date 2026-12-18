@@ -52,8 +52,8 @@ multi-cs::trigger-scan:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -69,7 +69,7 @@ multi-cs::trigger-scan:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": true,
   "errors": [],
@@ -263,5 +263,107 @@ multi-cs::trigger-scan:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "multi-cs::generate-scan": {
+        "name": {
+          "$sym": "multi-cs::generate-scan"
+        },
+        "stage": "test",
+        "extends": ".multi-cs::scan-rules",
+        "rules": [
+          {
+            "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "generate_multi_image"
+        ],
+        "image": {
+          "name": "$CS_SCANNER_IMAGE"
+        },
+        "artifacts": {
+          "paths": [
+            "gitlab-multi-image-output.yml"
+          ]
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "multi-cs::trigger-scan": {
+        "name": {
+          "$sym": "multi-cs::trigger-scan"
+        },
+        "stage": "test",
+        "extends": ".multi-cs::scan-rules",
+        "rules": [
+          {
+            "if": "$CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'",
+            "when": "never"
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_PIPELINE_SOURCE == \"merge_request_event\""
+          },
+          {
+            "if": "($AST_ENABLE_MR_PIPELINES == \"true\" || $AST_ENABLE_MR_PIPELINES == null) && $CI_OPEN_MERGE_REQUESTS",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "trigger": {
+          "include": [
+            {
+              "artifact": "gitlab-multi-image-output.yml",
+              "job": "multi-cs::generate-scan"
+            }
+          ],
+          "strategy": "mirror",
+          "forward": {
+            "pipeline_variables": true,
+            "yaml_variables": true
+          }
+        },
+        "needs": {
+          "job": [
+            {
+              "name": "multi-cs::generate-scan",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
   "includes": []
 }

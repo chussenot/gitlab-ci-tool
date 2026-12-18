@@ -15,12 +15,12 @@ mode: lint
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {},
     "settings": {},
-    "recorded_at": "2026-12-17T19:10:32Z"
+    "recorded_at": "2026-12-18T04:10:55Z"
   },
   "valid": false,
   "errors": [
@@ -32,5 +32,6 @@ mode: lint
   "merged_yaml": null,
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": null
 }

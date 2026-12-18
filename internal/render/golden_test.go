@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -120,7 +121,7 @@ func TestRecordedMergedYAML(t *testing.T) {
 		t.Fatalf("only %d recorded cases", len(cases))
 	}
 	for _, c := range cases {
-		got, err := render.MergedYAML(fromValue(t, c.merged))
+		got, err := render.MergedYAML(fromValue(t, c.merged), gitlabversion.Profile{})
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -132,10 +133,18 @@ func TestRecordedMergedYAML(t *testing.T) {
 }
 
 // TestPsychGoldens compares MergedYAML with text produced by Ruby 3.4.13
-// (Psych 5.2.2, libyaml 0.2.5); tools/render/gen_psych_goldens.rb regenerates
-// testdata/render/psych.json.
+// (Psych 5.2.2, libyaml 0.2.5) and by Ruby 3.3.14 (Psych 5.1.2), under the
+// matching profile; tools/render/gen_psych_goldens.rb regenerates
+// testdata/render/psych.json and psych-ruby-3.3.14.json.
 func TestPsychGoldens(t *testing.T) {
-	file := "../../testdata/render/psych.json"
+	ruby34, _ := gitlabversion.DefaultProfile().WithSetting(gitlabversion.SettingRuby, "3.4.13")
+	t.Run("ruby-3.4.13", func(t *testing.T) { psychGoldens(t, "../../testdata/render/psych.json", ruby34) })
+	t.Run("ruby-3.3.14", func(t *testing.T) {
+		psychGoldens(t, "../../testdata/render/psych-ruby-3.3.14.json", gitlabversion.DefaultProfile())
+	})
+}
+
+func psychGoldens(t *testing.T, file string, prof gitlabversion.Profile) {
 	if extra := os.Getenv("PSYCH_EXTRA"); extra != "" {
 		file = extra // a larger corpus from the generator, for local fuzzing
 	}
@@ -152,7 +161,7 @@ func TestPsychGoldens(t *testing.T) {
 		name, _ := c.Get("name")
 		val, _ := c.Get("value")
 		want, _ := c.Get("yaml")
-		got, err := render.MergedYAML(fromValue(t, val))
+		got, err := render.MergedYAML(fromValue(t, val), prof)
 		if err != nil {
 			t.Errorf("%s: %v", name.Str, err)
 			failed++

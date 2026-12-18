@@ -162,8 +162,8 @@ production:helm-2to3:cleanup:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -180,7 +180,7 @@ production:helm-2to3:cleanup:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": false,
   "errors": [
@@ -574,5 +574,358 @@ production:helm-2to3:cleanup:
   "merged_yaml": "---\n\".helm-2to3-migrate\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: deploy\n  needs: []\n  artifacts:\n    when: always\n    expire_in: 1 week\n    paths:\n    - helm-2-release-backups/\n  before_script:\n  - mkdir helm-2-release-backups\n  - apk add jq\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - releases=$(helm2 ls --output json | jq -r '.Releases[].Name')\n  - |\n    if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n      echo \"Backing up releases\"\n      kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\n    fi\n  - |\n    for release in $releases; do\n      chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n      echo \"Adopting Helm v2 manifests from $release\"\n      # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n      for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n        kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n      done\n    done\n  - |\n    for release in $releases; do\n      echo \"Migrating release: $release\"\n      helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\n    done\n\".helm-2to3-cleanup\":\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: cleanup\n  environment:\n    action: prepare\n  before_script:\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster\n    --tiller-ns \"$TILLER_NAMESPACE\"\n\".review\":\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n    when: manual\nreview:helm-2to3:migrate:\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: deploy\n  needs: []\n  artifacts:\n    when: always\n    expire_in: 1 week\n    paths:\n    - helm-2-release-backups/\n  before_script:\n  - mkdir helm-2-release-backups\n  - apk add jq\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - releases=$(helm2 ls --output json | jq -r '.Releases[].Name')\n  - |\n    if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n      echo \"Backing up releases\"\n      kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\n    fi\n  - |\n    for release in $releases; do\n      chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n      echo \"Adopting Helm v2 manifests from $release\"\n      # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n      for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n        kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n      done\n    done\n  - |\n    for release in $releases; do\n      echo \"Migrating release: $release\"\n      helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\n    done\n  extends:\n  - \".review\"\n  - \".helm-2to3-migrate\"\nreview:helm-2to3:cleanup:\n  environment:\n    name: review/$CI_COMMIT_REF_NAME\n    action: prepare\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$REVIEW_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: cleanup\n  before_script:\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster\n    --tiller-ns \"$TILLER_NAMESPACE\"\n  extends:\n  - \".review\"\n  - \".helm-2to3-cleanup\"\n\".staging\":\n  environment:\n    name: staging\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$STAGING_ENABLED\"\n    when: manual\nstaging:helm-2to3:migrate:\n  environment:\n    name: staging\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$STAGING_ENABLED\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: deploy\n  needs: []\n  artifacts:\n    when: always\n    expire_in: 1 week\n    paths:\n    - helm-2-release-backups/\n  before_script:\n  - mkdir helm-2-release-backups\n  - apk add jq\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - releases=$(helm2 ls --output json | jq -r '.Releases[].Name')\n  - |\n    if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n      echo \"Backing up releases\"\n      kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\n    fi\n  - |\n    for release in $releases; do\n      chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n      echo \"Adopting Helm v2 manifests from $release\"\n      # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n      for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n        kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n      done\n    done\n  - |\n    for release in $releases; do\n      echo \"Migrating release: $release\"\n      helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\n    done\n  extends:\n  - \".staging\"\n  - \".helm-2to3-migrate\"\nstaging:helm-2to3:cleanup:\n  environment:\n    name: staging\n    action: prepare\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH\"\n    when: never\n  - if: \"$STAGING_ENABLED\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: cleanup\n  before_script:\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster\n    --tiller-ns \"$TILLER_NAMESPACE\"\n  extends:\n  - \".staging\"\n  - \".helm-2to3-cleanup\"\n\".production\":\n  environment:\n    name: production\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: manual\nproduction:helm-2to3:migrate:\n  environment:\n    name: production\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\"\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: deploy\n  needs: []\n  artifacts:\n    when: always\n    expire_in: 1 week\n    paths:\n    - helm-2-release-backups/\n  before_script:\n  - mkdir helm-2-release-backups\n  - apk add jq\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - releases=$(helm2 ls --output json | jq -r '.Releases[].Name')\n  - |\n    if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n      echo \"Backing up releases\"\n      kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\n    fi\n  - |\n    for release in $releases; do\n      chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n      echo \"Adopting Helm v2 manifests from $release\"\n      # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n      for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n        kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n        kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n      done\n    done\n  - |\n    for release in $releases; do\n      echo \"Migrating release: $release\"\n      helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\n    done\n  extends:\n  - \".production\"\n  - \".helm-2to3-migrate\"\nproduction:helm-2to3:cleanup:\n  environment:\n    name: production\n    action: prepare\n  rules:\n  - if: $MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null\n    when: never\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: manual\n  image: \"${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12\"\n  stage: cleanup\n  before_script:\n  - export TILLER_NAMESPACE=$KUBE_NAMESPACE\n  - export HELM_HOST=\"localhost:44134\"\n  - nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &\n  - helm2 init --client-only\n  script:\n  - helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster\n    --tiller-ns \"$TILLER_NAMESPACE\"\n  extends:\n  - \".production\"\n  - \".helm-2to3-cleanup\"\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "review:helm-2to3:migrate": {
+        "name": {
+          "$sym": "review:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".review",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            "helm-2-release-backups/"
+          ]
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "review:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "review:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".review",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$REVIEW_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "review/$CI_COMMIT_REF_NAME",
+          "action": "prepare"
+        },
+        "environment_name": "review/$CI_COMMIT_REF_NAME",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "staging:helm-2to3:migrate": {
+        "name": {
+          "$sym": "staging:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".staging",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging"
+        },
+        "environment_name": "staging",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            "helm-2-release-backups/"
+          ]
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "staging:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "staging:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".staging",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH",
+            "when": "never"
+          },
+          {
+            "if": "$STAGING_ENABLED",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging",
+          "action": "prepare"
+        },
+        "environment_name": "staging",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "production:helm-2to3:migrate": {
+        "name": {
+          "$sym": "production:helm-2to3:migrate"
+        },
+        "stage": "deploy",
+        "extends": [
+          ".production",
+          ".helm-2to3-migrate"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\"",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "mkdir helm-2-release-backups",
+          "apk add jq",
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "releases=$(helm2 ls --output json | jq -r '.Releases[].Name')",
+          "if [[ -n \"$releases\" && -n \"$BACKUP_HELM2_RELEASES\" ]]; then\n  echo \"Backing up releases\"\n  kubectl get configmap -n \"$KUBE_NAMESPACE\" -l \"OWNER=TILLER\" -o yaml > \"helm-2-release-backups/$KUBE_NAMESPACE.yaml\"\nfi\n",
+          "for release in $releases; do\n  chart=$(helm2 ls \"^$release\\$\" --output json | jq -r '.Releases[0].Chart')\n  echo \"Adopting Helm v2 manifests from $release\"\n  # some resource kinds must be listed explicitly https://github.com/kubernetes/kubernetes/issues/42885\n  for name in $(kubectl -n \"$KUBE_NAMESPACE\" get all,ingress,daemonset -o name -l chart=\"$chart\"); do\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-name=\"$release\"\n    kubectl annotate -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" meta.helm.sh/release-namespace=\"$KUBE_NAMESPACE\"\n    kubectl label -n \"$KUBE_NAMESPACE\" --overwrite \"$name\" app.kubernetes.io/managed-by=Helm\n  done\ndone\n",
+          "for release in $releases; do\n  echo \"Migrating release: $release\"\n  helm3 2to3 convert --ignore-already-migrated --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\" \"$release\"\ndone\n"
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "artifacts": {
+          "when": "always",
+          "expire_in": "1 week",
+          "paths": [
+            "helm-2-release-backups/"
+          ]
+        },
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "production:helm-2to3:cleanup": {
+        "name": {
+          "$sym": "production:helm-2to3:cleanup"
+        },
+        "stage": "cleanup",
+        "extends": [
+          ".production",
+          ".helm-2to3-cleanup"
+        ],
+        "rules": [
+          {
+            "if": "$MIGRATE_HELM_2TO3 != \"true\" && $CLEANUP_HELM_2TO3 == null",
+            "when": "never"
+          },
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "production",
+          "action": "prepare"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "export TILLER_NAMESPACE=$KUBE_NAMESPACE",
+          "export HELM_HOST=\"localhost:44134\"",
+          "nohup tiller -listen \"${HELM_HOST}\" >tiller.log 2>&1 &",
+          "helm2 init --client-only"
+        ],
+        "script": [
+          "helm3 2to3 cleanup --skip-confirmation --release-storage configmaps --tiller-out-cluster --tiller-ns \"$TILLER_NAMESPACE\""
+        ],
+        "image": {
+          "name": "${CI_TEMPLATE_REGISTRY_HOST}/gitlab-org/cluster-integration/helm-install-image/releases/helm-2to3-2.17.0-3.5.3-kube-1.16.15-alpine-3.12"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

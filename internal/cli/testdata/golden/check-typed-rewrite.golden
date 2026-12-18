@@ -1,4 +1,4 @@
-exit: 2
+exit: 0
 --- stdout ---
 GitLab view
 -----------
@@ -6,8 +6,7 @@ GitLab view
 
 Extended view
 -------------
-  -: warning TOOL001: GitLab rewrites artifacts:reports, retry:when in place when it validates the entries of the configuration, and entry validation is not implemented yet: the merged configuration can differ from GitLab's merged YAML there
+  nothing reported
 
-Keyword validation is not implemented in this slice: this configuration is not reported as valid.
-The analysis is also incomplete: an unsupported feature or an unreadable source was met, so the result may differ from GitLab's.
+The configuration is valid: every stage ran and nothing out of scope was met.
 --- stderr ---

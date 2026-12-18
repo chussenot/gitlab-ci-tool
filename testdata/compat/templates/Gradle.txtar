@@ -53,8 +53,8 @@ deploy:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -71,7 +71,7 @@ deploy:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:57Z"
+    "recorded_at": "2026-12-18T04:10:53Z"
   },
   "valid": true,
   "errors": [],
@@ -244,5 +244,131 @@ deploy:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "gradle --build-cache assemble"
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "cache": [
+          {
+            "key": "$CI_COMMIT_REF_NAME",
+            "paths": [
+              "build",
+              ".gradle"
+            ],
+            "unprotect": false,
+            "policy": "push",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test": {
+        "name": {
+          "$sym": "test"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "gradle check"
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "cache": [
+          {
+            "key": "$CI_COMMIT_REF_NAME",
+            "paths": [
+              "build",
+              ".gradle"
+            ],
+            "unprotect": false,
+            "policy": "pull",
+            "when": "on_success",
+            "fallback_keys": []
+          }
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "production",
+          "action": "start"
+        },
+        "environment_name": "production",
+        "before_script": [
+          "GRADLE_USER_HOME=\"$(pwd)/.gradle\"",
+          "export GRADLE_USER_HOME"
+        ],
+        "script": [
+          "echo \"Define your deployment script!\""
+        ],
+        "image": {
+          "name": "gradle:alpine"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

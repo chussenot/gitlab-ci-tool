@@ -48,13 +48,15 @@ func (v Violation) String() string {
 	return fmt.Sprintf("[%s] %s %s: %s", v.Invariant, v.Stage, v.Path, v.Msg)
 }
 
-// sliceOps are the operations the local-composition slice may record
-// (openspec add-local-composition, provenance: "The slice records ten
-// operations").
+// sliceOps are the operations slices 1 and 2 may record: the ten of the
+// local-composition slice (openspec/specs/provenance, from change
+// add-local-composition), and the entry stage's default, inherit-variables,
+// normalize and flatten (change add-entry-validation).
 var sliceOps = map[prov.Op]bool{
 	prov.OpParse: true, prov.OpCoerce: true, prov.OpAlias: true, prov.OpYAMLMerge: true,
 	prov.OpDuplicateKey: true, prov.OpIncludeMerge: true, prov.OpOverride: true,
 	prov.OpExtends: true, prov.OpReference: true, prov.OpInject: true,
+	prov.OpDefault: true, prov.OpInheritVariables: true, prov.OpNormalize: true, prov.OpFlatten: true,
 }
 
 // overrideCauseStage is the stage that records an override of each cause in
@@ -611,8 +613,8 @@ func (c *checker) diags() {
 		if d.Code == diag.TOOLInternal {
 			add("internal error (a recovered panic?): %s", d)
 		}
-		if !d.Stage.IsValid() || d.Stage > prov.StageMerged {
-			add("diagnostic of stage %s from a stages 1-5 run: %s", d.Stage, d)
+		if !d.Stage.IsValid() || d.Stage > res.Last {
+			add("diagnostic of stage %s from a run that ended at %s: %s", d.Stage, res.Last, d)
 		}
 		if d.Reported && d.GitLab == "" {
 			add("reported without a GitLab message: %s", d)

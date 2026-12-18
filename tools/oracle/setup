@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prepare the tier-1 oracle: check the Ruby, fetch the pinned GitLab checkout if it is
+# Prepare the tier-1 oracle for the Ruby on PATH (run it once per pinned Ruby): check
+# the Ruby, fetch the pinned GitLab checkout if it is
 # missing, and install the oracle's gems (GitLab's own locked versions) into a private
 # bundle path. Idempotent. Usage and variables: docs/how-to/record-compatibility-fixtures.md.
 set -euo pipefail
@@ -10,17 +11,20 @@ pin="$root/gitlab-pin.yaml"
 
 pin_value() { sed -n "s/^$1: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *\$/\1/p" "$pin"; }
 
-want_ruby="$(pin_value ruby)"
+want_rubies="$(pin_value ruby)" # the pinned Rubies, default first (ADR-0011)
 commit="$(pin_value commit)"
 : "${GITLAB_DIR:?set GITLAB_DIR to where the pinned GitLab checkout is (or should be cloned)}"
 : "${ORACLE_BUNDLE_PATH:=${XDG_CACHE_HOME:-$HOME/.cache}/gitlab-ci-tool/oracle/bundle}"
 : "${GITLAB_REPO:=https://gitlab.com/gitlab-org/gitlab.git}"
 
 have_ruby="$(ruby -e 'print RUBY_VERSION')"
-if [ "$have_ruby" != "$want_ruby" ]; then
-  echo "setup: ruby on PATH is $have_ruby; the pin requires $want_ruby" >&2
+case " $want_rubies " in
+*" $have_ruby "*) ;;
+*)
+  echo "setup: ruby on PATH is $have_ruby; the pin requires one of: $want_rubies" >&2
   exit 1
-fi
+  ;;
+esac
 
 # The directories the oracle reads. Files outside them (a few service constants) are
 # read with `git show`, so a blobless clone fetches them on demand.

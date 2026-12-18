@@ -6,8 +6,9 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 and 1 are built** (pull requests #4 to #6); slice 1 is not closed. See
-> [section 3.7](#37-status). The rest is proposed. Architecture: [architecture.md](architecture.md).
+> Status: **slices 0 and 1 are built** (pull requests #4 to #6), and slice 2 is built but not
+> closed: its exit gate (`gct-c1p`) is open. See [section 3.7](#37-status) and
+> [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
 ## 1. Approach: vertical slices that end at an oracle observation point
@@ -23,7 +24,7 @@ output, with provenance, and ends at a point where the tier-1 oracle
 |---|---|---|---|
 | **O1** `merged_yaml` + first fatal error | `Gitlab::Ci::Config#to_hash`, CI Lint `merged_yaml` | 1–5 | 1 |
 | **O2** Entry errors and warnings, `stages`, composed jobs | `Config#errors`, `#warnings`, `#jobs`, `#stages_value` | 6 | 2 |
-| **O3** Normalised jobs and logical errors | `YamlProcessor#execute` → `Result#builds`, `Result#errors` | 7–8 | 3 |
+| **O3** Normalised jobs and logical errors | `YamlProcessor#execute` → `Result#builds`, `Result#errors` | 7–8 | 3 (the logical errors of the core keywords: 2) |
 | **O4** Which jobs a pipeline would create | `CreatePipelineService` dry run (tier 2, Docker), or a Ruby oracle extended to the seed chain | simulate | 5 |
 
 Rules for every slice:
@@ -65,16 +66,17 @@ exactly its first fatal error), and explain every value in it.
 |---|---|---|
 | YAML (`yamlx`) | Vendored libyaml port; `MultiDocYaml` split and header rule; Psych YAML 1.1 scalars; anchors, aliases, Psych merge keys; duplicate keys; typed keys and symbolisation; `!reference` tag; raw size and depth limits; Psych-format errors (compared by category and position) | Exact "parsed YAML is too big" (approximated, flagged uncertain) |
 | Header and inputs | Detect a `spec:` header | Any file with a header (interpolation, inputs, `spec:include`) |
-| Includes (`include`, `source`) | `local` in string, hash and array form; nesting; recursion with per-file loading; the 150 limit; total size limit; no de-duplication; GitLab merge order; the `include:` deletion rule; lint and pipeline modes; `local` error messages | `project`, `remote`, `template`, `component`, `artifact`; wildcards; `$VARIABLES` in locations; `include:rules`; `include:inputs` |
+| Includes (`include`, `source`) | `local` in string, hash and array form; nesting; recursion with per-file loading; the 150 limit; total size limit; no de-duplication; GitLab merge order; the `include:` deletion rule; lint and pipeline modes; `local` error messages | `project`, `remote`, `template`, `component`, `artifact`; `$VARIABLES` in locations; `include:rules`; `include:inputs` |
 | `extends` | Everything: multiple bases, order, nesting limit (11 `extends` accepted, 12 rejected), all error messages | – |
 | `!reference` | Everything: values only, no array indexes, circular chains, not found, invalid tags, no flattening | – |
 | Edge stages | `.pre` / `.post` | EE reserved policy stages |
 | Provenance | `parse`, `coerce`, `alias`, `yaml-merge`, `duplicate-key`, `include-merge`, `override`, `extends`, `reference`, `inject` (edge stages) | `default`, `inherit-variables`, `normalize`, `matrix-expand`, `interpolate` |
 | CLI | `dump --stage loaded|included|extended|referenced|merged [--provenance]`, `includes`, `explain PATH`, `trace --job NAME`, `check` | `diff`, `lock`, `simulate` |
 
-`check` returns exit 2 (incomplete) for configurations without fatal errors, because keyword
-validation (stage 6) is not implemented yet. That is deliberate: the tool must not report
-"valid" for something it has not validated.
+In slice 1, `check` returned exit 2 (incomplete) for configurations without fatal errors,
+because keyword validation (stage 6) was not implemented yet. That was deliberate: the tool
+must not report "valid" for something it has not validated. Slice 2 lifts it (see
+[section 4](#4-later-slices)).
 
 ### 3.2 Work breakdown, in order
 
@@ -153,29 +155,35 @@ GitLab view), `render`, `explain` and the commands `check`, `dump`, `includes`, 
 `trace`, `where-used` and `version` ([reference](../reference/cli.md),
 [tutorial](../tutorials/first-provenance.md)).
 
-Not done, and what stops the exit gate:
+Slices 0 and 1 are done: the slice 1 exit gate (`gct-ze8`) closed on 2026-12-18, with
+exit criteria 1 and 2 reworded (see the bead). Until slice 2 the generated matrix showed most `yaml.*`, `include.local.*` and
+`extends.*` valid cases as not implemented, because a case passes only when every recorded
+field is compared and a valid configuration records `valid`, `stages` and `jobs`
+([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Slice 2
+compares `valid`, `errors` and `warnings`, so those cases now pass at O2; `stages` and `jobs`
+wait for slice 3.
 
-- the comparison of GitLab's 134 templates on `merged` (bead `gct-5k5`);
-- the provenance invariants and determinism tests, and the baseline benchmarks (beads
-  `gct-m6r`, `gct-8ic`);
-- the generated matrix still shows most `yaml.*`, `include.local.*` and `extends.*` valid
-  cases as not implemented: a case passes only when every recorded field is compared, and a
-  valid configuration records `valid`, `stages` and `jobs`, which need keyword validation
-  ([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Only
-  error cases can pass before slice 2.
-
-Deviations from the scope table above: `check --format gitlab` is deferred to slice 2 with
-keyword validation, and `where-used` was added to the commands.
+Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
+keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
+(`File.fnmatch`) were delivered in slice 1.
 
 ## 4. Later slices
 
 | Slice | Scope | Observation point | Main risk |
 |---|---|---|---|
-| **2. Entry framework and core keywords** | Validator catalogue; `:new`/`:composed` passes and gating; lowercased messages; job classification; `Root`, `Jobs`, `Job`, `Hidden`, `Bridge` (structure), `Default`, `inherit`, `Commands`, `Stage(s)`, `Image`, `Services`, `Variables`, `Cache`, `Artifacts`, `Rules` (structure), `Workflow` (structure), `When`, `AllowFailure`, `Needs` (structure), `Tags`, `Timeout` (ChronicDuration port), `Retry`, `Interruptible`, `Environment`, `Only`/`Except`; `default:` inheritance with shared-object semantics; implicit defaults; `trace` covers `default` and implicit values | O2 | Exact reproduction of gating and duplicated errors |
-| **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix`; logical validations and DAG cycles; `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
-| **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); wildcards (`File.fnmatch` port); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
+| **2. Entry framework and core keywords** | Validator catalogue; `:new`/`:composed` passes and gating; lowercased messages; job classification; `Root`, `Jobs`, `Job`, `Hidden`, `Bridge` (structure), `Default`, `inherit`, `Commands`, `Stage(s)`, `Image`, `Services`, `Variables`, `Cache`, `Artifacts`, `Rules` (structure), `Workflow` (structure), `When`, `AllowFailure`, `Needs` (structure), `Tags`, `Timeout` (ChronicDuration port), `Retry`, `Interruptible`, `Environment`, `Only`/`Except`; `default:` inheritance with shared-object semantics; implicit defaults; `trace` covers `default` and implicit values; the four logical checks of the core keywords (the chosen stage exists, `needs` targets exist in current or prior stages and are not duplicated, `on_stop` consistency, `needs` cycles), so `check` exits 0 on a configuration GitLab accepts | O2, plus `valid` and the first logical error | Exact reproduction of gating and duplicated errors |
+| **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix` with the normaliser's errors; the logical checks of these keywords (`dependencies`, `trigger:include` jobs, `pages:publish`, `identity`, needs expanded by `parallel`); `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
+| **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
 | **5. Simulation** | `expr` complete, `vars` precedence and expansion, `rules`, `only`/`except`, `workflow:rules`, `needs` pruning; `simulate --context` | O4 | Oracle: pipeline creation does not run outside Rails today |
 | **6. Production readiness** | Public Go API (if justified), release process, performance tuning, `--format codequality` (GitLab Code Quality report, so diagnostics show in merge requests) | – | – |
+
+Slice 2 exit criteria (bead `gct-c1p`): every slice-2 fixture, the `logic.stages`,
+`logic.needs`, `logic.environment` and `logic.dag` cases among them, passes at O2 or is a
+listed known difference; tier-1 versus tier-2 calibration shows no unexplained difference;
+`trace` covers `default` and implicit values; and `check` exits 0 on a configuration of
+core keywords that GitLab accepts, 1 when GitLab rejects it, and 2 when something out of
+scope was met. The four logical checks moved from slice 3 by an owner decision (bead
+`gct-auo.6`); slice 3 keeps the logical checks of its own keywords.
 
 ## 5. Rough effort
 

@@ -1,0 +1,5 @@
+exit: 0
+--- stdout ---
+via job.image = "alpine" (extends at .gitlab-ci.yml:5:12)
+origin job.extends = ".t" (parse at .gitlab-ci.yml:5:12)
+--- stderr ---

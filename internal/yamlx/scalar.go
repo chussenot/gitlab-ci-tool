@@ -2,7 +2,8 @@
 
 package yamlx
 
-// This file ports Psych::ScalarScanner#tokenize (psych 5.2.2,
+// This file ports Psych::ScalarScanner#tokenize (psych 5.2.2 of Ruby 3.4, and
+// 5.1.2 of Ruby 3.3 where it differs: its INTEGER_LEGACY, ADR-0011;
 // lib/psych/scalar_scanner.rb), the YAML 1.1 implicit typing Psych applies to
 // untagged plain scalars, with the restricted class loader GitLab's
 // safe_load uses (yaml.rb:30-35): Time and Date are refused, Symbol is
@@ -58,22 +59,26 @@ func strToken(s string) token { return token{kind: tree.KindStr, s: s} }
 // word branch first), so they are anchored to the whole string here. Ruby's
 // \d is ASCII and its \s is [ \t\n\v\f\r].
 var (
-	reTime         = regexp.MustCompile(`^-?[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t\n\v\f\r]+)[0-9]{1,2}:[0-9][0-9]:[0-9][0-9](?:\.[0-9]*)?(?:[ \t\n\v\f\r]*(?:Z|[-+][0-9]{1,2}:?(?:[0-9][0-9])?))?$`)
-	reDate         = regexp.MustCompile(`^[0-9]{4}-(?:1[012]|0[0-9]|[0-9])-(?:[12][0-9]|3[01]|0[0-9]|[0-9])$`)
-	rePosInf       = regexp.MustCompile(`^(?i)\+?\.inf$`)
-	reNegInf       = regexp.MustCompile(`^(?i)-\.inf$`)
-	reNaN          = regexp.MustCompile(`^(?i)\.nan$`)
-	reSexaInt      = regexp.MustCompile(`^[-+]?[0-9][0-9_]*(:[0-5]?[0-9]){1,2}$`)
-	reSexaFloat    = regexp.MustCompile(`^[-+]?[0-9][0-9_]*(:[0-5]?[0-9]){1,2}\.[0-9_]*$`)
-	reFloat        = regexp.MustCompile(`^[-+]?([0-9][0-9_,]*)?\.[0-9]*([eE][-+][0-9]+)?$`)
+	reTime      = regexp.MustCompile(`^-?[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t\n\v\f\r]+)[0-9]{1,2}:[0-9][0-9]:[0-9][0-9](?:\.[0-9]*)?(?:[ \t\n\v\f\r]*(?:Z|[-+][0-9]{1,2}:?(?:[0-9][0-9])?))?$`)
+	reDate      = regexp.MustCompile(`^[0-9]{4}-(?:1[012]|0[0-9]|[0-9])-(?:[12][0-9]|3[01]|0[0-9]|[0-9])$`)
+	rePosInf    = regexp.MustCompile(`^(?i)\+?\.inf$`)
+	reNegInf    = regexp.MustCompile(`^(?i)-\.inf$`)
+	reNaN       = regexp.MustCompile(`^(?i)\.nan$`)
+	reSexaInt   = regexp.MustCompile(`^[-+]?[0-9][0-9_]*(:[0-5]?[0-9]){1,2}$`)
+	reSexaFloat = regexp.MustCompile(`^[-+]?[0-9][0-9_]*(:[0-5]?[0-9]){1,2}\.[0-9_]*$`)
+	reFloat     = regexp.MustCompile(`^[-+]?([0-9][0-9_,]*)?\.[0-9]*([eE][-+][0-9]+)?$`)
+	// reIntLegacy33 is Psych 5.1.2's INTEGER_LEGACY: no digit is needed after
+	// a prefix, so "0x_" matches and parse_int raises, and "0_" is 0.
+	reIntLegacy33  = regexp.MustCompile(`^(?:[-+]?0b[0-1_,]+|[-+]?0[0-7_,]+|[-+]?(?:0|[1-9](?:[0-9]|,[0-9]|_[0-9])*)|[-+]?0x[0-9a-fA-F_,]+)$`)
 	reIntLegacy    = regexp.MustCompile(`^(?:[-+]?0b[_,]*[0-1][0-1_,]*|[-+]?0[_,]*[0-7][0-7_,]*|[-+]?(?:0|[1-9](?:[0-9]|,[0-9]|_[0-9])*)|[-+]?0x[_,]*[0-9a-fA-F][0-9a-fA-F_,]*)$`)
 	reDotBeforeExp = regexp.MustCompile(`\.([Ee]|$)`)
 )
 
-// tokenize is ScalarScanner#tokenize. It returns a *failure for what Ruby
-// raises: the refused Time and Date classes, and the ArgumentError of
-// Float() on a malformed float (".e+3").
-func tokenize(s string) (token, error) {
+// tokenize is ScalarScanner#tokenize, of Psych 5.2.2 when ruby34 is set, else
+// of 5.1.2. It returns a *failure for what Ruby raises: the refused Time and
+// Date classes, and the ArgumentError of Float() on a malformed float
+// (".e+3") or, under 5.1.2, of Integer() on a prefix without digits ("0x_").
+func tokenize(s string, ruby34 bool) (token, error) {
 	if s == "" {
 		return token{kind: tree.KindNull, rule: ruleNull}, nil
 	}
@@ -105,13 +110,13 @@ func tokenize(s string) (token, error) {
 		}
 		cleaned := strings.NewReplacer(",", "", "_", "").Replace(s)
 		cleaned = reDotBeforeExp.ReplaceAllString(cleaned, "$1")
-		f, ok := rubyFloat(cleaned)
+		f, ok := rubyFloat(cleaned, ruby34)
 		if !ok {
 			return token{}, argumentError("invalid value for Float(): " + strconv.Quote(cleaned))
 		}
 		return token{kind: tree.KindFloat, f: f, rule: ruleFloat}, nil
-	case reIntLegacy.MatchString(s):
-		return parseInt(s), nil
+	case ruby34 && reIntLegacy.MatchString(s), !ruby34 && reIntLegacy33.MatchString(s):
+		return parseInt(s)
 	}
 	return strToken(s), nil
 }
@@ -286,8 +291,9 @@ func abs(i int) int {
 
 // parseInt is ScalarScanner#parse_int: Integer(string.delete(',_')) on a
 // string INTEGER_LEGACY accepted (0b binary, leading-0 octal, 0x hex,
-// decimal).
-func parseInt(s string) token {
+// decimal). Only Psych 5.1.2's lets through a prefix without digits, on
+// which Integer() raises.
+func parseInt(s string) (token, error) {
 	clean := strings.NewReplacer(",", "", "_", "").Replace(s)
 	body := strings.TrimLeft(clean, "+-")
 	rule := ruleInt
@@ -301,8 +307,7 @@ func parseInt(s string) token {
 	}
 	i, ok := new(big.Int).SetString(clean, 0)
 	if !ok {
-		// Unreachable: the regular expression admits only valid integers.
-		return strToken(s)
+		return token{}, argumentError("invalid value for Integer(): " + strconv.Quote(clean))
 	}
-	return token{kind: tree.KindInt, i: i, rule: rule}
+	return token{kind: tree.KindInt, i: i, rule: rule}, nil
 }

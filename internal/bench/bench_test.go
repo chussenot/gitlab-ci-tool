@@ -181,13 +181,13 @@ func BenchmarkStage(b *testing.B) {
 		b.Run(name("reference"), func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				reference.Resolve(extended)
+				reference.Resolve(extended, gitlabversion.Profile{})
 			}
 		})
 		b.Run(name("render-merged-yaml"), func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := render.MergedYAML(merged); err != nil {
+				if _, err := render.MergedYAML(merged, gitlabversion.Profile{}); err != nil {
 					b.Fatal(err)
 				}
 			}

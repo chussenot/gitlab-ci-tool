@@ -1,0 +1,69 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Job validations when entry value is not correct when run value is invalid with invalid env value type returns error about invalid env
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/job_spec.rb:337
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  stage: build
+  run:
+  - name: step1
+    script: echo $MY_VAR
+    env:
+      MY_VAR: 123
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:50Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job run object at `/0` is missing required properties: step",
+    "jobs:job run object at `/0` is missing required properties: func",
+    "jobs:job run value at `/0/env/my_var` is not a string",
+    "jobs:job run object property at `/0/script` is a disallowed additional property",
+    "jobs:job run value at `/0/env/my_var` is not a string"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "stage": "build",
+      "run": [
+        {
+          "name": "step1",
+          "script": "echo $MY_VAR",
+          "env": {
+            "MY_VAR": 123
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  stage: build\n  run:\n  - name: step1\n    script: echo $MY_VAR\n    env:\n      MY_VAR: 123\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

@@ -1,5 +1,7 @@
 package compat
 
+import "github.com/chussenot/gitlab-ci-tool/internal/prov"
+
 // Fields is a set of the result fields an engine can produce.
 type Fields uint
 
@@ -14,6 +16,8 @@ const (
 	FieldStages
 	FieldJobs
 	FieldIncludes
+	// FieldComposed is the entry stage's output at O2 (Config#stages, Config#jobs).
+	FieldComposed
 )
 
 // Has reports whether f contains every field of g.
@@ -25,7 +29,7 @@ var fieldNames = []struct {
 }{
 	{FieldValid, "valid"}, {FieldErrors, "errors"}, {FieldWarnings, "warnings"},
 	{FieldYAMLError, "yaml_error"}, {FieldMerged, "merged"}, {FieldStages, "stages"},
-	{FieldJobs, "jobs"}, {FieldIncludes, "includes"},
+	{FieldJobs, "jobs"}, {FieldComposed, "composed"}, {FieldIncludes, "includes"},
 }
 
 // Names returns the recording's names of the fields in f, in recording order.
@@ -76,13 +80,15 @@ type Observed struct {
 	Warnings  []string
 	YAMLError *YAMLError // nil: no syntax error
 	Merged    Value      // Null when loading failed
-	// MaskedPaths are "key:subkey" paths (such as "artifacts:reports") removed
-	// from every top-level entry of merged, on both sides, before comparing:
-	// GitLab's typed entries rewrite them in place (internal/entryrewrite).
-	MaskedPaths []string
+	// MaskedPaths are paths of merged (such as build.artifacts.reports)
+	// removed on both sides before comparing: GitLab's typed entries rewrite
+	// them in place and the entry stage could not settle how
+	// (internal/entryrewrite).
+	MaskedPaths []prov.Path
 	Stages      []string // nil when loading failed (recorded as null)
 	Jobs        Value    // an Array, or Null
 	Includes    Value    // an Array, or Null
+	Composed    Value    // {stages, jobs}, or Null
 }
 
 // Engine is the thing under test: it computes its GitLab view of a case.

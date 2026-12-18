@@ -37,6 +37,9 @@ func TestStatus(t *testing.T) {
 			"Composition matches, validation pending (2 of 2 cases match so far, jobs, stages not compared yet)"},
 		{"some pass, some match so far", []caseResult{pass(no()), {Status: "not-implemented", NotCompared: []string{"jobs"}}},
 			"Partial (1 of 2 cases pass; 1 of 2 cases match so far, jobs not compared yet)"},
+		{"all pass, some at O2", []caseResult{pass(yes()), {Status: "pass-at-o2", Valid: no(), NotCompared: []string{"stages", "jobs"}}},
+			"Implemented at O2 (stages, jobs not compared yet)"},
+		{"some pass at O2", []caseResult{{Status: "pass-at-o2", Valid: no()}, {Status: "not-implemented"}}, "Partial (1 of 2 cases pass, 1 at O2)"},
 		{"a failure blocks Implemented", []caseResult{pass(yes()), pass(no()), {Status: "fail"}}, "Partial (2 of 3 cases pass)"},
 	}
 	for _, c := range cases {

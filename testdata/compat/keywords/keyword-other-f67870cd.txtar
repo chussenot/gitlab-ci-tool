@@ -1,0 +1,256 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Needs validations when needs:parallel:matrix value is correct with a complex config #valid?
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/needs_spec.rb:221
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  needs:
+  - job: job_name1
+    artifacts: true
+    parallel:
+      matrix:
+      - A:
+        - a1
+        - a2
+        B:
+        - b1
+        - b2
+        - b3
+        C:
+        - c1
+        - c2
+  - job: job_name2
+    parallel:
+      matrix:
+      - A:
+        - a1
+        - a2
+        D:
+        - d1
+        - d2
+      - E:
+        - e1
+        - e2
+        F:
+        - f1
+      - C:
+        - c1
+        - c2
+        - c3
+        G:
+        - g1
+        - g2
+        H:
+        - h1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "job job: undefined need: job_name1"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "needs": [
+        {
+          "job": "job_name1",
+          "artifacts": true,
+          "parallel": {
+            "matrix": [
+              {
+                "A": [
+                  "a1",
+                  "a2"
+                ],
+                "B": [
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "C": [
+                  "c1",
+                  "c2"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "job": "job_name2",
+          "parallel": {
+            "matrix": [
+              {
+                "A": [
+                  "a1",
+                  "a2"
+                ],
+                "D": [
+                  "d1",
+                  "d2"
+                ]
+              },
+              {
+                "E": [
+                  "e1",
+                  "e2"
+                ],
+                "F": [
+                  "f1"
+                ]
+              },
+              {
+                "C": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "G": [
+                  "g1",
+                  "g2"
+                ],
+                "H": [
+                  "h1"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  needs:\n  - job: job_name1\n    artifacts: true\n    parallel:\n      matrix:\n      - A:\n        - a1\n        - a2\n        B:\n        - b1\n        - b2\n        - b3\n        C:\n        - c1\n        - c2\n  - job: job_name2\n    parallel:\n      matrix:\n      - A:\n        - a1\n        - a2\n        D:\n        - d1\n        - d2\n      - E:\n        - e1\n        - e2\n        F:\n        - f1\n      - C:\n        - c1\n        - c2\n        - c3\n        G:\n        - g1\n        - g2\n        H:\n        - h1\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "job_name1",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "A": [
+                      "a1",
+                      "a2"
+                    ],
+                    "B": [
+                      "b1",
+                      "b2",
+                      "b3"
+                    ],
+                    "C": [
+                      "c1",
+                      "c2"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job_name2",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "A": [
+                      "a1",
+                      "a2"
+                    ],
+                    "D": [
+                      "d1",
+                      "d2"
+                    ]
+                  },
+                  {
+                    "E": [
+                      "e1",
+                      "e2"
+                    ],
+                    "F": [
+                      "f1"
+                    ]
+                  },
+                  {
+                    "C": [
+                      "c1",
+                      "c2",
+                      "c3"
+                    ],
+                    "G": [
+                      "g1",
+                      "g2"
+                    ],
+                    "H": [
+                      "h1"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

@@ -25,9 +25,26 @@ type Case struct {
 
 	Files []File // the repository files, in archive order
 
-	// Expected is GitLab's recorded result for the pinned version, nil when
-	// the archive holds no recording for it.
+	// Expected is GitLab's recorded result for the pinned version under the
+	// replayed Ruby (Ruby), nil when the archive holds no recording for it.
 	Expected *Expected
+	// Ruby is the Ruby the case is replayed for, one of Pin.Rubies; "" is the
+	// default one. Run sets it, with Expected, for a non-default Ruby.
+	Ruby string
+	// Variants holds, by Ruby version, the recordings of a non-default Ruby
+	// under which GitLab's answer differs from Expected's (ADR-0011).
+	Variants map[string]*Expected
+}
+
+// ForRuby returns the case as replayed under ruby: with its variant recording
+// when it has one, else with the default one.
+func (c *Case) ForRuby(ruby string) *Case {
+	out := *c
+	out.Ruby = ruby
+	if v := c.Variants[ruby]; v != nil {
+		out.Expected = v
+	}
+	return &out
 }
 
 // File returns the content of a repository file.
@@ -46,12 +63,20 @@ type Pin struct {
 	Tag     string `json:"tag"`     // v19.7.0-ee
 	Commit  string `json:"commit"`
 	Edition string `json:"edition"` // ce or ee
-	Ruby    string `json:"ruby"`
+	// Rubies are gitlab-pin.yaml's `ruby`, the default first.
+	Rubies []string `json:"rubies"`
 }
 
-// ExpectedName is the archive path of the recording for the pin.
+// ExpectedName is the archive path of the recording for the pin, made under
+// its default Ruby.
 func (p Pin) ExpectedName() string {
 	return "expected/gitlab-src@v" + p.Version + "-" + p.Edition + ".json"
+}
+
+// VariantName is the archive path of the recording made under ruby, a
+// non-default Ruby of the pin, where GitLab's answer differs.
+func (p Pin) VariantName(ruby string) string {
+	return "expected/gitlab-src@v" + p.Version + "-" + p.Edition + "+ruby-" + ruby + ".json"
 }
 
 // ParsePin reads gitlab-pin.yaml.
@@ -75,7 +100,7 @@ func ParsePin(text string) (Pin, error) {
 		case "edition":
 			p.Edition = e.val.scalar
 		case "ruby":
-			p.Ruby = e.val.scalar
+			p.Rubies = strings.Fields(e.val.scalar)
 		default:
 			return Pin{}, fmt.Errorf("gitlab-pin.yaml: unknown key %q", e.key)
 		}
@@ -121,6 +146,7 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 		return nil, err
 	}
 	var expectedData []byte
+	variants := map[string][]byte{}
 	for _, f := range files {
 		switch {
 		case f.Name == "case.yaml":
@@ -129,6 +155,8 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			}
 		case f.Name == pin.ExpectedName():
 			expectedData = []byte(f.Data)
+		case variantRuby(pin, f.Name) != "":
+			variants[variantRuby(pin, f.Name)] = []byte(f.Data)
 		case strings.HasPrefix(f.Name, "expected/"):
 			// A recording for another version: not ours to read.
 		default:
@@ -142,11 +170,41 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 		return nil, fmt.Errorf("the entry file %q is not in the archive", c.Entry)
 	}
 	if expectedData != nil {
-		if c.Expected, err = parseExpected(expectedData, pin); err != nil {
+		if c.Expected, err = parseExpected(expectedData, pin, defaultRuby(pin)); err != nil {
 			return nil, fmt.Errorf("%s: %w", pin.ExpectedName(), err)
 		}
 	}
+	for ruby, data := range variants {
+		if c.Expected == nil {
+			return nil, fmt.Errorf("%s without %s", pin.VariantName(ruby), pin.ExpectedName())
+		}
+		v, err := parseExpected(data, pin, ruby)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", pin.VariantName(ruby), err)
+		}
+		if c.Variants == nil {
+			c.Variants = map[string]*Expected{}
+		}
+		c.Variants[ruby] = v
+	}
 	return c, nil
+}
+
+func defaultRuby(pin Pin) string {
+	if len(pin.Rubies) == 0 {
+		return ""
+	}
+	return pin.Rubies[0]
+}
+
+// variantRuby is the non-default Ruby whose recording name is name, or "".
+func variantRuby(pin Pin, name string) string {
+	for _, r := range pin.Rubies[min(1, len(pin.Rubies)):] {
+		if name == pin.VariantName(r) {
+			return r
+		}
+	}
+	return ""
 }
 
 func (c *Case) parseHeader(comment string) error {
@@ -230,6 +288,9 @@ func (c *Case) parseCaseYAML(text string) error {
 			}
 			switch e.key {
 			case "settings":
+				if _, ok := e.val.mapping["ruby"]; ok {
+					return errors.New("settings: ruby is not a case setting: each Ruby of the pin has its own recording")
+				}
 				c.Settings = e.val.mapping
 			case "feature_flags":
 				c.FeatureFlags = e.val.mapping

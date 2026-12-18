@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 // Outcome is the result of comparing one observed result with the recorded one.
@@ -23,7 +24,7 @@ type Outcome struct {
 //     at the same line and column; the wording is not compared. This reads
 //     both errors and yaml_error, so it runs only when both are implemented,
 //     and then counts as comparing both;
-//   - merged, jobs: exact, object key order included.
+//   - merged, jobs, composed: exact, object key order included.
 //
 // Ruby object addresses in the engine's strings are normalised first, as the
 // oracle normalises GitLab's (see normalizeAddresses).
@@ -83,6 +84,11 @@ func Compare(exp *Expected, obs Observed) Outcome {
 			fail("jobs %s", d)
 		}
 	}
+	if mark(FieldComposed) {
+		if d := Diff(exp.Composed, obs.Composed); d != "" {
+			fail("composed %s", d)
+		}
+	}
 	if mark(FieldIncludes) {
 		if d := Diff(exp.Includes, obs.Includes); d != "" {
 			fail("includes %s", d)
@@ -91,36 +97,30 @@ func Compare(exp *Expected, obs Observed) Outcome {
 	return o
 }
 
-// maskPaths returns v without the job-relative "key:subkey" paths in each
-// top-level member that is an object; everything else, key order included, is
-// kept.
-func maskPaths(v Value, paths []string) Value {
-	if len(paths) == 0 || v.Kind != Object {
+// maskPaths returns v without the members at paths; everything else, key
+// order included, is kept.
+func maskPaths(v Value, paths []prov.Path) Value {
+	for _, p := range paths {
+		v = without(v, p.Segments())
+	}
+	return v
+}
+
+func without(v Value, segs []prov.Segment) Value {
+	if v.Kind != Object || len(segs) == 0 || segs[0].IsIndex() {
 		return v
 	}
-	out := Value{Kind: Object}
-	for _, m := range v.Members {
-		if m.Value.Kind == Object {
-			var job []Member
-			for _, path := range paths {
-				k, sub, _ := strings.Cut(path, ":")
-				i := slices.IndexFunc(m.Value.Members, func(x Member) bool { return x.Key == k })
-				if i < 0 || m.Value.Members[i].Value.Kind != Object {
-					continue
-				}
-				if job == nil {
-					job = slices.Clone(m.Value.Members)
-				}
-				inner := slices.DeleteFunc(slices.Clone(job[i].Value.Members), func(x Member) bool { return x.Key == sub })
-				job[i].Value = Value{Kind: Object, Members: inner}
-			}
-			if job != nil {
-				m.Value = Value{Kind: Object, Members: job}
-			}
-		}
-		out.Members = append(out.Members, m)
+	i := slices.IndexFunc(v.Members, func(m Member) bool { return m.Key == segs[0].Key() })
+	if i < 0 {
+		return v
 	}
-	return out
+	ms := slices.Clone(v.Members)
+	if len(segs) == 1 {
+		ms = slices.Delete(ms, i, i+1)
+	} else {
+		ms[i].Value = without(ms[i].Value, segs[1:])
+	}
+	return Value{Kind: Object, Members: ms}
 }
 
 // compareSyntaxError is the category policy: exactly one error, a YAML
@@ -140,7 +140,9 @@ func compareSyntaxError(want *YAMLError, obs Observed) string {
 }
 
 // objectAddress is the oracle's OBJECT_ADDRESS (tools/oracle/lib/encode.rb).
-var objectAddress = regexp.MustCompile(`(#<[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-F]+`)
+// The tool's own placeholder address (tree.ReferenceToS) counts as one, also
+// once GitLab's message formatting has downcased it.
+var objectAddress = regexp.MustCompile(`(#<[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-FxX]+`)
 
 // normalizeAddresses replaces the address in a Ruby object's default inspect,
 // #<Name:0x00007f...>, by 0xXXXXXXXX, as the oracle does with GitLab's output
@@ -165,6 +167,7 @@ func normalizeObserved(obs Observed) Observed {
 	}
 	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), strs(obs.Stages)
 	obs.Merged, obs.Jobs, obs.Includes = normalizeValue(obs.Merged), normalizeValue(obs.Jobs), normalizeValue(obs.Includes)
+	obs.Composed = normalizeValue(obs.Composed)
 	return obs
 }
 

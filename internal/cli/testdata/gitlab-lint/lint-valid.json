@@ -1,0 +1,1 @@
+{"valid":true,"errors":[],"warnings":[],"merged_yaml":"---\nbuild:\n  script:\n  - echo\n","includes":[]}

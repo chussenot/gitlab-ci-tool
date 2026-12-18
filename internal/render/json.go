@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -22,13 +23,14 @@ import (
 // The output is indented by two spaces with a trailing newline, like
 // JSON.pretty_generate, and parses with compat.ParseValue. A user map whose
 // only key is "$sym", "$float", "$bytes" or "$bigint" is indistinguishable
-// from a tag; the oracle has the same ambiguity.
-func MergedJSON(root *tree.Node) ([]byte, error) {
+// from a tag; the oracle has the same ambiguity. A collection key is written
+// as the profile's Ruby inspects it.
+func MergedJSON(root *tree.Node, prof gitlabversion.Profile) ([]byte, error) {
 	if root == nil {
 		return nil, ErrUnrepresentable
 	}
 	var sb strings.Builder
-	if err := writeJSON(&sb, root, 0); err != nil {
+	if err := writeJSON(&sb, root, 0, prof.RubyAtLeast("3.4")); err != nil {
 		return nil, err
 	}
 	sb.WriteByte('\n')
@@ -42,7 +44,7 @@ func indentTo(sb *strings.Builder, depth int) {
 	}
 }
 
-func writeJSON(sb *strings.Builder, n *tree.Node, depth int) error {
+func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error {
 	n = n.Resolve()
 	switch n.Kind() {
 	case tree.KindNull:
@@ -106,7 +108,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int) error {
 				sb.WriteByte(',')
 			}
 			indentTo(sb, depth+1)
-			if err := writeJSON(sb, it, depth+1); err != nil {
+			if err := writeJSON(sb, it, depth+1, ruby34); err != nil {
 				return err
 			}
 		}
@@ -120,7 +122,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int) error {
 		var members []member
 		index := map[string]int{} // lookup only; never ranged over
 		for k, v := range n.Map().All() {
-			text, binary, err := stringKey(k)
+			text, binary, err := stringKey(k, ruby34)
 			if err != nil {
 				return err
 			}
@@ -147,7 +149,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int) error {
 			indentTo(sb, depth+1)
 			jsonString(sb, m.key)
 			sb.WriteString(": ")
-			if err := writeJSON(sb, m.val, depth+1); err != nil {
+			if err := writeJSON(sb, m.val, depth+1, ruby34); err != nil {
 				return err
 			}
 		}

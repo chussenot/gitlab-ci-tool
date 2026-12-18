@@ -1,0 +1,742 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Parallel with build matrix returns the number of parallelized jobs
+area: keywords
+features: [keyword.other]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2030
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:rspec:
+  :script: rspec
+  :parallel:
+    :matrix:
+    - PROVIDER: aws
+      STACK:
+      - monitoring
+      - app1
+      - app2
+    - PROVIDER: ovh
+      STACK:
+      - monitoring
+      - backup
+      - app
+    - PROVIDER: gcp
+      STACK:
+      - data
+      - processing
+  :variables:
+    VAR1: 1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:50Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "rspec": {
+      "script": "rspec",
+      "parallel": {
+        "matrix": [
+          {
+            "PROVIDER": "aws",
+            "STACK": [
+              "monitoring",
+              "app1",
+              "app2"
+            ]
+          },
+          {
+            "PROVIDER": "ovh",
+            "STACK": [
+              "monitoring",
+              "backup",
+              "app"
+            ]
+          },
+          {
+            "PROVIDER": "gcp",
+            "STACK": [
+              "data",
+              "processing"
+            ]
+          }
+        ]
+      },
+      "variables": {
+        "VAR1": 1
+      }
+    }
+  },
+  "merged_yaml": "---\nrspec:\n  script: rspec\n  parallel:\n    matrix:\n    - PROVIDER: aws\n      STACK:\n      - monitoring\n      - app1\n      - app2\n    - PROVIDER: ovh\n      STACK:\n      - monitoring\n      - backup\n      - app\n    - PROVIDER: gcp\n      STACK:\n      - data\n      - processing\n  variables:\n    VAR1: 1\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [aws, monitoring]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "monitoring"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [aws, app1]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "app1"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 2
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [aws, app2]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        },
+        {
+          "key": "STACK",
+          "value": "app2"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 3
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [ovh, monitoring]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "ovh"
+        },
+        {
+          "key": "STACK",
+          "value": "monitoring"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 4
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [ovh, backup]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "ovh"
+        },
+        {
+          "key": "STACK",
+          "value": "backup"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 5
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [ovh, app]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "ovh"
+        },
+        {
+          "key": "STACK",
+          "value": "app"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 6
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [gcp, data]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "gcp"
+        },
+        {
+          "key": "STACK",
+          "value": "data"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 7
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec: [gcp, processing]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "1"
+        },
+        {
+          "key": "PROVIDER",
+          "value": "gcp"
+        },
+        {
+          "key": "STACK",
+          "value": "processing"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ],
+          "total": 8
+        },
+        "instance": 8
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "rspec": {
+        "name": {
+          "$sym": "rspec"
+        },
+        "stage": "test",
+        "job_variables": {
+          "VAR1": {
+            "value": "1"
+          }
+        },
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "rspec"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ],
+              "STACK": [
+                "monitoring",
+                "app1",
+                "app2"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "ovh"
+              ],
+              "STACK": [
+                "monitoring",
+                "backup",
+                "app"
+              ]
+            },
+            {
+              "PROVIDER": [
+                "gcp"
+              ],
+              "STACK": [
+                "data",
+                "processing"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

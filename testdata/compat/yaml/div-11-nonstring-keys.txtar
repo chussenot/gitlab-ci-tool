@@ -27,6 +27,65 @@ y: y_key
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:55Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs sym config should implement the script:, run:, or trigger: keyword",
+    "jobs y config should implement the script:, run:, or trigger: keyword",
+    "jobs 1 config should implement the script:, run:, or trigger: keyword",
+    "jobs true config should implement the script:, run:, or trigger: keyword",
+    "jobs false config should implement the script:, run:, or trigger: keyword",
+    "jobs  config should implement the script:, run:, or trigger: keyword",
+    "jobs 1.5 config should implement the script:, run:, or trigger: keyword",
+    "jobs 8 config should implement the script:, run:, or trigger: keyword",
+    "jobs [\"a\", \"b\"] config should implement the script:, run:, or trigger: keyword",
+    "jobs {\"x\"=>1} config should implement the script:, run:, or trigger: keyword",
+    "jobs config should contain at least one visible job"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "sym": "symbol",
+    "y": "y_key",
+    "1": "int",
+    "true": "yes_key",
+    "false": "off_key",
+    "": "nullkey",
+    "1.5": "float",
+    "8": "octal",
+    "[\"a\", \"b\"]": "seq_key",
+    "{\"x\"=>1}": "map_key"
+  },
+  "merged_yaml": "---\nsym: symbol\n\"y\": y_key\n'1': int\n'true': yes_key\n'false': off_key\n'': nullkey\n'1.5': float\n'8': octal\n'[\"a\", \"b\"]': seq_key\n'{\"x\"=>1}': map_key\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}
+-- expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
     "ruby": "3.4.13",
     "psych": "5.2.2",
     "libyaml": "0.2.5",
@@ -43,7 +102,7 @@ y: y_key
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:09:56Z"
+    "recorded_at": "2026-12-18T04:11:57Z"
   },
   "valid": false,
   "errors": [
@@ -76,5 +135,6 @@ y: y_key
   "merged_yaml": "---\nsym: symbol\n\"y\": y_key\n'1': int\n'true': yes_key\n'false': off_key\n'': nullkey\n'1.5': float\n'8': octal\n'[\"a\", \"b\"]': seq_key\n'{\"x\" => 1}': map_key\n",
   "stages": null,
   "jobs": null,
+  "composed": null,
   "includes": []
 }

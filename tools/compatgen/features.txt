@@ -37,7 +37,7 @@ include.local.nested | Nested includes, per-file loading | slice 1
 include.merge-order | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | slice 1
 include.limits | 150 includes (no de-duplication), total size | slice 1
 include.modes | Lint (raw content) vs pipeline (synthetic wrapper include) | slice 1
-include.local.wildcard | `*`, `**` in local paths (`File.fnmatch`) | slice 4
+include.local.wildcard | `*`, `**` in local paths (`File.fnmatch`) | slice 1
 include.variables | `$VAR` expansion in locations | slice 4
 include.rules | `include:rules` (`if`, `exists`, `changes`) | slice 4
 include.inputs | `include:inputs` | slice 4
@@ -66,17 +66,40 @@ entry.framework | Validation passes, gating, message format (lowercasing, locati
 entry.classification | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | slice 2
 default.inheritance | Top-level → `default:`, shared-object inheritance, error duplication | slice 2
 inherit | `inherit:default`, `inherit:variables` | slice 2
-implicit-defaults | `stage: test`, implicit `only`, `when: on_success` | slice 2
+implicit-defaults | `stage: test`, implicit `only` | slice 2
 keyword.core | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | slice 2
+keyword.core.root | `Root`: allowed top-level keys, non-hash and empty configurations, reserved keys | slice 2
+keyword.core.job | `Job`: allowed keys, `script` presence, unknown keys, job classification | slice 2
+keyword.core.hidden-job | Hidden jobs (`.name`): a hash, never a job, usable as a base | slice 2
+keyword.core.stages | `stages:` structure | slice 2
+keyword.core.stage | `stage:` structure | slice 2
+keyword.core.workflow | `workflow:` structure (`rules`, `name`, `auto_cancel`) | slice 2
+keyword.core.variables | `variables:` at the top level and in jobs: scalars, hashes with `value`, `options`, `description`, `expand` | slice 2
+keyword.core.image | `image:` string and hash, `entrypoint`, `pull_policy`, `docker` | slice 2
+keyword.core.services | `services:` string and hash, `alias`, `command`, `variables` | slice 2
+keyword.core.cache | `cache:` single and list, `key` (`files`, `prefix`), `paths`, `policy`, `when`, `unprotect`, `fallback_keys` | slice 2
+keyword.core.artifacts | `artifacts:` `paths`, `exclude`, `expire_in`, `name`, `untracked`, `when`, `reports`, `expose_as` | slice 2
+keyword.core.environment | `environment:` string and hash, `name`, `url`, `action`, `on_stop`, `deployment_tier`, `kubernetes` | slice 2
+keyword.core.default | `default:` allowed keys and structure | slice 2
+keyword.core.script | `script`, `before_script`, `after_script` structure | slice 2
+keyword.core.tags | `tags:` structure | slice 2
+keyword.core.timeout | `timeout:` duration (ChronicDuration) | slice 2
+keyword.core.retry | `retry:` number and hash, `when`, `exit_codes` | slice 2
+keyword.core.interruptible | `interruptible:` boolean | slice 2
+keyword.core.when | `when:` allowed values | slice 2
+keyword.core.allow-failure | `allow_failure:` boolean and `exit_codes` | slice 2
+keyword.core.needs | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | slice 2
+keyword.core.rules | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | slice 2
+keyword.core.only-except | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | slice 2
 keyword.other | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | slice 3
 
 ## Normalisation and logical validation (stages 7–8)
 normalize.parallel | `parallel: N` | slice 3
 normalize.matrix | `parallel:matrix`, `needs:parallel:matrix` | slice 3
-logic.stages | Job stage must exist | slice 3
-logic.needs | `needs` and `dependencies` checks | slice 3
-logic.environment | `on_stop`, `pages:publish` checks | slice 3
-logic.dag | Circular `needs` | slice 3
+logic.stages | Job stage must exist and not be a reserved policy stage | slice 2
+logic.needs | `needs` and `dependencies` checks | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3)
+logic.environment | `on_stop`, `pages:publish` checks | slice 2 (`pages:publish`: slice 3)
+logic.dag | Circular `needs` | slice 2
 
 ## Pipeline-creation simulation (`simulate`, needs a context)
 expr | `rules:if` expression language | slice 5 (`include.rules` needs part of it in slice 4)
@@ -88,4 +111,4 @@ only-except | `only` / `except` policies | slice 5
 variables.precedence | Variable sources, precedence, expansion order | slice 5
 
 ## Real-world corpus
-corpus.gitlab-templates | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 40 with the entry-rewritten paths `artifacts:reports`, `allow_failure:exit_codes`, `retry:when`, `retry:exit_codes` and `release:assets` masked); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | slice 1
+corpus.gitlab-templates | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | slice 1

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 # Generates testdata/render/psych.json: values and the exact text Ruby's
-# `to_yaml` (Psych, libyaml) produces for them. Run with Ruby 3.4.13:
+# `to_yaml` (Psych, libyaml) produces for them. Run with each Ruby of the pin
+# (ADR-0011), Ruby 3.4.13 (Psych 5.2.2) and Ruby 3.3.14 (Psych 5.1.2):
 #   ruby -ryaml -rjson -rbase64 tools/render/gen_psych_goldens.rb > testdata/render/psych.json
+#   ruby -ryaml -rjson -rbase64 tools/render/gen_psych_goldens.rb > testdata/render/psych-ruby-3.3.14.json
 # The Go tests read the committed file and need no Ruby.
 require 'yaml'
 require 'json'

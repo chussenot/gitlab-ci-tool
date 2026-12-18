@@ -43,8 +43,8 @@ load_performance:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -60,7 +60,7 @@ load_performance:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T20:30:58Z"
+    "recorded_at": "2026-12-18T04:10:54Z"
   },
   "valid": false,
   "errors": [
@@ -119,5 +119,83 @@ load_performance:
   "merged_yaml": "---\nload_performance:\n  stage: performance\n  image: docker:27.3\n  allow_failure: true\n  variables:\n    DOCKER_TLS_CERTDIR: ''\n    K6_IMAGE: grafana/k6\n    K6_VERSION: 0.54.0\n    K6_TEST_FILE: raw.githubusercontent.com/grafana/k6/master/examples/http_get.js\n    K6_OPTIONS: ''\n    K6_DOCKER_OPTIONS: ''\n  services:\n  - name: docker:27.3-dind\n    command:\n    - \"--tls=false\"\n    - \"--host=tcp://0.0.0.0:2375\"\n  script:\n  - |\n    if ! docker info &>/dev/null; then\n      if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n        export DOCKER_HOST='tcp://localhost:2375'\n      fi\n    fi\n  - docker run --rm -v \"$(pwd)\":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION\n    run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS\n  artifacts:\n    reports:\n      load_performance:\n      - load-performance.json\n  rules:\n  - if: ($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG\n      == null || $KUBECONFIG == \"\")\n    when: never\n  - if: \"$LOAD_PERFORMANCE_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
   "stages": null,
   "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "load_performance": {
+        "name": {
+          "$sym": "load_performance"
+        },
+        "stage": "performance",
+        "rules": [
+          {
+            "if": "($CI_KUBERNETES_ACTIVE == null || $CI_KUBERNETES_ACTIVE == \"\") && ($KUBECONFIG == null || $KUBECONFIG == \"\")",
+            "when": "never"
+          },
+          {
+            "if": "$LOAD_PERFORMANCE_DISABLED",
+            "when": "never"
+          },
+          {
+            "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+          }
+        ],
+        "job_variables": {
+          "DOCKER_TLS_CERTDIR": {
+            "value": ""
+          },
+          "K6_IMAGE": {
+            "value": "grafana/k6"
+          },
+          "K6_VERSION": {
+            "value": "0.54.0"
+          },
+          "K6_TEST_FILE": {
+            "value": "raw.githubusercontent.com/grafana/k6/master/examples/http_get.js"
+          },
+          "K6_OPTIONS": {
+            "value": ""
+          },
+          "K6_DOCKER_OPTIONS": {
+            "value": ""
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "if ! docker info &>/dev/null; then\n  if [ -z \"$DOCKER_HOST\" ] && [ -n \"$KUBERNETES_PORT\" ]; then\n    export DOCKER_HOST='tcp://localhost:2375'\n  fi\nfi\n",
+          "docker run --rm -v \"$(pwd)\":/k6 -w /k6 $K6_DOCKER_OPTIONS $K6_IMAGE:$K6_VERSION run $K6_TEST_FILE --summary-export=load-performance.json $K6_OPTIONS"
+        ],
+        "image": {
+          "name": "docker:27.3"
+        },
+        "services": [
+          {
+            "name": "docker:27.3-dind",
+            "command": [
+              "--tls=false",
+              "--host=tcp://0.0.0.0:2375"
+            ]
+          }
+        ],
+        "artifacts": {
+          "reports": {
+            "load_performance": [
+              "load-performance.json"
+            ]
+          }
+        },
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": []
 }

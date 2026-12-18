@@ -27,7 +27,9 @@ type Pin struct {
 	Tag     string // upstream tag, e.g. "v19.7.0-ee"
 	Commit  string // full 40-hex commit SHA
 	Edition string // "ee" or "ce"
-	Ruby    string // Ruby version of the oracle, e.g. "3.4.13"
+	// Rubies are the Ruby versions GitLab supports at the pin (its
+	// .tool-versions), the default first: "3.3.14", "3.4.13" (ADR-0011).
+	Rubies []string
 }
 
 // ShortCommit is the first 12 characters of the commit.
@@ -73,8 +75,8 @@ func parsePin(src string) (Pin, error) {
 		}
 		vals[strings.TrimSpace(k)] = strings.Trim(v, `"'`)
 	}
-	p := Pin{vals["version"], vals["tag"], vals["commit"], vals["edition"], vals["ruby"]}
-	for name, v := range map[string]string{"version": p.Version, "tag": p.Tag, "commit": p.Commit, "edition": p.Edition, "ruby": p.Ruby} {
+	p := Pin{vals["version"], vals["tag"], vals["commit"], vals["edition"], strings.Fields(vals["ruby"])}
+	for name, v := range map[string]string{"version": p.Version, "tag": p.Tag, "commit": p.Commit, "edition": p.Edition, "ruby": vals["ruby"]} {
 		if v == "" {
 			return Pin{}, fmt.Errorf("missing key %q", name)
 		}

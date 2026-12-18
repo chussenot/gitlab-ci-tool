@@ -6,7 +6,10 @@ audience: contributors
 
 # Testing strategy
 
-> Status: **design (Phase 0)**. Defines how compatibility is demonstrated. Oracle choice is
+> Status: **partly implemented (slice 2)**. Implemented: the unit, stage golden, CLI golden,
+> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
+> and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
+> scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
 > recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
 > [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
 
@@ -110,8 +113,10 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 - **Not implemented**: no case matches on the fields computed. A single case reports *not implemented* when it matches on every field the tool
   computes but the recording holds a field the tool does not compare. A case passes only when
   every recorded field is compared and equal ([fixture format](../reference/fixture-format.md#comparison)).
-  A valid configuration records `valid`, `stages`, `jobs` and the rest, which need keyword
-  validation, so through slice 1 the valid cases stay not implemented; the error cases can pass.
+  A valid configuration records `valid`, `stages`, `jobs` and the rest. Since slice 2 the tool
+  computes all of them except `stages` and `jobs` (GitLab's `Result#builds`, slice 3): a case
+  that matches on every other field is **pass-at-o2**, and the feature is at best
+  **Implemented at O2**.
 - **Partial**: some cases pass, or known differences exist (listed).
 - **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
   the feature (it does not silently approximate).
@@ -167,7 +172,8 @@ the invariants:
 - a key present on both sides of a merge takes the winning side's key node, so a job's own
   key reports where the job wrote it, not the position of the same key in a base;
 - one written value that reaches a key by two routes (a merge key or an alias, and
-  `extends` or an include) records no override: nothing was shadowed.
+  `extends` or an include) records no override: nothing was shadowed. Both routes are kept
+  under a join, so `explain` and `where-used` still show each.
 
 ## 5. Determinism
 

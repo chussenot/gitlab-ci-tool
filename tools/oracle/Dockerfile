@@ -1,12 +1,16 @@
-# The tier-1 oracle as a container: Ruby 3.4.13 (gitlab-pin.yaml `ruby`), the GitLab
-# checkout at the pinned commit, and GitLab's locked gems. Build from the repository root:
+# The tier-1 oracle as a container: one Ruby of gitlab-pin.yaml `ruby` (the default,
+# 3.3.14, unless RUBY_VERSION says otherwise), the GitLab checkout at the pinned
+# commit, and GitLab's locked gems. Build from the repository root, one image per Ruby:
 #
 #   docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
+#   docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitlab-ci-tool-oracle:ruby-3.4.13 .
 #   docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat
 #
-# Keep RUBY_VERSION and GITLAB_COMMIT equal to gitlab-pin.yaml; the oracle refuses to
-# run otherwise.
-FROM ruby:3.4.13-slim-bookworm
+# An image records and checks its own Ruby's answers only: record the default Ruby's
+# first. Keep RUBY_VERSION one of the pinned Rubies and GITLAB_COMMIT equal to the pin;
+# the oracle refuses to run otherwise.
+ARG RUBY_VERSION=3.3.14
+FROM ruby:${RUBY_VERSION}-slim-bookworm
 
 ARG GITLAB_COMMIT=e550935b1397d0dc9aac49ed0f18e585e5732e27
 

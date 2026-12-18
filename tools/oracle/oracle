@@ -4,23 +4,36 @@
 # The tier-1 compatibility oracle: GitLab's own CI configuration code, run outside
 # Rails against the pinned checkout, on compatibility cases (txtar archives).
 #
-#   oracle run <case.txtar>        print the oracle result JSON on stdout
-#   oracle record <path>...        write expected/gitlab-src@<tag>.json into each
-#                                  archive (directories are walked for *.txtar)
+#   oracle run <case.txtar>        print the oracle result JSON on stdout (running Ruby)
+#   oracle record <path>...        write the recordings into each archive (directories
+#                                  are walked for *.txtar), once per pinned Ruby
+#   oracle record --check <path>...  write nothing; exit 1, naming the case and the
+#                                  field, when a committed recording differs from
+#                                  what GitLab's code answers now (or is missing)
+#
+# gitlab-pin.yaml `ruby` lists the Rubies of the pin, default first (ADR-0011). Under the
+# default, a case's answer is expected/gitlab-src@<tag>.json; under another, it is
+# expected/gitlab-src@<tag>+ruby-<version>.json, written only when it differs from the
+# default answer. `record` runs every pinned Ruby it can find, default first: the running
+# one, $ORACLE_RUBY_<version with _ for .> (a ruby executable), or mise's install; it
+# names a Ruby it cannot find and does not record or check for it.
 #
 # Options: --gitlab DIR (or GITLAB_DIR), --allow-unpinned.
 # Setup and usage: docs/how-to/record-compatibility-fixtures.md.
 
 require 'optparse'
+require 'rbconfig'
 require 'yaml'
 # json is required after Bundler has activated GitLab's locked version (lib/boot.rb).
 
 ROOT = File.expand_path('../..', __dir__)
-opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false }
+opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false, check: false, this_ruby: false }
 parser = OptionParser.new do |o|
-  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record <path>...)"
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>...)"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
+  o.on('--check', 'with record: compare, never write; fails on any difference') { opts[:check] = true }
   o.on('--allow-unpinned', 'Run against a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
+  o.on('--this-ruby', 'with record: the running Ruby only (what record runs once per Ruby)') { opts[:this_ruby] = true }
 end
 args = parser.parse(ARGV)
 command = args.shift
@@ -29,15 +42,54 @@ abort("#{parser.banner}\nrun takes exactly one archive") if command == 'run' && 
 abort('set GITLAB_DIR or pass --gitlab DIR') unless opts[:gitlab]
 
 pin = YAML.safe_load_file(File.join(ROOT, 'gitlab-pin.yaml'))
+rubies = pin.fetch('ruby').split
 gitlab = File.expand_path(opts[:gitlab])
 ENV['GITLAB_DIR'] = gitlab
 
-unless RUBY_VERSION == pin.fetch('ruby')
-  abort("oracle: Ruby #{RUBY_VERSION} is running; the pin (gitlab-pin.yaml) requires #{pin.fetch('ruby')}")
+unless rubies.include?(RUBY_VERSION)
+  abort("oracle: Ruby #{RUBY_VERSION} is running; the pin (gitlab-pin.yaml) allows only #{rubies.join(' and ')}")
 end
 head = IO.popen(['git', '-C', gitlab, 'rev-parse', 'HEAD'], err: File::NULL, &:read).to_s.strip
 if head != pin.fetch('commit') && !opts[:allow_unpinned]
   abort("oracle: #{gitlab} is at #{head.empty? ? 'no git commit' : head}, not the pinned #{pin.fetch('commit')}")
+end
+
+# record: one child process per pinned Ruby, default first (the non-default recording is
+# relative to the default one). This process never loads GitLab, so Bundler's restart of
+# a child cannot run anything twice.
+if command == 'record' && !opts[:this_ruby]
+  find_ruby = lambda do |version|
+    return RbConfig.ruby if version == RUBY_VERSION
+
+    exe = ENV.fetch("ORACLE_RUBY_#{version.tr('.', '_')}", nil)
+    exe ||= begin
+      dir = IO.popen(['mise', 'where', "ruby@#{version}"], err: File::NULL, &:read).to_s.strip
+      dir.empty? ? nil : File.join(dir, 'bin', 'ruby')
+    rescue SystemCallError
+      nil
+    end
+    exe if exe && File.executable?(exe)
+  end
+  flags = ['--gitlab', gitlab, '--this-ruby']
+  flags << '--check' if opts[:check]
+  flags << '--allow-unpinned' if opts[:allow_unpinned]
+  missing = []
+  ok = rubies.map do |version|
+    exe = find_ruby.call(version)
+    unless exe
+      missing << version
+      next true
+    end
+    warn "oracle: Ruby #{version} (#{exe})"
+    # Its bin directory first on PATH: Bundler restarts the child with the `ruby` on PATH.
+    path = [File.dirname(exe), ENV.fetch('PATH', nil)].compact.join(File::PATH_SEPARATOR)
+    system({ 'PATH' => path }, exe, __FILE__, 'record', *flags, *args)
+  end.all?
+  unless missing.empty?
+    warn "oracle: Ruby #{missing.join(', ')} not found (set ORACLE_RUBY_#{missing.first.tr('.', '_')} or " \
+         "`mise install ruby@#{missing.first}`): its recordings were not #{opts[:check] ? 'checked' : 'recorded'}"
+  end
+  exit(ok ? 0 : 1)
 end
 
 require_relative 'lib/boot'
@@ -60,6 +112,69 @@ def to_json(result)
   "#{JSON.pretty_generate(result, max_nesting: false)}\n"
 end
 
+# Field paths where two decoded results differ (the recorded_at stamp is not compared:
+# a re-record does not change it either).
+def diff_fields(old, new, path = '')
+  if old.is_a?(Hash) && new.is_a?(Hash)
+    (old.keys | new.keys).flat_map { |k| diff_fields(old[k], new[k], "#{path}/#{k}") }
+  elsif old.is_a?(Array) && new.is_a?(Array) && old.size == new.size
+    old.each_index.flat_map { |i| diff_fields(old[i], new[i], "#{path}/#{i}") }
+  else
+    old == new ? [] : [path.empty? ? '/' : path]
+  end
+end
+
+# The answer without the stamp, which names the Ruby and the time of recording.
+def answer(json)
+  JSON.parse(json.dup.force_encoding('UTF-8'), max_nesting: false).except('stamp')
+end
+
+# The JSON to write for result: the previous recording's recorded_at is kept when
+# nothing else changed.
+def recording_json(result, previous)
+  if previous
+    old_at = JSON.parse(previous, max_nesting: false).dig('stamp', 'recorded_at')
+    candidate = result.merge('stamp' => result['stamp'].merge('recorded_at' => old_at))
+    result = candidate if old_at && to_json(candidate) == previous.dup.force_encoding('UTF-8')
+  end
+  to_json(result).b
+end
+
+# files with member name set to data (in place when present) or removed (data nil).
+def put(files, name, data)
+  return files.reject { |n, _| n == name } if data.nil?
+
+  i = files.index { |n, _| n == name }
+  return Txtar.append(files, [name, data]) unless i
+
+  files.each_with_index.map { |f, j| j == i ? [name, data] : f }
+end
+
+def check_archive(path)
+  archive, result = run_archive(path)
+  files = archive.files.to_h
+  name = OracleRunner.expected_name
+  default = files[OracleRunner.default_name]
+  fresh = JSON.parse(to_json(result), max_nesting: false)
+  return ["#{path}: no recording #{OracleRunner.default_name}"] unless default
+  # A non-default Ruby without its own recording must give the default answer.
+  unless files[name]
+    return diff_fields(answer(default), fresh.except('stamp')).map do |field|
+      "#{path}: recorded #{OracleRunner.default_name} differs from GitLab's answer under Ruby #{RUBY_VERSION} at #{field}"
+    end
+  end
+
+  old = JSON.parse(files[name], max_nesting: false)
+  fresh['stamp']['recorded_at'] = old.dig('stamp', 'recorded_at') if fresh['stamp']
+  problems = diff_fields(old, fresh).map do |field|
+    "#{path}: recorded #{name} differs from GitLab's answer at #{field}"
+  end
+  if name != OracleRunner.default_name && answer(default) == fresh.except('stamp')
+    problems << "#{path}: #{name} is the default answer: re-record to remove it"
+  end
+  problems
+end
+
 case command
 when 'run'
   _, result = run_archive(args.first)
@@ -69,24 +184,36 @@ when 'record'
     File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p]
   end
   failed = 0
+  if opts[:check]
+    paths.each do |path|
+      problems = check_archive(path)
+      failed += 1 unless problems.empty?
+      problems.each { |m| warn "DIFFERS   #{m}" }
+    rescue StandardError, NotImplementedError => e
+      failed += 1
+      warn "error     #{path}: #{e.class}: #{e.message}"
+    end
+    warn "record --check (Ruby #{RUBY_VERSION}): #{paths.size - failed} of #{paths.size} recordings match"
+    exit(failed.zero? ? 0 : 1)
+  end
   name = OracleRunner.expected_name
   paths.each do |path|
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     archive, result = run_archive(path)
-    previous = archive.files.find { |n, _| n == name }&.last
-    if previous
-      old = JSON.parse(previous, max_nesting: false)
-      old_at = old.dig('stamp', 'recorded_at')
-      candidate = result.merge('stamp' => result['stamp'].merge('recorded_at' => old_at))
-      result = candidate if old_at && to_json(candidate) == previous.dup.force_encoding('UTF-8')
+    files = archive.files.to_h
+    json = recording_json(result, files[name])
+    if name != OracleRunner.default_name
+      default = files[OracleRunner.default_name] or
+        raise "no #{OracleRunner.default_name}: record under Ruby #{rubies.first} first"
+      json = nil if answer(default) == answer(json)
     end
-    json = to_json(result).b
-    files = Txtar.append(archive.files.reject { |n, _| n == name }, [name, json])
-    updated = Txtar.format(Txtar::Archive.new(archive.comment, files))
+    updated = Txtar.format(Txtar::Archive.new(archive.comment, put(archive.files, name, json)))
     changed = updated != File.binread(path)
     File.binwrite(path, updated) if changed
     ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-    warn format('%-9s %-6s %5d ms  %s', changed ? 'recorded' : 'unchanged', result['valid'] ? 'valid' : 'invalid', ms, path)
+    # default: this Ruby gives the default answer, so the case carries no recording for it.
+    status = json ? (changed ? 'recorded' : 'unchanged') : (changed ? 'removed' : 'default')
+    warn format('%-9s %-6s %5d ms  %s', status, result['valid'] ? 'valid' : 'invalid', ms, path)
   rescue StandardError, NotImplementedError => e
     failed += 1
     warn "error     #{path}: #{e.class}: #{e.message}"

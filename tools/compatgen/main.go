@@ -104,7 +104,7 @@ func readResults(file string) ([]caseResult, error) {
 
 // status computes the matrix status of one feature from the cases naming it.
 func status(cases []caseResult) string {
-	total, pass := len(cases), 0
+	total, pass, o2 := len(cases), 0, 0
 	var kds []string
 	hasValid, hasInvalid := false, false
 	waiting, pending := 0, map[string]bool{}
@@ -117,8 +117,11 @@ func status(cases []caseResult) string {
 					pending[f] = true
 				}
 			}
-		case "pass":
+		case "pass", "pass-at-o2":
 			pass++
+			if c.Status == "pass-at-o2" {
+				o2++
+			}
 			if c.Valid != nil {
 				if *c.Valid {
 					hasValid = true
@@ -149,11 +152,17 @@ func status(cases []caseResult) string {
 		return "Composition matches, validation pending (" + waitNote + ")"
 	case pass == 0 && len(kds) == 0:
 		return "Not implemented (" + waitNote + ")"
+	case pass == total && hasValid && hasInvalid && o2 > 0:
+		return "Implemented at O2 (stages, jobs not compared yet)"
 	case pass == total && hasValid && hasInvalid:
 		return "Implemented"
 	}
 	var notes []string
-	notes = append(notes, fmt.Sprintf("%d of %d cases pass", pass, total))
+	passNote := fmt.Sprintf("%d of %d cases pass", pass, total)
+	if o2 > 0 {
+		passNote += fmt.Sprintf(", %d at O2", o2)
+	}
+	notes = append(notes, passNote)
 	if len(kds) > 0 {
 		notes = append(notes, "known differences: "+strings.Join(kds, ", "))
 	}

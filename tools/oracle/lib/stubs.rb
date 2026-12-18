@@ -56,6 +56,7 @@ module OracleStubs
     define_models
     define_ee_services
     define_gettext
+    define_instance_identity
     require File.join(gitlab_dir, 'app/validators/json_schema_validator.rb')
   end
 
@@ -292,14 +293,43 @@ module OracleStubs
   end
 
   # gettext: GitLab's spec/fast_spec_helper.rb also makes `_` return its key.
-  def define_gettext
-    Object.class_eval do
-      private
+  # Entry validators run inside Gitlab::Config::Entry::Validator, a SimpleDelegator
+  # (a BasicObject), which does not see Object's methods: it gets them too, as in
+  # production where FastGettext's helpers reach it.
+  module Gettext
+    private
 
-      def _(str) = str
-      def s_(str) = str.split('|', 2).last
-      def n_(singular, plural, count) = count == 1 ? singular : plural
-      def N_(str) = str
+    def _(str) = str
+    def s_(str) = str.split('|', 2).last
+    def n_(singular, plural, count) = count == 1 ? singular : plural
+    def N_(str) = str
+  end
+
+  def define_gettext
+    Object.include(Gettext)
+    Gitlab::Config::Entry::Validator.include(Gettext)
+  end
+
+  # --- A self-managed instance with default configuration -----------------------
+  # Gitlab.com? reads Gitlab.config (config/gitlab.yml, not loaded here) and decides
+  # Gitlab::Saas.enabled?, which `identity:` reaches through feature_available?: false,
+  # as on an instance whose url is not gitlab.com.
+  # Rails.application.routes.url_helpers.help_page_url is the documentation link of a
+  # warning or error message: the route `help/*path` on the instance url, the path as the
+  # caller wrote it (`.md` and `_index` kept: tier 2 saw `.../code_intelligence.md`).
+  # Commit stands for ::Commit, which Entry::Release resolves `Commit` to:
+  # `release: ref:` accepts a full SHA (Commit.reference_valid?, a pattern match).
+  def define_instance_identity
+    Gitlab.define_singleton_method(:com?) { false }
+
+    help_page = lambda do |path, anchor: nil|
+      url = "#{INSTANCE_URL}/help/#{path}"
+      anchor ? "#{url}##{anchor}" : url
     end
+    routes = Module.new { define_singleton_method(:url_helpers) { Module.new { define_singleton_method(:help_page_url, &help_page) } } }
+    application = Module.new { define_singleton_method(:routes) { routes } }
+    Rails.define_singleton_method(:application) { application }
+
+    Object.const_set(:Commit, Class.new { define_singleton_method(:reference_valid?) { |ref| !!(ref =~ /\A#{Gitlab::Git::Commit::SHA_PATTERN}\z/) } })
   end
 end

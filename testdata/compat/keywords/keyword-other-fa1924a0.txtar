@@ -1,0 +1,206 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Dependencies dependencies to deploy behaves like returns errors adds a message when an error is encountered
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:build1:
+  :stage: build
+  :script: test
+:build2:
+  :stage: build
+  :script: test
+:test1:
+  :stage: test
+  :script: test
+  :dependencies:
+  - deploy
+:test2:
+  :stage: test
+  :script: test
+:deploy:
+  :stage: deploy
+  :script: test
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "test1 job: dependency deploy is not defined in current or prior stages"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build1": {
+      "stage": "build",
+      "script": "test"
+    },
+    "build2": {
+      "stage": "build",
+      "script": "test"
+    },
+    "test1": {
+      "stage": "test",
+      "script": "test",
+      "dependencies": [
+        "deploy"
+      ]
+    },
+    "test2": {
+      "stage": "test",
+      "script": "test"
+    },
+    "deploy": {
+      "stage": "deploy",
+      "script": "test"
+    }
+  },
+  "merged_yaml": "---\nbuild1:\n  stage: build\n  script: test\nbuild2:\n  stage: build\n  script: test\ntest1:\n  stage: test\n  script: test\n  dependencies:\n  - deploy\ntest2:\n  stage: test\n  script: test\ndeploy:\n  stage: deploy\n  script: test\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build1": {
+        "name": {
+          "$sym": "build1"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "build2": {
+        "name": {
+          "$sym": "build2"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test1": {
+        "name": {
+          "$sym": "test1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "dependencies": [
+          "deploy"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test2": {
+        "name": {
+          "$sym": "test2"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "deploy": {
+        "name": {
+          "$sym": "deploy"
+        },
+        "stage": "deploy",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "test"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

@@ -141,7 +141,43 @@ Includes: include entries, limits and merging. Stage: `included`.
 
 Entries: keys, types and values of the composed configuration. Stage: `composed`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `KEY001` | error | Unknown keys | `<location> config contains unknown keys: <keys>` |
+| `KEY002` | error | Disallowed keys | `<location> config <message or contains disallowed keys>: <keys>` |
+| `KEY003` | error | Missing required keys | `<location> config missing required keys: <keys>` |
+| `KEY004` | error | Not exactly one of a set of keys | `<location> config must use exactly one of these keys: <keys>` |
+| `KEY005` | error | Keys that exclude each other | `<location> config these keys cannot be used together: <keys>` |
+| `KEY006` | error | Value not allowed | `<location> <attribute> unknown value: <value>` |
+| `KEY007` | error | Wrong type | `<location> <attribute> should be <type>` |
+| `KEY008` | error | Blank value | `<location> <attribute> can't be blank` |
+| `KEY009` | error | Value must be absent | `<location> <attribute> must be blank` |
+| `KEY010` | error | Wrong format | `<location> <attribute> is invalid` |
+| `KEY011` | error | Wrong length | `<location> <attribute> is too long (maximum is <count> characters)` |
+| `KEY012` | error | Not a number in range | `<location> <attribute> is not a number` |
+| `KEY013` | error | Invalid duration | `<location> <attribute> should be a duration` |
+| `KEY014` | error | Entry check failed | `<location> <message>` |
+| `KEY015` | error | Value of no known shape | `<location> has to be either <shapes>` |
+| `KEY016` | warning | Entry warning | `<location> <message>` |
+| `KEY017` | error | Key in both top level and default: | `` <key> is defined in top-level and `default:` entry `` |
+
+- **`KEY001`** (`diag.KEYUnknownKeys`): An entry has keys it does not know, listed in configuration order. The entry is invalid, so none of its children is created and none of their errors is reported. Upstream: `lib/gitlab/config/entry/validators.rb:14`.
+- **`KEY002`** (`diag.KEYDisallowedKeys`): An entry has keys that a condition rules out, such as `only` with `rules`. Upstream: `lib/gitlab/config/entry/validators.rb:26`.
+- **`KEY003`** (`diag.KEYRequiredKeys`): An entry lacks keys it requires, listed in declaration order. Upstream: `lib/gitlab/config/entry/validators.rb:39`.
+- **`KEY004`** (`diag.KEYOneOfKeys`): An entry must use exactly one of a set of keys and uses none or several. Upstream: `lib/gitlab/config/entry/validators.rb:50`.
+- **`KEY005`** (`diag.KEYExclusiveKeys`): An entry uses several keys of a set that cannot be used together, listed in configuration order. Upstream: `lib/gitlab/config/entry/validators.rb:61`.
+- **`KEY006`** (`diag.KEYUnknownValue`): A value is not one of the values the entry allows (allowed_values, allowed_array_values or ActiveModel inclusion). Upstream: `lib/gitlab/config/entry/validators.rb:67`.
+- **`KEY007`** (`diag.KEYType`): A value has the wrong type or shape: not a hash, a string, an array of strings, a boolean, a nested array up to a depth, and so on. Upstream: `lib/gitlab/config/entry/validators.rb:423`.
+- **`KEY008`** (`diag.KEYBlank`): A value that must be present is nil, false, empty or whitespace (ActiveModel presence). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY009`** (`diag.KEYPresent`): A value that must be blank is present (ActiveModel absence). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY010`** (`diag.KEYFormat`): A value does not match the format the entry requires: a regular expression, an RE2 pattern, a path without `/`. Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY011`** (`diag.KEYLength`): A value is longer or shorter than the entry allows (ActiveModel length). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY012`** (`diag.KEYNumber`): A value is not a number, not an integer, or out of range (ActiveModel numericality). Upstream: `lib/gitlab/config/entry/validator.rb:7`.
+- **`KEY013`** (`diag.KEYDuration`): A value is not a duration ChronicDuration parses to a non-zero value, or is longer than the limit. A value that is not a duration and has a limit gets both messages. Upstream: `lib/gitlab/config/entry/validators.rb:160`.
+- **`KEY014`** (`diag.KEYInvalid`): An entry-specific check failed, such as a job that is neither a job nor a bridge, or too many caches. Upstream: `lib/gitlab/config/entry/validator.rb:10`.
+- **`KEY015`** (`diag.KEYUnknownShape`): A value matches none of the shapes an entry accepts (its UnknownStrategy). GitLab builds this message outside the validator, so it keeps its case. Upstream: `lib/gitlab/ci/config/entry/policy.rb:61`.
+- **`KEY016`** (`diag.KEYWarning`): An entry warns, for example about `rules:when` without `workflow:rules`. A warning keeps its case. Upstream: `lib/gitlab/config/entry/node.rb:68`.
+- **`KEY017`** (`diag.KEYInheritConflict`): A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings. Upstream: `lib/gitlab/ci/config/entry/default.rb:79`.
 
 ## `NRM`
 
@@ -153,7 +189,37 @@ No code is registered yet: the family is reserved for the slice that implements 
 
 Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `LOG001` | error | Undefined stage | `<job> job: chosen stage <stage> does not exist; available stages are <stages>` |
+| `LOG002` | error | Reserved policy stage | `` <job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies `` |
+| `LOG003` | error | Undefined need | `<job> job: undefined need: <name>` |
+| `LOG004` | error | Need name too long | `` <job> job: need `<name>` name is too long (maximum is 255 characters) `` |
+| `LOG005` | error | Need in a later stage | `<job> job: need <name> is not defined in current or prior stages` |
+| `LOG006` | error | Duplicated need | `<job> has the following needs duplicated: <names>.` |
+| `LOG007` | error | Undefined on_stop job | `<job> job: on_stop job <name> is not defined` |
+| `LOG008` | error | on_stop job without environment | `<job> job: on_stop job <name> does not have environment defined` |
+| `LOG009` | error | on_stop job of another environment | `<job> job: on_stop job <name> have different environment name` |
+| `LOG010` | error | on_stop job without action stop | `<job> job: on_stop job <name> needs to have action stop defined` |
+| `LOG011` | error | Job needs itself | `The pipeline has circular dependencies: self-dependency: <job>` |
+| `LOG012` | error | Circular needs | `The pipeline has circular dependencies: topological sort failed: [<names>]` |
+| `LOG013` | error | Undefined dependency | `<job> job: undefined dependency: <name>` |
+| `LOG014` | error | Dependency in a later stage | `<job> job: dependency <name> is not defined in current or prior stages` |
+
+- **`LOG001`** (`diag.LOGStageUndefined`): A job's stage, written or the implicit `test`, is not in `stages` (`.pre` and `.post` included). GitLab raises at the first logical error: the GitLab view holds only the first, the extended view every one. Upstream: `lib/gitlab/ci/yaml_processor.rb:92`.
+- **`LOG002`** (`diag.LOGStageReserved`): A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies. Upstream: `ee/lib/ee/gitlab/ci/yaml_processor.rb:28`.
+- **`LOG003`** (`diag.LOGNeedUndefined`): A job (or one of its rules) needs a job that is not in the configuration; hidden jobs do not count. An `optional` need is skipped. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
+- **`LOG004`** (`diag.LOGNeedNameTooLong`): A needed job's name is longer than 255 characters (Ci::BuildNeed::MAX_JOB_NAME_LENGTH). Upstream: `lib/gitlab/ci/yaml_processor.rb:158`.
+- **`LOG005`** (`diag.LOGNeedStageOrder`): A needed job's stage comes after the job's, or is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.
+- **`LOG006`** (`diag.LOGNeedDuplicated`): A needs list names a job more than once; checked after every need of the list passed. Upstream: `lib/gitlab/ci/yaml_processor.rb:143`.
+- **`LOG007`** (`diag.LOGOnStopUndefined`): An environment's `on_stop` names a job that is not in the configuration. Upstream: `lib/gitlab/ci/yaml_processor.rb:187`.
+- **`LOG008`** (`diag.LOGOnStopNoEnvironment`): The `on_stop` job has no `environment`. Upstream: `lib/gitlab/ci/yaml_processor.rb:189`.
+- **`LOG009`** (`diag.LOGOnStopEnvironmentName`): The `on_stop` job's environment has a different name. Upstream: `lib/gitlab/ci/yaml_processor.rb:192`.
+- **`LOG010`** (`diag.LOGOnStopAction`): The `on_stop` job's environment does not have `action: stop`. Upstream: `lib/gitlab/ci/yaml_processor.rb:197`.
+- **`LOG011`** (`diag.LOGSelfNeed`): A job reached by Ruby's TSort over the job needs needs itself. Upstream: `lib/gitlab/ci/yaml_processor/dag.rb:27`.
+- **`LOG012`** (`diag.LOGCycle`): The job needs form a cycle: the first strongly connected component of several jobs TSort completes, names in Ruby inspect form. Upstream: `lib/gitlab/ci/yaml_processor/dag.rb:21`.
+- **`LOG013`** (`diag.LOGDependencyUndefined`): A job's `dependencies` names a job that is not in the configuration; hidden jobs do not count. Checked after the job's stage and before its needs. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
+- **`LOG014`** (`diag.LOGDependencyStageOrder`): A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.
 
 ## `RUL`
 

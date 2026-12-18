@@ -1,0 +1,146 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor #warnings when error is raised after composing the config with warnings #validate_job_needs! needs as array single need in followin...
+area: keywords
+features: [logic.needs]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+                      stages:
+                        - lint
+                        - test
+                      lint_job:
+                        stage: lint
+                        script: 'echo lint_job'
+                        rules:
+                          - if: $var == null
+                            needs: [test_job]
+                      test_job:
+                        stage: test
+                        script: 'echo job'
+                        rules:
+                          - if: $var == null
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T04:10:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "lint_job job: need test_job is not defined in current or prior stages"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "lint",
+      "test",
+      ".post"
+    ],
+    "lint_job": {
+      "stage": "lint",
+      "script": "echo lint_job",
+      "rules": [
+        {
+          "if": "$var == null",
+          "needs": [
+            "test_job"
+          ]
+        }
+      ]
+    },
+    "test_job": {
+      "stage": "test",
+      "script": "echo job",
+      "rules": [
+        {
+          "if": "$var == null"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- lint\n- test\n- \".post\"\nlint_job:\n  stage: lint\n  script: echo lint_job\n  rules:\n  - if: \"$var == null\"\n    needs:\n    - test_job\ntest_job:\n  stage: test\n  script: echo job\n  rules:\n  - if: \"$var == null\"\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "lint",
+      "test",
+      ".post"
+    ],
+    "jobs": {
+      "lint_job": {
+        "name": {
+          "$sym": "lint_job"
+        },
+        "stage": "lint",
+        "rules": [
+          {
+            "if": "$var == null",
+            "needs": {
+              "job": [
+                {
+                  "name": "test_job",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo lint_job"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "test_job": {
+        "name": {
+          "$sym": "test_job"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$var == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo job"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

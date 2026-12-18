@@ -4,11 +4,15 @@ package yamlx
 // calls them: Float() (object.c rb_cstr_to_dbl_raise over missing/dtoa.c
 // strtod), String#to_f (the same, without the bad-input check), String#to_i
 // (bignum.c rb_int_parse_cstr, base 10) and String#unpack('m') (pack.c).
-// testdata/golden/rubynum.jsonl records Ruby's answers for these functions.
+// testdata/golden/rubynum.jsonl records Ruby's answers for these functions;
+// rubynum-ruby-3.3.14.jsonl records Ruby 3.3.14's, whose Float() is stricter
+// (float33). Its String#to_f differs too ("1.e5".to_f is 1.0), but Psych calls
+// to_f only on sexagesimal parts, digits and underscores, where both agree.
 
 import (
 	"math"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -40,8 +44,57 @@ func isDigitOf(c byte, base int) bool {
 }
 
 // rubyFloat is Kernel#Float on a String: the value, and false where Ruby
-// raises ArgumentError.
-func rubyFloat(s string) (float64, bool) { return rubyStrToDbl(s, true) }
+// raises ArgumentError. ruby34 picks Ruby 3.4.13's parser; otherwise Ruby
+// 3.3.14's stricter one is applied first (float33).
+func rubyFloat(s string, ruby34 bool) (float64, bool) {
+	if !ruby34 {
+		var ok bool
+		if s, ok = float33(s); !ok {
+			return 0, false
+		}
+	}
+	return rubyStrToDbl(s, true)
+}
+
+// reHexFraction33 is the only hexadecimal fraction Ruby 3.3.14's Float()
+// accepts: digits on both sides of the point and a binary exponent.
+var reHexFraction33 = regexp.MustCompile(`^[0-9a-fA-F]+\.[0-9a-fA-F]+[pP]`)
+
+// float33 rejects what Ruby 3.3.14's Float() rejects and Ruby 3.4.13's
+// accepts, and rewrites what 3.3.14 alone accepts into the form 3.4.13 reads
+// the same way (util.c ruby_strtod and object.c rb_cstr_to_dbl of each).
+// In decimal, every '.' needs a digit after it ("1." and "1.e5" raise). In
+// hexadecimal, '_' is allowed only between two decimal digits and is then
+// dropped ("0x0_1" is 1.0, "0x1_F" raises), and a fraction needs digits on
+// both sides and an exponent ("0x1.8" raises, "0x1.8p1" is 3.0).
+func float33(s string) (string, bool) {
+	i := 0
+	for i < len(s) && isRubySpace(s[i]) {
+		i++
+	}
+	if i < len(s) && (s[i] == '+' || s[i] == '-') {
+		i++
+	}
+	if i+1 < len(s) && s[i] == '0' && (s[i+1] == 'x' || s[i+1] == 'X') {
+		body := s[i+2:]
+		for j := 0; j < len(body); j++ {
+			if body[j] == '_' && (j == 0 || j+1 == len(body) || !isDecDigit(body[j-1]) || !isDecDigit(body[j+1])) {
+				return s, false
+			}
+		}
+		body = strings.ReplaceAll(body, "_", "")
+		if strings.Contains(body, ".") && !reHexFraction33.MatchString(body) {
+			return s, false
+		}
+		return s[:i+2] + body, true
+	}
+	for j := 0; j < len(s); j++ {
+		if s[j] == '.' && (j+1 == len(s) || !isDecDigit(s[j+1])) {
+			return s, false
+		}
+	}
+	return s, true
+}
 
 // rubyStrToF is String#to_f: lenient, 0.0 when nothing parses.
 func rubyStrToF(s string) float64 {

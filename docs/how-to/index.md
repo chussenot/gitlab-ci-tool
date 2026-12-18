@@ -17,6 +17,8 @@ Using the tool:
   `trace` and `where-used`.
 - **[See what a stage did](see-what-a-stage-did.md)**: `dump --stage`, and comparing two
   stages.
+- **[Validate a configuration in CI](validate-in-ci.md)**: gate on `check`, read its exit
+  codes, and decide what to do when something was not checked.
 
 Working on the project:
 

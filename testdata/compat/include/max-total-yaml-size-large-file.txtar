@@ -62,8 +62,8 @@ large:
     "gitlab_version": "19.7.0",
     "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
     "edition": "ee",
-    "ruby": "3.4.13",
-    "psych": "5.2.2",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
     "libyaml": "0.2.5",
     "feature_flags": {
       "ci_check_limits_during_job_normalization": false,
@@ -82,7 +82,7 @@ large:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-17T19:24:50Z"
+    "recorded_at": "2026-12-18T04:10:48Z"
   },
   "valid": true,
   "errors": [],
@@ -258,6 +258,119 @@ large:
       }
     }
   ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "small": {
+        "name": {
+          "$sym": "small"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "large": {
+        "name": {
+          "$sym": "large"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo line 0 of a file longer than a Ruby slot",
+          "echo line 1 of a file longer than a Ruby slot",
+          "echo line 2 of a file longer than a Ruby slot",
+          "echo line 3 of a file longer than a Ruby slot",
+          "echo line 4 of a file longer than a Ruby slot",
+          "echo line 5 of a file longer than a Ruby slot",
+          "echo line 6 of a file longer than a Ruby slot",
+          "echo line 7 of a file longer than a Ruby slot",
+          "echo line 8 of a file longer than a Ruby slot",
+          "echo line 9 of a file longer than a Ruby slot",
+          "echo line 10 of a file longer than a Ruby slot",
+          "echo line 11 of a file longer than a Ruby slot",
+          "echo line 12 of a file longer than a Ruby slot",
+          "echo line 13 of a file longer than a Ruby slot",
+          "echo line 14 of a file longer than a Ruby slot",
+          "echo line 15 of a file longer than a Ruby slot",
+          "echo line 16 of a file longer than a Ruby slot",
+          "echo line 17 of a file longer than a Ruby slot",
+          "echo line 18 of a file longer than a Ruby slot",
+          "echo line 19 of a file longer than a Ruby slot",
+          "echo line 20 of a file longer than a Ruby slot",
+          "echo line 21 of a file longer than a Ruby slot",
+          "echo line 22 of a file longer than a Ruby slot",
+          "echo line 23 of a file longer than a Ruby slot",
+          "echo line 24 of a file longer than a Ruby slot",
+          "echo line 25 of a file longer than a Ruby slot",
+          "echo line 26 of a file longer than a Ruby slot",
+          "echo line 27 of a file longer than a Ruby slot",
+          "echo line 28 of a file longer than a Ruby slot",
+          "echo line 29 of a file longer than a Ruby slot",
+          "echo line 30 of a file longer than a Ruby slot",
+          "echo line 31 of a file longer than a Ruby slot",
+          "echo line 32 of a file longer than a Ruby slot",
+          "echo line 33 of a file longer than a Ruby slot",
+          "echo line 34 of a file longer than a Ruby slot",
+          "echo line 35 of a file longer than a Ruby slot",
+          "echo line 36 of a file longer than a Ruby slot",
+          "echo line 37 of a file longer than a Ruby slot",
+          "echo line 38 of a file longer than a Ruby slot",
+          "echo line 39 of a file longer than a Ruby slot"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j": {
+        "name": {
+          "$sym": "j"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
   "includes": [
     {
       "type": {
