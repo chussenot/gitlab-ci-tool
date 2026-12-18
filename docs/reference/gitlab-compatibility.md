@@ -107,6 +107,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
+| `entry.regexp` | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | Partial (11 of 16 cases pass; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Implemented | slice 2 |
 | `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
@@ -133,17 +134,17 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Implemented | slice 2 |
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Partial (45 of 46 cases pass; 1 of 46 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Partial (6 of 11 cases pass; 5 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (44 of 59 cases pass; 15 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (48 of 64 cases pass; 16 of 64 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.release` | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | Implemented | slice 3 |
 | `keyword.pages` | `pages:` job keyword and `publish:` | Implemented | slice 3 |
-| `keyword.coverage` | `coverage:` regular expression | Implemented | slice 3 |
+| `keyword.coverage` | `coverage:` regular expression | Partial (17 of 21 cases pass; 4 of 21 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented | slice 3 |
 | `keyword.id-tokens` | `id_tokens:` | Implemented | slice 3 |
-| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 (structure), slice 4 (typing) |
 | `keyword.trigger` | `trigger:` (`include`, `project`, `strategy`, `forward`) | Implemented | slice 3 |
 | `keyword.parallel` | `parallel:` number and `matrix` entry validation | Implemented | slice 3 |
 | `keyword.schema` | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | Implemented | slice 3 |
-| `keyword.secrets` | EE `secrets:` | Implemented | slice 3 |
+| `keyword.secrets` | EE `secrets:` (the `gitlab_secrets_manager` provider is not checked) | Implemented | slice 3 |
 | `keyword.identity` | EE `identity:` | Implemented | slice 3 |
 | `keyword.dast-configuration` | EE `dast_configuration:` | Implemented | slice 3 |
 | `keyword.manual-confirmation` | `manual_confirmation:` | Implemented | slice 3 |

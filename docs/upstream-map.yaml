@@ -194,7 +194,7 @@ entries:
       - path: config/initializers/chronic_duration.rb
       - path: lib/gitlab/ci/build/duration_parser.rb
   - go: internal/entry
-    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is approximated by Go's regexp/syntax"
+    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/entry/re2.go), and not checked where the tool cannot decide"
     upstream:
       - path: lib/gitlab/config/entry/node.rb
       - path: lib/gitlab/config/entry/factory.rb
