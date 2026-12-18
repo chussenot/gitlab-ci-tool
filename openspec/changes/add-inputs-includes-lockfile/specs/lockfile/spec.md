@@ -198,7 +198,7 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **THEN** no entry is written for the URL, a `SRC` error reports the failure and `lock` exits 2
 
 ### Requirement: lock prunes and writes only on change
-`lock` SHALL drop the entries and store objects no request uses, and SHALL write the lockfile and store only when their content, timestamps excluded, changed. It SHALL exit 0 when every request is locked; 1 when a certain GitLab error stops include expansion before every request is known, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and its store unchanged (entries and objects are dropped only by a run that resolved every request), or writing what was resolved when there is no lockfile; 3 on a usage or internal error.
+`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and store unchanged, or writing what was resolved when there is none; 3 on a usage or internal error.
 
 #### Scenario: Unused entry pruned
 - **WHEN** an include is removed from the configuration and `lock --offline` runs
