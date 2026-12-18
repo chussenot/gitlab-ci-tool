@@ -97,11 +97,11 @@ keyword.pages | `pages:` job keyword and `publish:` | slice 3
 keyword.coverage | `coverage:` regular expression | slice 3
 keyword.hooks | `hooks:` (`pre_get_sources_script`) | slice 3
 keyword.id-tokens | `id_tokens:` | slice 3
-keyword.inputs | Job `inputs:` | slice 3
+keyword.inputs | Job `inputs:` | slice 3 (structure), slice 4 (typing)
 keyword.trigger | `trigger:` (`include`, `project`, `strategy`, `forward`) | slice 3
 keyword.parallel | `parallel:` number and `matrix` entry validation | slice 3
 keyword.schema | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | slice 3
-keyword.secrets | EE `secrets:` | slice 3
+keyword.secrets | EE `secrets:` (the `gitlab_secrets_manager` provider is not checked) | slice 3
 keyword.identity | EE `identity:` | slice 3
 keyword.dast-configuration | EE `dast_configuration:` | slice 3
 keyword.manual-confirmation | `manual_confirmation:` | slice 3

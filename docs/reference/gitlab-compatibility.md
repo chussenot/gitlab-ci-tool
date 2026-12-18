@@ -140,11 +140,11 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.coverage` | `coverage:` regular expression | Partial (17 of 21 cases pass; 4 of 21 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented | slice 3 |
 | `keyword.id-tokens` | `id_tokens:` | Implemented | slice 3 |
-| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 (structure), slice 4 (typing) |
 | `keyword.trigger` | `trigger:` (`include`, `project`, `strategy`, `forward`) | Implemented | slice 3 |
 | `keyword.parallel` | `parallel:` number and `matrix` entry validation | Implemented | slice 3 |
 | `keyword.schema` | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | Implemented | slice 3 |
-| `keyword.secrets` | EE `secrets:` | Implemented | slice 3 |
+| `keyword.secrets` | EE `secrets:` (the `gitlab_secrets_manager` provider is not checked) | Implemented | slice 3 |
 | `keyword.identity` | EE `identity:` | Implemented | slice 3 |
 | `keyword.dast-configuration` | EE `dast_configuration:` | Implemented | slice 3 |
 | `keyword.manual-confirmation` | `manual_confirmation:` | Implemented | slice 3 |
