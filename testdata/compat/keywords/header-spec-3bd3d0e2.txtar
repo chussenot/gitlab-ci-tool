@@ -1,0 +1,197 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor when using needs:parallel:matrix when using matrix expressions when config includes spec header processes both inputs and matrix ex...
+area: keywords
+features: [header.spec]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor/test_cases/parallel_spec.rb:122
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    environment:
+      default: production
+---
+
+linux:build:
+  script: echo "Building $[[ inputs.environment ]] on linux..."
+  parallel:
+    matrix:
+      - PROVIDER: [aws]
+
+linux:test:
+  script: echo "Testing $[[ inputs.environment ]] on linux..."
+  parallel:
+    matrix:
+      - PROVIDER: [aws]
+  needs:
+    - job: linux:build
+      parallel:
+        matrix:
+          - PROVIDER: ['$[[ matrix.PROVIDER ]]']
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:42Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "linux:build": {
+      "script": "echo \"Building production on linux...\"",
+      "parallel": {
+        "matrix": [
+          {
+            "PROVIDER": [
+              "aws"
+            ]
+          }
+        ]
+      }
+    },
+    "linux:test": {
+      "script": "echo \"Testing production on linux...\"",
+      "parallel": {
+        "matrix": [
+          {
+            "PROVIDER": [
+              "aws"
+            ]
+          }
+        ]
+      },
+      "needs": [
+        {
+          "job": "linux:build",
+          "parallel": {
+            "matrix": [
+              {
+                "PROVIDER": [
+                  "$[[ matrix.PROVIDER ]]"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nlinux:build:\n  script: echo \"Building production on linux...\"\n  parallel:\n    matrix:\n    - PROVIDER:\n      - aws\nlinux:test:\n  script: echo \"Testing production on linux...\"\n  parallel:\n    matrix:\n    - PROVIDER:\n      - aws\n  needs:\n  - job: linux:build\n    parallel:\n      matrix:\n      - PROVIDER:\n        - \"$[[ matrix.PROVIDER ]]\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "linux:build: [aws]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo \"Building production on linux...\""
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ]
+            }
+          ],
+          "total": 1
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "linux:test: [aws]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "PROVIDER",
+          "value": "aws"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "linux:build: [aws]",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "echo \"Testing production on linux...\""
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "PROVIDER": [
+                "aws"
+              ]
+            }
+          ],
+          "total": 1
+        },
+        "instance": 1
+      }
+    }
+  ],
+  "includes": []
+}

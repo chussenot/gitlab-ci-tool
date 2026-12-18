@@ -35,6 +35,17 @@ comes from ee/), used as test inputs. They carry GitLab's MIT notice:
 This product includes software from third parties, listed below with their
 copyright and licence notices.
 
+The cases of testdata/compat/keywords/ with a `source: spec-mined:<path>` header use
+configurations taken from, or wrapped around values taken from, GitLab's MIT-licensed
+specs (spec/lib/gitlab/ci/config/entry/** and spec/lib/gitlab/ci/yaml_processor*,
+at the pinned commit; none comes from doc/ or ee/), found by tools/oracle/mine. They
+carry the same GitLab MIT notice as the templates above:
+
+    Copyright (c) 2011-present GitLab B.V.
+
+with the permission notice reproduced above. Their `expected/` members are GitLab's
+answers, recorded by the oracle.
+
 -------------------------------------------------------------------------------
 internal/yamlx/libyaml
 

@@ -1,0 +1,97 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Timeout when timeout is defined in default when the job extends a template that defines timeout uses the template timeout
+area: keywords
+features: [keyword.core.root, keyword.core.default, keyword.core.job, keyword.core.stage, keyword.core.script, keyword.core.hidden-job, keyword.core.timeout, keyword.core, default.inheritance]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:2764
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:deploy_to_production:
+  :stage: deploy
+  :script: test
+  :extends: ".template"
+:default:
+  :timeout: 2m
+:.template:
+  :timeout: 1m 3s
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:41Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "deploy_to_production": {
+      "timeout": "1m 3s",
+      "stage": "deploy",
+      "script": "test",
+      "extends": ".template"
+    },
+    "default": {
+      "timeout": "2m"
+    },
+    ".template": {
+      "timeout": "1m 3s"
+    }
+  },
+  "merged_yaml": "---\ndeploy_to_production:\n  timeout: 1m 3s\n  stage: deploy\n  script: test\n  extends: \".template\"\ndefault:\n  timeout: 2m\n\".template\":\n  timeout: 1m 3s\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy_to_production",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "job_timeout": 63,
+        "script": [
+          "test"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

@@ -1,0 +1,103 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Variables when job variables are defined when syntax is correct returns job variables
+area: keywords
+features: [keyword.core.root, keyword.core.script, keyword.core.job, keyword.core.variables, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:1604
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+before_script: [pwd]
+
+rspec:
+  script: rspec
+  variables:
+    VAR1: value1
+    VAR2: value2
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:40Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "before_script": [
+      "pwd"
+    ],
+    "rspec": {
+      "script": "rspec",
+      "variables": {
+        "VAR1": "value1",
+        "VAR2": "value2"
+      }
+    }
+  },
+  "merged_yaml": "---\nbefore_script:\n- pwd\nrspec:\n  script: rspec\n  variables:\n    VAR1: value1\n    VAR2: value2\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "VAR1",
+          "value": "value1"
+        },
+        {
+          "key": "VAR2",
+          "value": "value2"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "before_script": [
+          "pwd"
+        ],
+        "script": [
+          "rspec"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

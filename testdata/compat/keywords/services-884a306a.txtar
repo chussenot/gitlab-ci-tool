@@ -1,0 +1,74 @@
+Mined from the GitLab spec example: Gitlab::Ci::Config::Entry::Services when configuration has ports when with_image_ports metadata is not enabled #valid? is not valid
+area: keywords
+features: [keyword.core.services, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/config/entry/services_spec.rb:54
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+services:
+- postgresql:9.5
+- name: postgresql:9.1
+  alias: postgres_old
+  ports:
+  - number: 80
+    protocol: http
+    name: foobar
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:39Z"
+  },
+  "valid": false,
+  "errors": [
+    "services:service config contains disallowed keys: ports",
+    "services:service config contains disallowed keys: ports",
+    "services:service config contains disallowed keys: ports"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "services": [
+      "postgresql:9.5",
+      {
+        "name": "postgresql:9.1",
+        "alias": "postgres_old",
+        "ports": [
+          {
+            "number": 80,
+            "protocol": "http",
+            "name": "foobar"
+          }
+        ]
+      }
+    ],
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\nservices:\n- postgresql:9.5\n- name: postgresql:9.1\n  alias: postgres_old\n  ports:\n  - number: 80\n    protocol: http\n    name: foobar\njob:\n  script: echo\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}

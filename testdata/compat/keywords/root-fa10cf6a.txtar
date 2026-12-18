@@ -1,0 +1,66 @@
+Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor Error handling returns errors if job cache:paths is not an array of strings behaves like returns errors adds a message when an erro...
+area: keywords
+features: [keyword.core.root, keyword.core.stages, keyword.core.job, keyword.core.script, keyword.core.cache, keyword.core]
+source: spec-mined:spec/lib/gitlab/ci/yaml_processor_spec.rb:14
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+---
+:stages:
+- build
+- test
+:rspec:
+  :script: test
+  :cache:
+    :paths: string
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T02:16:42Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:rspec:cache:paths config should be an array of strings"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "rspec": {
+      "script": "test",
+      "cache": {
+        "paths": "string"
+      }
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nrspec:\n  script: test\n  cache:\n    paths: string\n",
+  "stages": null,
+  "jobs": null,
+  "includes": []
+}
