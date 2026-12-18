@@ -101,7 +101,9 @@ an undefined `$[[ matrix.NAME ]]` in `needs`), the logical checks on the expande
 current or prior stages, `environment:on_stop`, `pages:publish`, `identity`, cycles in
 `needs`) and GitLab's `Result#builds`, the jobs `check --format gitlab` prints. The EE
 keywords `secrets`, `identity` and `dast_configuration` are checked from recorded EE
-behaviour (`edition: ee`; no CE behaviour is claimed).
+behaviour (`edition: ee`; no CE behaviour is claimed). `identity: google_cloud` is judged as
+on a self-managed instance, where GitLab answers that the feature is not available;
+GitLab.com may answer differently.
 What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not checked`
 (`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):

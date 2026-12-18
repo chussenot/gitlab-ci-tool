@@ -6,8 +6,7 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 to 2 are built and closed**, and slice 3 is built but not closed: its
-> exit gate (`gct-o0b`) is open. See [section 3.7](#37-status) and
+> Status: **slices 0 to 3 are built and closed**. See [section 3.7](#37-status) and
 > [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
@@ -163,7 +162,12 @@ field is compared and a valid configuration records `valid`, `stages` and `jobs`
 ([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Slice 2
 compared `valid`, `errors` and `warnings`, so those cases passed at O2; slice 3 compares
 `stages` and `jobs` (O3), and a case now passes only with them. The slice 2 exit gate
-(`gct-c1p`) is closed; the slice 3 exit gate (`gct-o0b`) is open.
+(`gct-c1p`) is closed, and so is the slice 3 exit gate (`gct-o0b`).
+
+Slice 3 closed with seven cases that stay not checked as documented limits, not as later
+work: five regular expressions the tool declines to decide (`entry.regexp`: non-ASCII
+capture names, more than 1,000 nested groups, very large patterns) and two cases of the
+parsed-size limit (`yaml.limits.parsed-size`). The tool reports them as not checked (exit 2).
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

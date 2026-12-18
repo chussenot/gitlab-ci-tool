@@ -74,7 +74,7 @@ All tasks and tools: `docs/reference/harness.md`.
 
 An offline, deterministic Go reimplementation of how GitLab parses, composes and
 validates `.gitlab-ci.yml`, keeping the provenance of every value. It never runs a
-pipeline. Slices 0-3 work (the slice 3 exit gate is open): `cmd/gitlab-ci-tool` composes local files (stages 1-5),
+pipeline. Slices 0-3 work: `cmd/gitlab-ci-tool` composes local files (stages 1-5),
 validates the entries (stage 6), expands `parallel` (stage 7), runs the logical checks (stage 8)
 and builds GitLab's `Result#builds`, compared at O3; it has `check`, `dump`, `includes`,
 `explain`, `trace`, `where-used` and `version`; what it does not reproduce yet (expressions,
