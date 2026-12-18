@@ -154,3 +154,37 @@ func TestRevLockStore(t *testing.T) {
 		t.Errorf("Get = %q, %v; want the committed object", b, err)
 	}
 }
+
+// TestDiffRevNoNetwork extends TestNoNetwork to the git source: in a
+// blob:none clone of a file:// remote, diff --rev reads the commits' blobs
+// it has and fails on those it lacks, as an unreadable source, never by
+// fetching them; an inherited GIT_DIR does not redirect the read.
+func TestDiffRevNoNetwork(t *testing.T) {
+	src := templateRepo(t)
+	dst := filepath.Join(t.TempDir(), "clone")
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+		return string(out)
+	}
+	git("-C", src, "config", "uploadpack.allowFilter", "true")
+	git("clone", "-q", "--filter=blob:none", "file://"+src, dst) // checks out HEAD's blobs only
+	before := git("-C", dst, "count-objects", "-v")
+	got := runIn(t, dst, "diff", "--rev", "HEAD~1..HEAD")
+	if got.code != 2 || !strings.Contains(got.stderr, "templates/base.yml") {
+		t.Errorf("HEAD~1's blob is missing, want exit 2 naming it:\n%s", transcript(got))
+	}
+	if after := git("-C", dst, "count-objects", "-v"); after != before {
+		t.Errorf("git fetched objects:\n%s\nthen\n%s", before, after)
+	}
+	other := gitRepo(t, map[string]string{"README": "no configuration here\n"})
+	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
+	if got := runIn(t, dst, "diff", "--rev", "HEAD..HEAD"); got.code != 0 || !strings.Contains(got.stdout, "No difference") {
+		t.Errorf("HEAD..HEAD under an inherited GIT_DIR:\n%s", transcript(got))
+	}
+}

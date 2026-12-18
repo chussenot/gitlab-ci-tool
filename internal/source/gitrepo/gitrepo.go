@@ -15,6 +15,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"sort"
 	"strings"
@@ -88,9 +89,16 @@ func Open(ctx context.Context, dir, rev string) (*Repo, error) {
 	return r, nil
 }
 
-// git runs git in dir and returns its standard output.
+// git runs git in dir and returns its standard output. It reads the
+// repository at dir and nothing else, offline: every inherited GIT_*
+// variable (GIT_DIR, GIT_OBJECT_DIRECTORY, GIT_CONFIG_*, ...) is dropped, no
+// transport is allowed, so an object a partial clone lacks is an error, not
+// a fetch, and no terminal prompt is shown. The commands used (rev-parse,
+// ls-tree, cat-file blob) read no index and run no hook, pager, textconv or
+// external diff; core.fsmonitor is turned off all the same.
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "-c", "core.fsmonitor=false"}, args...)...)
+	cmd.Env = gitEnv(os.Environ())
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -98,6 +106,21 @@ func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(stderr.String()))
 	}
 	return out, nil
+}
+
+// gitEnv is environ without its GIT_* variables, plus the offline guards.
+// A deny-list, not an allow-list: git on Windows needs SystemRoot and the
+// like, and HOME, XDG_CONFIG_HOME and the system config keep safe.directory.
+func gitEnv(environ []string) []string {
+	env := make([]string, 0, len(environ)+4)
+	for _, kv := range environ {
+		if !strings.HasPrefix(strings.ToUpper(kv), "GIT_") {
+			env = append(env, kv)
+		}
+	}
+	// A git without GIT_NO_LAZY_FETCH (before 2.44) starts the lazy fetch,
+	// and GIT_ALLOW_PROTOCOL stops it at the transport.
+	return append(env, "GIT_ALLOW_PROTOCOL=none", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
 }
 
 // Fetch implements source.Resolver.

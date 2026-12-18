@@ -12,6 +12,19 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 )
 
+// gitIn runs git in dir, without the user's configuration, and returns its
+// output.
+func gitIn(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return string(out)
+}
+
 // repo commits a.yml, ci/b.yml, a link to a.yml and a link to ci/, then
 // changes a.yml in the working tree and adds an untracked file.
 func repo(t *testing.T) string {
@@ -20,14 +33,7 @@ func repo(t *testing.T) string {
 		t.Skip("git is not installed")
 	}
 	dir := t.TempDir()
-	run := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
+	run := func(args ...string) { gitIn(t, dir, args...) }
 	write := func(name, content string) {
 		p := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -89,5 +95,44 @@ func TestRepo(t *testing.T) {
 	}
 	if _, err := Open(ctx, t.TempDir(), "HEAD"); err == nil || errors.As(err, &re) {
 		t.Errorf("no repository: %v, want another error", err)
+	}
+}
+
+// TestPartialCloneNoFetch: in a blob:none clone of a file:// remote, a blob
+// the clone lacks is a read error, and git fetches nothing.
+func TestPartialCloneNoFetch(t *testing.T) {
+	src := repo(t)
+	gitIn(t, src, "config", "uploadpack.allowFilter", "true")
+	dst := filepath.Join(t.TempDir(), "clone")
+	gitIn(t, src, "clone", "-q", "--no-checkout", "--filter=blob:none", "file://"+src, dst)
+	before := gitIn(t, dst, "count-objects", "-v")
+	ctx := context.Background()
+	r, err := Open(ctx, dst, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.Local(ctx, r, "a.yml"); !errors.Is(err, source.ErrRead) {
+		t.Errorf("a.yml in a partial clone: %v, want %v", err, source.ErrRead)
+	}
+	if after := gitIn(t, dst, "count-objects", "-v"); after != before {
+		t.Errorf("git fetched objects:\n%s\nthen\n%s", before, after)
+	}
+}
+
+// TestInheritedGitEnvIgnored: GIT_DIR and GIT_WORK_TREE naming another
+// repository do not redirect the read.
+func TestInheritedGitEnvIgnored(t *testing.T) {
+	dir, other := repo(t), t.TempDir()
+	gitIn(t, other, "init", "-q")
+	gitIn(t, other, "commit", "-q", "--allow-empty", "-m", "other")
+	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
+	t.Setenv("GIT_WORK_TREE", other)
+	ctx := context.Background()
+	r, err := Open(ctx, dir, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f, err := source.Local(ctx, r, "a.yml"); err != nil || string(f.Bytes) != "committed\n" {
+		t.Errorf("a.yml: %+v, %v; want the bytes of the repository at dir", f, err)
 	}
 }

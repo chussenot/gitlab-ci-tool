@@ -170,7 +170,10 @@ after GitLab's entries: `default:` and `inherit:` are applied, so a change to a 
 template shows on every job it reaches. `diff --rev A..B [FILE]` compares the entry file
 (default `.gitlab-ci.yml`) at two git revisions of the repository at the root: the entry,
 its local includes, the lockfile and its store are read from each commit through `git`,
-never from the working tree. An unknown revision is a usage error (exit 3).
+never from the working tree. An unknown revision is a usage error (exit 3). `git` runs
+offline and on that repository only: inherited `GIT_*` variables (`GIT_DIR`, ...) are
+ignored, and a file whose content a partial clone lacks is an unreadable source (`SRC004`,
+exit 2), never fetched.
 
 Values are compared, not text: a key moved to an included file, or keys in another order,
 is no difference. Jobs, hidden jobs included, are compared by name, in `B`'s order then the
