@@ -9,7 +9,7 @@ stage 1 for each file, before that file's own `include:` list is expanded; §4: 
 `diff` and the global flags). The derivations `interpolate` and `input-default` already exist
 in [provenance.md §3](../../../docs/explanation/provenance.md). The offline rule is
 [ADR-0005](../../../docs/explanation/decisions/0005-explicit-external-resolution.md); the
-lockfile format is [ADR-0013](../../../docs/explanation/decisions/0013-lockfile-format.md)
+lockfile format is [ADR-0014](../../../docs/explanation/decisions/0014-lockfile-format.md)
 (proposed by this change). Earlier changes are built on and not restated: certainty and the
 two views (ADR-0006), first-error selection of includes (`local-includes`), the CI Lint format.
 
@@ -132,9 +132,9 @@ So `rubycompat/fnmatch` is ported for rules, and the `local-includes` spec gains
 requirement slice 1 built. `gct-80f` keeps its acceptance (an fnmatch table recorded from Ruby,
 wildcard fixtures pass); `gct-jde` uses its fnmatch.
 
-### D8. The lockfile pins requests, not edges (ADR-0013, proposed)
+### D8. The lockfile pins requests, not edges (ADR-0014, proposed)
 
-ADR-0013 refines ADR-0005 decision 2: one entry per external request after variable
+ADR-0014 refines ADR-0005 decision 2: one entry per external request after variable
 expansion, keyed canonically; content in `.gitlab-ci-tool/store/sha256/<hex>`; GitLab-visible
 failures recorded as outcomes so `check` reproduces their messages offline; transient
 failures never locked; timestamps excluded from comparisons. The `lockfile` spec gives every
@@ -207,7 +207,7 @@ semantics (1 = differ), which would collide with "certain error".
 - [The component `FetchService` is not in the oracle's checkout (`app/services/` is
   partial)] → component cases are recorded with the oracle's stubbed service from the lock
   entry, and messages that only the service produces are taken from recordings.
-- [The lockfile adds a committed store directory] → accepted (ADR-0013); `lock` prunes
+- [The lockfile adds a committed store directory] → accepted (ADR-0014); `lock` prunes
   objects no entry references.
 - [Expression coverage decides how many `include:rules` cases complete] → D5: `TOOL` outside
   the subset; slice 5 completes it.
@@ -226,7 +226,7 @@ lockfile is new.
   and `~latest` and require a full version or SHA in the lockfile) would change only `lock`'s
   resolution and what it refuses; the `lockfile` and `external-includes` requirements hold
   for all three.
-- **ADR-0013 acceptance (owner).** The lockfile format, the separate store and keying by
+- **ADR-0014 acceptance (owner).** The lockfile format, the separate store and keying by
   request are proposed; `gct-b79` should not start before the owner accepts or amends them.
 - **Context file scope.** Slice 5 extends the `--context` schema (`simulate`); its versioning
   rule is set here (unknown field is a usage error, `schema` names the version). Whether the

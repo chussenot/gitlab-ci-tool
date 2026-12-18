@@ -1,10 +1,10 @@
 ---
-title: "ADR-0013: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store"
+title: "ADR-0014: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store"
 description: "Format, versioning and integrity of .gitlab-ci-tool.lock: one entry per external request, content kept by sha256 beside it, GitLab-visible failures recorded as outcomes."
 audience: contributors
 ---
 
-# ADR-0013: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store
+# ADR-0014: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store
 
 - Status: proposed
 - Date: 2026-12-18

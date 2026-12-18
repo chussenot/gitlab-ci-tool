@@ -9,7 +9,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 ## 1. Specify the slice (gct-vsa)
 
 - [x] 1.1 Write proposal, design and the ten capability deltas of this change from the Ruby at the pin and the research notes; verify `openspec validate add-inputs-includes-lockfile --strict` passes
-- [x] 1.2 Specify the lockfile field by field and draft ADR-0013 as `proposed` (index and nav); verify every field of the ADR's table is in the `lockfile` spec
+- [x] 1.2 Specify the lockfile field by field and draft ADR-0014 as `proposed` (index and nav); verify every field of the ADR's table is in the `lockfile` spec
 - [x] 1.3 Map every task group to a bead of `gct-f1m`; verify no group lacks a bead id
 
 ## 2. Decide how component versions are resolved (gct-3i4)
@@ -61,7 +61,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 11. Implement the lockfile, external sources and the lock command (gct-b79)
 
-- [ ] 11.1 Implement the lockfile reader and writer and the content store exactly as the `lockfile` spec lists the fields (after the owner accepts ADR-0013), and the `lock` source with digest verification; verify the canonical-form, version and mismatch scenarios
+- [ ] 11.1 Implement the lockfile reader and writer and the content store exactly as the `lockfile` spec lists the fields (after the owner accepts ADR-0014), and the `lock` source with digest verification; verify the canonical-form, version and mismatch scenarios
 - [ ] 11.2 Implement `check`'s handling of missing, failed, stale and unused entries and `--locked`; verify the `check-lock-stale` golden and that no failure ever makes a network call (failing transport)
 - [ ] 11.3 Implement the `http`, `gitlab` and `gitrepo` sources and the `lock` command with `--allow-network`, `--offline`, `--allow-private-network` and `--token-env`; verify the `lock-*` goldens, determinism apart from timestamps, and a `/security-review` of the `http` source with its findings closed
 
