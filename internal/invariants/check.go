@@ -24,7 +24,10 @@ const (
 	InvMonotonic          = "monotonic"
 	// InvMonotonicKey is InvMonotonic's path check on a map key node.
 	InvMonotonicKey = "monotonic-key"
-	InvDiag         = "diag"
+	// InvReference is a resolved (or failed) !reference whose derivation
+	// does not reach the derivation of the tag it replaced.
+	InvReference = "reference"
+	InvDiag      = "diag"
 )
 
 // Violation is one broken invariant.
@@ -229,8 +232,31 @@ func (c *checker) snapshot(sn engine.Snapshot, prev *snap) *snap {
 	}
 	if prev != nil {
 		c.monotonic(vis, cur, prev)
+		if s == prov.StageReferenced {
+			c.reference(vis, prev)
+		}
 	}
 	return cur
+}
+
+// reference checks that a value replacing a !reference keeps the tag's own
+// derivation (its extends or << route) among its inputs.
+func (c *checker) reference(vis []visit, prev *snap) {
+	for _, v := range vis {
+		p, ok := prev.byID[v.id]
+		d := v.node.Derivation()
+		if v.key || !ok || p.Kind() != tree.KindRef || d == nil || d.Op() != prov.OpReference {
+			continue
+		}
+		reached := false
+		d.Walk(prov.InputEdges, func(x *prov.Derivation) bool {
+			reached = reached || x == p.Derivation()
+			return !reached
+		})
+		if !reached {
+			c.add(InvReference, prov.StageReferenced, v.path, "resolved !reference does not reach the tag's derivation %s", p.Derivation())
+		}
+	}
 }
 
 // derivation checks one reachable derivation: stage, op, positions, lexeme,

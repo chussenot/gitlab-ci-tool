@@ -124,7 +124,9 @@ type Derivation struct {
 Derivations form a DAG whose leaves are `OpParse` derivations pointing at source positions.
 This is "why-provenance" in database terms: the set of leaves reachable through `Inputs` is
 exactly the set of original values that contributed to the final value; the `Shadowed` edges
-are the definitions that lost.
+are the definitions that lost. The one exception is the second input of `reference` (below):
+the `!reference` tag's own derivation is kept so its route stays visible, but the tag did not
+write the value, so `Derivation.Origins` does not follow it.
 
 ## 3. Operations
 
@@ -140,7 +142,7 @@ are the definitions that lost.
 | `include-merge` | included | Documents are deep-merged into the root | the merged maps | – | document order |
 | `override` | included, loaded, extended, injected, composed, normalized | A deep-merge replaces a non-map value | the winning value | the losing value(s) | which operation caused it |
 | `extends` | extended | A job inherits a key from an `extends` base | base value | – | base job, full chain |
-| `reference` | referenced | `!reference [a, b]` is replaced | target value | – | reference path, tag position |
+| `reference` | referenced | `!reference [a, b]` is replaced | target value, then the tag's own derivation (the `extends` or `<<` route that brought the tag to the job; not an origin) | – | reference path, tag position |
 | `flatten` | entry (`composed`) | A keyword's nested sequences are flattened when its value is built (`script`, `rules`, `stages`) | the nested sequences | – | nesting depth |
 | `inject` | merged, composed, normalized | The engine synthesises a value GitLab also synthesises (`.pre`/`.post` stages, default stage list, `when: on_success`) | – | – | GitLab source reference |
 | `default` | composed | A job inherits a key from `default:` | the `default:` value | – | key, `inherit:default` decision |
@@ -168,7 +170,7 @@ an include, an `extends` chain, a YAML merge key or `default:`.
 | Was it inherited through `extends`? | An `extends` derivation on the path from the node to its leaves; `Detail` names the chain. |
 | Was it overridden by another definition? | `Shadowed` of the node's `override` derivation (and recursively of its inputs). |
 | Was it generated or transformed by the parser? | `alias`, `yaml-merge`, `coerce`, `interpolate` derivations. |
-| Which original values contributed to the final result? | All leaves reachable through `Inputs`. |
+| Which original values contributed to the final result? | All leaves reachable through `Inputs` (`Derivation.Origins`, which skips a `!reference` tag's route). |
 | Why does this job use this image? | `trace --job J --key image`: render the derivation DAG of `jobs.J.image`. |
 | Where does this variable come from? | `trace --job J --variable V`: global vs job vs `default` vs matrix vs `rules:variables`, with positions. Runtime sources (project/group/instance variables) are explicit inputs to the simulation, labelled as such. |
 | Why is this job included or excluded? | Not provenance of a value but of a *decision*: see §5. |

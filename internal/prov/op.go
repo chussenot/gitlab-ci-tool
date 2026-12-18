@@ -49,8 +49,10 @@ const (
 	// OpExtends: a job inherited a key from an extends base. Input: the base
 	// value. Detail: ExtendsDetail.
 	OpExtends
-	// OpReference: !reference [a, b] replaced. Input: the target value.
-	// Detail: ReferenceDetail.
+	// OpReference: !reference [a, b] replaced. Inputs: the target value, then
+	// (for a resolved reference) the !reference node's own derivation, the
+	// route (extends, <<) by which the tag reached its position; that second
+	// input is not an origin of the value. Detail: ReferenceDetail.
 	OpReference
 	// OpFlatten: a keyword's nested sequences flattened when the entry builds
 	// its value (script, rules, stages; the entry stage, StageComposed).

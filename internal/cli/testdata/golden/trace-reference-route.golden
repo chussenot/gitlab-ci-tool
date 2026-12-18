@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+job viaextends at .gitlab-ci.yml:7:1
+own file .gitlab-ci.yml
+  extends = ".a"
+    written at  .gitlab-ci.yml:8:12
+reference ".x".script at .gitlab-ci.yml:4:11
+  script[0] = "x"
+    within      viaextends.script: !reference ".x".script at .gitlab-ci.yml:4:11
+    within      viaextends.script: extends viaextends → .a (.gitlab-ci.yml:8:12)
+    written at  .gitlab-ci.yml:2:12
+--- stderr ---

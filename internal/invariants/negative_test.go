@@ -186,6 +186,24 @@ func TestCaught(t *testing.T) {
 	}
 }
 
+// TestCaughtReference drops the tag's route from a resolved !reference that
+// reached its job through extends.
+func TestCaughtReference(t *testing.T) {
+	in := input{files: map[string]string{".gitlab-ci.yml": ".x:\n  script: [x]\n.a:\n  script: !reference [.x, script]\nviaextends:\n  extends: .a\n"}}
+	res := in.run()
+	if vs := invariants.Check(res); len(vs) != 0 {
+		t.Fatalf("the reference sample breaks invariants: %v", vs)
+	}
+	for i, sn := range res.Snapshots {
+		if sn.Stage == prov.StageReferenced {
+			res.Snapshots[i].Root = setAt(t, sn.Root, "viaextends.script", withDeriv(func(d *prov.Derivation) *prov.Derivation {
+				return respec(d, func(s *prov.Spec) { s.Inputs = s.Inputs[:1] })
+			}))
+		}
+	}
+	expect(t, invariants.Check(res), invariants.InvReference, "viaextends.script")
+}
+
 // TestOutputsShowProvenance: the bytes the determinism test compares carry
 // the provenance, so a derivation that changed between runs would show.
 func TestOutputsShowProvenance(t *testing.T) {
