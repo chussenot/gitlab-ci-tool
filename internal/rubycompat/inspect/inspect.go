@@ -9,6 +9,9 @@
 // tree.Inspect walks the values and rubycompat/rstr writes Strings and
 // Symbols. This package is the entry point named after Ruby's method.
 //
+// Value and ToS are checked against tables recorded from Ruby 3.3.14 and 3.4.13
+// (testdata/regen.rb, testdata/cases-*.json).
+//
 // It is layer L0 (rubycompat/*): it imports tree, rubycompat/rstr and the
 // standard library.
 package inspect
@@ -41,3 +44,17 @@ func Binary(b []byte) string { return rstr.Binary(b) }
 // Symbol returns the inspect form of the Symbol named name: :name when name
 // is a symbol Ruby can write bare, :"..." otherwise.
 func Symbol(name string) string { return rstr.Symbol(name) }
+
+// ToS returns n.to_s as Ruby writes it, the call interpolation makes on a
+// value (`block.value.to_s`): "" for nil, the text of a String, Symbol or
+// binary String, the decimal form of an Integer, Float#to_s ("1.0e+16",
+// "Infinity", "NaN", "-0.0"), "true"/"false", and for an Array or Hash its
+// inspect (Array#to_s and Hash#to_s are #inspect), written for Ruby 3.4 when
+// ruby34 is set. ok is false for a Ref, as for Value; the string then holds
+// tree.ReferenceToS.
+func ToS(n *tree.Node, ruby34 bool) (s string, ok bool) {
+	if k := n.Resolve().Kind(); k == tree.KindSeq || k == tree.KindMap || k == tree.KindRef {
+		return tree.Inspect(n, ruby34)
+	}
+	return tree.KeyStringRuby(n, ruby34), true
+}
