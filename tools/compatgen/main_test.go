@@ -33,6 +33,8 @@ func TestStatus(t *testing.T) {
 		// still Not implemented, with the evidence.
 		{"matches so far", []caseResult{{Status: "not-implemented", NotCompared: []string{"stages", "jobs"}}, {Status: "not-implemented", NotCompared: []string{"jobs"}}, {Status: "not-implemented"}},
 			"Not implemented (2 of 3 cases match so far, jobs, stages not compared yet)"},
+		{"all match so far", []caseResult{{Status: "not-implemented", NotCompared: []string{"stages", "jobs"}}, {Status: "not-implemented", NotCompared: []string{"jobs"}}},
+			"Composition matches, validation pending (2 of 2 cases match so far, jobs, stages not compared yet)"},
 		{"some pass, some match so far", []caseResult{pass(no()), {Status: "not-implemented", NotCompared: []string{"jobs"}}},
 			"Partial (1 of 2 cases pass; 1 of 2 cases match so far, jobs not compared yet)"},
 		{"a failure blocks Implemented", []caseResult{pass(yes()), pass(no()), {Status: "fail"}}, "Partial (2 of 3 cases pass)"},

@@ -642,3 +642,30 @@ func TestOwnTestdata(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+func TestCompareMaskedPaths(t *testing.T) {
+	job := func(reports, script string) Value {
+		return NewObject(Member{"script", NewString(script)},
+			Member{"artifacts", NewObject(Member{"reports", NewString(reports)}, Member{"name", NewString("n")})})
+	}
+	merged := func(reports, script string) Value {
+		return NewObject(Member{"stages", NewArray(NewString("test"))}, Member{"j", job(reports, script)})
+	}
+	exp := &Expected{Merged: merged("a", "x")}
+	run := func(got Value) []string {
+		return Compare(exp, Observed{Implemented: FieldMerged, Merged: got, MaskedPaths: []string{"artifacts:reports"}}).Mismatches
+	}
+	if m := run(merged("b", "x")); len(m) != 0 {
+		t.Errorf("difference under a masked path must not fail: %v", m)
+	}
+	if m := run(merged("a", "y")); len(m) != 1 {
+		t.Errorf("unrelated difference must fail: %v", m)
+	}
+	swapped := NewObject(Member{"j", job("a", "x")}, Member{"stages", NewArray(NewString("test"))})
+	if m := run(swapped); len(m) != 1 {
+		t.Errorf("key order outside the mask must still be compared: %v", m)
+	}
+	if m := Compare(exp, Observed{Implemented: FieldMerged, Merged: merged("b", "x")}).Mismatches; len(m) != 1 {
+		t.Errorf("no mask: %v", m)
+	}
+}

@@ -101,9 +101,7 @@ func (LocalEngine) Run(c *Case) Observed {
 		return unsupported
 	}
 	claimed := FieldYAMLError | FieldMerged | FieldIncludes
-	if len(entryrewrite.Keys(merged)) > 0 {
-		claimed = FieldYAMLError | FieldIncludes
-	}
+	masked := entryrewrite.Keys(merged)
 	incs := res.Graph.Includes()
 	items := make([]Value, len(incs))
 	str := func(s string) Value {
@@ -132,6 +130,7 @@ func (LocalEngine) Run(c *Case) Observed {
 	return Observed{
 		Implemented: claimed,
 		Merged:      mv,
+		MaskedPaths: masked,
 		Includes:    NewArray(items...),
 	}
 }

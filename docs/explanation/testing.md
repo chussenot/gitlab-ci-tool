@@ -105,7 +105,9 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 
 - **Implemented**: every case for the feature passes, the feature has at least one valid
   and one invalid case, and there are no known differences.
-- **Not implemented** is also what a case reports when it matches on every field the tool
+- **Composition matches, validation pending** is the state of a feature whose cases all match on every
+  field the tool computes while the recordings hold fields it does not compare yet.
+- **Not implemented**: no case matches on the fields computed. A single case reports *not implemented* when it matches on every field the tool
   computes but the recording holds a field the tool does not compare. A case passes only when
   every recorded field is compared and equal ([fixture format](../reference/fixture-format.md#comparison)).
   A valid configuration records `valid`, `stages`, `jobs` and the rest, which need keyword
