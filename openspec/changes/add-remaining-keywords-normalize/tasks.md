@@ -63,15 +63,15 @@ is copied.
 
 ## 11. Implement the logical checks of slice-3 keywords (gct-moy)
 
-- [ ] 11.1 Run `internal/logic` on the normalised jobs, skip it after a normaliser error, and drop the parallel `TOOL`s; verify the slice-2 `logic.*` cases still pass and a dependency on a `parallel` job is now certain
-- [ ] 11.2 Port the need-name length check, `validate_dynamic_child_pipeline_dependencies!`, `validate_job_pages_publish!` and the once-per-stage check of shared needs lists; verify the `logic.*` cases: the first error equals GitLab's and later ones appear only in the extended view
-- [ ] 11.3 Add the EE `identity` check from recordings, `TOOL` until group 3 lands; verify its cases with `edition: ee`
+- [x] 11.1 Run `internal/logic` on the normalised jobs, skip it after a normaliser error, and drop the parallel `TOOL`s; verify the slice-2 `logic.*` cases still pass and a dependency on a `parallel` job is now certain
+- [x] 11.2 Port the need-name length check, `validate_dynamic_child_pipeline_dependencies!`, `validate_job_pages_publish!` and the once-per-stage check of shared needs lists; verify the `logic.*` cases: the first error equals GitLab's and later ones appear only in the extended view
+- [x] 11.3 Add the EE `identity` check from recordings, `TOOL` until group 3 lands; verify its cases with `edition: ee`
 
 ## 12. Wire stages 7–8 and compare Result#builds (gct-mg7)
 
-- [ ] 12.1 Run stage 7 in the engine, register the `NRM` codes and regenerate the diagnostics page; implement `dump --stage normalized`; verify a golden per exit code
-- [ ] 12.2 Build `stages` and `jobs` as `Result#build_attributes` does, with derivations, EE attributes from recordings; verify the recorded plain-job build and provenance invariants on every case
-- [ ] 12.3 Compare `stages` and `jobs` in the runner and drop the pass-at-O2 status for complete runs; verify O3 on the slice-3 fixtures and no `not_compared` on any passing case
+- [x] 12.1 Run stage 7 in the engine, register the `NRM` codes and regenerate the diagnostics page; implement `dump --stage normalized`; verify a golden per exit code
+- [x] 12.2 Build `stages` and `jobs` as `Result#build_attributes` does, with derivations, EE attributes from recordings; verify the recorded plain-job build and provenance invariants on every case
+- [x] 12.3 Compare `stages` and `jobs` in the runner and drop the pass-at-O2 status for complete runs; verify O3 on the slice-3 fixtures and no `not_compared` on any passing case
 
 ## 13. Separate uncertain errors in the CI Lint format (gct-auo.16)
 

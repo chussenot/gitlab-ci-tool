@@ -17,7 +17,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | Command | Effect |
 |---|---|
 | `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). A later stage (`injected`, `normalized`) is not implemented: exit 3 |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
 | `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
@@ -92,9 +92,11 @@ the merged configuration and exits 1.
 ## What `check` does not check
 
 `check` checks the stages in [Architecture](../explanation/architecture.md): loading,
-includes, `extends`, `!reference`, the entries of the core keywords (`KEY` codes) and the
-logical checks (`LOG001` to `LOG014`: the job's stage exists, `needs` and `dependencies`
-point to jobs in current or prior stages, `environment:on_stop`, cycles in `needs`).
+includes, `extends`, `!reference`, the entries of the core keywords (`KEY` codes), the
+expansion of `parallel` (`NRM001`: an undefined `$[[ matrix.NAME ]]` in `needs`) and the
+logical checks on the expanded jobs (`LOG001` to `LOG015`: the job's stage exists, `needs`
+and `dependencies` point to jobs in current or prior stages, `environment:on_stop`,
+`pages:publish`, cycles in `needs`).
 What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not checked`
 (`not_checked` in JSON) and answers with exit 2, never 0:
 
@@ -104,9 +106,9 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
   against GitLab's schema, with GitLab's messages;
-- the `parallel` of a need;
+- EE's logical check of `identity`;
 - the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`, `secrets`,
-  `coverage`, the content of `trigger`, `parallel`, `publish`, `identity`,
+  `coverage`, the content of `trigger`, `publish`, `identity`,
   `dast_configuration`, `inputs`, and the other keys of `keyword.other`;
 - includes the tool does not resolve (`remote`, `project`, `template`, `component`).
 
