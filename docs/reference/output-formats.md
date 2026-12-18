@@ -253,7 +253,7 @@ $ gitlab-ci-tool check --format json
 | `exit_code` | The exit code of the process |
 | `complete` | `false` when an unsupported feature or an unreadable source was met |
 | `gitlab_view` | What GitLab would report: `[{"severity", "message", "certain"}]` |
-| `not_checked` | One string per `TOOL` diagnostic that made the analysis incomplete, in order; `[]` when there is none. A non-empty list goes with `verdict` `incomplete` |
+| `not_checked` | One string per diagnostic that made the analysis incomplete (a `TOOL`, or a source that could not be read or decoded), in order; `[]` when there is none. A non-empty list goes with `verdict` `incomplete` |
 
 `check --format gitlab` has its own shape, not the envelope: see the
 [command line](cli.md#check---format-gitlab).

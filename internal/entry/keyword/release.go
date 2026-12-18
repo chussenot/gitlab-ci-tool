@@ -114,7 +114,11 @@ const (
 
 // isoExtended is the extended calendar form Date._iso8601 reads:
 // YYYY-MM-DD with an optional time and zone.
-var isoExtended = regexp.MustCompile(`(?i)^\s*(\d{4})-(\d{2})-(\d{2})(?:[t ](\d{2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?(z|[-+]\d{2}(?::?\d{2})?)?)?\s*$`)
+var isoExtended = regexp.MustCompile(`(?i)^\s*(\d{4})-(\d{2})-(\d{2})(?:t(\d{2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?(z|[-+]\d{2}(?::?\d{2})?)?)?\s*$`)
+
+// isoSpaced is a date, a space and more: only t separates date from time
+// (testdata/compat/keywords/kw-release-released-at-space-invalid.txtar).
+var isoSpaced = regexp.MustCompile(`^\s*\d{4}-\d{2}-\d{2} +\S`)
 
 // iso8601 says whether DateTime.iso8601 accepts s.
 // shortcut: only the extended calendar form is decided; a string that cannot
@@ -129,6 +133,9 @@ func iso8601(s string) int {
 		return isoInvalid
 	}
 	m := isoExtended.FindStringSubmatch(s)
+	if m == nil && isoSpaced.MatchString(s) {
+		return isoInvalid
+	}
 	if m == nil {
 		return isoUnknown
 	}

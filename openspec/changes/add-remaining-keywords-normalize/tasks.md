@@ -15,18 +15,18 @@ is copied.
 
 ## 2. Record EE keywords with the EE oracle (gct-1xd)
 
-- [ ] 2.1 Boot the tier-1 oracle with EE code loaded and record one `secrets:` case; verify its stamp says `edition: ee`
-- [ ] 2.2 Write the rule for what may be read and committed from `ee/` (nothing copied, behaviour from output only) in testing.md §3; verify it agrees with decision `gct-czm` and the `entry-ee` spec
+- [x] 2.1 Boot the tier-1 oracle with EE code loaded and record one `secrets:` case; verify its stamp says `edition: ee`
+- [x] 2.2 Write the rule for what may be read and committed from `ee/` (nothing copied, behaviour from output only) in testing.md §3; verify it agrees with decision `gct-czm` and the `entry-ee` spec
 
 ## 3. Fix the oracle crash on identity (gct-t3a.1)
 
-- [ ] 3.1 Make the oracle record `identity: google_cloud` instead of raising `NameError` on `Gitlab::Settings` (through `Gitlab::Saas.enabled?`); verify an `identity` case records its errors with `edition: ee`
+- [x] 3.1 Make the oracle record `identity: google_cloud` instead of raising `NameError` on `Gitlab::Settings` (through `Gitlab::Saas.enabled?`); verify an `identity` case records its errors with `edition: ee`
 
 ## 4. Record slice-3 fixtures (gct-d74)
 
-- [ ] 4.1 Add valid and invalid cases for each keyword of the `entry-job-options`, `entry-trigger`, `entry-parallel` and `schema-validated-keys` specs, hand-written or mined from `spec/` and `lib/`; verify each feature id has both
-- [ ] 4.2 Add hand-written cases for every scenario of the `normalization` and `logical-validation` specs (numbered and matrix expansion, needs and dependencies rewriting, matrix interpolation, the joined normaliser error, need name length, `trigger:include` jobs, `pages:publish`, shared needs lists, cycles through generated names) and a 200-instance matrix; verify `jobs` (`Result#builds`) is recorded for every valid case
-- [ ] 4.3 Record the EE cases of the `entry-ee` spec with the oracle of group 2; verify their stamps and that no input comes from `ee/` or `doc/`
+- [x] 4.1 Add valid and invalid cases for each keyword of the `entry-job-options`, `entry-trigger`, `entry-parallel` and `schema-validated-keys` specs, hand-written or mined from `spec/` and `lib/`; verify each feature id has both
+- [x] 4.2 Add hand-written cases for every scenario of the `normalization` and `logical-validation` specs (numbered and matrix expansion, needs and dependencies rewriting, matrix interpolation, the joined normaliser error, need name length, `trigger:include` jobs, `pages:publish`, shared needs lists, cycles through generated names) and a 200-instance matrix; verify `jobs` (`Result#builds`) is recorded for every valid case
+- [x] 4.3 Record the EE cases of the `entry-ee` spec with the oracle of group 2; verify their stamps and that no input comes from `ee/` or `doc/`
 
 ## 5. Tag blocked cases by feature (gct-auo.20)
 
@@ -40,15 +40,15 @@ is copied.
 
 ## 7. Implement the remaining entries (gct-d4r)
 
-- [ ] 7.1 Port `Release` (with `Assets`, `Links`), `Pages`, `Publish`, `Coverage`, `Hooks`, `IdToken`, `JobInput`/`BaseInput` (structure; typing `TOOL`), and the `release` in-place rewrite of `merged`; verify the `entry-job-options` scenarios and that the slice-2 `release:assets` mask is gone
-- [ ] 7.2 Port `Trigger` (all strategies), `Trigger::Forward`, `Includes`, `Include`, `Include::Rules` and `Rule` for both `trigger:include` and the root `include`; verify the `entry-trigger` scenarios, the lint wildcard case among them
-- [ ] 7.3 Port `Product::Parallel`, `Matrix`, `Variables`, `MatrixValue` on jobs, bridges and needs, with aliases `TOOL` when their flag is on; verify the `entry-parallel` scenarios
+- [x] 7.1 Port `Release` (with `Assets`, `Links`), `Pages`, `Publish`, `Coverage`, `Hooks`, `IdToken`, `JobInput`/`BaseInput` (structure; typing `TOOL`), and the `release` in-place rewrite of `merged`; verify the `entry-job-options` scenarios and that the slice-2 `release:assets` mask is gone
+- [x] 7.2 Port `Trigger` (all strategies), `Trigger::Forward`, `Includes`, `Include`, `Include::Rules` and `Rule` for both `trigger:include` and the root `include`; verify the `entry-trigger` scenarios, the lint wildcard case among them
+- [x] 7.3 Port `Product::Parallel`, `Matrix`, `Variables`, `MatrixValue` on jobs, bridges and needs, with aliases `TOOL` when their flag is on; verify the `entry-parallel` scenarios
 - [ ] 7.4 Script the entry-class inventory of the `entry-parity` spec and run it in `mise run check`; verify every entry file at the pin is ported or listed as unsupported with a reason
 
 ## 8. Implement the JSON-schema keys (gct-2hn)
 
-- [ ] 8.1 Vendor the four pinned schema files (upstream path and commit recorded) and port the subset of `json_schemer` 2.4.0 they use, with its MIT notice, in a leaf package listed in `internal/archtest`; verify a test loads each schema and fails on a keyword the port lacks
-- [ ] 8.2 Check `run`, `executor_opts` (image and services) and the kubernetes schemas with the port, with the 64 KiB size limit of the kubernetes keys; verify the `schema-validated-keys` scenarios byte-exact and that the corpus cases blocked only by these keys pass
+- [x] 8.1 Vendor the four pinned schema files (upstream path and commit recorded) and port the subset of `json_schemer` 2.4.0 they use, with its MIT notice, in a leaf package listed in `internal/archtest`; verify a test loads each schema and fails on a keyword the port lacks
+- [x] 8.2 Check `run`, `executor_opts` (image and services) and the kubernetes schemas with the port, with the 64 KiB size limit of the kubernetes keys; verify the `schema-validated-keys` scenarios byte-exact and that the corpus cases blocked only by these keys pass
 
 ## 9. Implement the EE entries (gct-xi9)
 
@@ -57,8 +57,8 @@ is copied.
 
 ## 10. Implement normalisation (gct-e5d)
 
-- [ ] 10.1 Implement `internal/normalize` (L2, in `internal/archtest`): the identity case, numbered and matrix expansion in place, generated names, deep-merged attributes and variables; verify the `parallel.*` cases: names, order and variables equal GitLab's
-- [ ] 10.2 Rewrite needs (with need `parallel:matrix`) and dependencies, interpolate `$[[ matrix.NAME ]]` in needs, share equal needs lists, and join the de-duplicated errors as one `NRM` error; verify the `normalization` scenarios
+- [x] 10.1 Implement `internal/normalize` (L2, in `internal/archtest`): the identity case, numbered and matrix expansion in place, generated names, deep-merged attributes and variables; verify the `parallel.*` cases: names, order and variables equal GitLab's
+- [x] 10.2 Rewrite needs (with need `parallel:matrix`) and dependencies, interpolate `$[[ matrix.NAME ]]` in needs, share equal needs lists, and join the de-duplicated errors as one `NRM` error; verify the `normalization` scenarios
 - [ ] 10.3 Give generated values `matrix-expand` derivations and rewritten needs `normalize` derivations; verify `Derivation().Check()` on every value, `trace` naming the matrix row, and a 200-instance matrix within the benchmark budget
 
 ## 11. Implement the logical checks of slice-3 keywords (gct-moy)
@@ -84,7 +84,7 @@ is copied.
 
 ## 15. Document the slice (gct-2ak)
 
-- [ ] 15.1 Update the CLI, keyword and diagnostic references for the new keywords, `dump --stage normalized`, `uncertain_errors` and the `NRM` codes with the docs-curator agent; verify `mise run check-docs` and `mise run docs-build` pass and the matrix shows every keyword's real status
+- [x] 15.1 Update the CLI, keyword and diagnostic references for the new keywords, `dump --stage normalized`, `uncertain_errors` and the `NRM` codes with the docs-curator agent; verify `mise run check-docs` and `mise run docs-build` pass and the matrix shows every keyword's real status
 
 ## Workflow follow-up
 
