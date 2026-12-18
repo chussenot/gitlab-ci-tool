@@ -1,1 +1,1 @@
-{"valid":true,"errors":[],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  release:\n    tag_name: v1\n    description: d\n","includes":[]}
+{"valid":true,"errors":[],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  release:\n    tag_name: v1\n    description: d\n","includes":[],"jobs":[{"name":"a","stage":"test","before_script":[],"script":["echo"],"after_script":[],"tag_list":[],"only":{"refs":["branches","tags"]},"except":null,"environment":null,"when":"on_success","allow_failure":false,"needs":null}]}

@@ -17,10 +17,9 @@ import (
 // /projects/:id/ci/lint with the fixture's .gitlab-ci.yml as content),
 // recorded in testdata/gitlab-lint. On exit 0 and 1 the bytes are the API's;
 // on exit 2 GitLab says valid where the tool cannot, so only valid and
-// not_checked differ. The answers were recorded without include_jobs, so the
-// tool's jobs key is cut before comparing: its shape is NOT verified against
-// a live instance, only against lib/gitlab/ci/lint.rb applied to the
-// recorded Result#builds (TestLintEqualsRecordings, TestLintJobs).
+// not_checked differ and jobs is absent. The answers were recorded with
+// include_jobs=true, so jobs is
+// compared too.
 func TestLintEqualsGitLabAPI(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join(testdata, "gitlab-lint", "*.json"))
 	if err != nil || len(files) == 0 {
@@ -34,12 +33,6 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := runIn(t, fixture(name), "check", "--format", "gitlab")
-			// jobs is the last API key, and no JSON string holds an unescaped quote.
-			if i := strings.LastIndex(got.stdout, `,"jobs":`); i >= 0 {
-				got.stdout = got.stdout[:i] + "}\n"
-			} else if got.code != 2 {
-				t.Errorf("exit %d without jobs\n%s", got.code, got.stdout)
-			}
 			switch got.code {
 			case 0, 1:
 				if got.stdout != string(api) {
@@ -54,6 +47,7 @@ func TestLintEqualsGitLabAPI(t *testing.T) {
 					t.Errorf("exit 2 without valid false and a not_checked entry:\n%s", got.stdout)
 				}
 				delete(have, "not_checked")
+				delete(want, "jobs") // not printed when the analysis is incomplete
 				have["valid"] = want["valid"]
 				w, _ := json.Marshal(want)
 				h, _ := json.Marshal(have)
