@@ -13,14 +13,17 @@ import (
 
 // lintResult is API::Entities::Ci::Lint::Result, in its key order, without
 // `jobs` (Result#builds, slice 3), plus the tool's own not_checked, present
-// only when the analysis is incomplete (design D10).
+// only when the analysis is incomplete (design D10), and uncertain_errors,
+// the GitLab-view errors that are not certain, present only when not empty
+// (slice 3 design D8): errors holds certain errors only.
 type lintResult struct {
-	Valid      bool           `json:"valid"`
-	Errors     []string       `json:"errors"`
-	Warnings   []string       `json:"warnings"`
-	MergedYAML *string        `json:"merged_yaml"`
-	Includes   *[]lintInclude `json:"includes"`
-	NotChecked *[]string      `json:"not_checked,omitempty"`
+	Valid           bool           `json:"valid"`
+	Errors          []string       `json:"errors"`
+	Warnings        []string       `json:"warnings"`
+	MergedYAML      *string        `json:"merged_yaml"`
+	Includes        *[]lintInclude `json:"includes"`
+	NotChecked      *[]string      `json:"not_checked,omitempty"`
+	UncertainErrors []string       `json:"uncertain_errors,omitempty"`
 }
 
 // lintInclude is API::Entities::Ci::Lint::Result::Include (result/include.rb).
@@ -41,7 +44,9 @@ type lintInclude struct {
 func lintAnswer(s *session, code int) ([]byte, error) {
 	r := lintResult{Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
 	for _, d := range s.res.Diags.GitLabView() {
-		if d.IsError() {
+		if d.IsError() && !d.Certain {
+			r.UncertainErrors = append(r.UncertainErrors, d.GitLab)
+		} else if d.IsError() {
 			r.Errors = append(r.Errors, d.GitLab)
 		} else if len(r.Warnings) < gitlabversion.DefaultProfile().MaxWarnings { // Lint takes MAX_LIMIT warnings
 			r.Warnings = append(r.Warnings, d.GitLab)

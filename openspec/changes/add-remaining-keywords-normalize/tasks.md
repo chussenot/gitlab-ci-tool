@@ -74,7 +74,7 @@ is copied.
 
 ## 13. Separate uncertain errors in the CI Lint format (gct-auo.16)
 
-- [ ] 13.1 Put only certain errors in `errors` of `check --format gitlab` and the others in `uncertain_errors`; verify the 20 corpus templates no longer print `jobs config should contain at least one visible job` in `errors` and the certain-error golden is unchanged
+- [x] 13.1 Put only certain errors in `errors` of `check --format gitlab` and the others in `uncertain_errors`; verify the 20 corpus templates no longer print `jobs config should contain at least one visible job` in `errors` and the certain-error golden is unchanged
 
 ## 14. Show own-value rewrites in explain and trace (gct-auo.17)
 
