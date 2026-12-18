@@ -361,6 +361,23 @@ entries:
         lines: 64-199
       - path: ee/lib/ee/gitlab/ci/yaml_processor.rb
         lines: 17-29
+  - go: internal/normalize/normalize.go
+    note: "normalize_jobs, normalize_job, needs and dependencies rewriting with the shared needs lists, value-alias matching; the needs size limit (ci_check_limits_during_job_normalization) is not checked and job_name_mappings (EE policies) is not ported"
+    upstream:
+      - path: lib/gitlab/ci/config/normalizer.rb
+  - go: internal/normalize/strategy.go
+    note: "Factory, NumberStrategy, MatrixStrategy and MatrixValue as one instance type"
+    upstream:
+      - path: lib/gitlab/ci/config/normalizer/factory.rb
+      - path: lib/gitlab/ci/config/normalizer/number_strategy.rb
+      - path: lib/gitlab/ci/config/normalizer/matrix_strategy.rb
+      - path: lib/gitlab/ci/config/normalizer/matrix_value.rb
+  - go: internal/normalize/interpolate.go
+    note: "MatrixInterpolator with Normalizer#apply_matrix_interpolation, and String#gsub's replacement escapes"
+    upstream:
+      - path: lib/gitlab/ci/config/interpolation/matrix_interpolator.rb
+      - path: lib/gitlab/ci/config/normalizer.rb
+        lines: 95-112
   - go: internal/logic/dag.go
     note: "Dag with Ruby's TSort (each_strongly_connected_component_from), stopping at the first cycle"
     upstream:
