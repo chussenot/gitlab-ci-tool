@@ -467,8 +467,8 @@ func TestProvenance(t *testing.T) {
 	if d.Op() != prov.OpReference || d.Stage() != prov.StageReferenced {
 		t.Fatalf("derivation = %v", d)
 	}
-	if len(d.Inputs()) != 1 || d.Inputs()[0] != target.Derivation() {
-		t.Errorf("inputs = %v, want the referenced value's derivation", d.Inputs())
+	if len(d.Inputs()) != 2 || d.Inputs()[0] != target.Derivation() || d.Inputs()[1] != r.Derivation() {
+		t.Errorf("inputs = %v, want the referenced value's derivation, then the tag's", d.Inputs())
 	}
 	if pos, ok := d.Pos(); !ok || pos != r.Span() {
 		t.Errorf("pos = %v, %v, want the tag site %v", pos, ok, r.Span())
@@ -499,7 +499,7 @@ func TestProvenance(t *testing.T) {
 	out, _ = Resolve(in)
 	b, _ := out.Get(".b")
 	j, _ := out.Get("job")
-	if in := j.Derivation().Inputs(); len(in) != 1 || in[0] != b.Derivation() {
+	if in := j.Derivation().Inputs(); len(in) != 2 || in[0] != b.Derivation() {
 		t.Errorf("chain inputs = %v, want .b's derivation", in)
 	}
 }

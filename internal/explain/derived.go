@@ -122,7 +122,8 @@ type Override struct {
 // Derived is the history of one value: where it was written, the steps that
 // brought it to where it is, and what it replaced on the way.
 type Derived struct {
-	// Origins are the leaves reachable through inputs, in walk order.
+	// Origins are the leaves reachable through inputs (prov Origins), in
+	// walk order.
 	Origins []Origin `json:"origins"`
 	// Steps are the non-terminal derivations reachable through inputs, in
 	// depth-first pre-order (a step, then its inputs in order).
@@ -138,6 +139,10 @@ func (g *Graph) describe(d *prov.Derivation) Derived {
 	if d == nil {
 		return out
 	}
+	origins := map[*prov.Derivation]bool{}
+	for _, o := range d.Origins() {
+		origins[o] = true
+	}
 	seen := map[*prov.Derivation]bool{}
 	var visit func(x *prov.Derivation, depth int)
 	visit = func(x *prov.Derivation, depth int) {
@@ -146,7 +151,9 @@ func (g *Graph) describe(d *prov.Derivation) Derived {
 		}
 		seen[x] = true
 		if x.IsLeaf() {
-			out.Origins = append(out.Origins, g.origin(x))
+			if origins[x] { // not the parse of a !reference tag on its route
+				out.Origins = append(out.Origins, g.origin(x))
+			}
 			return
 		}
 		out.Steps = append(out.Steps, g.step(x, depth))
@@ -260,12 +267,18 @@ func (g *Graph) enclosing(root *tree.Node, p prov.Path) []Enclosing {
 }
 
 // transports returns the reference and alias derivations on the main line
-// of d (d, then its first input, and so on), outermost first.
+// of d (d, then its first input, and so on), outermost first. A reference is
+// followed by the steps (extends, <<) that carried its tag to its position.
 func transports(d *prov.Derivation) []*prov.Derivation {
 	var out []*prov.Derivation
 	for d != nil && !d.IsLeaf() {
 		if op := d.Op(); op == prov.OpReference || op == prov.OpAlias {
 			out = append(out, d)
+		}
+		if in := d.Inputs(); d.Op() == prov.OpReference && len(in) > 1 {
+			for r := in[1]; !r.IsLeaf(); r = r.Inputs()[0] {
+				out = append(out, r)
+			}
 		}
 		d = d.Inputs()[0]
 	}

@@ -1,0 +1,5 @@
+exit: 0
+--- stdout ---
+via viamerge.script = ["x"] (yaml-merge at .gitlab-ci.yml:6:3)
+via viamerge.script[0] = "x" (yaml-merge at .gitlab-ci.yml:6:3)
+--- stderr ---

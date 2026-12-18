@@ -94,16 +94,20 @@ var goldenCases = []goldenCase{
 	{"explain-script-item", "threefile", []string{"explain", "build.script[0]"}, 0},
 	{"explain-notfound", "threefile", []string{"explain", "build.imag"}, 3},
 	{"explain-failed", "missing-include", []string{"explain", "job.script"}, 1},
+	{"explain-reference-route", "reference-route", []string{"explain", "viaextends.script"}, 0},
 
 	// trace
 	{"trace-build", "threefile", []string{"trace", "--job", "build"}, 0},
 	{"trace-build-json", "threefile", []string{"trace", "--job", "build", "--format", "json"}, 0},
 	{"trace-reference", "references", []string{"trace", "--job", "test"}, 0},
+	{"trace-reference-route", "reference-route", []string{"trace", "--job", "viaextends"}, 0},
 	{"trace-unknown-job", "threefile", []string{"trace", "--job", "nope"}, 3},
 	{"trace-no-job", "threefile", []string{"trace"}, 3},
 
 	// where-used
 	{"where-used-line", "threefile", []string{"where-used", "templates/base.yml:2"}, 0},
+	{"where-used-reference-extends", "reference-route", []string{"where-used", ".gitlab-ci.yml:8"}, 0},
+	{"where-used-reference-merge", "reference-route", []string{"where-used", ".gitlab-ci.yml:6"}, 0},
 	{"where-used-unknown-doc", "threefile", []string{"where-used", "nope.yml"}, 3},
 
 	// check
