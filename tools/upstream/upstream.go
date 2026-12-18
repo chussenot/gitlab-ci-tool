@@ -357,6 +357,10 @@ func Check(root, gitlabDir string, m *Map) []string {
 			continue
 		}
 		for _, s := range e.Upstream {
+			if gem, ok := strings.CutPrefix(s.Path, "gem:"); ok {
+				probs = append(probs, checkGem(gitlabDir, e.Go, s, gem)...)
+				continue
+			}
 			full := filepath.Join(gitlabDir, filepath.FromSlash(s.Path))
 			if _, err := os.Stat(full); err != nil {
 				probs = append(probs, fmt.Sprintf("map line %d: %s: upstream file %s not in %s", s.declaredAt, e.Go, s.Path, gitlabDir))
@@ -365,6 +369,14 @@ func Check(root, gitlabDir string, m *Map) []string {
 			if s.To > 0 {
 				if n, err := countLines(full); err == nil && s.To > n {
 					probs = append(probs, fmt.Sprintf("map line %d: %s: lines %d-%d past the end of %s (%d lines)", s.declaredAt, e.Go, s.From, s.To, s.Path, n))
+				}
+			}
+			// A mapped file that is not Go is a verbatim copy (a vendored schema).
+			if !strings.HasSuffix(e.Go, ".go") && len(e.Upstream) == 1 {
+				mine, err1 := os.ReadFile(filepath.Join(root, filepath.FromSlash(e.Go)))
+				theirs, err2 := os.ReadFile(full)
+				if err1 == nil && err2 == nil && !bytes.Equal(mine, theirs) {
+					probs = append(probs, fmt.Sprintf("map line %d: %s is not a verbatim copy of %s", e.line, e.Go, s.Path))
 				}
 			}
 		}
@@ -378,6 +390,27 @@ func Check(root, gitlabDir string, m *Map) []string {
 }
 
 // ChangedFiles lists the mapped upstream files that differ between two commits of the checkout.
+// gemRE is a gem file: gem:<name>-<version>/<path inside the gem>.
+var gemRE = regexp.MustCompile(`^([A-Za-z0-9_.-]+)-([0-9][0-9A-Za-z.]*)/(\S+)$`)
+
+// checkGem checks a gem:<name>-<version>/<path> source: the gem's files are
+// not in the GitLab checkout, so what is checked is that GitLab's Gemfile.lock
+// pins that version; the path itself is not read.
+func checkGem(gitlabDir, goPath string, s Source, gem string) []string {
+	mm := gemRE.FindStringSubmatch(gem)
+	if mm == nil {
+		return []string{fmt.Sprintf("map line %d: %s: %s is not gem:<name>-<version>/<path>", s.declaredAt, goPath, s.Path)}
+	}
+	lock, err := os.ReadFile(filepath.Join(gitlabDir, "Gemfile.lock"))
+	if err != nil {
+		return []string{fmt.Sprintf("map line %d: %s: %v", s.declaredAt, goPath, err)}
+	}
+	if !bytes.Contains(lock, []byte("\n    "+mm[1]+" ("+mm[2]+")\n")) {
+		return []string{fmt.Sprintf("map line %d: %s: Gemfile.lock does not pin %s %s", s.declaredAt, goPath, mm[1], mm[2])}
+	}
+	return nil
+}
+
 func ChangedFiles(gitlabDir, oldRev, newRev string, m *Map) ([]string, error) {
 	cmd := exec.Command("git", "-C", gitlabDir, "diff", "--name-only", oldRev, newRev)
 	var stderr bytes.Buffer
