@@ -61,8 +61,16 @@ The tool SHALL record `parse`, `coerce` (a plain scalar resolved to a non-string
 - **WHEN** `.a.script` is `!reference [.x, script]` and `job` has `extends: .a`
 - **THEN** the derivation of `job.script` reaches the `extends` derivation that carried the tag to `job`, and `explain`, `trace` and `where-used` show that `extends`, while the value's origins are still only where `.x.script` was written
 
+#### Scenario: Reference to an inherited reference
+- **WHEN** `.b.script` is `!reference [.a, script]`, `.c` has `extends: .b` and `job.script` is `!reference [.c, script]`
+- **THEN** `explain job.script` shows both `!reference` tags and the `extends` that carried the inner one to `.c`, and `where-used` on either tag's line or on the `extends` line lists `job.script`, while its only origin is where `.a.script` was written
+
+#### Scenario: One value reaching a key by two routes
+- **WHEN** `job` has `<<: *t` and `extends: .t`, and `.t` (anchored `&t`) writes `image: alpine`
+- **THEN** `job.image` records no `override`, its only origin is where `.t.image` was written, `explain` shows both the `<<` and the `extends` as routes, and `where-used` on the `<<` line and on the `extends` line each list `job.image`
+
 ### Requirement: Overrides record what lost
-Every merge that replaces a non-mapping value (includes, `extends`, merge keys, duplicate keys) SHALL produce an `override` derivation whose shadowed list holds the replaced values and whose detail names the operation that caused it.
+Every merge that replaces a non-mapping value by one written somewhere else (includes, `extends`, merge keys, duplicate keys) SHALL produce an `override` derivation whose shadowed list holds the replaced values and whose detail names the operation that caused it. A value that arrives a second time from the same origins replaces nothing: it SHALL record both routes and no `override` (ADR-0010).
 
 #### Scenario: Image overridden through extends
 - **WHEN** `build.image: golang:1.25` in `.gitlab-ci.yml` replaces `image: alpine` from `templates/base.yml`
