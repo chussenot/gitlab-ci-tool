@@ -226,6 +226,14 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 		}
 		i, _ := strconv.ParseInt(v.Str, 10, 64)
 		return tree.NewInt(i, m)
+	case compat.BigInt:
+		i, _ := new(big.Int).SetString(v.Str, 10)
+		return tree.NewBigInt(i, m)
+	case compat.Float:
+		f, _ := strconv.ParseFloat(v.Str, 64)
+		return tree.NewFloat(f, m)
+	case compat.Bytes:
+		return tree.NewBytes([]byte(v.Str), m)
 	case compat.Array:
 		items := make([]*tree.Node, len(v.Items))
 		for i, it := range v.Items {
