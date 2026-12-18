@@ -35,6 +35,10 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tier2-out"
           docker logs --tail 500 gct-tier2 > "$RUNNER_TEMP/tier2-out/container.log" 2>&1 || true
+          # Why puma restarted, when it did: its own log, the memory killer's, and the kernel's.
+          docker exec gct-tier2 sh -c 'tail -n 300 /var/log/gitlab/puma/current /var/log/gitlab/puma/puma_stderr.log /var/log/gitlab/gitlab-rails/application_json.log | grep -v "\"severity\":\"DEBUG\""' > "$RUNNER_TEMP/tier2-out/puma.log" 2>&1 || true
+          docker stats --no-stream gct-tier2 > "$RUNNER_TEMP/tier2-out/memory.log" 2>&1 || true
+          sudo dmesg 2>/dev/null | grep -iE "out of memory|oom|killed process" >> "$RUNNER_TEMP/tier2-out/memory.log" || true
           tools/oracle/tier2 down
       - name: Upload the differences
         if: always()
