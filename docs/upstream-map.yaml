@@ -192,3 +192,64 @@ entries:
   - go: internal/entry/keyword/stage.go
     upstream:
       - path: lib/gitlab/ci/config/entry/stage.rb
+  - go: internal/entry/keyword/processable.go
+    note: "skip_branch_pipelines_for_mrs? (a project setting) is false; Variables, Inherit and Environment are placeholders until merged"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/processable.rb
+  - go: internal/entry/keyword/job.go
+    note: "keywords of later slices are reported as TOOL; the inputs composed check is not run"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/job.rb
+      - path: ee/lib/ee/gitlab/ci/config/entry/job.rb
+  - go: internal/entry/keyword/bridge.go
+    note: "structure only: trigger and parallel are reported as TOOL (slice 3)"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/bridge.rb
+  - go: internal/entry/keyword/commands.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/commands.rb
+  - go: internal/entry/keyword/allow_failure.go
+    note: "the value is computed, the in-place rewrite of the merged config is gct-auo.1"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/allow_failure.rb
+  - go: internal/entry/keyword/tags.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/tags.rb
+      - path: lib/gitlab/ci/tags/parser.rb
+      - path: lib/gitlab/ci/tags/tag_list.rb
+  - go: internal/entry/keyword/timeout.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/timeout.rb
+  - go: internal/entry/keyword/retry.go
+    note: "the value is computed, the in-place rewrite of the merged config is gct-auo.1"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/retry.rb
+      - path: app/models/concerns/enums/ci/commit_status.rb
+  - go: internal/entry/keyword/needs.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/needs.rb
+      - path: ee/lib/ee/gitlab/ci/config/entry/needs.rb
+  - go: internal/entry/keyword/need.go
+    note: "a need's parallel is reported as TOOL (slice 3)"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/need.rb
+      - path: ee/lib/ee/gitlab/ci/config/entry/need.rb
+  - go: internal/entry/keyword/rules.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/rules.rb
+  - go: internal/entry/keyword/rule.go
+    note: "the syntax of if is reported as TOOL; Variables and AutoCancel are placeholders until merged"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/rules/rule.rb
+  - go: internal/entry/keyword/changes.go
+    note: "regexp compilation (Onigmo) is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/rules/rule/changes.rb
+  - go: internal/entry/keyword/exists.go
+    note: "regexp compilation (Onigmo) is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/rules/rule/exists.rb
+  - go: internal/entry/keyword/policy.go
+    note: "the syntax of variables expressions is reported as TOOL"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/policy.rb
