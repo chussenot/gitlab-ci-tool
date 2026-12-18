@@ -155,7 +155,7 @@ write the value, so `Derivation.Origins` does not follow it.
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
 builds its value (`Array(cfg).flatten` in `Commands`, `Rules`, `Stages`). It therefore
 belongs to the entry stage, `composed` (`opStages` in `internal/prov/op.go` agrees). No code
-emits it yet: it arrives with stage 6.
+emits it yet.
 
 `override` is the operation that answers "which definition overrides this value?". It is
 emitted by every merge-like operation, so the same query works whether the override came from

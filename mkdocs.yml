@@ -72,6 +72,7 @@ nav:
       - how-to/index.md
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
       - See what a stage did: how-to/see-what-a-stage-did.md
+      - Validate a configuration in CI: how-to/validate-in-ci.md
       - Set up a development environment: how-to/development.md
       - Plan and track work: how-to/track-work.md
       - Write documentation: how-to/write-documentation.md

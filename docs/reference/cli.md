@@ -8,18 +8,19 @@ audience: users
 
 `gitlab-ci-tool` composes a GitLab CI configuration made of local files and explains
 where every value comes from. It never runs a pipeline and never uses the network.
-This slice does not validate keywords: `check` says so and never exits 0.
+`check` runs GitLab's stages 1 to 8, validates the keywords it supports and exits 0 only
+when it checked everything ([What `check` does not check](#what-check-does-not-check)).
 The design is in [Architecture §7](../explanation/architecture.md#7-command-line).
 
 ## Commands
 
 | Command | Effect |
 |---|---|
-| `check [FILE]` | Print the GitLab view, then the extended view, of the diagnostics. Always says keyword validation is not implemented; exits 1, 2 or 3, never 0 |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. A later stage (`injected`, `composed`, `normalized`) is not implemented: exit 3 |
+| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). A later stage (`injected`, `normalized`) is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
-| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation |
+| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain, `inherited from default:`, `received global variables` and `GitLab implicit defaults` |
 | `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
@@ -78,13 +79,36 @@ $ gitlab-ci-tool check --format gitlab --mode lint
 
 | Code | Meaning |
 |---|---|
-| 0 | No error, and the analysis was complete. Never returned by `check` in this slice |
+| 0 | No error, and the analysis was complete. For `check`: stages 1 to 8 ran, nothing out of scope was met and the GitLab view holds no error. For `dump`, `trace` and `explain`: stages 1 to 6 |
 | 1 | The GitLab view holds a certain error |
-| 2 | No certain error, but the result is incomplete (an unsupported include, an unreadable source, an error after one), or, for `check`, keywords are not validated |
+| 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
 | 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
 
 `dump --stage merged` prints nothing when the GitLab view holds an error: GitLab has no
 merged configuration then.
+
+## What `check` does not check
+
+`check` checks the stages in [Architecture](../explanation/architecture.md): loading,
+includes, `extends`, `!reference`, the entries of the core keywords (`KEY` codes) and the
+logical checks (`LOG001` to `LOG014`: the job's stage exists, `needs` and `dependencies`
+point to jobs in current or prior stages, `environment:on_stop`, cycles in `needs`).
+What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not checked`
+(`not_checked` in JSON) and answers with exit 2, never 0:
+
+- `rules:if` and `only:variables` expressions;
+- Onigmo regular expressions in `rules:changes` and `rules:exists`;
+- keys GitLab validates with a JSON schema: `image:docker`, `image:kubernetes`,
+  `environment:kubernetes` (`managed_resources`, `dashboard`) and `run`;
+- the `parallel` of a need;
+- the keywords of later slices: `release`, `pages`, `id_tokens`, `hooks`, `secrets`,
+  `coverage`, the content of `trigger`, `parallel`, `publish`, `identity`,
+  `dast_configuration`, `inputs`, and the other keys of `keyword.other`;
+- includes the tool does not resolve (`remote`, `project`, `template`, `component`).
+
+The status of each feature is in the generated [compatibility
+matrix](gitlab-compatibility.md#matrix). To use these answers in a pipeline, see
+[Validate a configuration in CI](../how-to/validate-in-ci.md).
 
 ## Version
 

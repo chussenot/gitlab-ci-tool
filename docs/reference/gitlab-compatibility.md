@@ -8,9 +8,11 @@ audience: users, contributors
 
 > **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
 > ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
-> **Status: slice 1.** Composition of local files (stages 1–5: loading, local includes, `extends`, `!reference`, edge stages) is
-> implemented and compared against recorded GitLab results. Keyword validation (stage 6 on) is not: `valid`, `errors`,
-> `warnings`, `stages` and `jobs` are not computed for a configuration that composes, so no feature below is **Implemented** yet.
+> **Status: slice 2.** Composition of local files (stages 1–5), the entries of the core keywords (stage 6) and the logical
+> checks of stage 8 are implemented and compared against recorded GitLab results at observation point O2: `valid`, `errors`,
+> `warnings` and `merged` are compared; `stages` and `jobs` (GitLab's `Result#builds`) are compared from slice 3, so a
+> passing case is at most **Implemented at O2**. What the tool does not check yet is reported, not guessed
+> ([What `check` does not check](cli.md#what-check-does-not-check)).
 
 ## How to read this page
 
@@ -21,7 +23,7 @@ A feature is in one of six states:
 | **Implemented** | Every compatibility fixture for the feature passes against recorded GitLab results; the feature has at least one valid and one invalid case; there is no known difference. |
 | **Implemented at O2** | As **Implemented**, but some cases pass at observation point O2 only: everything they record matches except `stages` and `jobs` (GitLab's `Result#builds`, compared from slice 3). |
 | **Partial** | Some fixtures pass, or known differences exist. The differences are listed. |
-| **Composition matches, validation pending** | Every case's compared fields (`merged`, `includes`, `yaml_error`) match the recorded GitLab results, but the recordings hold fields that need keyword validation (`valid`, `errors`, `warnings`, `stages`, `jobs`), which the tool does not compute yet. Nothing compared differs; the feature is not complete. |
+| **Composition matches, validation pending** | Every case's compared fields (`merged`, `includes`, `yaml_error`) match the recorded GitLab results, but the recordings hold fields that need keyword validation (`valid`, `errors`, `warnings`, `stages`, `jobs`), which the tool does not compare yet. Nothing compared differs; the feature is not complete. |
 | **Not implemented** | The tool emits a `TOOL` diagnostic when it meets the feature and reports the analysis as incomplete (exit code 2). It never guesses. |
 | **Out of scope** | Not reproducible offline, or not configuration processing (see the end of this page). |
 

@@ -93,7 +93,8 @@ not one of them):
 |---|---|---|
 | one differs | any | `fail` (or `known-difference`, if listed) |
 | all match | none | `pass` |
-| all match | some | `not-implemented`; the results file names the fields not compared (`not_compared`) |
+| all match | only `stages` and `jobs` | `pass-at-o2`: GitLab's `Result#builds`, compared from slice 3 |
+| all match | others | `not-implemented`; the results file names the fields not compared (`not_compared`) |
 | none | | `not-implemented` |
 
 A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,

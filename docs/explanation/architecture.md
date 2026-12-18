@@ -298,7 +298,7 @@ Rules:
 - **`default:` inheritance does not use `DeepMerge`.** GitLab's inheritance is shallow and by
   shared object ([processing-pipeline.md §3.6](research/processing-pipeline.md#36-entry-tree-validation-and-composition-are-one-step-in-gitlab)):
   a key the job sets replaces the default's whole value. `DeepMerge` serves includes and
-  `extends`; `default:` belongs to stage 6, which is not built yet.
+  `extends`; `default:` belongs to stage 6 (the `entry` stage, built in slice 2).
 - **Keys are typed nodes**, not strings plus a position: see the correction in
   [ADR-0003](decisions/0003-provenance-carrying-value-tree.md#correction-2026-12-17).
 - **`tree.DeepMerge`** reproduces ActiveSupport `deep_merge`: maps merge recursively,
@@ -466,9 +466,8 @@ Exit codes for `check`:
 | 3 | Usage error or internal error |
 
 What the commands print today is in the [command line reference](../reference/cli.md) and
-the [first tutorial](../tutorials/first-provenance.md). `check --format gitlab` and the
-exit code 0 of `check` wait for keyword validation (stage 6); `where-used LOCATION` was
-added in slice 1 and is not in the first sketch above.
+the [first tutorial](../tutorials/first-provenance.md). `check --format gitlab` and `where-used LOCATION` were added after the first sketch above;
+`check` exits 0 only when stages 1 to 8 ran and nothing was left unchecked.
 
 ## 8. Cross-cutting concerns
 

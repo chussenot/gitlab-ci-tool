@@ -17,10 +17,12 @@ differential tests against GitLab's own code, and keep the full derivation of ev
 
 ## Status
 
-**Phase 0 (research and design) is complete, and slice 1 works: local composition with
-provenance.** The tool composes a configuration made of local files (`include:local`,
-`extends`, `!reference`, `.pre`/`.post`) and explains where each value comes from. It does
-not validate keywords yet, so it never says a configuration is valid. What exists:
+**Phase 0 (research and design) is complete, and slice 2 works: local composition with
+provenance, and validation of the core keywords.** The tool composes a configuration made of
+local files (`include:local`, `extends`, `!reference`, `.pre`/`.post`), validates the core
+keywords and the logical checks, and explains where each value comes from. It says a
+configuration is valid only when it checked everything; what it does not check yet, it
+reports. What exists:
 
 - a study of GitLab's configuration engine, read from source and checked by running GitLab's
   own code ([Phase 0 study](docs/explanation/research/index.md));
@@ -73,11 +75,9 @@ build.image = "golang:1.25"
 
 The same files give the merged configuration (`dump`), the include graph (`includes`), the
 derivation of a whole job (`trace --job build`) and what a source line reaches
-(`where-used`). `check` composes the configuration and then says that keyword validation is
-not implemented, and exits 2. [Walk through it](docs/tutorials/first-provenance.md).
+(`where-used`). `check` validates the configuration and says whether it is valid. [Walk through it](docs/tutorials/first-provenance.md).
 
-Still to come: keyword validation (`check` reporting a configuration valid, and
-`--format gitlab`), `diff`, `simulate`, and external includes (`project`, `remote`,
+Still to come: the remaining keywords, `diff`, `simulate`, and external includes (`project`, `remote`,
 `template`, `component`), which are pinned in a lockfile. All commands run offline, give
 identical output for identical input, and support JSON. The tool never runs jobs.
 

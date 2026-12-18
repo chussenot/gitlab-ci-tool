@@ -15,9 +15,10 @@ each of them. Comparing two neighbouring stages shows exactly what the second on
 | `included` | Includes merged in, `include:` removed |
 | `extended` | `extends` resolved: each job holds its bases' keys |
 | `referenced` | `!reference` tags replaced by their targets |
-| `merged` | `.pre` and `.post` added around `stages:`: GitLab's `merged_yaml`, the default |
+| `merged` | `.pre` and `.post` added around `stages:`, then GitLab's in-place rewrites of `retry`, `allow_failure` and `artifacts:reports`: GitLab's `merged_yaml`, the default |
+| `composed` | The entry stage (stage 6): the typed configuration, with `default:` inherited and implicit defaults added |
 
-Later stages (`composed`, `normalized`) are not implemented: the command exits 3.
+Later stages (`injected`, `normalized`) are not implemented: the command exits 3.
 
 ## Compare two stages
 

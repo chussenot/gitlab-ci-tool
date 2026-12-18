@@ -6,8 +6,9 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 and 1 are built** (pull requests #4 to #6); slice 1 is not closed. See
-> [section 3.7](#37-status). The rest is proposed. Architecture: [architecture.md](architecture.md).
+> Status: **slices 0 and 1 are built** (pull requests #4 to #6), and slice 2 is built but not
+> closed: its exit gate (`gct-c1p`) is open. See [section 3.7](#37-status) and
+> [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
 ## 1. Approach: vertical slices that end at an oracle observation point
@@ -72,9 +73,10 @@ exactly its first fatal error), and explain every value in it.
 | Provenance | `parse`, `coerce`, `alias`, `yaml-merge`, `duplicate-key`, `include-merge`, `override`, `extends`, `reference`, `inject` (edge stages) | `default`, `inherit-variables`, `normalize`, `matrix-expand`, `interpolate` |
 | CLI | `dump --stage loaded|included|extended|referenced|merged [--provenance]`, `includes`, `explain PATH`, `trace --job NAME`, `check` | `diff`, `lock`, `simulate` |
 
-`check` returns exit 2 (incomplete) for configurations without fatal errors, because keyword
-validation (stage 6) is not implemented yet. That is deliberate: the tool must not report
-"valid" for something it has not validated.
+In slice 1, `check` returned exit 2 (incomplete) for configurations without fatal errors,
+because keyword validation (stage 6) was not implemented yet. That was deliberate: the tool
+must not report "valid" for something it has not validated. Slice 2 lifts it (see
+[section 4](#4-later-slices)).
 
 ### 3.2 Work breakdown, in order
 
@@ -154,15 +156,15 @@ GitLab view), `render`, `explain` and the commands `check`, `dump`, `includes`, 
 [tutorial](../tutorials/first-provenance.md)).
 
 Slices 0 and 1 are done: the slice 1 exit gate (`gct-ze8`) closed on 2026-12-18, with
-exit criteria 1 and 2 reworded (see the bead). One limit remains until slice 2: the
-generated matrix shows most `yaml.*`, `include.local.*` and `extends.*` valid cases as not
-implemented, because a case passes only when every recorded field is compared and a valid
-configuration records `valid`, `stages` and `jobs`, which need keyword validation
-([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Only
-error cases can pass before slice 2.
+exit criteria 1 and 2 reworded (see the bead). Until slice 2 the generated matrix showed most `yaml.*`, `include.local.*` and
+`extends.*` valid cases as not implemented, because a case passes only when every recorded
+field is compared and a valid configuration records `valid`, `stages` and `jobs`
+([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Slice 2
+compares `valid`, `errors` and `warnings`, so those cases now pass at O2; `stages` and `jobs`
+wait for slice 3.
 
-Deviations from the scope table above: `check --format gitlab` is deferred to slice 2 with
-keyword validation, `where-used` was added to the commands, and include wildcards
+Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
+keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
 (`File.fnmatch`) were delivered in slice 1.
 
 ## 4. Later slices

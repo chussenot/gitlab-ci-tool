@@ -74,9 +74,10 @@ All tasks and tools: `docs/reference/harness.md`.
 
 An offline, deterministic Go reimplementation of how GitLab parses, composes and
 validates `.gitlab-ci.yml`, keeping the provenance of every value. It never runs a
-pipeline. Slice 1 works: `cmd/gitlab-ci-tool` composes local files (stages 1-5) and has
-`check`, `dump`, `includes`, `explain`, `trace`, `where-used` and `version`; keyword
-validation (stage 6 on) is not implemented.
+pipeline. Slice 2 works: `cmd/gitlab-ci-tool` composes local files (stages 1-5), validates the core
+keywords (stage 6) and the logical checks (stage 8), and has `check`, `dump`, `includes`,
+`explain`, `trace`, `where-used` and `version`; the remaining keywords are reported as not
+checked (exit 2).
 
 - Design: `docs/explanation/architecture.md`, `docs/explanation/provenance.md`.
 - Decisions: `docs/explanation/decisions/` (an ADR is required for a change to the
