@@ -26,12 +26,13 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
 | `lock [FILE]` | Write `.gitlab-ci-tool.lock` and its content store: pin every external request of the configuration ([below](#lock)) |
-| `diff`, `simulate` | Not implemented in this slice: an error and exit 3 |
+| `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
+| `simulate` | Not implemented in this slice: an error and exit 3 |
 
 ## Flags
 
 The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
-`where-used`, `lock`) share these flags, which may come before or after the arguments.
+`where-used`, `lock`, `diff`) share these flags, which may come before or after the arguments.
 
 | Flag | Meaning |
 |---|---|
@@ -97,6 +98,9 @@ expansion before every request is known (it writes nothing), 2 when a request st
 unresolved (it writes what it resolved and keeps the earlier pins it did not see) or
 `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
+`diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
+or not they differ; whether they differ is in its output.
+
 `dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
 error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
 the merged configuration and exits 1.
@@ -153,6 +157,53 @@ not used.
 In this slice the include stage does not yet read `remote`, `project` and `component`
 includes from the lockfile: they are still reported as not checked (`TOOL001`), so `lock`
 locks the templates a configuration includes and exits 2 when it meets one of them.
+
+## diff
+
+`diff A B` runs every stage on the entry files `A` and `B` as `check` does, against the
+same root (`-C`), context and flags, and compares them at stage `composed`, the configuration
+after GitLab's entries: `default:` and `inherit:` are applied, so a change to a shared
+template shows on every job it reaches. `diff --rev A..B [FILE]` compares the entry file
+(default `.gitlab-ci.yml`) at two git revisions of the repository at the root: the entry,
+its local includes, the lockfile and its store are read from each commit through `git`,
+never from the working tree. An unknown revision is a usage error (exit 3).
+
+Values are compared, not text: a key moved to an included file, or keys in another order,
+is no difference. Jobs, hidden jobs included, are compared by name, in `B`'s order then the
+jobs only `A` has; the top-level keys that are not jobs (`stages`, `variables`, `workflow`
+as composed, `default` and `include` as merged) are the `global` section. Within a job,
+maps are compared key by key and any other value as a whole, so a changed `script` is one
+change. Each added (`+`), removed (`-`) or changed (`~`) key prints its value on each side
+with its origin as [`explain`](#commands) names it: the file and line, the include chain
+and the steps (`extends`, `!reference`, `default`, `normalize`) that brought it there.
+
+```console
+$ gitlab-ci-tool diff --rev HEAD~1..HEAD
+a: HEAD~1:.gitlab-ci.yml (valid)
+b: HEAD:.gitlab-ci.yml (valid)
+
+global
+  ~ default.image
+    a: "alpine"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+job build changed (.gitlab-ci.yml:2:1, .gitlab-ci.yml:2:1)
+  ~ image.name
+    a: "alpine"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      …
+```
+
+The first lines name each side and its verdict; each side's diagnostics go to standard
+error. A side GitLab's `Config` fails on (a YAML or include error) is not compared: `diff`
+prints its error after `Not compared:` and exits 1. Identical configurations print
+`No difference`. `--format json` is described in [Output formats](output-formats.md#9-diff).
 
 ## What `check` does not check
 

@@ -74,8 +74,9 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 13. Implement diff (gct-khl)
 
-- [ ] 13.1 Implement `diff A B` over two composed trees with provenance per change, in text and JSON, and its exit rule; verify the `diff-*` goldens for added, removed and changed jobs
-- [ ] 13.2 Implement `diff --rev A..B` through the `gitrepo` source, each side with its own lockfile; verify the `diff-rev-ignores-worktree` golden
+- [x] 13.1 Implement `diff A B` over two composed trees with provenance per change, in text and JSON, and its exit rule; verify the `diff-*` goldens for added, removed and changed jobs
+- [x] 13.2 Implement `diff --rev A..B` through the `gitrepo` source, each side with its own lockfile; verify the `diff-rev-ignores-worktree` golden
+  - Done in gct-khl: the `gitrepo` source (`internal/source/gitrepo`, `git rev-parse`, `ls-tree`, `cat-file`), which 11.3 left open; each side's lockfile and the store objects it names are read from the commit.
 
 ## 14. Document the slice (gct-52q)
 

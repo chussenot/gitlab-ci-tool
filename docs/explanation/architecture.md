@@ -8,8 +8,8 @@ audience: contributors
 
 > Status: **design, partly built**. Stages 1-5 (load, include, extends, reference, edge
 > stages), `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
-> [command line reference](../reference/cli.md) exist; stages 6-8, `simulate`, `diff` and
-> `lock` do not. Where a sketch below differs from the code, the code is right and the
+> [command line reference](../reference/cli.md) exist; `simulate` does
+> not. Where a sketch below differs from the code, the code is right and the
 > section says so. The research behind each choice is in [research/](research/index.md); decisions are in [decisions/](decisions/index.md).
 > The order of work is in [implementation-plan.md](implementation-plan.md).
 
