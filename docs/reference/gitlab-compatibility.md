@@ -153,10 +153,10 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `normalize.parallel` | `parallel: N` | Partial (12 of 70 cases pass, 12 at O2; 58 of 70 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
-| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Partial (19 of 50 cases pass, 19 at O2; 31 of 50 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `normalize.parallel` | `parallel: N` | Partial (12 of 79 cases pass, 12 at O2; 67 of 79 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Partial (19 of 59 cases pass, 19 at O2; 40 of 59 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
 | `logic.stages` | Job stage must exist and not be a reserved policy stage | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Partial (65 of 97 cases pass, 65 at O2; 32 of 97 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (65 of 106 cases pass, 65 at O2; 41 of 106 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Implemented at O2 (stages, jobs not compared yet) | slice 2 (`pages:publish`: slice 3) |
 | `logic.dag` | Circular `needs` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 
