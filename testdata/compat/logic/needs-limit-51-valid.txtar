@@ -1,0 +1,3183 @@
+51 needs, over the default limit.
+area: logic
+features: [logic.needs]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+j0:
+  script: echo
+j1:
+  script: echo
+j2:
+  script: echo
+j3:
+  script: echo
+j4:
+  script: echo
+j5:
+  script: echo
+j6:
+  script: echo
+j7:
+  script: echo
+j8:
+  script: echo
+j9:
+  script: echo
+j10:
+  script: echo
+j11:
+  script: echo
+j12:
+  script: echo
+j13:
+  script: echo
+j14:
+  script: echo
+j15:
+  script: echo
+j16:
+  script: echo
+j17:
+  script: echo
+j18:
+  script: echo
+j19:
+  script: echo
+j20:
+  script: echo
+j21:
+  script: echo
+j22:
+  script: echo
+j23:
+  script: echo
+j24:
+  script: echo
+j25:
+  script: echo
+j26:
+  script: echo
+j27:
+  script: echo
+j28:
+  script: echo
+j29:
+  script: echo
+j30:
+  script: echo
+j31:
+  script: echo
+j32:
+  script: echo
+j33:
+  script: echo
+j34:
+  script: echo
+j35:
+  script: echo
+j36:
+  script: echo
+j37:
+  script: echo
+j38:
+  script: echo
+j39:
+  script: echo
+j40:
+  script: echo
+j41:
+  script: echo
+j42:
+  script: echo
+j43:
+  script: echo
+j44:
+  script: echo
+j45:
+  script: echo
+j46:
+  script: echo
+j47:
+  script: echo
+j48:
+  script: echo
+j49:
+  script: echo
+j50:
+  script: echo
+all:
+  script: echo
+  needs: [j0, j1, j2, j3, j4, j5, j6, j7, j8, j9, j10, j11, j12, j13, j14, j15, j16, j17, j18, j19, j20, j21, j22, j23, j24, j25, j26, j27, j28, j29, j30, j31, j32, j33, j34, j35, j36, j37, j38, j39, j40, j41, j42, j43, j44, j45, j46, j47, j48, j49, j50]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T08:14:25Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "j0": {
+      "script": "echo"
+    },
+    "j1": {
+      "script": "echo"
+    },
+    "j2": {
+      "script": "echo"
+    },
+    "j3": {
+      "script": "echo"
+    },
+    "j4": {
+      "script": "echo"
+    },
+    "j5": {
+      "script": "echo"
+    },
+    "j6": {
+      "script": "echo"
+    },
+    "j7": {
+      "script": "echo"
+    },
+    "j8": {
+      "script": "echo"
+    },
+    "j9": {
+      "script": "echo"
+    },
+    "j10": {
+      "script": "echo"
+    },
+    "j11": {
+      "script": "echo"
+    },
+    "j12": {
+      "script": "echo"
+    },
+    "j13": {
+      "script": "echo"
+    },
+    "j14": {
+      "script": "echo"
+    },
+    "j15": {
+      "script": "echo"
+    },
+    "j16": {
+      "script": "echo"
+    },
+    "j17": {
+      "script": "echo"
+    },
+    "j18": {
+      "script": "echo"
+    },
+    "j19": {
+      "script": "echo"
+    },
+    "j20": {
+      "script": "echo"
+    },
+    "j21": {
+      "script": "echo"
+    },
+    "j22": {
+      "script": "echo"
+    },
+    "j23": {
+      "script": "echo"
+    },
+    "j24": {
+      "script": "echo"
+    },
+    "j25": {
+      "script": "echo"
+    },
+    "j26": {
+      "script": "echo"
+    },
+    "j27": {
+      "script": "echo"
+    },
+    "j28": {
+      "script": "echo"
+    },
+    "j29": {
+      "script": "echo"
+    },
+    "j30": {
+      "script": "echo"
+    },
+    "j31": {
+      "script": "echo"
+    },
+    "j32": {
+      "script": "echo"
+    },
+    "j33": {
+      "script": "echo"
+    },
+    "j34": {
+      "script": "echo"
+    },
+    "j35": {
+      "script": "echo"
+    },
+    "j36": {
+      "script": "echo"
+    },
+    "j37": {
+      "script": "echo"
+    },
+    "j38": {
+      "script": "echo"
+    },
+    "j39": {
+      "script": "echo"
+    },
+    "j40": {
+      "script": "echo"
+    },
+    "j41": {
+      "script": "echo"
+    },
+    "j42": {
+      "script": "echo"
+    },
+    "j43": {
+      "script": "echo"
+    },
+    "j44": {
+      "script": "echo"
+    },
+    "j45": {
+      "script": "echo"
+    },
+    "j46": {
+      "script": "echo"
+    },
+    "j47": {
+      "script": "echo"
+    },
+    "j48": {
+      "script": "echo"
+    },
+    "j49": {
+      "script": "echo"
+    },
+    "j50": {
+      "script": "echo"
+    },
+    "all": {
+      "script": "echo",
+      "needs": [
+        "j0",
+        "j1",
+        "j2",
+        "j3",
+        "j4",
+        "j5",
+        "j6",
+        "j7",
+        "j8",
+        "j9",
+        "j10",
+        "j11",
+        "j12",
+        "j13",
+        "j14",
+        "j15",
+        "j16",
+        "j17",
+        "j18",
+        "j19",
+        "j20",
+        "j21",
+        "j22",
+        "j23",
+        "j24",
+        "j25",
+        "j26",
+        "j27",
+        "j28",
+        "j29",
+        "j30",
+        "j31",
+        "j32",
+        "j33",
+        "j34",
+        "j35",
+        "j36",
+        "j37",
+        "j38",
+        "j39",
+        "j40",
+        "j41",
+        "j42",
+        "j43",
+        "j44",
+        "j45",
+        "j46",
+        "j47",
+        "j48",
+        "j49",
+        "j50"
+      ]
+    }
+  },
+  "merged_yaml": "---\nj0:\n  script: echo\nj1:\n  script: echo\nj2:\n  script: echo\nj3:\n  script: echo\nj4:\n  script: echo\nj5:\n  script: echo\nj6:\n  script: echo\nj7:\n  script: echo\nj8:\n  script: echo\nj9:\n  script: echo\nj10:\n  script: echo\nj11:\n  script: echo\nj12:\n  script: echo\nj13:\n  script: echo\nj14:\n  script: echo\nj15:\n  script: echo\nj16:\n  script: echo\nj17:\n  script: echo\nj18:\n  script: echo\nj19:\n  script: echo\nj20:\n  script: echo\nj21:\n  script: echo\nj22:\n  script: echo\nj23:\n  script: echo\nj24:\n  script: echo\nj25:\n  script: echo\nj26:\n  script: echo\nj27:\n  script: echo\nj28:\n  script: echo\nj29:\n  script: echo\nj30:\n  script: echo\nj31:\n  script: echo\nj32:\n  script: echo\nj33:\n  script: echo\nj34:\n  script: echo\nj35:\n  script: echo\nj36:\n  script: echo\nj37:\n  script: echo\nj38:\n  script: echo\nj39:\n  script: echo\nj40:\n  script: echo\nj41:\n  script: echo\nj42:\n  script: echo\nj43:\n  script: echo\nj44:\n  script: echo\nj45:\n  script: echo\nj46:\n  script: echo\nj47:\n  script: echo\nj48:\n  script: echo\nj49:\n  script: echo\nj50:\n  script: echo\nall:\n  script: echo\n  needs:\n  - j0\n  - j1\n  - j2\n  - j3\n  - j4\n  - j5\n  - j6\n  - j7\n  - j8\n  - j9\n  - j10\n  - j11\n  - j12\n  - j13\n  - j14\n  - j15\n  - j16\n  - j17\n  - j18\n  - j19\n  - j20\n  - j21\n  - j22\n  - j23\n  - j24\n  - j25\n  - j26\n  - j27\n  - j28\n  - j29\n  - j30\n  - j31\n  - j32\n  - j33\n  - j34\n  - j35\n  - j36\n  - j37\n  - j38\n  - j39\n  - j40\n  - j41\n  - j42\n  - j43\n  - j44\n  - j45\n  - j46\n  - j47\n  - j48\n  - j49\n  - j50\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j0",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j3",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j4",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j5",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j6",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j7",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j8",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j9",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j10",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j11",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j12",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j13",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j14",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j15",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j16",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j17",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j18",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j19",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j20",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j21",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j22",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j23",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j24",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j25",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j26",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j27",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j28",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j29",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j30",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j31",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j32",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j33",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j34",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j35",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j36",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j37",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j38",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j39",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j40",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j41",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j42",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j43",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j44",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j45",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j46",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j47",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j48",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j49",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "j50",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "all",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "j0",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j1",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j2",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j3",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j4",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j5",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j6",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j7",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j8",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j9",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j10",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j11",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j12",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j13",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j14",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j15",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j16",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j17",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j18",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j19",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j20",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j21",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j22",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j23",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j24",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j25",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j26",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j27",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j28",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j29",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j30",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j31",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j32",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j33",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j34",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j35",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j36",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j37",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j38",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j39",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j40",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j41",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j42",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j43",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j44",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j45",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j46",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j47",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j48",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j49",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "j50",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "j0": {
+        "name": {
+          "$sym": "j0"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j1": {
+        "name": {
+          "$sym": "j1"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j2": {
+        "name": {
+          "$sym": "j2"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j3": {
+        "name": {
+          "$sym": "j3"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j4": {
+        "name": {
+          "$sym": "j4"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j5": {
+        "name": {
+          "$sym": "j5"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j6": {
+        "name": {
+          "$sym": "j6"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j7": {
+        "name": {
+          "$sym": "j7"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j8": {
+        "name": {
+          "$sym": "j8"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j9": {
+        "name": {
+          "$sym": "j9"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j10": {
+        "name": {
+          "$sym": "j10"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j11": {
+        "name": {
+          "$sym": "j11"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j12": {
+        "name": {
+          "$sym": "j12"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j13": {
+        "name": {
+          "$sym": "j13"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j14": {
+        "name": {
+          "$sym": "j14"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j15": {
+        "name": {
+          "$sym": "j15"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j16": {
+        "name": {
+          "$sym": "j16"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j17": {
+        "name": {
+          "$sym": "j17"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j18": {
+        "name": {
+          "$sym": "j18"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j19": {
+        "name": {
+          "$sym": "j19"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j20": {
+        "name": {
+          "$sym": "j20"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j21": {
+        "name": {
+          "$sym": "j21"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j22": {
+        "name": {
+          "$sym": "j22"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j23": {
+        "name": {
+          "$sym": "j23"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j24": {
+        "name": {
+          "$sym": "j24"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j25": {
+        "name": {
+          "$sym": "j25"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j26": {
+        "name": {
+          "$sym": "j26"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j27": {
+        "name": {
+          "$sym": "j27"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j28": {
+        "name": {
+          "$sym": "j28"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j29": {
+        "name": {
+          "$sym": "j29"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j30": {
+        "name": {
+          "$sym": "j30"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j31": {
+        "name": {
+          "$sym": "j31"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j32": {
+        "name": {
+          "$sym": "j32"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j33": {
+        "name": {
+          "$sym": "j33"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j34": {
+        "name": {
+          "$sym": "j34"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j35": {
+        "name": {
+          "$sym": "j35"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j36": {
+        "name": {
+          "$sym": "j36"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j37": {
+        "name": {
+          "$sym": "j37"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j38": {
+        "name": {
+          "$sym": "j38"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j39": {
+        "name": {
+          "$sym": "j39"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j40": {
+        "name": {
+          "$sym": "j40"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j41": {
+        "name": {
+          "$sym": "j41"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j42": {
+        "name": {
+          "$sym": "j42"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j43": {
+        "name": {
+          "$sym": "j43"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j44": {
+        "name": {
+          "$sym": "j44"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j45": {
+        "name": {
+          "$sym": "j45"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j46": {
+        "name": {
+          "$sym": "j46"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j47": {
+        "name": {
+          "$sym": "j47"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j48": {
+        "name": {
+          "$sym": "j48"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j49": {
+        "name": {
+          "$sym": "j49"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "j50": {
+        "name": {
+          "$sym": "j50"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "all": {
+        "name": {
+          "$sym": "all"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "j0",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j1",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j2",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j3",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j4",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j5",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j6",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j7",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j8",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j9",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j10",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j11",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j12",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j13",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j14",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j15",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j16",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j17",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j18",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j19",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j20",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j21",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j22",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j23",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j24",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j25",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j26",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j27",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j28",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j29",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j30",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j31",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j32",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j33",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j34",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j35",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j36",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j37",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j38",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j39",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j40",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j41",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j42",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j43",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j44",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j45",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j46",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j47",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j48",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j49",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "j50",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

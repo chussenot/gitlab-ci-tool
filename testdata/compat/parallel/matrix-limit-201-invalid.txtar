@@ -1,0 +1,138 @@
+67 x 3 = 201 jobs, over the limit.
+area: parallel
+features: [normalize.matrix, keyword.other]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  parallel:
+    matrix:
+      - A: [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36, a37, a38, a39, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49, a50, a51, a52, a53, a54, a55, a56, a57, a58, a59, a60, a61, a62, a63, a64, a65, a66]
+        B: [b1, b2, b3]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-18T08:14:25Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job:parallel:matrix config generates too many jobs (maximum is 200)"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "parallel": {
+        "matrix": [
+          {
+            "A": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4",
+              "a5",
+              "a6",
+              "a7",
+              "a8",
+              "a9",
+              "a10",
+              "a11",
+              "a12",
+              "a13",
+              "a14",
+              "a15",
+              "a16",
+              "a17",
+              "a18",
+              "a19",
+              "a20",
+              "a21",
+              "a22",
+              "a23",
+              "a24",
+              "a25",
+              "a26",
+              "a27",
+              "a28",
+              "a29",
+              "a30",
+              "a31",
+              "a32",
+              "a33",
+              "a34",
+              "a35",
+              "a36",
+              "a37",
+              "a38",
+              "a39",
+              "a40",
+              "a41",
+              "a42",
+              "a43",
+              "a44",
+              "a45",
+              "a46",
+              "a47",
+              "a48",
+              "a49",
+              "a50",
+              "a51",
+              "a52",
+              "a53",
+              "a54",
+              "a55",
+              "a56",
+              "a57",
+              "a58",
+              "a59",
+              "a60",
+              "a61",
+              "a62",
+              "a63",
+              "a64",
+              "a65",
+              "a66"
+            ],
+            "B": [
+              "b1",
+              "b2",
+              "b3"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  parallel:\n    matrix:\n    - A:\n      - a0\n      - a1\n      - a2\n      - a3\n      - a4\n      - a5\n      - a6\n      - a7\n      - a8\n      - a9\n      - a10\n      - a11\n      - a12\n      - a13\n      - a14\n      - a15\n      - a16\n      - a17\n      - a18\n      - a19\n      - a20\n      - a21\n      - a22\n      - a23\n      - a24\n      - a25\n      - a26\n      - a27\n      - a28\n      - a29\n      - a30\n      - a31\n      - a32\n      - a33\n      - a34\n      - a35\n      - a36\n      - a37\n      - a38\n      - a39\n      - a40\n      - a41\n      - a42\n      - a43\n      - a44\n      - a45\n      - a46\n      - a47\n      - a48\n      - a49\n      - a50\n      - a51\n      - a52\n      - a53\n      - a54\n      - a55\n      - a56\n      - a57\n      - a58\n      - a59\n      - a60\n      - a61\n      - a62\n      - a63\n      - a64\n      - a65\n      - a66\n      B:\n      - b1\n      - b2\n      - b3\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}
