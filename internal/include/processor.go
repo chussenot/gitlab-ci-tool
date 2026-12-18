@@ -71,11 +71,21 @@ type level struct {
 	// lint mode and the top level of pipeline mode.
 	parent    string
 	hasParent bool
-	// noProject is set for the includes of a template: Context#mutate drops
-	// the project there, so a local include has no repository to read.
+	// noProject is set for the includes of a template or remote file:
+	// Context#mutate drops the project there, so a local include has no
+	// repository to read and a component include is refused.
 	noProject bool
-	// vars are the context's variables: the run's at the top and in local
-	// files, none in a template (File::Template passes none to mutate).
+	// project and sha are, for the includes of a project or component file
+	// (and of its local includes), that project's full path and commit:
+	// their local files and listings come from the lock. "" for the
+	// analysed project.
+	project, sha string
+	// component is the component data of a component file and its local
+	// includes (Context#component_data), nil elsewhere.
+	component *tree.Node
+	// vars are the context's variables: the run's at the top and in local,
+	// project and component files, none in a template or remote file (whose
+	// expand_context_attrs pass none to mutate).
 	vars vars.Collection
 }
 
@@ -267,23 +277,7 @@ func (p *processor) verify(files []*file, lvl *level) {
 				return
 			}
 		}
-		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
-			continue
-		}
-		if _, isString := rubyString(f.loc.get(f.kind.String())); !isString && f.kind == source.KindTemplate {
-			f.errs = append(f.errs, p.fileDiag(diag.INCLocationNotString, f, lvl,
-				fmt.Sprintf("Included file `%s` needs to be a string", f.shown),
-				fmt.Sprintf("the template location %s is not a string", f.shown)))
-		} else if !yamlExtension.MatchString(rubyBasename(f.location)) {
-			f.errs = append(f.errs, p.fileDiag(diag.INCNotYAMLExtension, f, lvl,
-				fmt.Sprintf("Included file `%s` does not have YAML extension!", f.shown),
-				fmt.Sprintf("%s does not end in .yml or .yaml", f.shown)))
-		}
-		if f.kind == source.KindTemplate && !strings.HasSuffix(f.location, source.TemplateSuffix) {
-			f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
-				fmt.Sprintf("Template file `%s` is not a valid location!", f.shown),
-				fmt.Sprintf("%s does not end in %s", f.shown, source.TemplateSuffix)))
-		}
+		p.validateLocation(f, lvl)
 	}
 
 	// Pass 2 (context and content preloading) has no observable effect for
@@ -292,14 +286,15 @@ func (p *processor) verify(files []*file, lvl *level) {
 		if p.aborted {
 			return
 		}
-		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
-			f.status = EdgeUnsupported
-			p.setEdgeStatus(f)
-			p.unsupported("include."+f.kind.String(), f.loc,
-				fmt.Sprintf("include:%s is not resolved yet: %s was skipped", f.kind, f.shown))
+		if !f.valid() {
 			continue
 		}
-		if !f.valid() {
+		if f.kind == source.KindArtifact {
+			// File::Artifact#validate_context!: the analysed pipeline is
+			// never a child pipeline.
+			f.errs = append(f.errs, p.fileDiag(diag.INCArtifact, f, lvl,
+				"Including configs from artifacts is only allowed when triggering child pipelines",
+				fmt.Sprintf("%s: artifact includes resolve only in a child pipeline, which is not analysed", f.shown)))
 			continue
 		}
 		size, ok := p.loadFile(f, lvl)
@@ -354,8 +349,17 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 	switch f.kind {
 	case source.KindLocal:
 		e.Extra = f.loc.extra()
-	case source.KindTemplate:
-		e.Extra = tree.NewMapBuilder(0).Freeze() // File::Template#metadata: extra: {}
+	case source.KindProject:
+		e.Extra = p.projectExtra(f, lvl)
+	case source.KindTemplate, source.KindRemote, source.KindComponent:
+		e.Extra = tree.NewMapBuilder(0).Freeze() // their metadata: extra: {}
+	}
+	switch {
+	case lvl.noProject:
+	case lvl.project != "":
+		e.ContextProject, e.ContextSHA = lvl.project, lvl.sha
+	default:
+		e.ContextProject, e.ContextSHA = p.opts.Instance.ProjectPath, p.opts.Instance.SHA
 	}
 	if f.kind == source.KindLocal {
 		cycle := false
@@ -419,11 +423,20 @@ func (p *processor) setEdgeStatus(f *file) {
 // recursively) and validate_parsed_content_presence!. It returns the
 // content's size in bytes and whether the file is valid.
 func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
-	fetch := p.fetchLocal
-	if f.kind == source.KindTemplate {
-		fetch = p.fetchTemplate
+	var fetched *source.Fetched
+	var ok bool
+	switch f.kind {
+	case source.KindTemplate:
+		fetched, ok = p.fetchTemplate(f, lvl)
+	case source.KindProject:
+		fetched, ok = p.fetchProject(f, lvl)
+	case source.KindRemote:
+		fetched, ok = p.fetchRemote(f, lvl)
+	case source.KindComponent:
+		fetched, ok = p.fetchComponent(f, lvl)
+	default:
+		fetched, ok = p.fetchLocal(f, lvl)
 	}
-	fetched, ok := fetch(f, lvl)
 	if !ok {
 		return 0, false
 	}
@@ -450,18 +463,17 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 
 	// The file's own context: its spec:include and its include: list
 	// resolve in it (expanded_context).
-	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true,
-		noProject: lvl.noProject || f.kind == source.KindTemplate}
-	if f.kind != source.KindTemplate {
-		child.vars = lvl.vars
-	}
+	child := p.childLevel(f, lvl, fetched)
+	child.doc, child.edge = doc.ID, f.edge
 	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
 		link{location: f.shown, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
 
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if argsLoader {
-		node, ds = al.LoadArgs(doc, p.args(f.loc.get("inputs"), child))
+		args := p.args(f.loc.get("inputs"), child)
+		args.Component = child.component
+		node, ds = al.LoadArgs(doc, args)
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}
@@ -528,8 +540,11 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 	if lvl.noProject {
 		f.errs = append(f.errs, p.fileDiag(diag.INCNoProject, f, lvl,
 			fmt.Sprintf("Local file `%s` does not have project!", f.shown),
-			fmt.Sprintf("%s is included from a template, which has no project to read it from", f.shown)))
+			fmt.Sprintf("%s is included from a template or remote file, which has no project to read it from", f.shown)))
 		return nil, false
+	}
+	if lvl.project != "" {
+		return p.fetchForeignLocal(f, lvl)
 	}
 	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
 	if err != nil {

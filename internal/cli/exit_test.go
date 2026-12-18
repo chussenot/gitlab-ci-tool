@@ -104,7 +104,7 @@ func TestJSONSchema(t *testing.T) {
 // of the commands other than check.
 func TestStdoutOnlyResult(t *testing.T) {
 	got := runIn(t, fixture("unsupported-remote"), "dump")
-	if got.stdout != "" || !strings.Contains(got.stderr, "TOOL001") {
+	if got.stdout != "" || !strings.Contains(got.stderr, "SRC007") {
 		t.Errorf("stdout %q, stderr %q", got.stdout, got.stderr)
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -122,6 +123,13 @@ type Options struct {
 	Mode Mode
 	// Resolver fetches the entry file and every include. Required.
 	Resolver source.Resolver
+	// External serves what lies outside the repository: the files of
+	// project, remote and component includes, and the files and trees of the
+	// project a project or component file was read from. The include stage
+	// never uses the network: a failure outcome is GitLab's error, a Get
+	// error (*lock.Error) is its SRC diagnostic and the include is not
+	// followed. Nil means a lockfile without entries.
+	External lock.Source
 	// Loader loads each fetched document. Required.
 	Loader Loader
 	// Profile holds ci_max_includes and ci_max_total_yaml_size_bytes. A zero
@@ -192,6 +200,9 @@ func Process(ctx context.Context, opts Options) *Result {
 	}
 	if opts.Registry == nil {
 		opts.Registry = &source.Registry{}
+	}
+	if opts.External == nil {
+		opts.External = lock.NewReader("", nil, false)
 	}
 	if opts.Diags == nil {
 		opts.Diags = &diag.List{}

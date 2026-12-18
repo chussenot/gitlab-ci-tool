@@ -1,0 +1,317 @@
+// Upstream: lib/gitlab/ci/config/external/file/base.rb:93-99
+// Upstream: lib/gitlab/ci/config/external/file/project.rb
+// Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
+// Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
+// Upstream: lib/gitlab/ci/config/external/file/component.rb
+// Upstream: lib/gitlab/ci/config/external/file/artifact.rb:46-58
+
+package include
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
+)
+
+// validateLocation is File::<Type>#validate_location!, the Verifier's first
+// pass: Base's (a String location, then its YAML extension) for every type
+// but component, which checks the type only; template's suffix and remote's
+// URL after it. local: and project: locations are Strings already
+// (remove_leading_slashes calls to_s).
+func (p *processor) validateLocation(f *file, lvl *level) {
+	_, isString := rubyString(f.loc.get(f.kind.String()))
+	if f.kind == source.KindLocal || f.kind == source.KindProject {
+		isString = true
+	}
+	notString := func() {
+		f.errs = append(f.errs, p.fileDiag(diag.INCLocationNotString, f, lvl,
+			fmt.Sprintf("Included file `%s` needs to be a string", f.shown),
+			fmt.Sprintf("the %s location %s is not a string", f.kind, f.shown)))
+	}
+	switch {
+	case f.kind == source.KindComponent:
+		if !isString {
+			notString()
+		}
+		return
+	case !isString:
+		notString()
+	case !yamlExtension.MatchString(rubyBasename(f.location)):
+		f.errs = append(f.errs, p.fileDiag(diag.INCNotYAMLExtension, f, lvl,
+			fmt.Sprintf("Included file `%s` does not have YAML extension!", f.shown),
+			fmt.Sprintf("%s does not end in .yml or .yaml", f.shown)))
+	}
+	switch {
+	case f.kind == source.KindTemplate && !strings.HasSuffix(f.location, source.TemplateSuffix):
+		f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
+			fmt.Sprintf("Template file `%s` is not a valid location!", f.shown),
+			fmt.Sprintf("%s does not end in %s", f.shown, source.TemplateSuffix)))
+	case f.kind == source.KindRemote && (!isString || !validURL(f.location)):
+		f.errs = append(f.errs, p.fileDiag(diag.INCRemoteAddress, f, lvl,
+			fmt.Sprintf("Remote file `%s` does not have a valid address!", f.shown),
+			fmt.Sprintf("%s is not an http or https URL", f.shown)))
+	}
+}
+
+// childLevel is the context f's own includes run in (expand_context_attrs):
+// a local file keeps its includer's; a project or component file has its
+// project and SHA, the includer's variables and, for a component, its
+// component data; a template or remote file has no project and no variables.
+func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *level {
+	child := &level{parent: f.location, hasParent: true, noProject: lvl.noProject,
+		project: lvl.project, sha: lvl.sha, component: lvl.component, vars: lvl.vars}
+	switch f.kind {
+	case source.KindTemplate, source.KindRemote:
+		child.noProject, child.project, child.sha, child.component, child.vars = true, "", "", nil, nil
+	case source.KindProject:
+		child.noProject, child.project, child.sha, child.component = false, fetched.Project, fetched.SHA, nil
+	case source.KindComponent:
+		child.noProject, child.project, child.sha = false, fetched.Project, fetched.SHA
+		child.component = componentData(p.graph.Edges[f.edge].Lock)
+	}
+	return child
+}
+
+// lockGet asks the external source for req on behalf of f. A Get error is
+// recorded as its SRC diagnostic and f is not followed; the entry is kept
+// on f's edge otherwise.
+func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry, []byte, bool) {
+	e, b, err := p.opts.External.Get(p.ctx, req)
+	if err != nil {
+		f.status = EdgeUnsupported
+		p.add(p.lockDiag(err, f.loc, lvl, f.shown))
+		return nil, nil, false
+	}
+	if f.edge >= 0 {
+		p.graph.Edges[f.edge].Lock = e
+	}
+	return e, b, true
+}
+
+// lockDiag is the SRC diagnostic of a failed Get for the include entry l.
+func (p *processor) lockDiag(err error, l *location, lvl *level, shown string) diag.Diagnostic {
+	code := diag.SRCFetch
+	var le *lock.Error
+	if errors.As(err, &le) {
+		code = le.Code()
+	}
+	return diag.New(code, l.path, spanPtr(l.span)).WithStage(prov.StageIncluded).
+		WithRelated(chainRelated(lvl.chain)...).WithMessage(err.Error() + chainSuffix(lvl.chain, shown))
+}
+
+// treeFiles lists the files of the project of lvl, a project other than the
+// analysed one, from its locked project-tree entry.
+func (p *processor) treeFiles(lvl *level) ([]string, error) {
+	e, b, err := p.opts.External.Get(p.ctx, lock.ProjectTree(lvl.project, lvl.sha))
+	if err != nil {
+		return nil, err
+	}
+	if e.Outcome != lock.Found {
+		return nil, fmt.Errorf("%s: %s", e.Key, e.Outcome)
+	}
+	return strings.Split(strings.TrimSuffix(string(b), "\n"), "\n"), nil
+}
+
+// fetchForeignLocal reads a local file of the project of lvl (a project or
+// component file's own includes) from the lock, at the context's SHA.
+func (p *processor) fetchForeignLocal(f *file, lvl *level) (*source.Fetched, bool) {
+	e, b, ok := p.lockGet(f, lvl, lock.ProjectFile(lvl.project, lvl.sha, f.location))
+	if !ok {
+		return nil, false
+	}
+	switch {
+	case e.Outcome == lock.FileEmpty || e.Outcome == lock.Found && source.Blank(b):
+		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
+			fmt.Sprintf("Local file `%s` is empty!", f.shown),
+			fmt.Sprintf("%s of %s is empty", f.shown, lvl.project)))
+		return nil, false
+	case e.Outcome != lock.Found:
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Local file `%s` does not exist!", f.shown),
+			fmt.Sprintf("%s does not exist in %s at %s (lock entry %s)", f.shown, lvl.project, lvl.sha, e.Key)))
+		return nil, false
+	}
+	return &source.Fetched{Location: f.location, Display: fmt.Sprintf("%s@%.12s:%s", lvl.project, lvl.sha, f.location),
+		Project: lvl.project, Ref: lvl.sha, SHA: lvl.sha, Bytes: b}, true
+}
+
+// projectName and projectRef are File::Project's project_name (the first
+// element of an Array, to_s, downcased) and ref_name (HEAD when absent).
+func (p *processor) projectName(f *file) string {
+	name := f.loc.get("project")
+	if name != nil && name.Kind() == tree.KindSeq {
+		if name.Len() == 0 {
+			name = nil
+		} else {
+			name = name.Item(0)
+		}
+	}
+	return strings.ToLower(rubyToS(name, p.opts.Profile.RubyAtLeast("3.4")))
+}
+
+func (p *processor) projectRef(f *file) string {
+	if r := f.loc.get("ref"); r != nil {
+		return rubyToS(r, p.opts.Profile.RubyAtLeast("3.4"))
+	}
+	return "HEAD"
+}
+
+// projectExtra is File::Project#metadata's extra: the masked project name
+// and ref.
+func (p *processor) projectExtra(f *file, lvl *level) *tree.Map {
+	inject := func(reason string) tree.Meta {
+		return tree.Meta{Deriv: prov.Inject(prov.StageIncluded, prov.InjectDetail{Reason: reason, Upstream: "lib/gitlab/ci/config/external/file/project.rb:41"})}
+	}
+	str := func(name, value string) *tree.Node {
+		if n := f.loc.get(name); n != nil {
+			return tree.NewStr(value, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
+		}
+		return tree.NewStr(value, inject(name+" defaults to "+value))
+	}
+	b := tree.NewMapBuilder(2)
+	b.Set(tree.NewSym("project", inject("include metadata key")), str("project", vars.Mask(p.projectName(f), lvl.vars)))
+	b.Set(tree.NewSym("ref", inject("include metadata key")), str("ref", vars.Mask(p.projectRef(f), lvl.vars)))
+	return b.Freeze()
+}
+
+// fetchProject is File::Project#validate_context! and
+// #validate_content_presence! on the locked request.
+func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
+	name, ref := p.projectName(f), p.projectRef(f)
+	e, b, ok := p.lockGet(f, lvl, lock.ProjectFile(name, ref, f.location))
+	if !ok {
+		return nil, false
+	}
+	mName, mRef := vars.Mask(name, lvl.vars), vars.Mask(ref, lvl.vars)
+	fail := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
+		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab+" (lock entry "+e.Key+")"))
+		return nil, false
+	}
+	switch {
+	case e.Outcome == lock.ProjectNotFound:
+		return fail(diag.INCProjectNotFound, fmt.Sprintf("Project `%s` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined.", mName))
+	case e.Outcome == lock.RefNotFound:
+		return fail(diag.INCProjectRef, fmt.Sprintf("Project `%s` reference `%s` does not exist!", mName, mRef))
+	case e.Outcome == lock.FileNotFound:
+		return fail(diag.INCProjectFile, fmt.Sprintf("Project `%s` file `%s` does not exist!", mName, f.shown))
+	case e.Outcome == lock.FileEmpty || e.Outcome == lock.Found && source.Blank(b):
+		return fail(diag.INCProjectFileEmpty, fmt.Sprintf("Project `%s` file `%s` is empty!", mName, f.shown))
+	case e.Outcome != lock.Found:
+		return p.badOutcome(f, e)
+	}
+	project, sha := e.Resolved["project"], e.Resolved["sha"]
+	return &source.Fetched{Location: f.location, Display: fmt.Sprintf("project:%s@%s:%s", project, ref, f.location),
+		Project: project, Ref: ref, SHA: sha, Bytes: b}, true
+}
+
+// fetchRemote is File::Remote#content and validate_content_presence! on the
+// locked body: the recorded HTTP failure, the integrity check, then Base's
+// presence check. cache: has no effect offline.
+func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
+	if rubyPresent(f.loc.get("cache")) {
+		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
+			WithMessagef("%s: cache: has no effect offline: the locked body is read; gitlab-ci-tool lock --update fetches it again", f.shown))
+	}
+	e, b, ok := p.lockGet(f, lvl, lock.Remote(f.location))
+	if !ok {
+		return nil, false
+	}
+	fail := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
+		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab+" (lock entry "+e.Key+")"))
+		return nil, false
+	}
+	switch {
+	case e.Outcome == lock.HTTPStatus && e.Failure != nil:
+		return fail(diag.INCRemoteHTTP, fmt.Sprintf("Remote file `%s` could not be fetched after 1 attempt because of HTTP code `%d` error!", f.shown, e.Failure.Status))
+	case e.Outcome == lock.EmptyResponse || e.Outcome == lock.Found && len(b) == 0:
+		return fail(diag.INCRemoteEmpty, fmt.Sprintf("Remote file `%s` could not be fetched because the response was empty!", f.shown))
+	case e.Outcome != lock.Found:
+		return p.badOutcome(f, e)
+	}
+	if integrity := f.loc.get("integrity"); truthy(integrity) {
+		want, ok := rubyString(integrity)
+		if !ok {
+			// String#delete_prefix on another class raises NoMethodError.
+			f.status = EdgeUnsupported
+			p.unsupported("include.remote", f.loc, fmt.Sprintf("%s: an integrity that is not a string is not checked", f.shown))
+			return nil, false
+		}
+		sum := sha256.Sum256(b)
+		if base64.StdEncoding.EncodeToString(sum[:]) != strings.TrimPrefix(want, "sha256-") {
+			return fail(diag.INCRemoteIntegrity, fmt.Sprintf("Remote file `%s` failed integrity check!", f.shown))
+		}
+	}
+	if source.Blank(b) {
+		return fail(diag.SRCNotFound, fmt.Sprintf("Included file `%s` is empty or does not exist!", f.shown))
+	}
+	return &source.Fetched{Location: f.location, Display: f.location, Bytes: b}, true
+}
+
+// fetchComponent is File::Component#validate_context! and
+// #validate_content_presence! on the locked resolution
+// (docs/explanation/decisions/0013-component-version-resolution.md): lock
+// resolved the address, check reads what it pinned.
+func (p *processor) fetchComponent(f *file, lvl *level) (*source.Fetched, bool) {
+	if lvl.noProject {
+		f.errs = append(f.errs, p.fileDiag(diag.INCComponentNoProject, f, lvl,
+			"Unable to use components outside of a project context",
+			fmt.Sprintf("%s is included from a template or remote file, which has no project", f.shown)))
+		return nil, false
+	}
+	e, b, ok := p.lockGet(f, lvl, lock.Component(f.location))
+	if !ok {
+		return nil, false
+	}
+	switch {
+	case e.Outcome == lock.ComponentError && e.Failure != nil:
+		// FetchService's error_prefix names the address unmasked.
+		msg := fmt.Sprintf("Component '%s' - %s", f.location, e.Failure.Message)
+		f.errs = append(f.errs, p.fileDiag(diag.INCComponent, f, lvl, msg, msg+" (lock entry "+e.Key+")"))
+		return nil, false
+	case e.Outcome != lock.Found:
+		return p.badOutcome(f, e)
+	}
+	r := e.Resolved
+	version := r["version"]
+	if version == "" {
+		version = "no catalog version"
+	}
+	return &source.Fetched{Location: f.location,
+		Display: fmt.Sprintf("component:%s (%s, step %s, %s@%s:%s)", f.location, version, r["step"], r["project"], r["sha"], r["path"]),
+		Project: r["project"], Ref: r["reference"], SHA: r["sha"], Bytes: b}, true
+}
+
+// badOutcome reports a lock entry whose outcome the include type does not
+// define (the lockfile's reader checks outcomes per type, so only a Source
+// of its own can serve one).
+func (p *processor) badOutcome(f *file, e *lock.Entry) (*source.Fetched, bool) {
+	f.status = EdgeUnsupported
+	p.unsupported("include."+f.kind.String(), f.loc, fmt.Sprintf("%s: lock entry %s has outcome %q, which a %s include does not define", f.shown, e.Key, e.Outcome, f.kind))
+	return nil, false
+}
+
+// componentData is the component data of a locked component
+// (File::Component#component_attrs, sliced to Header::Component's values):
+// name, sha, version (nil without a catalog version) and reference.
+func componentData(e *lock.Entry) *tree.Node {
+	meta := tree.Meta{Deriv: prov.Inject(prov.StageIncluded, prov.InjectDetail{
+		Reason: "component data of lock entry " + e.Key, Upstream: "lib/gitlab/ci/config/external/file/component.rb:154-162"})}
+	b := tree.NewMapBuilder(4)
+	for _, k := range []string{"name", "sha", "version", "reference"} {
+		v := tree.NewStr(e.Resolved[k], meta)
+		if k == "version" && e.Resolved[k] == "" {
+			v = tree.NewNull(meta)
+		}
+		b.Set(tree.NewSym(k, meta), v)
+	}
+	return tree.NewMap(b.Freeze(), meta)
+}

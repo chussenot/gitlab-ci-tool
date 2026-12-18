@@ -88,6 +88,32 @@ const (
 	// INCNoProject: a local include inside a file that has no project
 	// (a template or remote file).
 	INCNoProject Code = "INC010"
+	// INCProjectNotFound: a project include names a project that does not
+	// exist or whose code the user may not read.
+	INCProjectNotFound Code = "INC011"
+	// INCProjectRef: a project include names a ref the project does not have.
+	INCProjectRef Code = "INC012"
+	// INCProjectFile: a project include names a file absent at the ref.
+	INCProjectFile Code = "INC013"
+	// INCProjectFileEmpty: a project include names a blank file.
+	INCProjectFileEmpty Code = "INC014"
+	// INCRemoteAddress: a remote include's location is not a URL GitLab
+	// fetches.
+	INCRemoteAddress Code = "INC015"
+	// INCRemoteHTTP: a remote include's server answered a 4xx status.
+	INCRemoteHTTP Code = "INC016"
+	// INCRemoteEmpty: a remote include's server answered an empty body.
+	INCRemoteEmpty Code = "INC017"
+	// INCRemoteIntegrity: a remote include's body does not match its
+	// integrity hash.
+	INCRemoteIntegrity Code = "INC018"
+	// INCComponentNoProject: a component include inside a file that has no
+	// project (a template or remote file).
+	INCComponentNoProject Code = "INC019"
+	// INCComponent: a component address did not resolve to a template.
+	INCComponent Code = "INC020"
+	// INCArtifact: an artifact include outside a child pipeline.
+	INCArtifact Code = "INC021"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -126,6 +152,8 @@ const (
 	// LINTUnsetVariables: variables read by include locations or rules are
 	// not set in the evaluation context.
 	LINTUnsetVariables Code = "LINT008"
+	// LINTRemoteCache: a remote include's cache: has no effect offline.
+	LINTRemoteCache Code = "LINT009"
 
 	// INPHeader: the `spec:` header is invalid.
 	INPHeader Code = "INP001"
@@ -465,6 +493,83 @@ var registry = []Info{
 		GitLab:      "Local file `<location>` does not have project!",
 		Upstream:    "lib/gitlab/ci/config/external/file/local.rb:42",
 	},
+	{
+		Code: INCProjectNotFound, Name: "INCProjectNotFound", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Included project not found or not readable",
+		Description: "The lock entry of a `project:` include records that the project does not exist, or that the token's user may not read its code. GitLab says the same for both.",
+		GitLab:      "Project `<project>` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined.",
+		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:55",
+	},
+	{
+		Code: INCProjectRef, Name: "INCProjectRef", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Included project has no such ref",
+		Description: "The lock entry of a `project:` include records that `ref:` (`HEAD` when absent) names no commit of the project.",
+		GitLab:      "Project `<project>` reference `<ref>` does not exist!",
+		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:57",
+	},
+	{
+		Code: INCProjectFile, Name: "INCProjectFile", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Included project file does not exist",
+		Description: "The lock entry of a `project:` include records that the file is absent at the ref.",
+		GitLab:      "Project `<project>` file `<file>` does not exist!",
+		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:63",
+	},
+	{
+		Code: INCProjectFileEmpty, Name: "INCProjectFileEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Included project file is empty",
+		Description: "The file of a `project:` include is empty or holds only whitespace.",
+		GitLab:      "Project `<project>` file `<file>` is empty!",
+		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:65",
+	},
+	{
+		Code: INCRemoteAddress, Name: "INCRemoteAddress", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include is not a valid URL",
+		Description: "The location of a `remote:` include is not an `http` or `https` URL that GitLab's URL sanitizer accepts.",
+		GitLab:      "Remote file `<location>` does not have a valid address!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:58",
+	},
+	{
+		Code: INCRemoteHTTP, Name: "INCRemoteHTTP", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include answered an HTTP error",
+		Description: "The lock entry of a `remote:` include records a 4xx status. GitLab does not retry a 4xx, so the message names one attempt.",
+		GitLab:      "Remote file `<location>` could not be fetched after 1 attempt because of HTTP code `<code>` error!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:183",
+	},
+	{
+		Code: INCRemoteEmpty, Name: "INCRemoteEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include answered an empty body",
+		Description: "The lock entry of a `remote:` include records an empty response body.",
+		GitLab:      "Remote file `<location>` could not be fetched because the response was empty!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:140",
+	},
+	{
+		Code: INCRemoteIntegrity, Name: "INCRemoteIntegrity", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include fails its integrity check",
+		Description: "The SHA-256 of the locked body of a `remote:` include differs from its `integrity:`.",
+		GitLab:      "Remote file `<location>` failed integrity check!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:245",
+	},
+	{
+		Code: INCComponentNoProject, Name: "INCComponentNoProject", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Component include in a file without a project",
+		Description: "A file included by `template:` or `remote:` has no project, so a `component:` include inside it is refused.",
+		GitLab:      "Unable to use components outside of a project context",
+		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:57",
+	},
+	{
+		Code: INCComponent, Name: "INCComponent", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Component not resolved",
+		Description: "The lock entry of a `component:` include records GitLab's failure: an address of another instance, a `~latest` or partial version of a project that is not a catalog resource, or no template at the resolved version (`content not found`).",
+		GitLab:      "Component '<address>' - <reason>",
+		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:61",
+	},
+	{
+		Code: INCArtifact, Name: "INCArtifact", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Artifact include outside a child pipeline",
+		Description: "`artifact:` includes resolve only in a child pipeline triggered with `trigger:include`, which the tool does not analyse.",
+		GitLab:      "Including configs from artifacts is only allowed when triggering child pipelines",
+		Upstream:    "lib/gitlab/ci/config/external/file/artifact.rb:51",
+	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
 	{
@@ -568,6 +673,11 @@ var registry = []Info{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
 		Description: "An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+	},
+	{
+		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,
+		Title:       "Remote include cache has no effect offline",
+		Description: "`cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.",
 	},
 
 	// INP: stage 1, per file. GitLab checks the header, then the inputs, then

@@ -66,8 +66,8 @@ type session struct {
 	graph  *explain.Graph
 	format string
 	prof   gitlabversion.Profile
-	// lock serves the run's external content (gct-t5o passes it to the
-	// include stage); lockFile is the lockfile read, nil when none.
+	// lock serves the run's external content to the include stage;
+	// lockFile is the lockfile read, nil when none.
 	lock     lock.Source
 	lockFile *lock.File
 }
@@ -169,7 +169,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	} else {
 		src = lock.NewReader(c.dir, lf, c.locked && c.stale(lf) != "")
 	}
-	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Context: &ectx, Stop: stop})
+	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Context: &ectx, Stop: stop, External: src})
 	t := docTable{reg: res.Registry, graph: res.Graph}
 	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {

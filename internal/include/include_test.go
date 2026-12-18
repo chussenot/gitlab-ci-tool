@@ -312,12 +312,7 @@ func TestUnsupported(t *testing.T) {
 		include string
 		feature string
 	}{
-		{"https://example.com/ci.yml", "include.remote"},
-		{"{remote: 'https://example.com/ci.yml'}", "include.remote"},
-		{"{project: group/p, file: ci.yml}", "include.project"},
 		{"{template: ../Bash.gitlab-ci.yml}", "include.template"}, // GitLab raises PathTraversalAttackError
-		{"{component: 'gitlab.com/g/p/c@1'}", "include.component"},
-		{"{artifact: a.yml, job: build}", "include.artifact"},
 		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "rules.changes"},
 		{"{local: a.yml, rules: [{exists: {paths: [a.yml], project: g/p}}]}", "include.rules"},
 		{"{local: a.yml, inputs: {x: 1}}", "include.inputs"},

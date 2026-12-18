@@ -23,6 +23,7 @@ package interp
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -48,6 +49,11 @@ type Args struct {
 	// (External::Header::Processor with header_include_context); nil when
 	// there is no context, and spec:include is then a TOOL diagnostic.
 	Header func(spec *tree.Node) HeaderResult
+	// Component is the component data of the file's context (a component
+	// file and its local includes): a Map with the Symbol keys name, sha,
+	// version and reference; nil elsewhere, where it is empty. A file with
+	// component data is a component's, where spec:include is refused.
+	Component *tree.Node
 }
 
 // HeaderResult is what External::Header::Processor#perform leaves.
@@ -80,7 +86,7 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 	if content == nil {
 		return nil, ds
 	}
-	res := interpolate(hdr, content, args.Inputs, args.Header, prof)
+	res := interpolate(hdr, content, args, prof)
 	switch {
 	case res.tool != nil:
 		d := diag.Unsupported(res.tool.feature, prov.StageLoaded, prov.Path{}, res.tool.span).
@@ -106,10 +112,20 @@ type result struct {
 }
 
 // interpolate is Interpolator.new(config, args, ...).interpolate! for a file
-// loaded as header (nil when none) and content; args are the inputs given to
-// it (include:inputs), nil for none; inc resolves spec:include, nil when the
-// file has no include context.
-func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResult, prof gitlabversion.Profile) result {
+// loaded as header (nil when none) and content; a.Inputs are the inputs given
+// to it (include:inputs), nil for none; a.Header resolves spec:include, nil
+// when the file has no include context.
+func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) result {
+	args, inc := a.Inputs, a.Header
+	if a.Component != nil && hdr != nil {
+		// File::Component#validate_component_spec! raises its own,
+		// unprefixed error before loading: not reproduced.
+		if spec, ok := hdr.Get("spec"); ok && isKind(spec, tree.KindMap) {
+			if _, ok := spec.Get("include"); ok {
+				return result{tool: &unsure{"include.component", "spec:include in a component", spanOf(spec)}}
+			}
+		}
+	}
 	if args != nil && !isKind(args, tree.KindMap) {
 		return result{errs: []failure{{code: diag.INPInputsNotHash, text: "Given inputs must be a hash", span: spanOf(args)}}}
 	}
@@ -168,7 +184,7 @@ func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResul
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, component: componentData(a.Component, h.component), ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:
@@ -269,4 +285,19 @@ func lintBlocks(content *tree.Node) []diag.Diagnostic {
 	}
 	walk(prov.Path{}, content)
 	return out
+}
+
+// componentData is Interpolator#component_data: the context's component data
+// sliced to the keys spec:component lists, in their order.
+func componentData(data *tree.Node, keys []string) *tree.Node {
+	if data == nil || len(keys) == 0 {
+		return emptyComponent
+	}
+	b := tree.NewMapBuilder(len(keys))
+	for k, v := range data.Map().All() {
+		if name, _ := k.Sym(); slices.Contains(keys, name) {
+			b.Set(k, v)
+		}
+	}
+	return tree.NewMap(b.Freeze(), tree.Meta{Span: data.Span(), Deriv: data.Derivation()})
 }

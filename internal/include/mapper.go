@@ -21,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -279,7 +280,10 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 			continue
 		}
 		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.ChangedPaths, Unset: p.noteUnset}
-		if !lvl.noProject {
+		switch {
+		case lvl.project != "":
+			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }
+		case !lvl.noProject:
 			rctx.Files = p.listFiles
 		}
 		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
@@ -372,12 +376,24 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 
 // expandWildcard is LocationExpander#expand_wildcard_paths for one location.
 func (p *processor) expandWildcard(l *location, pattern string, lvl *level) []*location {
-	lister, ok := p.opts.Resolver.(source.Lister)
-	if !ok {
-		p.unsupported("include.local.wildcard", l, "this source cannot list its files, so wildcards in local include paths are not expanded")
-		return nil
+	var files []string
+	var err error
+	if lvl.project != "" {
+		// Another project's files: its locked tree at the context's SHA.
+		files, err = p.treeFiles(lvl)
+		var le *lock.Error
+		if errors.As(err, &le) {
+			p.add(p.lockDiag(err, l, lvl, pattern))
+			return nil
+		}
+	} else {
+		lister, ok := p.opts.Resolver.(source.Lister)
+		if !ok {
+			p.unsupported("include.local.wildcard", l, "this source cannot list its files, so wildcards in local include paths are not expanded")
+			return nil
+		}
+		files, err = lister.ListLocal(p.ctx)
 	}
-	files, err := lister.ListLocal(p.ctx)
 	if err == nil {
 		files, err = matchWildcard(pattern, files)
 	}

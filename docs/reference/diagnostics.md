@@ -143,6 +143,17 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC008` | error | Included file has no configuration | `` Included file `<location>` contains no configuration! `` |
 | `INC009` | error | Template location does not end in .gitlab-ci.yml | `` Template file `<location>` is not a valid location! `` |
 | `INC010` | error | Local include in a file without a project | `` Local file `<location>` does not have project! `` |
+| `INC011` | error | Included project not found or not readable | `` Project `<project>` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined. `` |
+| `INC012` | error | Included project has no such ref | `` Project `<project>` reference `<ref>` does not exist! `` |
+| `INC013` | error | Included project file does not exist | `` Project `<project>` file `<file>` does not exist! `` |
+| `INC014` | error | Included project file is empty | `` Project `<project>` file `<file>` is empty! `` |
+| `INC015` | error | Remote include is not a valid URL | `` Remote file `<location>` does not have a valid address! `` |
+| `INC016` | error | Remote include answered an HTTP error | `` Remote file `<location>` could not be fetched after 1 attempt because of HTTP code `<code>` error! `` |
+| `INC017` | error | Remote include answered an empty body | `` Remote file `<location>` could not be fetched because the response was empty! `` |
+| `INC018` | error | Remote include fails its integrity check | `` Remote file `<location>` failed integrity check! `` |
+| `INC019` | error | Component include in a file without a project | `Unable to use components outside of a project context` |
+| `INC020` | error | Component not resolved | `Component '<address>' - <reason>` |
+| `INC021` | error | Artifact include outside a child pipeline | `Including configs from artifacts is only allowed when triggering child pipelines` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -154,6 +165,17 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC008`** (`diag.INCNoConfiguration`): The included file parsed to an empty mapping (only comments, an empty document, `false`, `{}`). Upstream: `lib/gitlab/ci/config/external/file/base.rb:238`.
 - **`INC009`** (`diag.INCTemplateLocation`): Upstream: `lib/gitlab/ci/config/external/file/template.rb:41`.
 - **`INC010`** (`diag.INCNoProject`): A file included by `template:` or `remote:` has no project, so a `local:` include inside it cannot be read. Upstream: `lib/gitlab/ci/config/external/file/local.rb:42`.
+- **`INC011`** (`diag.INCProjectNotFound`): The lock entry of a `project:` include records that the project does not exist, or that the token's user may not read its code. GitLab says the same for both. Upstream: `lib/gitlab/ci/config/external/file/project.rb:55`.
+- **`INC012`** (`diag.INCProjectRef`): The lock entry of a `project:` include records that `ref:` (`HEAD` when absent) names no commit of the project. Upstream: `lib/gitlab/ci/config/external/file/project.rb:57`.
+- **`INC013`** (`diag.INCProjectFile`): The lock entry of a `project:` include records that the file is absent at the ref. Upstream: `lib/gitlab/ci/config/external/file/project.rb:63`.
+- **`INC014`** (`diag.INCProjectFileEmpty`): The file of a `project:` include is empty or holds only whitespace. Upstream: `lib/gitlab/ci/config/external/file/project.rb:65`.
+- **`INC015`** (`diag.INCRemoteAddress`): The location of a `remote:` include is not an `http` or `https` URL that GitLab's URL sanitizer accepts. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:58`.
+- **`INC016`** (`diag.INCRemoteHTTP`): The lock entry of a `remote:` include records a 4xx status. GitLab does not retry a 4xx, so the message names one attempt. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:183`.
+- **`INC017`** (`diag.INCRemoteEmpty`): The lock entry of a `remote:` include records an empty response body. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:140`.
+- **`INC018`** (`diag.INCRemoteIntegrity`): The SHA-256 of the locked body of a `remote:` include differs from its `integrity:`. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:245`.
+- **`INC019`** (`diag.INCComponentNoProject`): A file included by `template:` or `remote:` has no project, so a `component:` include inside it is refused. Upstream: `lib/gitlab/ci/config/external/file/component.rb:57`.
+- **`INC020`** (`diag.INCComponent`): The lock entry of a `component:` include records GitLab's failure: an address of another instance, a `~latest` or partial version of a project that is not a catalog resource, or no template at the resolved version (`content not found`). Upstream: `lib/gitlab/ci/config/external/file/component.rb:61`.
+- **`INC021`** (`diag.INCArtifact`): `artifact:` includes resolve only in a child pipeline triggered with `trigger:include`, which the tool does not analyse. Upstream: `lib/gitlab/ci/config/external/file/artifact.rb:51`.
 
 ## `EXT`
 
@@ -301,6 +323,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 | `LINT006` | warning | Include cycle | – |
 | `LINT007` | info | File included more than once | – |
 | `LINT008` | info | Variables not set in the context | – |
+| `LINT009` | info | Remote include cache has no effect offline | – |
 
 - **`LINT001`** (`diag.LINTDuplicateKey`): A mapping repeats a key (including `a:` and `:a:`, which collide after symbolisation). GitLab keeps the last value at the first key's position, silently.
 - **`LINT002`** (`diag.LINTInterpolationWithoutHeader`): Without a header GitLab does not interpolate, so the block stays literal text.
@@ -310,6 +333,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 - **`LINT006`** (`diag.LINTIncludeCycle`): A file includes itself, directly or through other files. GitLab has no cycle detection: it expands the cycle until the include limit.
 - **`LINT007`** (`diag.LINTDuplicateInclude`): GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.
 - **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
+- **`LINT009`** (`diag.LINTRemoteCache`): `cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.
 
 ## `TOOL`
 

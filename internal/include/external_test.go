@@ -1,0 +1,126 @@
+package include_test
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
+)
+
+// world is a lock source over an external.yaml world (compat's model of
+// the oracle's), resolved in memory.
+func world(t *testing.T, externalYAML string) runOpt {
+	t.Helper()
+	src, err := (&compat.Case{External: externalYAML}).ExternalSource()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return func(o *include.Options) { o.External = src }
+}
+
+// TestNotLocked: with no lock entry, an external include is not followed:
+// SRC007 at the include, the result is incomplete and the root lacks it.
+func TestNotLocked(t *testing.T) {
+	for include, key := range map[string]string{
+		"https://example.com/ci.yml":                "remote https://example.com/ci.yml",
+		"{project: Group/P, file: /ci.yml}":         "project-file group/p@HEAD:ci.yml",
+		"{component: 'gitlab.com/g/p/c@1'}":         "component gitlab.com/g/p/c@1",
+		"{project: group/p, ref: v1, file: ci.yml}": "project-file group/p@v1:ci.yml",
+	} {
+		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\njob: {script: x}\n"})
+		var got []diag.Diagnostic
+		for _, d := range res.Diags.All() {
+			if d.Code == diag.SRCNotLocked {
+				got = append(got, d)
+			}
+		}
+		if len(got) != 1 || !strings.HasPrefix(got[0].Message, key+": not in .gitlab-ci-tool.lock") {
+			t.Errorf("%s: SRC007 %v, want one for %s\n%s", include, got, key, dumpDiags(res.Diags))
+			continue
+		}
+		if res.Complete {
+			t.Errorf("%s: result complete", include)
+		}
+		if got := erased(res.Root); got != `{job: {script: "x"}}` {
+			t.Errorf("%s: root %s", include, got)
+		}
+	}
+}
+
+// TestExternalErrors: the messages the recordings do not cover.
+func TestExternalErrors(t *testing.T) {
+	ext := world(t, `
+remote:
+  https://example.com/nested.yml:
+    body: |
+      include:
+        - component: localhost/g/p/c@main
+  https://example.com/a.yml:
+    body: "a: {script: x}\n"
+  https://example.com/blank.yml:
+    body: "\n"
+`)
+	for include, want := range map[string]string{
+		"{artifact: a.yml, job: build}":                                "Including configs from artifacts is only allowed when triggering child pipelines",
+		"https://example.com/nested.yml":                               "Unable to use components outside of a project context",
+		"https://example.com/blank.yml":                                "Included file `https://example.com/blank.yml` is empty or does not exist!",
+		"{remote: 'https://example.com/a.yml', integrity: 'sha256-x'}": "Remote file `https://example.com/a.yml` failed integrity check!",
+	} {
+		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\njob: {script: x}\n"}, ext)
+		if got := gitlabErrors(res.Diags); !slices.Equal(got, []string{want}) {
+			t.Errorf("%s: errors %q, want %q\n%s", include, got, want, dumpDiags(res.Diags))
+		}
+		if !res.Complete {
+			t.Errorf("%s: result incomplete\n%s", include, dumpDiags(res.Diags))
+		}
+	}
+}
+
+// TestRemoteOptions: cache: is reported as having no effect; an integrity
+// that is not a string is not checked (GitLab raises NoMethodError).
+func TestRemoteOptions(t *testing.T) {
+	ext := world(t, "remote:\n  https://example.com/a.yml:\n    body: \"a: {script: x}\\n\"\n")
+	res := run(t, map[string]string{".gitlab-ci.yml": "include: {remote: 'https://example.com/a.yml', cache: 60}\n"}, ext)
+	if !slices.Contains(codes(res.Diags.All()), diag.LINTRemoteCache) || !res.Complete || len(gitlabErrors(res.Diags)) != 0 {
+		t.Errorf("cache:\n%s", dumpDiags(res.Diags))
+	}
+	if got := erased(res.Root); got != `{a: {script: "x"}}` {
+		t.Errorf("root %s", got)
+	}
+	res = run(t, map[string]string{".gitlab-ci.yml": "include: {remote: 'https://example.com/a.yml', integrity: 5}\n"}, ext)
+	if res.Complete || !slices.Contains(codes(res.Diags.All()), diag.TOOLUnsupported) {
+		t.Errorf("integrity: 5:\n%s", dumpDiags(res.Diags))
+	}
+}
+
+// TestForeignLocal: a project file's local include reads that project at
+// the resolved SHA, and its metadata names that project.
+func TestForeignLocal(t *testing.T) {
+	ext := world(t, `
+projects:
+  g/lib:
+    refs: {main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        ci.yml: "include: common.yml\nb: {script: x}\n"
+        common.yml: "c: {script: x}\n"
+`)
+	res := run(t, map[string]string{
+		".gitlab-ci.yml": "include: {project: G/Lib, file: ci.yml}\n",
+		"common.yml":     "wrong: {script: x}\n",
+	}, ext)
+	if !res.Complete || len(gitlabErrors(res.Diags)) != 0 {
+		t.Fatalf("%s", dumpDiags(res.Diags))
+	}
+	if got := erased(res.Root); got != `{c: {script: "x"}, b: {script: "x"}}` {
+		t.Errorf("root %s", got)
+	}
+	incs := res.Graph.Includes()
+	if len(incs) != 2 || incs[1].ContextProject != "g/lib" || incs[1].ContextSHA != strings.Repeat("a", 40) ||
+		incs[1].Blob != "http://localhost/g/lib/-/blob/"+strings.Repeat("a", 40)+"/common.yml" {
+		t.Errorf("includes %+v", incs)
+	}
+}

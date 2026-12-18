@@ -35,12 +35,18 @@ var CompatInstance = Instance{
 
 // BlobURL is project_blob_url(project, File.join(sha, location)).
 func (in Instance) BlobURL(location string) string {
-	return fmt.Sprintf("%s/%s/-/blob/%s", in.URL, in.ProjectPath, escapeURLPath(joinPath(in.SHA, location)))
+	return in.fileURL("blob", in.ProjectPath, in.SHA, location)
 }
 
 // RawURL is project_raw_url(project, File.join(sha, location)).
 func (in Instance) RawURL(location string) string {
-	return fmt.Sprintf("%s/%s/-/raw/%s", in.URL, in.ProjectPath, escapeURLPath(joinPath(in.SHA, location)))
+	return in.fileURL("raw", in.ProjectPath, in.SHA, location)
+}
+
+// fileURL is project_<route>_url(project, File.join(sha, location)) for a
+// project of the instance given by its full path.
+func (in Instance) fileURL(route, project, sha, location string) string {
+	return fmt.Sprintf("%s/%s/-/%s/%s", in.URL, project, route, escapeURLPath(joinPath(sha, location)))
 }
 
 // joinPath is Ruby's File.join of two parts: one separator between them.

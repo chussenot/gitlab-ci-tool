@@ -7,9 +7,9 @@ GitLab view
 
 Extended view
 -------------
-  .gitlab-ci.yml:2:5: warning TOOL001: include:remote is not resolved yet: https://example.com/ci.yml was skipped
+  .gitlab-ci.yml:2:5: error SRC007: remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
   .gitlab-ci.yml:3:5: error SRC001: missing.yml: source: local "missing.yml": not found (include chain: .gitlab-ci.yml → missing.yml)
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
-  - include:remote is not resolved yet: https://example.com/ci.yml was skipped
+  - remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
 --- stderr ---

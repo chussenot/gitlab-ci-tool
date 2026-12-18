@@ -90,6 +90,11 @@ func (LocalEngine) Run(c *Case) Observed {
 		unsupported.Blocked = []string{"case.external"}
 		return unsupported
 	}
+	external, err := c.ExternalSource()
+	if err != nil {
+		unsupported.Blocked = []string{"case.external"}
+		return unsupported
+	}
 	fs := source.MemFS{}
 	for _, f := range c.Files {
 		fs[f.Name] = []byte(f.Data)
@@ -119,7 +124,7 @@ func (LocalEngine) Run(c *Case) Observed {
 		unsupported.Blocked = []string{"case.mode"}
 		return unsupported
 	}
-	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx})
+	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx, External: external})
 	blocked := blockedBy(res.Diags)
 	for _, f := range blockedFeatures(res) { // the entry stage's own TOOLs
 		if !slices.Contains(blocked, f) {
@@ -256,8 +261,7 @@ func (LocalEngine) Run(c *Case) Observed {
 // (GitLab's config_variables, in key order: the keys are distinct, so the
 // order changes nothing) and the push's changed paths, external.yaml's
 // top-level `changes: [...]` (nil without one). The rest of external.yaml
-// (remote responses, other projects) is for include forms the engine does not
-// fetch.
+// (remote responses, other projects) is ExternalSource's.
 func (c *Case) Context() (evalctx.Context, error) {
 	ectx := evalctx.New()
 	keys := make([]string, 0, len(c.Variables))

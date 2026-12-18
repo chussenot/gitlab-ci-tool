@@ -22,6 +22,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -59,6 +60,10 @@ type Options struct {
 	// Instance is the identity written into include metadata; the zero value
 	// means include.CompatInstance.
 	Instance include.Instance
+	// External serves the content of project, remote and component
+	// includes: the lockfile (include.Options.External). Nil means a
+	// lockfile without entries; the engine never uses the network.
+	External lock.Source
 }
 
 // Snapshot is the configuration after one stage.
@@ -231,6 +236,7 @@ func (r *run) stages() {
 		io := include.Options{
 			Entry: r.opts.Entry, Mode: r.opts.Mode, Resolver: r.opts.Resolver, Loader: loader,
 			Profile: r.prof, Registry: res.Registry, Diags: res.Diags, Instance: r.opts.Instance,
+			External: r.opts.External,
 		}
 		if c := r.opts.Context; c != nil {
 			for _, v := range c.Variables {

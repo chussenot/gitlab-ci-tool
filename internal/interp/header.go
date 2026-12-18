@@ -206,8 +206,8 @@ var headerInputRule = &entry.Def{
 	Value: (*entry.Node).Config,
 }
 
-// headerComponent is Header::Component. Its value (the component context's
-// keys) is not read: a local file's component context is empty.
+// headerComponent is Header::Component. Its value lists the keys of the
+// component data the file reads (header.component).
 var headerComponent = &entry.Def{
 	Name:     "Component",
 	Upstream: "lib/gitlab/ci/config/header/component.rb",
@@ -241,6 +241,8 @@ type header struct {
 	inputs *tree.Node
 	// include is spec_entry.value[:include] when present? (nil otherwise).
 	include *tree.Node
+	// component is spec_component_value: the names spec:component lists.
+	component []string
 }
 
 // composeHeader builds and composes Header::Root over the header document,
@@ -266,6 +268,13 @@ func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 	}
 	if inc := res.Root.Child("spec").Child("include"); inc.Specified() && !entry.Blank(inc.Config()) {
 		h.include = inc.Config()
+	}
+	if c := res.Root.Child("spec").Child("component").Config(); isKind(c, tree.KindSeq) {
+		for _, it := range c.ItemSlice() {
+			if name, ok := it.Text(); ok && !slices.Contains(h.component, name) {
+				h.component = append(h.component, name)
+			}
+		}
 	}
 	return h
 }
