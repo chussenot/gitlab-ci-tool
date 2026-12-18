@@ -7,6 +7,9 @@
 #   oracle run <case.txtar>        print the oracle result JSON on stdout
 #   oracle record <path>...        write expected/gitlab-src@<tag>.json into each
 #                                  archive (directories are walked for *.txtar)
+#   oracle record --check <path>...  write nothing; exit 1, naming the case and the
+#                                  field, when a committed recording differs from
+#                                  what GitLab's code answers now (or is missing)
 #
 # Options: --gitlab DIR (or GITLAB_DIR), --allow-unpinned.
 # Setup and usage: docs/how-to/record-compatibility-fixtures.md.
@@ -16,10 +19,11 @@ require 'yaml'
 # json is required after Bundler has activated GitLab's locked version (lib/boot.rb).
 
 ROOT = File.expand_path('../..', __dir__)
-opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false }
+opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false, check: false }
 parser = OptionParser.new do |o|
-  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record <path>...)"
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>...)"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
+  o.on('--check', 'with record: compare, never write; fails on any difference') { opts[:check] = true }
   o.on('--allow-unpinned', 'Run against a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
 end
 args = parser.parse(ARGV)
@@ -60,6 +64,31 @@ def to_json(result)
   "#{JSON.pretty_generate(result, max_nesting: false)}\n"
 end
 
+# Field paths where two decoded results differ (the recorded_at stamp is not compared:
+# a re-record does not change it either).
+def diff_fields(old, new, path = '')
+  if old.is_a?(Hash) && new.is_a?(Hash)
+    (old.keys | new.keys).flat_map { |k| diff_fields(old[k], new[k], "#{path}/#{k}") }
+  elsif old.is_a?(Array) && new.is_a?(Array) && old.size == new.size
+    old.each_index.flat_map { |i| diff_fields(old[i], new[i], "#{path}/#{i}") }
+  else
+    old == new ? [] : [path.empty? ? '/' : path]
+  end
+end
+
+def check_archive(path)
+  archive, result = run_archive(path)
+  previous = archive.files.find { |n, _| n == OracleRunner.expected_name }&.last
+  return ["#{path}: no recording #{OracleRunner.expected_name}"] unless previous
+
+  old = JSON.parse(previous, max_nesting: false)
+  fresh = JSON.parse(to_json(result), max_nesting: false)
+  fresh['stamp']['recorded_at'] = old.dig('stamp', 'recorded_at') if fresh['stamp']
+  diff_fields(old, fresh).map do |field|
+    "#{path}: recorded #{OracleRunner.expected_name} differs from GitLab's answer at #{field}"
+  end
+end
+
 case command
 when 'run'
   _, result = run_archive(args.first)
@@ -69,6 +98,18 @@ when 'record'
     File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p]
   end
   failed = 0
+  if opts[:check]
+    paths.each do |path|
+      problems = check_archive(path)
+      failed += 1 unless problems.empty?
+      problems.each { |m| warn "DIFFERS   #{m}" }
+    rescue StandardError, NotImplementedError => e
+      failed += 1
+      warn "error     #{path}: #{e.class}: #{e.message}"
+    end
+    warn "record --check: #{paths.size - failed} of #{paths.size} recordings match"
+    exit(failed.zero? ? 0 : 1)
+  end
   name = OracleRunner.expected_name
   paths.each do |path|
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
