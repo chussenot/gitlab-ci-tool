@@ -56,7 +56,7 @@ on a stage that does not exist, an undefined need or `on_stop` job, or a `needs`
 These are all reachable with core keywords alone (a job's implicit `stage: test` against a
 `stages:` list without `test` is enough). The owner's decision (bead `gct-auo.6`) is to port
 those four checks in this slice (bead `gct-auo.8`, spec `logical-validation`): the stage
-exists and is not an EE reserved policy stage, needed jobs exist in the same or an earlier
+exists and is not a reserved policy stage (recorded in the EE fixtures `ee-reserved-stage-*`), needed jobs exist in the same or an earlier
 stage and are not duplicated, an `on_stop` job exists and stops the same environment, and
 `needs` has no cycle. A fifth, `dependencies` (depended jobs exist in the same or an earlier
 stage), was added by a later owner decision (bead `gct-auo.13`): without it `check` could not

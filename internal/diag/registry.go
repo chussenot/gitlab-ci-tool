@@ -166,6 +166,9 @@ const (
 	LOGDependencyStageOrder Code = "LOG014"
 	// LOGPagesPublish: a pages job sets both `publish` and `pages:publish`.
 	LOGPagesPublish Code = "LOG015"
+	// LOGIdentityUnavailable: a job sets `identity: google_cloud`, which a
+	// self-managed instance does not support.
+	LOGIdentityUnavailable Code = "LOG016"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -576,9 +579,8 @@ var registry = []Info{
 	{
 		Code: LOGStageReserved, Name: "LOGStageReserved", Severity: SeverityError, Stage: prov.StageLogic,
 		Title:       "Reserved policy stage",
-		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies.",
+		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar).",
 		GitLab:      "<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies",
-		Upstream:    "ee/lib/ee/gitlab/ci/yaml_processor.rb:28",
 	},
 	{
 		Code: LOGNeedUndefined, Name: "LOGNeedUndefined", Severity: SeverityError, Stage: prov.StageLogic,
@@ -670,6 +672,12 @@ var registry = []Info{
 		Description: "A job with a `pages:` hash sets `publish` and `pages:publish` both.",
 		GitLab:      "<job> job: use either <job>:publish or <job>:pages:publish",
 		Upstream:    "lib/gitlab/ci/yaml_processor.rb:200-205",
+	},
+	{
+		Code: LOGIdentityUnavailable, Name: "LOGIdentityUnavailable", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Identity needs Google Cloud support",
+		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
+		GitLab:      "<job> job: The google_cloud_support feature is not available",
 	},
 
 	// TOOL: the tool itself.

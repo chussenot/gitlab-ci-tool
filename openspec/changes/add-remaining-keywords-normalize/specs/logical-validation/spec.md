@@ -61,8 +61,8 @@ A job whose `pages` is a hash with `publish` and that also has `publish` SHALL g
 - **THEN** the message is `pages job: use either pages:publish or pages:pages:publish`
 
 ### Requirement: The identity check is taken from EE recordings
-The stage-8 check of `identity` SHALL reproduce the EE recordings of the pin, message and order included, and SHALL stay a `TOOL` diagnostic while the oracle cannot record it (bead `gct-t3a.1`: the oracle raises `NameError` on `identity: google_cloud`). Its messages SHALL NOT be taken from GitLab's `ee/` sources.
+The stage-8 check of `identity` SHALL reproduce the EE recordings of the pin, message and order included (recordings `identity-google-cloud-not-saas` and `identity-and-*-error`). Its messages SHALL NOT be taken from GitLab's `ee/` sources.
 
-#### Scenario: Oracle cannot record identity
-- **WHEN** a job has `identity: google_cloud` and no recording of it exists
-- **THEN** a `TOOL` diagnostic stands for the check, and `check` exits 2
+#### Scenario: Google Cloud identity on a self-managed instance
+- **WHEN** job `deploy` has `identity: google_cloud`
+- **THEN** the GitLab view holds `deploy job: The google_cloud_support feature is not available`, after the job's other checks

@@ -1,5 +1,4 @@
 // Upstream: lib/gitlab/ci/config/entry/job.rb
-// Upstream: ee/lib/ee/gitlab/ci/config/entry/job.rb
 
 package keyword
 
@@ -14,15 +13,13 @@ import (
 
 const jobUpstream = "lib/gitlab/ci/config/entry/job.rb"
 
-// laterSlice is the class of a job keyword of a later slice (parallel and
-// EE's dast_configuration, identity and secrets): reported, not checked.
-var laterSlice = entry.Unsupported("keyword.other")
-
 // jobAllowedWhen is Job::ALLOWED_WHEN.
 var jobAllowedWhen = []string{"on_success", "on_failure", "always", "manual", "delayed"}
 
-// jobAllowedKeys is Job.allowed_keys (ALLOWED_KEYS + EE_ALLOWED_KEYS) +
-// PROCESSABLE_ALLOWED_KEYS.
+// jobAllowedKeys is Job.allowed_keys (ALLOWED_KEYS) + PROCESSABLE_ALLOWED_KEYS.
+// dast_configuration, identity and secrets are the EE keys: each is accepted
+// in a recorded fixture (ee-dast-both-profiles, kw-identity-invalid,
+// secrets-vault-valid), and the oracle runs EE.
 var jobAllowedKeys = append([]string{"tags", "script", "image", "services", "start_in", "artifacts",
 	"cache", "dependencies", "before_script", "after_script", "hooks",
 	"coverage", "retry", "parallel", "timeout", "inputs",
@@ -86,9 +83,9 @@ var Job = &entry.Def{
 		entry.Child{Key: "publish", Def: Publish},
 		entry.Child{Key: "pages", Def: Pages},
 		entry.Child{Key: "inputs", Def: JobInputs},
-		entry.Child{Key: "dast_configuration", Def: laterSlice}, // EE
-		entry.Child{Key: "identity", Def: laterSlice},           // EE
-		entry.Child{Key: "secrets", Def: laterSlice},            // EE
+		entry.Child{Key: "dast_configuration", Def: DastConfiguration},
+		entry.Child{Key: "identity", Def: Identity},
+		entry.Child{Key: "secrets", Def: Secrets},
 	),
 	Compose: processableCompose,
 	Inherit: processableInherit,
@@ -224,7 +221,7 @@ func jobValue(n *entry.Node) *tree.Node {
 		kv{"manual_confirmation", n.Attr("manual_confirmation")},
 		kv{"run", n.Attr("run")},
 		kv{"inputs", childValue(n, "inputs")},
-		kv{"dast_configuration", childValue(n, "dast_configuration")}, // EE
+		kv{"dast_configuration", childValue(n, "dast_configuration")},
 		kv{"identity", childValue(n, "identity")},
 		kv{"secrets", childValue(n, "secrets")},
 	)

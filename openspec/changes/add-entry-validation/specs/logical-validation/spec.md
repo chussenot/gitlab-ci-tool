@@ -37,7 +37,7 @@ The GitLab view SHALL hold only the first logical error, as GitLab raises at the
 - **THEN** the GitLab view holds the undefined-need error and the `rules:when` warning
 
 ### Requirement: A job's stage exists and is not reserved
-A job's stage SHALL be one of `Config#stages` (`.pre` and `.post` included), else `<job> job: chosen stage <stage> does not exist; available stages are <stages joined by ", ">`. Then, as the EE override does, a stage that is one of the reserved policy stages `.pipeline-policy-pre` and `.pipeline-policy-post` SHALL give ``<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies``. The implicit `stage: test` SHALL be checked like a written one.
+A job's stage SHALL be one of `Config#stages` (`.pre` and `.post` included), else `<job> job: chosen stage <stage> does not exist; available stages are <stages joined by ", ">`. Then, as the EE recordings `testdata/compat/logic/ee-reserved-stage-pre.txtar` and `ee-reserved-stage-post.txtar` show, a stage that is one of the reserved policy stages `.pipeline-policy-pre` and `.pipeline-policy-post` SHALL give ``<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies``. The implicit `stage: test` SHALL be checked like a written one.
 
 #### Scenario: Undefined stage
 - **WHEN** `stages: [build, test]` and job `rspec` has `stage: acceptance`

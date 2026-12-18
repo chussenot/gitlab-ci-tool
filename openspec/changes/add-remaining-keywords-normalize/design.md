@@ -59,7 +59,7 @@ complete at the next pin. Alternative rejected: follow the plan's list, which wo
 specified only by recorded EE cases (spike `gct-1xd` makes the oracle record them with
 `edition: ee`). The port may follow the structure of the CE framework, but every message and
 value comes from a recording, and a shape without a recording stays `TOOL`;
-`docs/upstream-map.yaml` names the recordings they were derived from. Alternative rejected: reading `ee/` to write the port, which the
+the header of each Go file and `tools/upstream/unsupported-entries.txt` name the recordings they were derived from (no `ee/` path is mapped). Alternative rejected: reading `ee/` to write the port, which the
 licence decision excludes.
 
 ### D3. JSON-schema keys: a port of json_schemer over the vendored schemas (ADR-0012)
@@ -93,8 +93,7 @@ extended view where GitLab's check reaches only the first.
 (`trigger:include` jobs, `pages:publish`, the need-name length) are added in GitLab's order; the
 `TOOL` diagnostics that stood for needs and dependencies of `parallel` jobs go, so those `LOG`
 errors become certain. A normaliser error stops before stage 8, as GitLab raises it first. The
-EE `identity` check is placed where the EE recordings show it and stays `TOOL` until the oracle
-can record it (`gct-t3a.1`).
+EE `identity` check is placed where the EE recordings show it (after the pages check of the job).
 
 ### D6. Result#builds is a projection with derivations
 

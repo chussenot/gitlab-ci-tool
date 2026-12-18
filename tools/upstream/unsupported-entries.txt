@@ -3,15 +3,16 @@
 # `upstream check` fails on a line that is also mapped in docs/upstream-map.yaml
 # (ported since: delete the line) and, with --gitlab DIR, on an entry file of
 # the pin that is neither mapped nor listed here. Only EE file names are
-# listed: nothing is read from ee/ (decision gct-czm).
-ee/lib/gitlab/ci/config/entry/akeyless/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/aws_secrets_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/azure_key_vault/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/gcp_secret_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/gitlab_secrets_manager/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/secret.rb | EE secrets, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/vault/engine.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/vault/secret.rb | EE secrets provider, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/identity.rb | EE identity, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/dast_configuration.rb | EE dast_configuration, planned for slice 3 (gct-xi9), from EE recordings
-ee/lib/gitlab/ci/config/entry/pages_path_prefix.rb | EE pages path prefix, planned for slice 3 (gct-xi9), from EE recordings
+# listed: nothing is ported or copied from ee/ (decision gct-czm), and an EE
+# behaviour the tool has is implemented from oracle recordings, named in the reason.
+ee/lib/gitlab/ci/config/entry/akeyless/secret.rb | EE secrets provider, not a key of a secret as recorded (secrets-akeyless-key.txtar): not implemented
+ee/lib/gitlab/ci/config/entry/aws_secrets_manager/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/azure_key_vault/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/gcp_secret_manager/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/gitlab_secrets_manager/secret.rb | EE secrets provider, not implemented: the oracle cannot record it (it lacks a model the entry needs), so it is a TOOL diagnostic
+ee/lib/gitlab/ci/config/entry/secret.rb | EE secrets, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/vault/engine.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/vault/secret.rb | EE secrets provider, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/secrets-*.txtar
+ee/lib/gitlab/ci/config/entry/identity.rb | EE identity, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/identity-*.txtar
+ee/lib/gitlab/ci/config/entry/dast_configuration.rb | EE dast_configuration, implemented from recordings (gct-xi9), not ported: testdata/compat/keywords/ee-dast-*.txtar
+ee/lib/gitlab/ci/config/entry/pages_path_prefix.rb | EE pages path prefix, planned (gct-xi9 did not cover it), from EE recordings

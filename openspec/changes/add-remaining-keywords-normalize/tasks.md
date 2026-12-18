@@ -52,8 +52,8 @@ is copied.
 
 ## 9. Implement the EE entries (gct-xi9)
 
-- [ ] 9.1 Implement `secrets` and its providers from the EE recordings only; verify the `secrets` cases pass with `edition: ee` and an unrecorded shape gives `TOOL`
-- [ ] 9.2 Implement `identity` and `dast_configuration` from the EE recordings; verify their cases and that no message string comes from `ee/`
+- [x] 9.1 Implement `secrets` and its providers from the EE recordings only; verify the `secrets` cases pass with `edition: ee` and an unrecorded shape gives `TOOL`
+- [x] 9.2 Implement `identity` and `dast_configuration` from the EE recordings; verify their cases and that no message string comes from `ee/`
 
 ## 10. Implement normalisation (gct-e5d)
 

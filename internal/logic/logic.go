@@ -16,7 +16,7 @@ import (
 // maxNeedNameLength is Ci::BuildNeed::MAX_JOB_NAME_LENGTH.
 const maxNeedNameLength = 255
 
-// reservedStages are EE's Gitlab::Ci::Config::Stages::RESERVED.
+// reservedStages are the stages the recordings ee-reserved-stage-* refuse.
 var reservedStages = []string{".pipeline-policy-pre", ".pipeline-policy-post"}
 
 // job is one entry of Config#jobs.
@@ -85,6 +85,7 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		c.validateDynamicChildPipelineDependencies(j)
 		c.validateEnvironment(j)
 		c.validatePagesPublish(j)
+		c.validateIdentity(j)
 	}
 	c.checkCircularDependencies()
 
@@ -117,7 +118,8 @@ func (c *checker) expandedByNormalizer(j *job) {
 	}
 }
 
-// validateStage is validate_job_stage!, with EE's reserved-stage check.
+// validateStage is validate_job_stage!, with the reserved-stage check of
+// testdata/compat/logic/ee-reserved-stage-*.txtar.
 func (c *checker) validateStage(j *job) {
 	st := get(j.value, "stage")
 	if !truthy(st) {
@@ -282,6 +284,17 @@ func (c *checker) validatePagesPublish(j *job) {
 			"%s job: use either %s:publish or %s:pages:publish", j.name, j.name, j.name)
 	}
 }
+
+// validateIdentity refuses `identity: google_cloud`, as a self-managed
+// instance does. The recordings identity-and-*-error and
+// identity-google-cloud-not-saas place it after the pages check of the job.
+func (c *checker) validateIdentity(j *job) {
+	if id := get(j.value, "identity"); id != nil && isGoogleCloud(id) {
+		c.error(diag.LOGIdentityUnavailable, j, "identity", id, "%s job: The google_cloud_support feature is not available", j.name)
+	}
+}
+
+func isGoogleCloud(id *tree.Node) bool { s, ok := str(id); return ok && s == "google_cloud" }
 
 // stageIndex is @stages.index(stage), -1 for nil.
 func (c *checker) stageIndex(s string) int {

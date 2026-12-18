@@ -325,10 +325,9 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/processable.rb
   - go: internal/entry/keyword/job.go
-    note: "keywords of later slices are reported as TOOL; the inputs composed check is not run"
+    note: "the EE keys (dast_configuration, identity, secrets) are entries implemented from recordings, see internal/entry/keyword/{secrets,identity,dast_configuration}.go; the inputs composed check is not run"
     upstream:
       - path: lib/gitlab/ci/config/entry/job.rb
-      - path: ee/lib/ee/gitlab/ci/config/entry/job.rb
   - go: internal/entry/keyword/bridge.go
     note: "the structure; trigger and parallel are their own entries"
     upstream:
@@ -361,12 +360,10 @@ entries:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
   - go: internal/logic/logic.go
-    note: "stage, dependencies, needs, trigger:include, on_stop and pages:publish checks with EE's reserved-stage check; identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    note: "stage, dependencies, needs, trigger:include, on_stop and pages:publish checks; the reserved-stage and identity checks of EE are implemented from recordings (testdata/compat/logic/ee-reserved-stage-*.txtar, testdata/compat/keywords/identity-*.txtar); the extended view continues past GitLab's first error"
     upstream:
       - path: lib/gitlab/ci/yaml_processor.rb
         lines: 64-205
-      - path: ee/lib/ee/gitlab/ci/yaml_processor.rb
-        lines: 17-29
   - go: internal/normalize/normalize.go
     note: "normalize_jobs, normalize_job, needs and dependencies rewriting with the shared needs lists, value-alias matching; the needs size limit (ci_check_limits_during_job_normalization) is not checked and job_name_mappings (EE policies) is not ported"
     upstream:
