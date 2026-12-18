@@ -14,7 +14,6 @@ import (
 // The expected merged values below are GitLab 19.7.0-ee's merged_yaml for the
 // same configuration (CI Lint of the tier-2 container), as JSON.
 func TestInPlace(t *testing.T) {
-	defer keyword.WireJobsForTest()()
 	for name, c := range map[string]struct{ yaml, want string }{
 		"rewrites": {
 			"a: {script: x, retry: {max: 1, when: script_failure, exit_codes: 1}}\n" +
@@ -91,7 +90,6 @@ func (e *inPlaceCounter) Run(c *compat.Case) compat.Observed {
 // wired: they all pass, and each rewritten path is compared unmasked on
 // some.
 func TestInPlaceAgainstGitLab(t *testing.T) {
-	defer keyword.WireJobsForTest()()
 	e := &inPlaceCounter{unmasked: map[string]int{}, masked: map[string]int{}}
 	compat.RunAll(t, e)
 	for _, p := range inPlacePaths {
