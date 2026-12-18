@@ -80,19 +80,19 @@ func TestForms(t *testing.T) {
 		{
 			name:  "null include is no include; pipeline drops the key",
 			files: map[string]string{".gitlab-ci.yml": "include:\njob:\n  script: x\n"},
-			root:  `{:job=>{:script=>"x"}}`,
+			root:  `{job: {script: "x"}}`,
 		},
 		{
 			name:  "null include in lint mode keeps the key",
 			files: map[string]string{".gitlab-ci.yml": "include:\njob:\n  script: x\n"},
 			opts:  []runOpt{lint},
-			root:  `{:include=>nil, :job=>{:script=>"x"}}`,
+			root:  `{include: nil, job: {script: "x"}}`,
 		},
 		{
 			name:  "empty list in lint mode keeps the key",
 			files: map[string]string{".gitlab-ci.yml": "include: []\njob:\n  script: x\n"},
 			opts:  []runOpt{lint},
-			root:  `{:include=>[], :job=>{:script=>"x"}}`,
+			root:  `{include: [], job: {script: "x"}}`,
 		},
 		{
 			name: "nested empty list is deleted by the includer",
@@ -101,7 +101,7 @@ func TestForms(t *testing.T) {
 				"a.yml":          "include: [~]\na:\n  script: a\n",
 			},
 			opts: []runOpt{lint},
-			root: `{:a=>{:script=>"a"}, :job=>{:script=>"x"}}`,
+			root: `{a: {script: "a"}, job: {script: "x"}}`,
 		},
 		{
 			name:  "number in a list",
@@ -136,7 +136,7 @@ func TestForms(t *testing.T) {
 		{
 			name:  "upper-case extension",
 			files: map[string]string{".gitlab-ci.yml": "include: A.YAML\n", "A.YAML": "a: {script: x}\n"},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "extension alone is not a name",
@@ -151,7 +151,7 @@ func TestForms(t *testing.T) {
 		{
 			name:  "several leading slashes",
 			files: map[string]string{".gitlab-ci.yml": "include: ///a.yml\n", "a.yml": "a: {script: x}\n"},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "pipeline entry comments only",
@@ -217,13 +217,13 @@ func TestForms(t *testing.T) {
 			// Each list holds one small file (an 80-byte slot); the tree
 			// holds three.
 			opts: []runOpt{setting("ci_max_total_yaml_size_bytes", "80")},
-			root: `{:b=>{:script=>"x"}, :a=>{:script=>"x"}}`,
+			root: `{b: {script: "x"}, a: {script: "x"}}`,
 		},
 		{
 			name:  "N includes with a limit of N is valid",
 			files: map[string]string{".gitlab-ci.yml": "include: [a.yml, a.yml]\n", "a.yml": "a: {script: x}\n"},
 			opts:  []runOpt{setting("ci_max_includes", "2")},
-			root:  `{:a=>{:script=>"x"}}`,
+			root:  `{a: {script: "x"}}`,
 		},
 		{
 			name:  "N+1 includes with a limit of N",
@@ -311,7 +311,7 @@ func TestUnsupported(t *testing.T) {
 			if res.Complete {
 				t.Error("result complete")
 			}
-			if got := erased(res.Root); got != `{:job=>{:script=>"x"}}` {
+			if got := erased(res.Root); got != `{job: {script: "x"}}` {
 				t.Errorf("root %s: the include was not skipped", got)
 			}
 		})
@@ -360,7 +360,7 @@ func TestNestedErrorRaisesFirst(t *testing.T) {
 	}
 	// Recovery for the extended view: missing.yml is skipped, and a.yml is
 	// merged without its missing nested file.
-	if got := erased(res.Root); got != `{:a=>{:script=>"x"}}` {
+	if got := erased(res.Root); got != `{a: {script: "x"}}` {
 		t.Errorf("recovered root %s", got)
 	}
 }
@@ -621,5 +621,41 @@ func TestWildcardProvenance(t *testing.T) {
 	}
 	if got := strings.Join(locs, " "); got != "ci/B.yml ci/a/x.yml ci/b.yml" {
 		t.Fatalf("edges %q\n%s", got, dumpDiags(res.Diags))
+	}
+}
+
+// In lint mode a blank entry document becomes the empty Hash
+// (`@config.first || {}`; pipeline mode rejects it as an empty include): an
+// empty map is kept as loaded, with its provenance; nil or false becomes a
+// new empty map whose span is its parse position, 1:1 of the entry.
+func TestBlankEntryRoot(t *testing.T) {
+	for _, mode := range []include.Mode{include.ModeLint} {
+		for _, loaded := range []string{"{}", "false"} {
+			var node *tree.Node
+			loader := include.LoaderFunc(func(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
+				sp := prov.SpanOf(prov.Pos{Doc: doc.ID, Line: 1, Col: 1}, prov.Pos{Doc: doc.ID, Line: 1, Col: 1 + int32(len(loaded)), Offset: int32(len(loaded))})
+				m := tree.Meta{Span: sp, Deriv: prov.Parse(sp, prov.ParseDetail{Lexeme: loaded, Tag: "!!bool"})}
+				if loaded == "false" {
+					node = tree.NewBool(false, m)
+				} else {
+					m.Deriv = prov.Parse(sp, prov.ParseDetail{Tag: "!!map", Style: prov.StyleFlow})
+					node = tree.NewMap(nil, m)
+				}
+				return node, nil
+			})
+			res := include.Process(context.Background(), include.Options{
+				Resolver: source.MemFS{".gitlab-ci.yml": []byte(loaded + "\n")}, Loader: loader, Mode: mode,
+			})
+			if res.Root == nil || res.Root.Kind() != tree.KindMap || res.Root.Len() != 0 {
+				t.Fatalf("%v %s: root %v %v", mode, loaded, res.Root, res.Diags)
+			}
+			if loaded == "{}" && res.Root != node {
+				t.Errorf("%v: the loaded empty map was replaced", mode)
+			}
+			sp, _ := res.Root.Derivation().Pos()
+			if res.Root.Span() != sp || !sp.IsValid() {
+				t.Errorf("%v %s: root span %v, parse position %v", mode, loaded, res.Root.Span(), sp)
+			}
+		}
 	}
 }

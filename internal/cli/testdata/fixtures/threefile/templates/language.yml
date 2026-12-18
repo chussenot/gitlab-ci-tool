@@ -1,0 +1,3 @@
+include: templates/base.yml
+.go-template:
+  extends: .base-template

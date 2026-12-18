@@ -1,6 +1,6 @@
 ---
 title: Tutorials
-description: Learning-oriented walkthroughs for first-time users. None exists yet; the first arrives with the first user-facing command.
+description: Learning-oriented walkthroughs for first-time users, starting with a three-file project traced from its include graph to the derivation of one job.
 audience: users
 ---
 
@@ -10,11 +10,8 @@ A tutorial here takes someone who has never used `gitlab-ci-tool` through one
 complete, successful run, step by step, with a result to check at every step and
 no theory along the way.
 
-There is none yet, on purpose: the binary has no user-facing command, and a
-tutorial written ahead of the behaviour it teaches would describe something that
-does not exist. The first one is planned with the first vertical slice
-([Implementation plan](../explanation/implementation-plan.md)): tracing where each
-value of a job comes from, across a local include and an `extends` chain.
+- **[See where every value of a job comes from](first-provenance.md)**: build a
+  three-file project, then follow one value back to the line that wrote it, through
+  two includes and an `extends` chain, and see what `check` says today and why.
 
-Until then, contributors start with
-[Set up a development environment](../how-to/development.md).
+Contributors start with [Set up a development environment](../how-to/development.md).

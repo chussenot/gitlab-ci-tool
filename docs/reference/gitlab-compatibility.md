@@ -37,19 +37,19 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Not implemented | slice 1 |
-| `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Not implemented | slice 1 |
-| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Not implemented | slice 1 |
-| `yaml.merge-keys` | Psych `<<` semantics | Not implemented | slice 1 |
-| `yaml.duplicate-keys` | Last value, first position | Not implemented | slice 1 |
-| `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Not implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Not implemented | slice 1 |
-| `yaml.reference-tag` | `!reference` construction and validation | Not implemented | slice 1 |
-| `yaml.limits.raw-size` | `The provided YAML is too big` | Not implemented | slice 1 |
-| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Not implemented | slice 1 (Partial at best) |
-| `yaml.limits.depth` | Depth limit | Not implemented | slice 1 |
-| `yaml.errors` | Psych syntax error messages | Not implemented | slice 1 (category and position) |
-| `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Not implemented | slice 1 |
+| `yaml.split` | `MultiDocYaml` regex split, header + content rule, piece-relative error lines | Partial (9 of 27 cases pass; 15 of 27 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.scalars` | Psych YAML 1.1 scalar resolution (`on`, `1:20`, `010`, `1,000`, `1.10`, …) | Partial (6 of 18 cases pass; 12 of 18 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.anchors` | Anchors and aliases, last definition wins, unknown anchor errors | Partial (8 of 15 cases pass; 6 of 15 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.merge-keys` | Psych `<<` semantics | Not implemented (16 of 16 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.duplicate-keys` | Last value, first position | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Partial (1 of 8 cases pass; 7 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (5 of 10 cases pass; 4 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.reference-tag` | `!reference` construction and validation | Partial (8 of 13 cases pass; 5 of 13 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.limits.raw-size` | `The provided YAML is too big` | Partial (1 of 3 cases pass; 2 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (2 of 3 cases pass) | slice 1 (Partial at best) |
+| `yaml.limits.depth` | Depth limit | Partial (4 of 6 cases pass; 2 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `yaml.errors` | Psych syntax error messages | Partial (8 of 11 cases pass; 3 of 11 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 (category and position) |
+| `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Partial (1 of 7 cases pass; 6 of 7 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 | `header.spec` | `spec:` header validation | Not implemented | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
@@ -62,12 +62,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Not implemented | slice 1 |
-| `include.local.nested` | Nested includes, per-file loading | Not implemented | slice 1 |
-| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Not implemented | slice 1 |
-| `include.limits` | 150 includes (no de-duplication), total size | Not implemented | slice 1 |
-| `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Not implemented | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Not implemented | slice 4 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (22 of 58 cases pass; 36 of 58 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local.nested` | Nested includes, per-file loading | Partial (2 of 8 cases pass; 6 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Not implemented (10 of 10 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.limits` | 150 includes (no de-duplication), total size | Partial (4 of 9 cases pass; 5 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Partial (3 of 6 cases pass; 3 of 6 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (2 of 9 cases pass; 7 of 9 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
@@ -81,24 +81,24 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `extends` | Single and multiple bases, order, nesting limit, error messages | Not implemented | slice 1 |
-| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Not implemented | slice 1 |
-| `extends.multiple` | Several bases, later base wins | Not implemented | slice 1 |
-| `extends.chain` | A base that itself extends another | Not implemented | slice 1 |
-| `extends.nesting` | Nesting limit of 10 | Not implemented | slice 1 |
-| `extends.default` | `extends` and `default:` | Not implemented | slice 1 |
-| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Not implemented | slice 1 |
-| `reference` | `!reference` resolution, circular chains, not found | Not implemented | slice 1 |
-| `reference.nested` | A referenced value that itself holds `!reference` | Not implemented | slice 1 |
-| `reference.errors` | Missing, circular and malformed references | Not implemented | slice 1 |
-| `reference.extends-order` | `!reference` resolved after `extends` | Not implemented | slice 1 |
-| `stages.edge` | `.pre` / `.post` | Not implemented | slice 1 |
+| `extends` | Single and multiple bases, order, nesting limit, error messages | Partial (8 of 33 cases pass; 25 of 33 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.merge` | Deep merge of hashes, replacement of arrays and scalars | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.multiple` | Several bases, later base wins | Not implemented (2 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.chain` | A base that itself extends another | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.nesting` | Nesting limit of 10 | Partial (1 of 2 cases pass; 1 of 2 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.default` | `extends` and `default:` | Not implemented (3 of 3 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Partial (6 of 11 cases pass; 5 of 11 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference` | `!reference` resolution, circular chains, not found | Partial (9 of 26 cases pass; 17 of 26 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.nested` | A referenced value that itself holds `!reference` | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.errors` | Missing, circular and malformed references | Partial (7 of 8 cases pass; 1 of 8 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `reference.extends-order` | `!reference` resolved after `extends` | Not implemented (4 of 4 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `stages.edge` | `.pre` / `.post` | Not implemented (17 of 17 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 ### Entry tree (stage 6)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Not implemented | slice 2 |
+| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Not implemented (1 of 1 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Not implemented | slice 2 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Not implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Not implemented | slice 2 |
@@ -112,7 +112,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `normalize.parallel` | `parallel: N` | Not implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Not implemented | slice 3 |
-| `logic.stages` | Job stage must exist | Not implemented | slice 3 |
+| `logic.stages` | Job stage must exist | Not implemented (1 of 1 cases match so far, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `logic.needs` | `needs` and `dependencies` checks | Not implemented | slice 3 |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Not implemented | slice 3 |
 | `logic.dag` | Circular `needs` | Not implemented | slice 3 |
@@ -128,6 +128,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
+
+### Real-world corpus
+
+| Feature id | Feature | Status | Planned |
+|---|---|---|---|
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file and compared on `merged` | Not implemented (116 of 134 cases match so far, errors, jobs, merged, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 

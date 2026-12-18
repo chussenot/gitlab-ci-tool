@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".a:\n  script: [a]\n.b:\n  script:\n    - !reference [.a, script]\n    - b\njob:\n  script:\n    - !reference [.b, script]\n    - job\n")

@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte(".base:\n  script: [base]\n  image: base-image\n  tags: [base]\n  variables:\n    FROM: base\n    KEEP: base\njob:\n  extends: .base\n  script: [own]\n  tags: [own1, own2]\n  variables:\n    FROM: job\n    EXTRA: job\n")
+int64(2097152)

@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --stage "composed" is not implemented in this slice; valid stages: loaded, included, extended, referenced, merged
+Run 'gitlab-ci-tool help' for the usage.

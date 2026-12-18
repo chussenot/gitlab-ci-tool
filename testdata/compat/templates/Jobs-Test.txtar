@@ -1,0 +1,151 @@
+GitLab's own template Jobs/Test.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Jobs/Test.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+test:
+  variables:
+    POSTGRES_VERSION: 9.6.16
+    POSTGRES_DB: test
+    POSTGRES_USER: user
+    POSTGRES_PASSWORD: testing-password
+  services:
+    - "postgres:${POSTGRES_VERSION}"
+  stage: test
+  image: gliderlabs/herokuish:latest
+  needs: []
+  script:
+    - export DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
+    - cp -R . /tmp/app
+    - /bin/herokuish buildpack test
+  rules:
+    - if: '$TEST_DISABLED'
+      when: never
+    - if: '$CI_COMMIT_TAG || $CI_COMMIT_BRANCH'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "test": {
+      "variables": {
+        "POSTGRES_VERSION": "9.6.16",
+        "POSTGRES_DB": "test",
+        "POSTGRES_USER": "user",
+        "POSTGRES_PASSWORD": "testing-password"
+      },
+      "services": [
+        "postgres:${POSTGRES_VERSION}"
+      ],
+      "stage": "test",
+      "image": "gliderlabs/herokuish:latest",
+      "needs": [],
+      "script": [
+        "export DATABASE_URL=\"postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}\"",
+        "cp -R . /tmp/app",
+        "/bin/herokuish buildpack test"
+      ],
+      "rules": [
+        {
+          "if": "$TEST_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\ntest:\n  variables:\n    POSTGRES_VERSION: 9.6.16\n    POSTGRES_DB: test\n    POSTGRES_USER: user\n    POSTGRES_PASSWORD: testing-password\n  services:\n  - postgres:${POSTGRES_VERSION}\n  stage: test\n  image: gliderlabs/herokuish:latest\n  needs: []\n  script:\n  - export DATABASE_URL=\"postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}\"\n  - cp -R . /tmp/app\n  - \"/bin/herokuish buildpack test\"\n  rules:\n  - if: \"$TEST_DISABLED\"\n    when: never\n  - if: \"$CI_COMMIT_TAG || $CI_COMMIT_BRANCH\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "POSTGRES_VERSION",
+          "value": "9.6.16"
+        },
+        {
+          "key": "POSTGRES_DB",
+          "value": "test"
+        },
+        {
+          "key": "POSTGRES_USER",
+          "value": "user"
+        },
+        {
+          "key": "POSTGRES_PASSWORD",
+          "value": "testing-password"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TEST_DISABLED",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_TAG || $CI_COMMIT_BRANCH"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "image": {
+          "name": "gliderlabs/herokuish:latest"
+        },
+        "services": [
+          {
+            "name": "postgres:${POSTGRES_VERSION}"
+          }
+        ],
+        "script": [
+          "export DATABASE_URL=\"postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}\"",
+          "cp -R . /tmp/app",
+          "/bin/herokuish buildpack test"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

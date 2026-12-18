@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".base: &base\n  image: ruby:3.3\n  variables:\n    A: \"1\"\njob:\n  <<: *base\n  script:\n    - é: x\n    - \"日本\" \n  after: *base\n  tabbed:\tv\n---\nsecond: doc\n")

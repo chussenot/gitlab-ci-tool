@@ -1,0 +1,7 @@
+job:
+  script: x
+  retry:
+    when: always
+  artifacts:
+    reports:
+      junit: a

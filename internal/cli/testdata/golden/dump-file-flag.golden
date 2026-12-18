@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+---
+from-b:
+  script: echo b
+--- stderr ---

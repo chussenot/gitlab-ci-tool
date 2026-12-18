@@ -86,6 +86,17 @@ With `--provenance`, each value SHALL be annotated with its origin: in text, the
 - **WHEN** `trace --job nope` runs
 - **THEN** the tool says no such job exists and exits 3
 
+### Requirement: where-used shows what a source line contributes to
+`where-used LOCATION` SHALL take a document of the configuration, or a line of it as `FILE:LINE`, and print every value of the merged configuration whose derivation reaches that location, each with its role (`origin`, `via` or `shadowed`) and the operation and position involved.
+
+#### Scenario: Line of an included file
+- **WHEN** `where-used templates/base.yml:2` runs on the three-file example
+- **THEN** it prints `.base-template.image` and `.go-template.image` as origins and `build.image` as shadowed, and exits 0
+
+#### Scenario: Unknown document
+- **WHEN** `where-used nothere.yml` runs
+- **THEN** the tool names the documents of the configuration on standard error and exits 3
+
 ### Requirement: check reports both views and never claims validity in this slice
 `check` SHALL print the GitLab view, then the extended view, visually separated. Because keyword validation is not implemented, it SHALL say so and SHALL NOT report a configuration as valid. `--format gitlab` SHALL answer that the CI Lint format is not implemented in this slice.
 
@@ -131,8 +142,8 @@ JSON output SHALL carry `"schema": "gitlab-ci-tool/v1"` and a fixed key order. E
 - **THEN** both outputs are byte-identical
 
 ### Requirement: version names the pinned GitLab
-`version` SHALL print the tool version and the pinned GitLab version, edition and profile, and exit 0.
+`version` SHALL print `gitlab-ci-tool <version>` on its first line and, on its second, `gitlab <version>-<edition> (<short commit>)` for the pinned GitLab, and exit 0.
 
 #### Scenario: Version output
 - **WHEN** `gitlab-ci-tool version` runs
-- **THEN** it prints the tool version and `GitLab 19.7.0-ee`, then exits 0
+- **THEN** its second line is `gitlab 19.7.0-ee (e550935b1397)`, and it exits 0

@@ -1,0 +1,31 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: unknown command "frobnicate"
+
+gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
+
+Usage:
+  gitlab-ci-tool <command> [flags] [FILE]
+
+Commands:
+  check [FILE]          Print the GitLab view and the extended view of the diagnostics
+  dump [FILE]           Print the configuration after a stage (--stage, --provenance)
+  includes [FILE]       Print the include graph (--format tree|dot|json)
+  explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
+  trace --job NAME [FILE]  Show the derivation of one job, key by key
+  where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
+  version               Print the tool and pinned GitLab versions
+  help                  Print this help
+
+Not implemented in this slice: diff, lock, simulate.
+
+Flags of the configuration commands:
+  -C DIR                repository root (default .)
+  -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
+  --mode pipeline|lint  GitLab entry point to reproduce (default pipeline)
+  --format FORMAT       output format; text or json for every command
+  --setting NAME=VALUE  override an application setting (repeatable)
+  --feature-flag NAME=BOOL  override a feature flag (repeatable)
+
+Exit codes: 0 valid, 1 invalid, 2 incomplete, 3 usage or internal error.

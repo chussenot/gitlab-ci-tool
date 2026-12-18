@@ -1,0 +1,24 @@
+exit: 0
+--- stdout ---
+---
+".base-template":
+  image: alpine
+  tags:
+  - docker
+  script:
+  - make
+".go-template":
+  image: alpine
+  tags:
+  - docker
+  script:
+  - make
+  extends: ".base-template"
+build:
+  image: golang:1.25
+  tags:
+  - docker
+  script:
+  - make
+  extends: ".go-template"
+--- stderr ---

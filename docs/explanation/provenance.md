@@ -6,8 +6,9 @@ audience: contributors
 
 # Provenance model
 
-> Status: **design (Phase 0)**. Nothing here is implemented yet. This document defines the
-> model that Phase 1 onward must implement; deviations require an ADR.
+> Status: **partly built**. Stages 1-5 record provenance as described here (operations
+> `parse` through `reference` and `inject` for edge stages); the operations of stages 6-8
+> are specified, not built. The model is binding: deviations require an ADR.
 
 Provenance is the reason this project exists. GitLab answers "what is the final
 configuration?"; `gitlab-ci-tool` must also answer "how did it get that way?" for every
@@ -113,7 +114,7 @@ Each `Node` points to exactly one `Derivation` describing how that node came to 
 type Derivation struct {
     Op       Op            // what happened (see §3)
     Stage    Stage         // which pipeline stage did it
-    Pos      *Pos          // where it happened, when there is a syntactic site
+    Pos      *Span         // where it happened, when there is a syntactic site
     Inputs   []*Derivation // values that contributed to this node
     Shadowed []*Derivation // values that this node replaced (overrides)
     Detail   Detail        // op-specific facts (extends chain, reference path, matrix row, lexeme…)
@@ -127,26 +128,32 @@ are the definitions that lost.
 
 ## 3. Operations
 
-| Op | Stage | Produced when | Inputs | Shadowed | Detail |
+| Op | Stage (`prov.Stage` name) | Produced when | Inputs | Shadowed | Detail |
 |---|---|---|---|---|---|
-| `parse` | load | A value is read from a document | – | – | lexeme, style (plain/quoted/block), resolved YAML tag |
-| `coerce` | load | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse | – | original lexeme, rule applied |
-| `alias` | load | `*anchor` is expanded | anchor value | – | anchor name, alias position |
-| `yaml-merge` | load | A `<<:` merge key contributes keys | merged map(s) | keys overridden by the explicit map | merge order |
-| `duplicate-key` | load | A mapping repeats a key (Psych keeps the last) | last value | earlier values | – |
-| `interpolate` | load | `$[[ inputs.x ]]` is replaced | template string, each input value used | – | input names, functions applied |
-| `input-default` | load | An input takes its `spec:inputs:<name>:default` | the default node | – | input name |
-| `include-merge` | include | Documents are deep-merged into the root | the merged maps | – | document order |
-| `override` | include / extends / default | A deep-merge replaces a non-map value | the winning value | the losing value(s) | which operation caused it |
-| `extends` | extends | A job inherits a key from an `extends` base | base value | – | base job, full chain |
-| `reference` | reference | `!reference [a, b]` is replaced | target value | – | reference path, tag position |
-| `flatten` | reference | A sequence is flattened after reference substitution (e.g. `script`) | the nested sequences | – | nesting depth |
-| `inject` | inject | The engine synthesises a value GitLab also synthesises (`.pre`/`.post` stages, default stage list, `when: on_success`) | – | – | GitLab source reference |
-| `default` | compose | A job inherits a key from `default:` | the `default:` value | – | key, `inherit:default` decision |
-| `inherit-variables` | compose | A job receives a global variable | the global variable | the job-level value, if any | `inherit:variables` decision |
-| `normalize` | compose | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
-| `matrix-expand` | normalize | A `parallel` job is cloned per instance | original job, matrix row | – | instance, total, generated name |
-| `policy-inject` | external | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | recorded fixture id |
+| `parse` | loaded | A value is read from a document | – | – | lexeme, style (plain/quoted/block), resolved YAML tag |
+| `coerce` | loaded | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse | – | original lexeme, rule applied |
+| `alias` | loaded | `*anchor` is expanded | anchor value | – | anchor name, alias position |
+| `yaml-merge` | loaded | A `<<:` merge key contributes keys | merged map(s) | keys overridden by the explicit map | merge order |
+| `duplicate-key` | loaded | A mapping repeats a key (Psych keeps the last) | last value | earlier values | – |
+| `interpolate` | loaded | `$[[ inputs.x ]]` is replaced | template string, each input value used | – | input names, functions applied |
+| `input-default` | loaded | An input takes its `spec:inputs:<name>:default` | the default node | – | input name |
+| `include-merge` | included | Documents are deep-merged into the root | the merged maps | – | document order |
+| `override` | included, loaded, extended, injected, composed, normalized | A deep-merge replaces a non-map value | the winning value | the losing value(s) | which operation caused it |
+| `extends` | extended | A job inherits a key from an `extends` base | base value | – | base job, full chain |
+| `reference` | referenced | `!reference [a, b]` is replaced | target value | – | reference path, tag position |
+| `flatten` | entry (`composed`) | A keyword's nested sequences are flattened when its value is built (`script`, `rules`, `stages`) | the nested sequences | – | nesting depth |
+| `inject` | merged, composed, normalized | The engine synthesises a value GitLab also synthesises (`.pre`/`.post` stages, default stage list, `when: on_success`) | – | – | GitLab source reference |
+| `default` | composed | A job inherits a key from `default:` | the `default:` value | – | key, `inherit:default` decision |
+| `inherit-variables` | composed | A job receives a global variable | the global variable | the job-level value, if any | `inherit:variables` decision |
+| `normalize` | composed, normalized | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
+| `matrix-expand` | normalized | A `parallel` job is cloned per instance | original job, matrix row | – | instance, total, generated name |
+| `policy-inject` | injected | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | recorded fixture id |
+
+`flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
+place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
+builds its value (`Array(cfg).flatten` in `Commands`, `Rules`, `Stages`). It therefore
+belongs to the entry stage, `composed` (`opStages` in `internal/prov/op.go` agrees). No code
+emits it yet: it arrives with stage 6.
 
 `override` is the operation that answers "which definition overrides this value?". It is
 emitted by every merge-like operation, so the same query works whether the override came from

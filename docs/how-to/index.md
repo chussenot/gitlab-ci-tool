@@ -1,7 +1,7 @@
 ---
 title: How-to guides
 description: Task-oriented guides for contributors and maintainers. Each assumes you already know what you want to do and gives the steps.
-audience: contributors
+audience: users, contributors
 ---
 
 # How-to guides
@@ -10,6 +10,13 @@ A how-to guide answers **"how do I do this?"** for someone who has already
 decided to do it. It gives the steps and the result to expect. Where a concept is
 needed to use a step correctly, it links to [Explanation](../explanation/index.md)
 instead of explaining inline.
+
+Using the tool:
+
+- **[Find where a value comes from](find-where-a-value-comes-from.md)**: `explain`,
+  `trace` and `where-used`.
+- **[See what a stage did](see-what-a-stage-did.md)**: `dump --stage`, and comparing two
+  stages.
 
 Working on the project:
 

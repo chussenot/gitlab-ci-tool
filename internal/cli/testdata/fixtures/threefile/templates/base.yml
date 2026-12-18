@@ -1,0 +1,4 @@
+.base-template:
+  image: alpine
+  tags: [docker]
+  script: [make]

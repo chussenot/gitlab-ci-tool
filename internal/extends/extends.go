@@ -27,12 +27,17 @@ const FeatureNonScalarName = "extends.non-scalar-name"
 // and Reported true; record them in a diag.List, which keeps only the first
 // one in the GitLab view because GitLab raises on it.
 //
-// root is not modified. Entries that do not extend anything are shared by
-// pointer. A root that is not a Map is returned unchanged.
+// root is not modified. It is first passed through tree.DeepDup, as
+// Extendable#initialize deep_dups it: keys that are neither Strings nor
+// Symbols move to the end of their hash. Entries that do not extend anything
+// are otherwise shared by pointer. A root that is not a Map is returned
+// unchanged.
 func Resolve(root *tree.Node, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
 	if root == nil || root.Kind() != tree.KindMap {
 		return root, nil
 	}
+	// Extendable#initialize: @hash = hash.to_h.deep_dup.
+	root = tree.DeepDup(root)
 	r := &resolver{
 		ctx:  root.Map(),
 		max:  prof.MaxExtendsNesting,

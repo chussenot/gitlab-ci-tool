@@ -1,0 +1,5 @@
+exit: 0
+--- stdout ---
+gitlab-ci-tool test
+gitlab 19.7.0-ee (e550935b1397)
+--- stderr ---

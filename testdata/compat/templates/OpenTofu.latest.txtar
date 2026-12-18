@@ -1,0 +1,700 @@
+GitLab's own template OpenTofu.latest.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:OpenTofu.latest.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# This template is a port of the OpenTofu CI/CD component at
+# https://gitlab.com/components/opentofu
+# It is generated with the `make backports` command from that project.
+#
+# Please make sure to use the component when your project is hosted on GitLab.com
+# or when you are willing to mirror the component project into your self-managed
+# instance and use it from there.
+#
+# Attention: This template will be removed in favor of the OpenTofu CI/CD component as soon as components
+#            are available for self-managed instances.
+#
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/OpenTofu.latest.gitlab-ci.yml
+
+include:
+  - template: OpenTofu/Base.latest.gitlab-ci.yml  # https://gitlab.com/gitlab-org/gitlab/blob/master/lib/gitlab/ci/templates/OpenTofu/Base.latest.gitlab-ci.yml
+
+stages: [validate, build, deploy]
+
+fmt:
+  extends: .opentofu:fmt
+
+validate:
+  extends: .opentofu:validate
+
+plan:
+  extends: .opentofu:plan
+
+apply:
+  extends: .opentofu:apply
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "GITLAB_OPENTOFU_VERSION": "latest",
+      "OPENTOFU_VERSION": "1.6.0",
+      "GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE": "$CI_REGISTRY/components/opentofu",
+      "TF_ROOT": "${CI_PROJECT_DIR}",
+      "TF_STATE_NAME": "default"
+    },
+    "opentofu:use-component-instead-of-template": {
+      "stage": ".pre",
+      "needs": [],
+      "allow_failure": true,
+      "rules": [
+        {
+          "if": "$CI_SERVER_HOST == \"gitlab.com\""
+        }
+      ],
+      "image": "alpine:3.19",
+      "script": [
+        "echo \"You are using the OpenTofu CI/CD template on GitLab.com, which is deprecated.\"\necho \"This template won't be updated.\"\necho \"This template is deprecated because CI/CD components are usable for GitLab self-managed.\"\necho \" \"\necho \"You should use the OpenTofu CI/CD component instead.\"\necho \"To include the CI/CD component with a default configuration:\"\necho \" \"\necho \"include:\"\necho \"  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/full-pipeline@<VERSION>\"\necho \"    inputs:\"\necho \"      version: <VERSION>\"\necho \"      opentofu_version: 1.6.0\"\necho \"\"\necho \"stages: [validate, build, deploy, cleanup]\"\necho \" \"\necho \"For GitLab self-managed follow the documentation at:\"\necho \"    https://docs.gitlab.com/ee/ci/components/#use-a-gitlabcom-component-in-a-self-managed-instance\"\necho \"and:\"\necho \"    https://gitlab.com/components/opentofu#usage-on-self-managed\"\necho \" \"\necho \"You can read about more about the OpenTofu CI/CD component here:\"\necho \"https://gitlab.com/components/opentofu\"\n",
+        "false"
+      ]
+    },
+    ".opentofu:fmt": {
+      "stage": "validate",
+      "needs": [],
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "allow_failure": true,
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu fmt"
+      ]
+    },
+    ".opentofu:validate": {
+      "stage": "validate",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu validate"
+      ]
+    },
+    ".opentofu:plan": {
+      "stage": "build",
+      "environment": {
+        "name": "$TF_STATE_NAME",
+        "action": "prepare"
+      },
+      "resource_group": "$TF_STATE_NAME",
+      "artifacts": {
+        "public": false,
+        "paths": [
+          "$TF_ROOT/plan.cache"
+        ],
+        "reports": {
+          "terraform": "$TF_ROOT/plan.json"
+        }
+      },
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu plan",
+        "gitlab-tofu plan-json"
+      ]
+    },
+    ".opentofu:apply": {
+      "stage": "deploy",
+      "environment": {
+        "name": "$TF_STATE_NAME",
+        "action": "start"
+      },
+      "resource_group": "$TF_STATE_NAME",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_APPLY == \"true\""
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+          "when": "manual"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu apply"
+      ]
+    },
+    ".opentofu:destroy": {
+      "stage": "cleanup",
+      "environment": {
+        "name": "$TF_STATE_NAME",
+        "action": "stop"
+      },
+      "resource_group": "$TF_STATE_NAME",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_DESTROY == \"true\""
+        },
+        {
+          "when": "manual"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu destroy"
+      ]
+    },
+    ".opentofu:delete-state": {
+      "stage": "cleanup",
+      "resource_group": "$TF_STATE_NAME",
+      "image": "curlimages/curl:latest",
+      "script": [
+        "curl --request DELETE -u \"gitlab-ci-token:$CI_JOB_TOKEN\" \"$CI_API_V4_URL/projects/$CI_PROJECT_ID/terraform/state/$TF_STATE_NAME\""
+      ],
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        },
+        {
+          "when": "manual"
+        }
+      ]
+    },
+    "stages": [
+      ".pre",
+      "validate",
+      "build",
+      "deploy",
+      ".post"
+    ],
+    "fmt": {
+      "stage": "validate",
+      "needs": [],
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "allow_failure": true,
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu fmt"
+      ],
+      "extends": ".opentofu:fmt"
+    },
+    "validate": {
+      "stage": "validate",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu validate"
+      ],
+      "extends": ".opentofu:validate"
+    },
+    "plan": {
+      "stage": "build",
+      "environment": {
+        "name": "$TF_STATE_NAME",
+        "action": "prepare"
+      },
+      "resource_group": "$TF_STATE_NAME",
+      "artifacts": {
+        "public": false,
+        "paths": [
+          "$TF_ROOT/plan.cache"
+        ],
+        "reports": {
+          "terraform": [
+            "$TF_ROOT/plan.json"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu plan",
+        "gitlab-tofu plan-json"
+      ],
+      "extends": ".opentofu:plan"
+    },
+    "apply": {
+      "stage": "deploy",
+      "environment": {
+        "name": "$TF_STATE_NAME",
+        "action": "start"
+      },
+      "resource_group": "$TF_STATE_NAME",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_APPLY == \"true\""
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+          "when": "manual"
+        }
+      ],
+      "cache": {
+        "key": "$__CACHE_KEY_HACK",
+        "paths": [
+          "$TF_ROOT/.terraform/"
+        ]
+      },
+      "variables": {
+        "__CACHE_KEY_HACK": "$TF_ROOT"
+      },
+      "image": {
+        "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+      },
+      "script": [
+        "gitlab-tofu apply"
+      ],
+      "extends": ".opentofu:apply"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  GITLAB_OPENTOFU_VERSION: latest\n  OPENTOFU_VERSION: 1.6.0\n  GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE: \"$CI_REGISTRY/components/opentofu\"\n  TF_ROOT: \"${CI_PROJECT_DIR}\"\n  TF_STATE_NAME: default\nopentofu:use-component-instead-of-template:\n  stage: \".pre\"\n  needs: []\n  allow_failure: true\n  rules:\n  - if: $CI_SERVER_HOST == \"gitlab.com\"\n  image: alpine:3.19\n  script:\n  - |\n    echo \"You are using the OpenTofu CI/CD template on GitLab.com, which is deprecated.\"\n    echo \"This template won't be updated.\"\n    echo \"This template is deprecated because CI/CD components are usable for GitLab self-managed.\"\n    echo \" \"\n    echo \"You should use the OpenTofu CI/CD component instead.\"\n    echo \"To include the CI/CD component with a default configuration:\"\n    echo \" \"\n    echo \"include:\"\n    echo \"  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/full-pipeline@<VERSION>\"\n    echo \"    inputs:\"\n    echo \"      version: <VERSION>\"\n    echo \"      opentofu_version: 1.6.0\"\n    echo \"\"\n    echo \"stages: [validate, build, deploy, cleanup]\"\n    echo \" \"\n    echo \"For GitLab self-managed follow the documentation at:\"\n    echo \"    https://docs.gitlab.com/ee/ci/components/#use-a-gitlabcom-component-in-a-self-managed-instance\"\n    echo \"and:\"\n    echo \"    https://gitlab.com/components/opentofu#usage-on-self-managed\"\n    echo \" \"\n    echo \"You can read about more about the OpenTofu CI/CD component here:\"\n    echo \"https://gitlab.com/components/opentofu\"\n  - 'false'\n\".opentofu:fmt\":\n  stage: validate\n  needs: []\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  allow_failure: true\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu fmt\n\".opentofu:validate\":\n  stage: validate\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu validate\n\".opentofu:plan\":\n  stage: build\n  environment:\n    name: \"$TF_STATE_NAME\"\n    action: prepare\n  resource_group: \"$TF_STATE_NAME\"\n  artifacts:\n    public: false\n    paths:\n    - \"$TF_ROOT/plan.cache\"\n    reports:\n      terraform: \"$TF_ROOT/plan.json\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu plan\n  - gitlab-tofu plan-json\n\".opentofu:apply\":\n  stage: deploy\n  environment:\n    name: \"$TF_STATE_NAME\"\n    action: start\n  resource_group: \"$TF_STATE_NAME\"\n  rules:\n  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_APPLY == \"true\"\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: manual\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu apply\n\".opentofu:destroy\":\n  stage: cleanup\n  environment:\n    name: \"$TF_STATE_NAME\"\n    action: stop\n  resource_group: \"$TF_STATE_NAME\"\n  rules:\n  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_DESTROY == \"true\"\n  - when: manual\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu destroy\n\".opentofu:delete-state\":\n  stage: cleanup\n  resource_group: \"$TF_STATE_NAME\"\n  image: curlimages/curl:latest\n  script:\n  - curl --request DELETE -u \"gitlab-ci-token:$CI_JOB_TOKEN\" \"$CI_API_V4_URL/projects/$CI_PROJECT_ID/terraform/state/$TF_STATE_NAME\"\n  rules:\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n  - when: manual\nstages:\n- \".pre\"\n- validate\n- build\n- deploy\n- \".post\"\nfmt:\n  stage: validate\n  needs: []\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  allow_failure: true\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu fmt\n  extends: \".opentofu:fmt\"\nvalidate:\n  stage: validate\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu validate\n  extends: \".opentofu:validate\"\nplan:\n  stage: build\n  environment:\n    name: \"$TF_STATE_NAME\"\n    action: prepare\n  resource_group: \"$TF_STATE_NAME\"\n  artifacts:\n    public: false\n    paths:\n    - \"$TF_ROOT/plan.cache\"\n    reports:\n      terraform:\n      - \"$TF_ROOT/plan.json\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH\"\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu plan\n  - gitlab-tofu plan-json\n  extends: \".opentofu:plan\"\napply:\n  stage: deploy\n  environment:\n    name: \"$TF_STATE_NAME\"\n    action: start\n  resource_group: \"$TF_STATE_NAME\"\n  rules:\n  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_APPLY == \"true\"\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\"\n    when: manual\n  cache:\n    key: \"$__CACHE_KEY_HACK\"\n    paths:\n    - \"$TF_ROOT/.terraform/\"\n  variables:\n    __CACHE_KEY_HACK: \"$TF_ROOT\"\n  image:\n    name: \"$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION\"\n  script:\n  - gitlab-tofu apply\n  extends: \".opentofu:apply\"\n",
+  "stages": [
+    ".pre",
+    "validate",
+    "build",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 0,
+      "stage": ".pre",
+      "name": "opentofu:use-component-instead-of-template",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_SERVER_HOST == \"gitlab.com\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "image": {
+          "name": "alpine:3.19"
+        },
+        "script": [
+          "echo \"You are using the OpenTofu CI/CD template on GitLab.com, which is deprecated.\"\necho \"This template won't be updated.\"\necho \"This template is deprecated because CI/CD components are usable for GitLab self-managed.\"\necho \" \"\necho \"You should use the OpenTofu CI/CD component instead.\"\necho \"To include the CI/CD component with a default configuration:\"\necho \" \"\necho \"include:\"\necho \"  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/full-pipeline@<VERSION>\"\necho \"    inputs:\"\necho \"      version: <VERSION>\"\necho \"      opentofu_version: 1.6.0\"\necho \"\"\necho \"stages: [validate, build, deploy, cleanup]\"\necho \" \"\necho \"For GitLab self-managed follow the documentation at:\"\necho \"    https://docs.gitlab.com/ee/ci/components/#use-a-gitlabcom-component-in-a-self-managed-instance\"\necho \"and:\"\necho \"    https://gitlab.com/components/opentofu#usage-on-self-managed\"\necho \" \"\necho \"You can read about more about the OpenTofu CI/CD component here:\"\necho \"https://gitlab.com/components/opentofu\"\n",
+          "false"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "validate",
+      "name": "fmt",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "__CACHE_KEY_HACK",
+          "value": "$TF_ROOT"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": [
+        {
+          "key": "$__CACHE_KEY_HACK",
+          "paths": [
+            "$TF_ROOT/.terraform/"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "image": {
+          "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+        },
+        "script": [
+          "gitlab-tofu fmt"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "validate",
+      "name": "validate",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "__CACHE_KEY_HACK",
+          "value": "$TF_ROOT"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": [
+        {
+          "key": "$__CACHE_KEY_HACK",
+          "paths": [
+            "$TF_ROOT/.terraform/"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+        },
+        "script": [
+          "gitlab-tofu validate"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "build",
+      "name": "plan",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$TF_STATE_NAME",
+      "job_variables": [
+        {
+          "key": "__CACHE_KEY_HACK",
+          "value": "$TF_ROOT"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH"
+        }
+      ],
+      "cache": [
+        {
+          "key": "$__CACHE_KEY_HACK",
+          "paths": [
+            "$TF_ROOT/.terraform/"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "resource_group_key": "$TF_STATE_NAME",
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+        },
+        "artifacts": {
+          "public": false,
+          "paths": [
+            "$TF_ROOT/plan.cache"
+          ],
+          "reports": {
+            "terraform": [
+              "$TF_ROOT/plan.json"
+            ]
+          }
+        },
+        "script": [
+          "gitlab-tofu plan",
+          "gitlab-tofu plan-json"
+        ],
+        "environment": {
+          "name": "$TF_STATE_NAME",
+          "action": "prepare"
+        },
+        "resource_group_key": "$TF_STATE_NAME"
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "apply",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$TF_STATE_NAME",
+      "job_variables": [
+        {
+          "key": "__CACHE_KEY_HACK",
+          "value": "$TF_ROOT"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $_TF_AUTO_APPLY == \"true\""
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH",
+          "when": "manual"
+        }
+      ],
+      "cache": [
+        {
+          "key": "$__CACHE_KEY_HACK",
+          "paths": [
+            "$TF_ROOT/.terraform/"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "resource_group_key": "$TF_STATE_NAME",
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "$GITLAB_OPENTOFU_IMAGE_REGISTRY_BASE/gitlab-opentofu:$GITLAB_OPENTOFU_VERSION-opentofu$OPENTOFU_VERSION"
+        },
+        "script": [
+          "gitlab-tofu apply"
+        ],
+        "environment": {
+          "name": "$TF_STATE_NAME",
+          "action": "start"
+        },
+        "resource_group_key": "$TF_STATE_NAME"
+      }
+    }
+  ],
+  "includes": [
+    {
+      "type": {
+        "$sym": "template"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "OpenTofu/Base.latest.gitlab-ci.yml",
+      "blob": null,
+      "raw": "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/OpenTofu/Base.latest.gitlab-ci.yml",
+      "extra": {}
+    }
+  ]
+}

@@ -26,6 +26,8 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
 | `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
 | `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped (`tools/upstream`, [§ below](#upstream-map)) | `go` |
+| `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
+| `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `docs-serve` | Local preview with live reload | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 

@@ -1,0 +1,8 @@
+exit: 1
+--- stdout ---
+job.script = "echo"
+  written at  .gitlab-ci.yml:4:11
+derivation
+  loaded parse .gitlab-ci.yml:4:11-4:15 {lexeme "echo" style plain tag !!str}
+--- stderr ---
+.gitlab-ci.yml:2:3: error SRC001: x.yml: source: local "x.yml": not found (include chain: .gitlab-ci.yml → x.yml)

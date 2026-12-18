@@ -1,0 +1,421 @@
+GitLab's own template Ruby.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Ruby.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# You can copy and paste this template into a new `.gitlab-ci.yml` file.
+# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
+#
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Ruby.gitlab-ci.yml
+
+# Official language image. Look for the different tagged releases at:
+# https://hub.docker.com/r/library/ruby/tags/
+image: ruby:latest
+
+# Pick zero or more services to be used on all builds.
+# Only needed when using a docker container to run your tests in.
+# Check out: https://docs.gitlab.com/ee/ci/services/
+services:
+  - mysql:latest
+  - redis:latest
+  - postgres:latest
+
+variables:
+  POSTGRES_DB: database_name
+
+# Cache gems in between builds
+cache:
+  key:
+    files:
+      - Gemfile.lock
+  paths:
+    - vendor/ruby
+
+# This is a basic example for a gem or script which doesn't use
+# services such as redis or postgres
+before_script:
+  - ruby -v  # Print out ruby version for debugging
+  # Uncomment next line if your rails app needs a JS runtime:
+  # - apt-get update -q && apt-get install nodejs -yqq
+  - bundle config set --local deployment true
+  - bundle config set --local path './vendor/ruby'  # Install dependencies into ./vendor/ruby
+  - bundle install -j $(nproc)
+
+# Optional - Delete if not using `rubocop`
+rubocop:
+  script:
+    - rubocop
+
+rspec:
+  script:
+    - rspec spec
+
+rails:
+  variables:
+    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/$POSTGRES_DB"
+  script:
+    - rails db:migrate
+    - rails db:seed
+    - rails test
+
+# This deploy job uses a simple deploy flow to Heroku, other providers, e.g. AWS Elastic Beanstalk
+# are supported too: https://github.com/travis-ci/dpl
+deploy:
+  stage: deploy
+  environment: production
+  script:
+    - gem install dpl
+    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "increase_ci_cache_key_files_limit": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_caches_per_job": 4,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "ruby:latest",
+    "services": [
+      "mysql:latest",
+      "redis:latest",
+      "postgres:latest"
+    ],
+    "variables": {
+      "POSTGRES_DB": "database_name"
+    },
+    "cache": {
+      "key": {
+        "files": [
+          "Gemfile.lock"
+        ]
+      },
+      "paths": [
+        "vendor/ruby"
+      ]
+    },
+    "before_script": [
+      "ruby -v",
+      "bundle config set --local deployment true",
+      "bundle config set --local path './vendor/ruby'",
+      "bundle install -j $(nproc)"
+    ],
+    "rubocop": {
+      "script": [
+        "rubocop"
+      ]
+    },
+    "rspec": {
+      "script": [
+        "rspec spec"
+      ]
+    },
+    "rails": {
+      "variables": {
+        "DATABASE_URL": "postgresql://postgres:postgres@postgres:5432/$POSTGRES_DB"
+      },
+      "script": [
+        "rails db:migrate",
+        "rails db:seed",
+        "rails test"
+      ]
+    },
+    "deploy": {
+      "stage": "deploy",
+      "environment": "production",
+      "script": [
+        "gem install dpl",
+        "dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY"
+      ]
+    }
+  },
+  "merged_yaml": "---\nimage: ruby:latest\nservices:\n- mysql:latest\n- redis:latest\n- postgres:latest\nvariables:\n  POSTGRES_DB: database_name\ncache:\n  key:\n    files:\n    - Gemfile.lock\n  paths:\n  - vendor/ruby\nbefore_script:\n- ruby -v\n- bundle config set --local deployment true\n- bundle config set --local path './vendor/ruby'\n- bundle install -j $(nproc)\nrubocop:\n  script:\n  - rubocop\nrspec:\n  script:\n  - rspec spec\nrails:\n  variables:\n    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/$POSTGRES_DB\n  script:\n  - rails db:migrate\n  - rails db:seed\n  - rails test\ndeploy:\n  stage: deploy\n  environment: production\n  script:\n  - gem install dpl\n  - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rubocop",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": {
+            "files": [
+              "Gemfile.lock"
+            ]
+          },
+          "paths": [
+            "vendor/ruby"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          },
+          {
+            "name": "redis:latest"
+          },
+          {
+            "name": "postgres:latest"
+          }
+        ],
+        "before_script": [
+          "ruby -v",
+          "bundle config set --local deployment true",
+          "bundle config set --local path './vendor/ruby'",
+          "bundle install -j $(nproc)"
+        ],
+        "script": [
+          "rubocop"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rspec",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": {
+            "files": [
+              "Gemfile.lock"
+            ]
+          },
+          "paths": [
+            "vendor/ruby"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          },
+          {
+            "name": "redis:latest"
+          },
+          {
+            "name": "postgres:latest"
+          }
+        ],
+        "before_script": [
+          "ruby -v",
+          "bundle config set --local deployment true",
+          "bundle config set --local path './vendor/ruby'",
+          "bundle install -j $(nproc)"
+        ],
+        "script": [
+          "rspec spec"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rails",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "DATABASE_URL",
+          "value": "postgresql://postgres:postgres@postgres:5432/$POSTGRES_DB"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": {
+            "files": [
+              "Gemfile.lock"
+            ]
+          },
+          "paths": [
+            "vendor/ruby"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          },
+          {
+            "name": "redis:latest"
+          },
+          {
+            "name": "postgres:latest"
+          }
+        ],
+        "before_script": [
+          "ruby -v",
+          "bundle config set --local deployment true",
+          "bundle config set --local path './vendor/ruby'",
+          "bundle install -j $(nproc)"
+        ],
+        "script": [
+          "rails db:migrate",
+          "rails db:seed",
+          "rails test"
+        ]
+      }
+    },
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "deploy",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "cache": [
+        {
+          "key": {
+            "files": [
+              "Gemfile.lock"
+            ]
+          },
+          "paths": [
+            "vendor/ruby"
+          ],
+          "unprotect": false,
+          "policy": "pull-push",
+          "when": "on_success",
+          "fallback_keys": []
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "ruby:latest"
+        },
+        "services": [
+          {
+            "name": "mysql:latest"
+          },
+          {
+            "name": "redis:latest"
+          },
+          {
+            "name": "postgres:latest"
+          }
+        ],
+        "before_script": [
+          "ruby -v",
+          "bundle config set --local deployment true",
+          "bundle config set --local path './vendor/ruby'",
+          "bundle install -j $(nproc)"
+        ],
+        "script": [
+          "gem install dpl",
+          "dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY"
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

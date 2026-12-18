@@ -29,16 +29,18 @@ var layers = map[string]int{
 	"include": 2, "extends": 2, "reference": 2, "edgestages": 2, "inject": 2,
 	"entry/keyword": 2, "normalize": 2, "logic": 2, "interp": 2,
 	// L1
-	"source": 1, "source/*": 1, "rules": 1, "entry": 1, "expr": 1, "vars": 1, "yamlx": 1,
+	"source": 1, "source/*": 1, "rules": 1, "entry": 1, "entryrewrite": 1, "expr": 1, "vars": 1, "yamlx": 1,
 	// L0
 	"prov": 0, "tree": 0, "diag": 0, "evalctx": 0, "gitlabversion": 0,
 	"rubycompat": 0, "rubycompat/*": 0, "yamlx/libyaml": 0,
 }
 
 // Unchecked are packages outside the layer table. They may import any table
-// package, but no table package may import them: archtest is this test, and
-// compat is the fixture runner, which drives the whole engine.
-var Unchecked = []string{"archtest", "compat"}
+// package, but no table package may import them: archtest is this test,
+// compat is the fixture runner, which drives the whole engine, bench the
+// benchmarks, which do too, and invariants checks the provenance and
+// determinism invariants on engine runs.
+var Unchecked = []string{"archtest", "bench", "compat", "invariants"}
 
 // ioAllowed may import os, net and os/exec in non-test files: the one source
 // of I/O, and the CLI. Unchecked packages are exempt too.

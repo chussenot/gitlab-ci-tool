@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte(".base:\n  script: [base]\n  image: base\njob:\n  extends: .base\n  script:\n    - !reference [.base, script]\n    - own\n")

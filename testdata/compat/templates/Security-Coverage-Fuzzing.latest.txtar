@@ -1,0 +1,198 @@
+GitLab's own template Security/Coverage-Fuzzing.latest.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:Security/Coverage-Fuzzing.latest.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Security/Coverage-Fuzzing.gitlab-ci.yml
+
+# Read more about this feature https://docs.gitlab.com/ee/user/application_security/coverage_fuzzing
+#
+# Configure coverage fuzzing with CI/CD variables (https://docs.gitlab.com/ee/ci/variables/).
+# List of available variables: https://docs.gitlab.com/ee/user/application_security/coverage_fuzzing/#available-cicd-variables
+
+variables:
+  # Which branch we want to run full fledged long running fuzzing jobs.
+  # All others will run fuzzing regression
+  COVFUZZ_BRANCH: "$CI_DEFAULT_BRANCH"
+  # This is using semantic version and will always download latest v3 gitlab-cov-fuzz release
+  COVFUZZ_VERSION: v3
+  # This is for users who have an offline environment and will have to replicate gitlab-cov-fuzz release binaries
+  # to their own servers
+  COVFUZZ_URL_PREFIX: "https://gitlab.com/security-products/gitlab-cov-fuzz/-/raw"
+
+
+coverage_fuzzing_unlicensed:
+  stage: .pre
+  allow_failure: true
+  rules:
+    - if: $GITLAB_FEATURES !~ /\bcoverage_fuzzing\b/ && $COVFUZZ_DISABLED == null
+  script:
+    - echo "ERROR Your GitLab project is missing licensing for Coverage Fuzzing" && exit 1
+
+.fuzz_base:
+  stage: fuzz
+  allow_failure: true
+  before_script:
+    - export COVFUZZ_JOB_TOKEN="$CI_JOB_TOKEN"
+    - export COVFUZZ_PRIVATE_TOKEN="$CI_PRIVATE_TOKEN"
+    - export COVFUZZ_PROJECT_PATH="$CI_PROJECT_PATH"
+    - export COVFUZZ_PROJECT_ID="$CI_PROJECT_ID"
+    - if [ -x "$(command -v apt-get)" ] ; then apt-get update && apt-get install -y wget; fi
+    - wget -O gitlab-cov-fuzz "${COVFUZZ_URL_PREFIX}"/"${COVFUZZ_VERSION}"/binaries/gitlab-cov-fuzz_Linux_x86_64
+    - chmod a+x gitlab-cov-fuzz
+    - export REGRESSION=true
+    - if [[ "$CI_COMMIT_BRANCH" = "$COVFUZZ_BRANCH" ]]; then REGRESSION=false; fi;
+  artifacts:
+    access: 'developer'
+    paths:
+      - corpus
+      - crashes
+      - gl-coverage-fuzzing-report.json
+    reports:
+      coverage_fuzzing: gl-coverage-fuzzing-report.json
+    when: always
+  rules:
+    - if: $COVFUZZ_DISABLED == 'true' || $COVFUZZ_DISABLED == '1'
+      when: never
+
+    # Add the job to merge request pipelines if there's an open merge request.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
+          $GITLAB_FEATURES =~ /\bcoverage_fuzzing\b/
+
+    # Don't add it to a *branch* pipeline if it's already in a merge request pipeline.
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+
+    # Add the job to branch pipelines.
+    - if: $CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\bcoverage_fuzzing\b/
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:58Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "COVFUZZ_BRANCH": "$CI_DEFAULT_BRANCH",
+      "COVFUZZ_VERSION": "v3",
+      "COVFUZZ_URL_PREFIX": "https://gitlab.com/security-products/gitlab-cov-fuzz/-/raw"
+    },
+    "coverage_fuzzing_unlicensed": {
+      "stage": ".pre",
+      "allow_failure": true,
+      "rules": [
+        {
+          "if": "$GITLAB_FEATURES !~ /\\bcoverage_fuzzing\\b/ && $COVFUZZ_DISABLED == null"
+        }
+      ],
+      "script": [
+        "echo \"ERROR Your GitLab project is missing licensing for Coverage Fuzzing\" && exit 1"
+      ]
+    },
+    ".fuzz_base": {
+      "stage": "fuzz",
+      "allow_failure": true,
+      "before_script": [
+        "export COVFUZZ_JOB_TOKEN=\"$CI_JOB_TOKEN\"",
+        "export COVFUZZ_PRIVATE_TOKEN=\"$CI_PRIVATE_TOKEN\"",
+        "export COVFUZZ_PROJECT_PATH=\"$CI_PROJECT_PATH\"",
+        "export COVFUZZ_PROJECT_ID=\"$CI_PROJECT_ID\"",
+        "if [ -x \"$(command -v apt-get)\" ] ; then apt-get update && apt-get install -y wget; fi",
+        "wget -O gitlab-cov-fuzz \"${COVFUZZ_URL_PREFIX}\"/\"${COVFUZZ_VERSION}\"/binaries/gitlab-cov-fuzz_Linux_x86_64",
+        "chmod a+x gitlab-cov-fuzz",
+        "export REGRESSION=true",
+        "if [[ \"$CI_COMMIT_BRANCH\" = \"$COVFUZZ_BRANCH\" ]]; then REGRESSION=false; fi;"
+      ],
+      "artifacts": {
+        "access": "developer",
+        "paths": [
+          "corpus",
+          "crashes",
+          "gl-coverage-fuzzing-report.json"
+        ],
+        "reports": {
+          "coverage_fuzzing": "gl-coverage-fuzzing-report.json"
+        },
+        "when": "always"
+      },
+      "rules": [
+        {
+          "if": "$COVFUZZ_DISABLED == 'true' || $COVFUZZ_DISABLED == '1'",
+          "when": "never"
+        },
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bcoverage_fuzzing\\b/"
+        },
+        {
+          "if": "$CI_OPEN_MERGE_REQUESTS",
+          "when": "never"
+        },
+        {
+          "if": "$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\bcoverage_fuzzing\\b/"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  COVFUZZ_BRANCH: \"$CI_DEFAULT_BRANCH\"\n  COVFUZZ_VERSION: v3\n  COVFUZZ_URL_PREFIX: https://gitlab.com/security-products/gitlab-cov-fuzz/-/raw\ncoverage_fuzzing_unlicensed:\n  stage: \".pre\"\n  allow_failure: true\n  rules:\n  - if: \"$GITLAB_FEATURES !~ /\\\\bcoverage_fuzzing\\\\b/ && $COVFUZZ_DISABLED == null\"\n  script:\n  - echo \"ERROR Your GitLab project is missing licensing for Coverage Fuzzing\" &&\n    exit 1\n\".fuzz_base\":\n  stage: fuzz\n  allow_failure: true\n  before_script:\n  - export COVFUZZ_JOB_TOKEN=\"$CI_JOB_TOKEN\"\n  - export COVFUZZ_PRIVATE_TOKEN=\"$CI_PRIVATE_TOKEN\"\n  - export COVFUZZ_PROJECT_PATH=\"$CI_PROJECT_PATH\"\n  - export COVFUZZ_PROJECT_ID=\"$CI_PROJECT_ID\"\n  - if [ -x \"$(command -v apt-get)\" ] ; then apt-get update && apt-get install -y\n    wget; fi\n  - wget -O gitlab-cov-fuzz \"${COVFUZZ_URL_PREFIX}\"/\"${COVFUZZ_VERSION}\"/binaries/gitlab-cov-fuzz_Linux_x86_64\n  - chmod a+x gitlab-cov-fuzz\n  - export REGRESSION=true\n  - if [[ \"$CI_COMMIT_BRANCH\" = \"$COVFUZZ_BRANCH\" ]]; then REGRESSION=false; fi;\n  artifacts:\n    access: developer\n    paths:\n    - corpus\n    - crashes\n    - gl-coverage-fuzzing-report.json\n    reports:\n      coverage_fuzzing: gl-coverage-fuzzing-report.json\n    when: always\n  rules:\n  - if: \"$COVFUZZ_DISABLED == 'true' || $COVFUZZ_DISABLED == '1'\"\n    when: never\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\" && $GITLAB_FEATURES =~ /\\bcoverage_fuzzing\\b/\n  - if: \"$CI_OPEN_MERGE_REQUESTS\"\n    when: never\n  - if: \"$CI_COMMIT_BRANCH && $GITLAB_FEATURES =~ /\\\\bcoverage_fuzzing\\\\b/\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 0,
+      "stage": ".pre",
+      "name": "coverage_fuzzing_unlicensed",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$GITLAB_FEATURES !~ /\\bcoverage_fuzzing\\b/ && $COVFUZZ_DISABLED == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo \"ERROR Your GitLab project is missing licensing for Coverage Fuzzing\" && exit 1"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

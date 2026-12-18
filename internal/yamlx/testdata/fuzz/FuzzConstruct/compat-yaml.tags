@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("variables:\n  STR_NUM: !!str 010\n  STR_BOOL: !!str yes\n  INT: !!int \"42\"\n  FLOAT: !!float \"1.5\"\n.tagged:\n  bool: !!bool \"true\"\n  null_value: !!null \"\"\n  seq: !!seq [a, b]\n  map: !!map {k: v}\n  binary: !!binary aGVsbG8=\njob:\n  script: !!str echo tagged\n")

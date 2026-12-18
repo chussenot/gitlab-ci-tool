@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte(".a:\n  extends: .b\n  script: echo\n.b:\n  extends: .a\njob:\n  extends: .a\n")
+int64(2097152)

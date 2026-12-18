@@ -1,0 +1,158 @@
+GitLab's own template npm.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:npm.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/npm.gitlab-ci.yml
+
+publish:
+  image: node:latest
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME =~ /^v\d+\.\d+\.\d+.*$/
+      changes:
+        - package.json
+  script:
+    # If no .npmrc is included in the repo, generate a temporary one that is configured to publish to GitLab's NPM registry
+    - |
+      if [[ ! -f .npmrc ]]; then
+        echo 'No .npmrc found! Creating one now. Please review the following link for more information: https://docs.gitlab.com/ee/user/packages/npm_registry/#with-the-npmrc-file'
+        {
+          echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
+          echo "${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}"
+        } >> .npmrc
+      fi
+    - echo "Created the following .npmrc:"; cat .npmrc
+
+    # Extract a few values from package.json
+    - NPM_PACKAGE_NAME=$(node -p "require('./package.json').name")
+    - NPM_PACKAGE_VERSION=$(node -p "require('./package.json').version")
+
+    # Validate that the package name is properly scoped to the project's root namespace.
+    # For more information, see https://docs.gitlab.com/ee/user/packages/npm_registry/#package-naming-convention
+    - |
+      if [[ ! $NPM_PACKAGE_NAME =~ ^@$CI_PROJECT_ROOT_NAMESPACE/ ]]; then
+        echo "Invalid package scope! Packages must be scoped in the root namespace of the project, e.g. \"@${CI_PROJECT_ROOT_NAMESPACE}/${CI_PROJECT_NAME}\""
+        echo 'For more information, see https://docs.gitlab.com/ee/user/packages/npm_registry/#package-naming-convention'
+        exit 1
+      fi
+
+    # Compare the version in package.json to all published versions.
+    # If the package.json version has not yet been published, run `npm publish`.
+    # If $SIGSTORE_ID_TOKEN is set this template will generate a provenance
+    # document. For more information refer to the documentation: https://docs.gitlab.com/ee/ci/yaml/signing_examples/
+    - |
+      if [[ "$(npm view ${NPM_PACKAGE_NAME} versions)" != *"'${NPM_PACKAGE_VERSION}'"* ]]; then
+        if [[ -n "${SIGSTORE_ID_TOKEN}" ]]; then
+          npm publish --provenance
+        else
+          npm publish
+        fi
+        echo "Successfully published version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} to GitLab's NPM registry: ${CI_PROJECT_URL}/-/packages"
+      else
+        echo "Version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} has already been published, so no new version has been published."
+      fi
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "publish": {
+      "image": "node:latest",
+      "stage": "deploy",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME =~ /^v\\d+\\.\\d+\\.\\d+.*$/",
+          "changes": [
+            "package.json"
+          ]
+        }
+      ],
+      "script": [
+        "if [[ ! -f .npmrc ]]; then\n  echo 'No .npmrc found! Creating one now. Please review the following link for more information: https://docs.gitlab.com/ee/user/packages/npm_registry/#with-the-npmrc-file'\n  {\n    echo \"@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/\"\n    echo \"${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\\${CI_JOB_TOKEN}\"\n  } >> .npmrc\nfi\n",
+        "echo \"Created the following .npmrc:\"; cat .npmrc",
+        "NPM_PACKAGE_NAME=$(node -p \"require('./package.json').name\")",
+        "NPM_PACKAGE_VERSION=$(node -p \"require('./package.json').version\")",
+        "if [[ ! $NPM_PACKAGE_NAME =~ ^@$CI_PROJECT_ROOT_NAMESPACE/ ]]; then\n  echo \"Invalid package scope! Packages must be scoped in the root namespace of the project, e.g. \\\"@${CI_PROJECT_ROOT_NAMESPACE}/${CI_PROJECT_NAME}\\\"\"\n  echo 'For more information, see https://docs.gitlab.com/ee/user/packages/npm_registry/#package-naming-convention'\n  exit 1\nfi\n",
+        "if [[ \"$(npm view ${NPM_PACKAGE_NAME} versions)\" != *\"'${NPM_PACKAGE_VERSION}'\"* ]]; then\n  if [[ -n \"${SIGSTORE_ID_TOKEN}\" ]]; then\n    npm publish --provenance\n  else\n    npm publish\n  fi\n  echo \"Successfully published version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} to GitLab's NPM registry: ${CI_PROJECT_URL}/-/packages\"\nelse\n  echo \"Version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} has already been published, so no new version has been published.\"\nfi\n"
+      ]
+    }
+  },
+  "merged_yaml": "---\npublish:\n  image: node:latest\n  stage: deploy\n  rules:\n  - if: \"$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME =~ /^v\\\\d+\\\\.\\\\d+\\\\.\\\\d+.*$/\"\n    changes:\n    - package.json\n  script:\n  - |\n    if [[ ! -f .npmrc ]]; then\n      echo 'No .npmrc found! Creating one now. Please review the following link for more information: https://docs.gitlab.com/ee/user/packages/npm_registry/#with-the-npmrc-file'\n      {\n        echo \"@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/\"\n        echo \"${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\\${CI_JOB_TOKEN}\"\n      } >> .npmrc\n    fi\n  - echo \"Created the following .npmrc:\"; cat .npmrc\n  - NPM_PACKAGE_NAME=$(node -p \"require('./package.json').name\")\n  - NPM_PACKAGE_VERSION=$(node -p \"require('./package.json').version\")\n  - |\n    if [[ ! $NPM_PACKAGE_NAME =~ ^@$CI_PROJECT_ROOT_NAMESPACE/ ]]; then\n      echo \"Invalid package scope! Packages must be scoped in the root namespace of the project, e.g. \\\"@${CI_PROJECT_ROOT_NAMESPACE}/${CI_PROJECT_NAME}\\\"\"\n      echo 'For more information, see https://docs.gitlab.com/ee/user/packages/npm_registry/#package-naming-convention'\n      exit 1\n    fi\n  - |\n    if [[ \"$(npm view ${NPM_PACKAGE_NAME} versions)\" != *\"'${NPM_PACKAGE_VERSION}'\"* ]]; then\n      if [[ -n \"${SIGSTORE_ID_TOKEN}\" ]]; then\n        npm publish --provenance\n      else\n        npm publish\n      fi\n      echo \"Successfully published version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} to GitLab's NPM registry: ${CI_PROJECT_URL}/-/packages\"\n    else\n      echo \"Version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} has already been published, so no new version has been published.\"\n    fi\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 3,
+      "stage": "deploy",
+      "name": "publish",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME =~ /^v\\d+\\.\\d+\\.\\d+.*$/",
+          "changes": {
+            "paths": [
+              "package.json"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "node:latest"
+        },
+        "script": [
+          "if [[ ! -f .npmrc ]]; then\n  echo 'No .npmrc found! Creating one now. Please review the following link for more information: https://docs.gitlab.com/ee/user/packages/npm_registry/#with-the-npmrc-file'\n  {\n    echo \"@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/\"\n    echo \"${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\\${CI_JOB_TOKEN}\"\n  } >> .npmrc\nfi\n",
+          "echo \"Created the following .npmrc:\"; cat .npmrc",
+          "NPM_PACKAGE_NAME=$(node -p \"require('./package.json').name\")",
+          "NPM_PACKAGE_VERSION=$(node -p \"require('./package.json').version\")",
+          "if [[ ! $NPM_PACKAGE_NAME =~ ^@$CI_PROJECT_ROOT_NAMESPACE/ ]]; then\n  echo \"Invalid package scope! Packages must be scoped in the root namespace of the project, e.g. \\\"@${CI_PROJECT_ROOT_NAMESPACE}/${CI_PROJECT_NAME}\\\"\"\n  echo 'For more information, see https://docs.gitlab.com/ee/user/packages/npm_registry/#package-naming-convention'\n  exit 1\nfi\n",
+          "if [[ \"$(npm view ${NPM_PACKAGE_NAME} versions)\" != *\"'${NPM_PACKAGE_VERSION}'\"* ]]; then\n  if [[ -n \"${SIGSTORE_ID_TOKEN}\" ]]; then\n    npm publish --provenance\n  else\n    npm publish\n  fi\n  echo \"Successfully published version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} to GitLab's NPM registry: ${CI_PROJECT_URL}/-/packages\"\nelse\n  echo \"Version ${NPM_PACKAGE_VERSION} of ${NPM_PACKAGE_NAME} has already been published, so no new version has been published.\"\nfi\n"
+        ]
+      }
+    }
+  ],
+  "includes": []
+}

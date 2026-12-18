@@ -86,3 +86,6 @@ rules.regexp | `changes:regexp`, `exists:regexp` (Onigmo) | slice 5 (subset)
 workflow.rules | `workflow:rules` | slice 5
 only-except | `only` / `except` policies | slice 5
 variables.precedence | Variable sources, precedence, expansion order | slice 5
+
+## Real-world corpus
+corpus.gitlab-templates | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file and compared on `merged` | slice 1

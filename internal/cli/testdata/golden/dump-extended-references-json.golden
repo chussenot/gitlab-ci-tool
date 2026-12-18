@@ -1,0 +1,26 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    ".setup": {
+      "script": [
+        "echo setup"
+      ]
+    },
+    "test": {
+      "script": [
+        {
+          "$reference": [
+            ".setup",
+            "script"
+          ]
+        },
+        "echo test"
+      ]
+    }
+  },
+  "diagnostics": []
+}
+--- stderr ---

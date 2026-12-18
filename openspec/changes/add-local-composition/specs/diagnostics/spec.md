@@ -67,7 +67,7 @@ When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnost
 - **THEN** a `TOOL` diagnostic names interpolation and inputs as not implemented and the result is incomplete
 
 #### Scenario: Internal error
-- **WHEN** the tool meets a case GitLab answers with a server error, such as invalid UTF-8
+- **WHEN** the tool meets a case GitLab answers with a server error, such as a panic in a stage
 - **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete
 
 ### Requirement: A missing source makes the result incomplete

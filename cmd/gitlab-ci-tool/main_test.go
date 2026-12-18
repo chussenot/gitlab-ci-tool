@@ -21,14 +21,14 @@ func TestRun(t *testing.T) {
 		{name: "version pin", args: []string{"version"}, wantCode: 0, wantStdout: "\ngitlab " + gitlabversion.Current.String() + "\n"},
 		{name: "--version", args: []string{"--version"}, wantCode: 0, wantStdout: "gitlab-ci-tool "},
 		{name: "help", args: []string{"--help"}, wantCode: 0, wantStdout: "Usage:"},
-		{name: "no arguments", args: nil, wantCode: 2, wantStderr: "Usage:"},
-		{name: "unknown command", args: []string{"frobnicate"}, wantCode: 2, wantStderr: `unknown command "frobnicate"`},
-		{name: "too many arguments", args: []string{"version", "extra"}, wantCode: 2, wantStderr: "Usage:"},
+		{name: "no arguments", args: nil, wantCode: 3, wantStderr: "Usage:"},
+		{name: "unknown command", args: []string{"frobnicate"}, wantCode: 3, wantStderr: `unknown command "frobnicate"`},
+		{name: "too many arguments", args: []string{"version", "extra"}, wantCode: 3, wantStderr: "Usage:"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if got := run(tt.args, &stdout, &stderr); got != tt.wantCode {
+			if got := run(tt.args, nil, &stdout, &stderr); got != tt.wantCode {
 				t.Errorf("exit code = %d, want %d", got, tt.wantCode)
 			}
 			if !strings.Contains(stdout.String(), tt.wantStdout) {

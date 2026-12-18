@@ -6,7 +6,8 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **proposed (end of Phase 0)**. Architecture: [architecture.md](architecture.md).
+> Status: **slices 0 and 1 are built** (pull requests #4 to #6); slice 1 is not closed. See
+> [section 3.7](#37-status). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
 ## 1. Approach: vertical slices that end at an oracle observation point
@@ -65,7 +66,7 @@ exactly its first fatal error), and explain every value in it.
 | YAML (`yamlx`) | Vendored libyaml port; `MultiDocYaml` split and header rule; Psych YAML 1.1 scalars; anchors, aliases, Psych merge keys; duplicate keys; typed keys and symbolisation; `!reference` tag; raw size and depth limits; Psych-format errors (compared by category and position) | Exact "parsed YAML is too big" (approximated, flagged uncertain) |
 | Header and inputs | Detect a `spec:` header | Any file with a header (interpolation, inputs, `spec:include`) |
 | Includes (`include`, `source`) | `local` in string, hash and array form; nesting; recursion with per-file loading; the 150 limit; total size limit; no de-duplication; GitLab merge order; the `include:` deletion rule; lint and pipeline modes; `local` error messages | `project`, `remote`, `template`, `component`, `artifact`; wildcards; `$VARIABLES` in locations; `include:rules`; `include:inputs` |
-| `extends` | Everything: multiple bases, order, nesting limit 10, all error messages | – |
+| `extends` | Everything: multiple bases, order, nesting limit (11 `extends` accepted, 12 rejected), all error messages | – |
 | `!reference` | Everything: values only, no array indexes, circular chains, not found, invalid tags, no flattening | – |
 | Edge stages | `.pre` / `.post` | EE reserved policy stages |
 | Provenance | `parse`, `coerce`, `alias`, `yaml-merge`, `duplicate-key`, `include-merge`, `override`, `extends`, `reference`, `inject` (edge stages) | `default`, `inherit-variables`, `normalize`, `matrix-expand`, `interpolate` |
@@ -143,6 +144,28 @@ validation (stage 6) is not implemented yet. That is deliberate: the tool must n
 | Ruby 3.4 changes Psych or `inspect` behaviour observed on 3.3 | medium | re-record | Slice 0 moves the oracle to 3.4.13 before any recording |
 | The immutable tree is too slow for large configurations | low | redesign | Benchmarks in slice 1; builder pattern; sharing by pointer |
 | The vendored libyaml port differs from libyaml 0.2.5 on some error paths | medium | message mismatch | Compare by category and position until the differential fuzz run is clean |
+
+### 3.7 Status
+
+Built: `prov`, `tree`, `diag`, `source`, `yamlx` (with the vendored libyaml port), `include`
+(local only), `extends`, `reference`, `edgestages`, `engine` (stages 1-5, recovery, the
+GitLab view), `render`, `explain` and the commands `check`, `dump`, `includes`, `explain`,
+`trace`, `where-used` and `version` ([reference](../reference/cli.md),
+[tutorial](../tutorials/first-provenance.md)).
+
+Not done, and what stops the exit gate:
+
+- the comparison of GitLab's 134 templates on `merged` (bead `gct-5k5`);
+- the provenance invariants and determinism tests, and the baseline benchmarks (beads
+  `gct-m6r`, `gct-8ic`);
+- the generated matrix still shows most `yaml.*`, `include.local.*` and `extends.*` valid
+  cases as not implemented: a case passes only when every recorded field is compared, and a
+  valid configuration records `valid`, `stages` and `jobs`, which need keyword validation
+  ([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Only
+  error cases can pass before slice 2.
+
+Deviations from the scope table above: `check --format gitlab` is deferred to slice 2 with
+keyword validation, and `where-used` was added to the commands.
 
 ## 4. Later slices
 

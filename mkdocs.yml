@@ -67,8 +67,11 @@ nav:
   - Home: index.md
   - Tutorials:
       - tutorials/index.md
+      - See where every value of a job comes from: tutorials/first-provenance.md
   - How-to guides:
       - how-to/index.md
+      - Find where a value comes from: how-to/find-where-a-value-comes-from.md
+      - See what a stage did: how-to/see-what-a-stage-did.md
       - Set up a development environment: how-to/development.md
       - Plan and track work: how-to/track-work.md
       - Write documentation: how-to/write-documentation.md
@@ -79,6 +82,7 @@ nav:
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md
+      - Output formats: reference/output-formats.md
       - Development harness: reference/harness.md
       - Compatibility fixture format: reference/fixture-format.md
       - GitLab compatibility: reference/gitlab-compatibility.md

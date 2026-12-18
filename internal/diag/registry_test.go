@@ -203,3 +203,25 @@ func TestFeatureIDs(t *testing.T) {
 		}
 	}
 }
+
+// YAML009 described a patch that GitLab 19.7.0 does not have: it is retired
+// (still listed, never emitted), and EXT003 says what GitLab checks.
+func TestRetiredAndWordedCodes(t *testing.T) {
+	info, ok := Lookup(YAMLTagDirectives)
+	if !ok || !info.Retired {
+		t.Errorf("YAML009 must stay registered and retired: %+v", info)
+	}
+	if info.GitLab != "" {
+		t.Errorf("a retired YAML009 still has a GitLab message %q", info.GitLab)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("New(YAML009) did not panic: a retired code must not be emitted")
+		}
+	}()
+	ext, _ := Lookup(EXTTooDeep)
+	if ext.GitLab != "<key>: nesting too deep in `extends`" || !strings.Contains(ext.Description, "ancestors.count > 10") {
+		t.Errorf("EXT003: %q / %q", ext.GitLab, ext.Description)
+	}
+	New(YAMLTagDirectives, prov.Path{}, nil)
+}

@@ -1,0 +1,57 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "local",
+        "display": "templates/language.yml",
+        "location": "templates/language.yml"
+      },
+      {
+        "id": 2,
+        "kind": "local",
+        "display": "templates/base.yml",
+        "location": "templates/base.yml"
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": 1,
+        "kind": "local",
+        "location": "templates/language.yml",
+        "status": "loaded",
+        "index": 0,
+        "path": "include",
+        "line": 1,
+        "col": 10,
+        "reason": null
+      },
+      {
+        "parent": 1,
+        "child": 2,
+        "kind": "local",
+        "location": "templates/base.yml",
+        "status": "loaded",
+        "index": 0,
+        "path": "include",
+        "line": 1,
+        "col": 10,
+        "reason": null
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

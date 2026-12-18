@@ -1,0 +1,7 @@
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → template: Auto-DevOps.gitlab-ci.yml (include[0], line 2) not followed: include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped
+  → ci/lint.yml (include[1], line 3)
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped

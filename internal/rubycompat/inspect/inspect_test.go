@@ -169,7 +169,7 @@ func TestValue(t *testing.T) {
 			`{a: 1, 1 => nil, nil => {}, {} => {}}`, true},
 		{"symbol and bytes", tree.NewSeq([]*tree.Node{tree.NewSym("foo bar", m), tree.NewBytes([]byte{0xc3, 0xa9}, m)}, m),
 			`[:"foo bar", "\xC3\xA9"]`, true},
-		{"reference", tree.NewSeq([]*tree.Node{ref}, m), "[#<Reference>]", false},
+		{"reference", tree.NewSeq([]*tree.Node{ref}, m), "[" + tree.ReferenceToS + "]", false},
 	} {
 		got, ok := Value(c.in)
 		if got != c.want || ok != c.ok {

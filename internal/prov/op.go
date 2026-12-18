@@ -52,7 +52,8 @@ const (
 	// OpReference: !reference [a, b] replaced. Input: the target value.
 	// Detail: ReferenceDetail.
 	OpReference
-	// OpFlatten: a sequence flattened after reference substitution (script).
+	// OpFlatten: a keyword's nested sequences flattened when the entry builds
+	// its value (script, rules, stages; the entry stage, StageComposed).
 	// Inputs: the nested sequences. Detail: FlattenDetail.
 	OpFlatten
 	// OpInject: the engine synthesised a value GitLab also synthesises
@@ -116,7 +117,7 @@ var opStages = [...][]Stage{
 	OpOverride:         {StageIncluded, StageLoaded, StageExtended, StageInjected, StageComposed, StageNormalized},
 	OpExtends:          {StageExtended},
 	OpReference:        {StageReferenced},
-	OpFlatten:          {StageReferenced},
+	OpFlatten:          {StageComposed},
 	OpInject:           {StageMerged, StageComposed, StageNormalized},
 	OpDefault:          {StageComposed},
 	OpInheritVariables: {StageComposed},

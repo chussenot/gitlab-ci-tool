@@ -1,0 +1,178 @@
+GitLab's own template ThemeKit.gitlab-ci.yml, linted as the entry file.
+area: templates
+features: [corpus.gitlab-templates]
+source: template:ThemeKit.gitlab-ci.yml
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+# Shopify Theme Kit is a CLI tool for Shopify Themes: https://shopify.github.io/themekit/
+# See the full usage of this template described in: https://medium.com/@gogl.alex/how-to-deploy-shopify-themes-automatically-1ac17ee1229c
+
+image: python:2
+
+stages:
+  - deploy:staging
+  - deploy:production
+
+staging:
+  environment: staging
+  image: python:2
+  stage: deploy:staging
+  script:
+    - curl -s https://shopify.github.io/themekit/scripts/install.py | python
+    - theme deploy --env=staging
+  only:
+    variables:
+      - $CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH
+
+production:
+  environment: production
+  image: python:2
+  stage: deploy:production
+  script:
+    - curl -s https://shopify.github.io/themekit/scripts/install.py | python
+    - theme deploy --env=production --allow-live
+  only:
+    - tags
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-17T20:30:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "image": "python:2",
+    "stages": [
+      ".pre",
+      "deploy:staging",
+      "deploy:production",
+      ".post"
+    ],
+    "staging": {
+      "environment": "staging",
+      "image": "python:2",
+      "stage": "deploy:staging",
+      "script": [
+        "curl -s https://shopify.github.io/themekit/scripts/install.py | python",
+        "theme deploy --env=staging"
+      ],
+      "only": {
+        "variables": [
+          "$CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH"
+        ]
+      }
+    },
+    "production": {
+      "environment": "production",
+      "image": "python:2",
+      "stage": "deploy:production",
+      "script": [
+        "curl -s https://shopify.github.io/themekit/scripts/install.py | python",
+        "theme deploy --env=production --allow-live"
+      ],
+      "only": [
+        "tags"
+      ]
+    }
+  },
+  "merged_yaml": "---\nimage: python:2\nstages:\n- \".pre\"\n- deploy:staging\n- deploy:production\n- \".post\"\nstaging:\n  environment: staging\n  image: python:2\n  stage: deploy:staging\n  script:\n  - curl -s https://shopify.github.io/themekit/scripts/install.py | python\n  - theme deploy --env=staging\n  only:\n    variables:\n    - \"$CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH\"\nproduction:\n  environment: production\n  image: python:2\n  stage: deploy:production\n  script:\n  - curl -s https://shopify.github.io/themekit/scripts/install.py | python\n  - theme deploy --env=production --allow-live\n  only:\n  - tags\n",
+  "stages": [
+    ".pre",
+    "deploy:staging",
+    "deploy:production",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "deploy:staging",
+      "name": "staging",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "staging",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ],
+        "variables": [
+          "$CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "python:2"
+        },
+        "script": [
+          "curl -s https://shopify.github.io/themekit/scripts/install.py | python",
+          "theme deploy --env=staging"
+        ],
+        "environment": {
+          "name": "staging",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "deploy:production",
+      "name": "production",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "production",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "python:2"
+        },
+        "script": [
+          "curl -s https://shopify.github.io/themekit/scripts/install.py | python",
+          "theme deploy --env=production --allow-live"
+        ],
+        "environment": {
+          "name": "production",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "includes": []
+}

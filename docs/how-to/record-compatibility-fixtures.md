@@ -83,9 +83,12 @@ job:
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
 
-Do not put GitLab `doc/` or `ee/` content, or anything copied from GitLab's templates, in a
-case. A case that includes a GitLab template records the template's content in `merged`,
-so it is a copy too.
+Do not put GitLab `doc/` or `ee/` content in a case. The one exception is
+`testdata/compat/templates/`: verbatim copies of GitLab's MIT-licensed
+`lib/gitlab/ci/templates/**` files (`source: template:<path>`, notice in `NOTICE`), each
+the entry file of a `mode: lint` case. A hand-written case that uses
+`include: template:` records the template's content in `merged`, so it is a copy too:
+avoid it.
 
 ## 3. Record
 
@@ -117,6 +120,10 @@ ActiveModel, the in-tree gems, then `spec/rails_autoload.rb`, which sets up Zeit
 EE modules are therefore prepended as on a real EE instance. Every file under
 `lib/gitlab/ci/` and `lib/gitlab/config/` runs as shipped, and so do the EE overrides
 (`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts).
+One addition to `fast_spec_helper`: `active_support/ordered_hash` is required, because a
+production server eager-loads it and it registers a global YAML `!!omap` handler that
+changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
+`spec/lib/gitlab/config/loader/yaml_spec.rb` reproduces).
 
 ### Stand-ins
 

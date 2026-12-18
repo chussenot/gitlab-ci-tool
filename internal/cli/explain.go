@@ -1,0 +1,207 @@
+package cli
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/explain"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+// query is what explain, trace and where-used share: parse the flags, run every
+// stage and hand over the final tree.
+type query struct {
+	c      *config
+	format string
+	pos    []string // positional arguments after the command's own
+	help   bool
+}
+
+func parseQuery(inv *invocation, name string, nOwn int, extra func(*flag.FlagSet)) (*query, error) {
+	fs := newFlagSet(name)
+	c := &config{cmd: name}
+	c.register(fs)
+	if extra != nil {
+		extra(fs)
+	}
+	pos, help, err := parse(fs, inv.args)
+	if err != nil {
+		return nil, err
+	}
+	q := &query{c: c, help: help}
+	if help {
+		return q, nil
+	}
+	if q.format, err = c.checkFormat([]string{"text", "json"}, nil); err != nil {
+		return nil, err
+	}
+	if len(pos) < nOwn {
+		return nil, usagef(name, "missing argument")
+	}
+	q.pos = pos
+	return q, nil
+}
+
+// finalTree returns the merged snapshot, or reports that there is none: the
+// diagnostics are printed and the exit code is the engine's.
+func finalTree(inv *invocation, s *session, command string) (*tree.Node, int, bool) {
+	root, ok := s.res.Snapshot(prov.StageMerged)
+	if ok && root != nil {
+		return root, 0, true
+	}
+	if s.format == "json" {
+		envelope(inv, s, command, nil)
+	} else {
+		emitDiagnostics(inv, s)
+	}
+	return nil, exitFor(s), false
+}
+
+func runExplain(inv *invocation) (int, error) {
+	q, err := parseQuery(inv, "explain", 1, nil)
+	if err != nil {
+		return 0, err
+	}
+	if q.help {
+		fmt.Fprint(inv.stdout, usageText)
+		return 0, nil
+	}
+	s, err := q.c.run(inv, q.pos[1:], prov.StageNone)
+	if err != nil {
+		return 0, err
+	}
+	s.format = q.format
+	root, code, ok := finalTree(inv, s, "explain")
+	if !ok {
+		return code, nil
+	}
+	e, err := explain.Explain(root, s.graph, q.pos[0])
+	if err != nil {
+		return 0, queryError(err)
+	}
+	if q.format == "json" {
+		data, err := e.JSON()
+		if err != nil {
+			return 0, failf("explain: %v", err)
+		}
+		envelope(inv, s, "explain", data)
+		return exitFor(s), nil
+	}
+	emitDiagnostics(inv, s)
+	fmt.Fprint(inv.stdout, e.Text())
+	return exitFor(s), nil
+}
+
+func runTrace(inv *invocation) (int, error) {
+	var job *string
+	q, err := parseQuery(inv, "trace", 0, func(fs *flag.FlagSet) { job = fs.String("job", "", "job to trace") })
+	if err != nil {
+		return 0, err
+	}
+	if q.help {
+		fmt.Fprint(inv.stdout, usageText)
+		return 0, nil
+	}
+	if *job == "" {
+		return 0, usagef("trace", "trace needs --job NAME")
+	}
+	s, err := q.c.run(inv, q.pos, prov.StageNone)
+	if err != nil {
+		return 0, err
+	}
+	s.format = q.format
+	root, code, ok := finalTree(inv, s, "trace")
+	if !ok {
+		return code, nil
+	}
+	t, err := explain.Trace(root, s.graph, *job)
+	if err != nil {
+		return 0, queryError(err)
+	}
+	if q.format == "json" {
+		data, err := t.JSON()
+		if err != nil {
+			return 0, failf("trace: %v", err)
+		}
+		envelope(inv, s, "trace", data)
+		return exitFor(s), nil
+	}
+	emitDiagnostics(inv, s)
+	fmt.Fprint(inv.stdout, t.Text())
+	return exitFor(s), nil
+}
+
+func runWhereUsed(inv *invocation) (int, error) {
+	q, err := parseQuery(inv, "where-used", 1, nil)
+	if err != nil {
+		return 0, err
+	}
+	if q.help {
+		fmt.Fprint(inv.stdout, usageText)
+		return 0, nil
+	}
+	s, err := q.c.run(inv, q.pos[1:], prov.StageNone)
+	if err != nil {
+		return 0, err
+	}
+	s.format = q.format
+	target, err := whereUsedTarget(s, q.pos[0])
+	if err != nil {
+		return 0, err
+	}
+	root, code, ok := finalTree(inv, s, "where-used")
+	if !ok {
+		return code, nil
+	}
+	u := explain.WhereUsed(root, s.graph, target)
+	if q.format == "json" {
+		data, err := u.JSON()
+		if err != nil {
+			return 0, failf("where-used: %v", err)
+		}
+		envelope(inv, s, "where-used", data)
+		return exitFor(s), nil
+	}
+	emitDiagnostics(inv, s)
+	fmt.Fprint(inv.stdout, u.Text())
+	return exitFor(s), nil
+}
+
+// whereUsedTarget reads LOCATION: a document name, optionally followed by
+// ":LINE".
+func whereUsedTarget(s *session, loc string) (explain.Target, error) {
+	name, line := loc, int32(0)
+	if i := strings.LastIndex(loc, ":"); i > 0 {
+		if n, err := strconv.ParseInt(loc[i+1:], 10, 32); err == nil && n > 0 {
+			name, line = loc[:i], int32(n)
+		}
+	}
+	var names []string
+	for _, d := range s.res.Registry.Docs() {
+		if s.names(d.ID) == name || d.Location == name {
+			return explain.Target{Doc: d.ID, Line: line}, nil
+		}
+		names = append(names, s.names(d.ID))
+	}
+	return explain.Target{}, failf("where-used: no document %q in this configuration (documents: %s)", name, strings.Join(names, ", "))
+}
+
+// queryError turns an explain error into a failure that prints as one message.
+func queryError(err error) error {
+	var nf *explain.NotFoundError
+	if errors.As(err, &nf) {
+		if nf.Job {
+			msg := "no such job: " + nf.Input
+			if _, hint, ok := strings.Cut(err.Error(), "; "); ok {
+				msg += "; " + hint
+			}
+			return failf("%s", msg)
+		}
+		return failf("%s", err.Error())
+	}
+	return failf("%v", err)
+}

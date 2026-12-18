@@ -1,40 +1,64 @@
 ---
 title: Command line
-description: The commands gitlab-ci-tool accepts today, its exit codes, and how the binary reports its version.
+description: The commands gitlab-ci-tool accepts, their flags, output formats and exit codes, and how the binary reports its version.
 audience: users
 ---
 
 # Command line
 
-The binary has no configuration-processing command yet. The planned commands
-(`check`, `explain`, `trace`, `includes`, `dump`, `diff`) are described in
-[Architecture §7](../explanation/architecture.md#7-command-line) and will be
-specified in `openspec/specs/` before they are built.
+`gitlab-ci-tool` composes a GitLab CI configuration made of local files and explains
+where every value comes from. It never runs a pipeline and never uses the network.
+This slice does not validate keywords: `check` says so and never exits 0.
+The design is in [Architecture §7](../explanation/architecture.md#7-command-line).
 
 ## Commands
 
 | Command | Effect |
 |---|---|
-| `gitlab-ci-tool version` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit; exit 0 |
-| `gitlab-ci-tool --version`, `-v` | Same as `version` |
-| `gitlab-ci-tool --help`, `-h`, `help` | Print the usage to standard output and exit 0 |
+| `check [FILE]` | Print the GitLab view, then the extended view, of the diagnostics. Always says keyword validation is not implemented; exits 1, 2 or 3, never 0 |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. A later stage (`injected`, `composed`, `normalized`) is not implemented: exit 3 |
+| `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
+| `explain PATH [FILE]` | Explain one value of the merged configuration: `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path that does not exist exits 3 and names the nearest one |
+| `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation |
+| `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
+| `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
+| `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
+| `diff`, `lock`, `simulate` | Not implemented in this slice: an error and exit 3 |
 
-```console
-$ gitlab-ci-tool --help
-gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
+## Flags
 
-Usage:
-  gitlab-ci-tool version    Print the tool and pinned GitLab versions
-  gitlab-ci-tool --version  Same as version
-  gitlab-ci-tool --help     Print this help
-```
+The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
+`where-used`) share these flags, which may come before or after the arguments.
+
+| Flag | Meaning |
+|---|---|
+| `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
+| `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
+| `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check --format gitlab` (the CI Lint JSON) is not implemented yet |
+| `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes` |
+| `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
+
+Standard output carries only the result. In text mode the diagnostics of every command
+but `check` go to standard error. JSON output is one object with `"schema":
+"gitlab-ci-tool/v1"`, the `command`, its `data` and the `diagnostics` of both views, in a
+fixed key order. The same files and arguments always give the same bytes.
+
+The shape of every JSON output, and the fields of each command's `data`, are in
+[Output formats](output-formats.md). A worked run of each command is in the
+[first tutorial](../tutorials/first-provenance.md).
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success |
-| 2 | Usage error: no command, an unknown command, or extra arguments. The usage is printed to standard error |
+| 0 | No error, and the analysis was complete. Never returned by `check` in this slice |
+| 1 | The GitLab view holds a certain error |
+| 2 | No certain error, but the result is incomplete (an unsupported include, an unreadable source, an error after one), or, for `check`, keywords are not validated |
+| 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
+
+`dump --stage merged` prints nothing when the GitLab view holds an error: GitLab has no
+merged configuration then.
 
 ## Version
 

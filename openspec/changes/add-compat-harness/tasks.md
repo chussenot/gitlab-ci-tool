@@ -32,7 +32,7 @@ heading. `tasks.md` is right about scope, beads about status
 - [ ] 5.2 Implement the policies `exact` and `category` (the `set` policy was dropped from the spec: no field needs it), and the not-implemented rule; verify each compat-comparison scenario with a unit test on synthetic results
 - [ ] 5.3 Implement the strict known-differences list; verify unlisted mismatch, listed pass and stale entry all fail
 - [ ] 5.4 Write the per-case results file; verify two runs give byte-identical files and `go test ./...` needs no Ruby, Docker or network
-- [ ] 5.5 Seed `testdata/compat/features.yaml` from the current matrix; verify every id of the hand-written matrix is in it
+- [ ] 5.5 Seed `tools/compatgen/features.txt` from the current matrix; verify every id of the hand-written matrix is in it
 
 ## 6. Add the recorder (gct-n65)
 

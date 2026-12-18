@@ -1,0 +1,4 @@
+include: templates/language.yml
+build:
+  extends: .go-template
+  image: golang:1.25

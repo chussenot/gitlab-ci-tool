@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+---
+".setup":
+  script:
+  - echo setup
+test:
+  script:
+  - - echo setup
+  - echo test
+--- stderr ---

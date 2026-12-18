@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+job test at .gitlab-ci.yml:4:1
+own file .gitlab-ci.yml
+  script[1] = "echo test"
+    written at  .gitlab-ci.yml:7:7
+reference ".setup".script at .gitlab-ci.yml:6:7
+  script[0][0] = "echo setup"
+    within      test.script[0]: !reference ".setup".script at .gitlab-ci.yml:6:7
+    written at  .gitlab-ci.yml:3:7
+--- stderr ---
