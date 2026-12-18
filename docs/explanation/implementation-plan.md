@@ -65,7 +65,7 @@ exactly its first fatal error), and explain every value in it.
 |---|---|---|
 | YAML (`yamlx`) | Vendored libyaml port; `MultiDocYaml` split and header rule; Psych YAML 1.1 scalars; anchors, aliases, Psych merge keys; duplicate keys; typed keys and symbolisation; `!reference` tag; raw size and depth limits; Psych-format errors (compared by category and position) | Exact "parsed YAML is too big" (approximated, flagged uncertain) |
 | Header and inputs | Detect a `spec:` header | Any file with a header (interpolation, inputs, `spec:include`) |
-| Includes (`include`, `source`) | `local` in string, hash and array form; nesting; recursion with per-file loading; the 150 limit; total size limit; no de-duplication; GitLab merge order; the `include:` deletion rule; lint and pipeline modes; `local` error messages | `project`, `remote`, `template`, `component`, `artifact`; wildcards; `$VARIABLES` in locations; `include:rules`; `include:inputs` |
+| Includes (`include`, `source`) | `local` in string, hash and array form; nesting; recursion with per-file loading; the 150 limit; total size limit; no de-duplication; GitLab merge order; the `include:` deletion rule; lint and pipeline modes; `local` error messages | `project`, `remote`, `template`, `component`, `artifact`; `$VARIABLES` in locations; `include:rules`; `include:inputs` |
 | `extends` | Everything: multiple bases, order, nesting limit (11 `extends` accepted, 12 rejected), all error messages | – |
 | `!reference` | Everything: values only, no array indexes, circular chains, not found, invalid tags, no flattening | – |
 | Edge stages | `.pre` / `.post` | EE reserved policy stages |
@@ -153,19 +153,17 @@ GitLab view), `render`, `explain` and the commands `check`, `dump`, `includes`, 
 `trace`, `where-used` and `version` ([reference](../reference/cli.md),
 [tutorial](../tutorials/first-provenance.md)).
 
-Not done, and what stops the exit gate:
-
-- the comparison of GitLab's 134 templates on `merged` (bead `gct-5k5`);
-- the provenance invariants and determinism tests, and the baseline benchmarks (beads
-  `gct-m6r`, `gct-8ic`);
-- the generated matrix still shows most `yaml.*`, `include.local.*` and `extends.*` valid
-  cases as not implemented: a case passes only when every recorded field is compared, and a
-  valid configuration records `valid`, `stages` and `jobs`, which need keyword validation
-  ([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Only
-  error cases can pass before slice 2.
+Slices 0 and 1 are done: the slice 1 exit gate (`gct-ze8`) closed on 2026-12-18, with
+exit criteria 1 and 2 reworded (see the bead). One limit remains until slice 2: the
+generated matrix shows most `yaml.*`, `include.local.*` and `extends.*` valid cases as not
+implemented, because a case passes only when every recorded field is compared and a valid
+configuration records `valid`, `stages` and `jobs`, which need keyword validation
+([testing.md §2.4](testing.md#24-the-compatibility-matrix-is-generated-not-asserted)). Only
+error cases can pass before slice 2.
 
 Deviations from the scope table above: `check --format gitlab` is deferred to slice 2 with
-keyword validation, and `where-used` was added to the commands.
+keyword validation, `where-used` was added to the commands, and include wildcards
+(`File.fnmatch`) were delivered in slice 1.
 
 ## 4. Later slices
 
@@ -173,7 +171,7 @@ keyword validation, and `where-used` was added to the commands.
 |---|---|---|---|
 | **2. Entry framework and core keywords** | Validator catalogue; `:new`/`:composed` passes and gating; lowercased messages; job classification; `Root`, `Jobs`, `Job`, `Hidden`, `Bridge` (structure), `Default`, `inherit`, `Commands`, `Stage(s)`, `Image`, `Services`, `Variables`, `Cache`, `Artifacts`, `Rules` (structure), `Workflow` (structure), `When`, `AllowFailure`, `Needs` (structure), `Tags`, `Timeout` (ChronicDuration port), `Retry`, `Interruptible`, `Environment`, `Only`/`Except`; `default:` inheritance with shared-object semantics; implicit defaults; `trace` covers `default` and implicit values | O2 | Exact reproduction of gating and duplicated errors |
 | **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix`; logical validations and DAG cycles; `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
-| **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); wildcards (`File.fnmatch` port); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
+| **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
 | **5. Simulation** | `expr` complete, `vars` precedence and expansion, `rules`, `only`/`except`, `workflow:rules`, `needs` pruning; `simulate --context` | O4 | Oracle: pipeline creation does not run outside Rails today |
 | **6. Production readiness** | Public Go API (if justified), release process, performance tuning, `--format codequality` (GitLab Code Quality report, so diagnostics show in merge requests) | – | – |
 

@@ -47,7 +47,8 @@ Flags of the configuration commands:
   --setting NAME=VALUE  override an application setting (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
 
-Exit codes: 0 valid, 1 invalid, 2 incomplete, 3 usage or internal error.
+Exit codes: 0 no error and complete analysis (never check, in this slice),
+            1 certain error, 2 incomplete, 3 usage or internal error.
 `
 
 // usageError is a mistake in the command line: Main prints the message and the

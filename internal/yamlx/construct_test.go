@@ -126,6 +126,19 @@ func TestPlaceholderInReference(t *testing.T) {
 	}
 }
 
+func TestSelfAliasMergeKeyWarning(t *testing.T) {
+	v, diags := LoadDocument([]byte("job: &j {<<: *j}\n"), Options{Doc: 1})
+	if len(diags) != 1 || diags[0].Feature != "yaml.anchors" || strings.Contains(diags[0].Message, "!reference") {
+		t.Fatalf("got %v", diags)
+	}
+	if !strings.Contains(diags[0].Message, "YAML alias cycle") || diags[0].Code != diag.TOOLUnsupported {
+		t.Errorf("message %q", diags[0].Message)
+	}
+	if got := v.String(); got != "{job: {}}" {
+		t.Errorf("value %s", got)
+	}
+}
+
 func TestDepthLimitFromProfile(t *testing.T) {
 	p := gitlabversion.DefaultProfile()
 	p.MaxYAMLDepth = 3
