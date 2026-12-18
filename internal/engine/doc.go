@@ -33,7 +33,7 @@
 // diagnostic is in the extended view only.
 //
 // Stage 1 runs inside stage 2, per document, as in GitLab: include.Process
-// loads the entry file and each include through yamlx.LoadFile. The loaded
+// loads the entry file and each include through interp.LoadFile. The loaded
 // snapshot is the entry document's tree as stage 1 returned it.
 //
 // # Recovery

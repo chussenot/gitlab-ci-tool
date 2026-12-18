@@ -2,6 +2,7 @@
 // Upstream: lib/gitlab/ci/config/external/mapper/verifier.rb
 // Upstream: lib/gitlab/ci/config/external/file/base.rb
 // Upstream: lib/gitlab/ci/config/external/file/local.rb
+// Upstream: lib/gitlab/ci/config/external/file/template.rb
 // Upstream: lib/gitlab/ci/config/external/context.rb:108-122
 
 package include
@@ -14,9 +15,11 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // processor holds the state GitLab shares across one include tree through
@@ -34,8 +37,15 @@ type processor struct {
 	// failed: a GitLab-view error was recorded. incomplete: an unsupported
 	// or unreadable point was recorded.
 	failed, incomplete bool
+	// filtered: include:rules dropped a whole non-empty list.
+	filtered bool
 	// reported dedupes the extended-view LINT006/LINT007 findings.
 	reported map[string]bool
+	// counted is the expandset's size: the edges but the skipped ones.
+	counted int
+	// unset lists, once each in first-read order, the variables read but
+	// not set.
+	unset []string
 }
 
 // level is the Context of one include list: the file whose include: is being
@@ -61,6 +71,12 @@ type level struct {
 	// lint mode and the top level of pipeline mode.
 	parent    string
 	hasParent bool
+	// noProject is set for the includes of a template: Context#mutate drops
+	// the project there, so a local include has no repository to read.
+	noProject bool
+	// vars are the context's variables: the run's at the top and in local
+	// files, none in a template (File::Template passes none to mutate).
+	vars vars.Collection
 }
 
 // link is one step of an include chain.
@@ -76,13 +92,17 @@ type file struct {
 	loc  *location
 	kind source.Kind
 	// location is the location as GitLab prints it (local: leading slashes
-	// removed).
-	location string
+	// removed), before masking; shown is it masked (masked_location), as
+	// every message and the metadata show it.
+	location, shown string
 	// index is the file's position in its list; edge its index in
 	// graph.Edges, -1 for the pipeline wrapper's entry file.
 	index, edge int
 	// root marks the entry file processed through the pipeline wrapper.
 	root bool
+	// inputsOnly marks a file of a header's spec:include (inputs_only!): it
+	// is not include-expanded and holds only inputs.
+	inputsOnly bool
 	// errs are the errors GitLab collects on the file and raises, first one
 	// first, once the whole list has been verified.
 	errs   []diag.Diagnostic
@@ -130,7 +150,7 @@ func (p *processor) fileDiag(code diag.Code, f *file, lvl *level, gitlab, msg st
 	if gitlab != "" {
 		d = d.WithGitLab(gitlab)
 	}
-	return d.WithMessage(msg + chainSuffix(lvl.chain, f.location))
+	return d.WithMessage(msg + chainSuffix(lvl.chain, f.shown))
 }
 
 // chainRelated lists the include entries that led to the list at the end of
@@ -176,14 +196,14 @@ func spanPtr(s prov.Span) *prov.Span {
 // {} ← each file in order ← values and deletes include. It returns values
 // unchanged when the list resolves to no file, include: included.
 func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
-	items := includeItems(values)
+	items := includeItems(values, prov.KeyPath("include"))
 	if len(items) == 0 {
 		return values
 	}
 	locs := p.normalize(items, lvl)
-	locs = p.filter(locs)
+	locs = p.filter(locs, lvl)
 	locs = p.expandLocations(locs, lvl)
-	locs = p.expandVariables(locs)
+	locs = p.expandVariables(locs, lvl)
 	files := p.match(locs, lvl)
 	if len(files) == 0 {
 		// Nothing resolved to a file (an unmatched wildcard, a project include
@@ -238,22 +258,31 @@ func (p *processor) verify(files []*file, lvl *level) {
 	for _, f := range files {
 		if !lvl.internal {
 			f.edge = p.addEdge(f, lvl)
-			if len(p.graph.Edges) > p.opts.Profile.MaxIncludes {
+			if p.counted > p.opts.Profile.MaxIncludes {
 				limit := p.opts.Profile.MaxIncludes
 				p.add(p.fileDiag(diag.INCMaxIncludes, f, lvl,
 					fmt.Sprintf("Maximum of %d nested includes are allowed!", limit),
-					fmt.Sprintf("more than %d includes: %s is include number %d", limit, f.location, len(p.graph.Edges))))
+					fmt.Sprintf("more than %d includes: %s is include number %d", limit, f.shown, p.counted)))
 				p.aborted = true
 				return
 			}
 		}
-		if f.kind != source.KindLocal {
+		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
 			continue
 		}
-		if !yamlExtension.MatchString(rubyBasename(f.location)) {
+		if _, isString := rubyString(f.loc.get(f.kind.String())); !isString && f.kind == source.KindTemplate {
+			f.errs = append(f.errs, p.fileDiag(diag.INCLocationNotString, f, lvl,
+				fmt.Sprintf("Included file `%s` needs to be a string", f.shown),
+				fmt.Sprintf("the template location %s is not a string", f.shown)))
+		} else if !yamlExtension.MatchString(rubyBasename(f.location)) {
 			f.errs = append(f.errs, p.fileDiag(diag.INCNotYAMLExtension, f, lvl,
-				fmt.Sprintf("Included file `%s` does not have YAML extension!", f.location),
-				fmt.Sprintf("%s does not end in .yml or .yaml", f.location)))
+				fmt.Sprintf("Included file `%s` does not have YAML extension!", f.shown),
+				fmt.Sprintf("%s does not end in .yml or .yaml", f.shown)))
+		}
+		if f.kind == source.KindTemplate && !strings.HasSuffix(f.location, source.TemplateSuffix) {
+			f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
+				fmt.Sprintf("Template file `%s` is not a valid location!", f.shown),
+				fmt.Sprintf("%s does not end in %s", f.shown, source.TemplateSuffix)))
 		}
 	}
 
@@ -263,11 +292,11 @@ func (p *processor) verify(files []*file, lvl *level) {
 		if p.aborted {
 			return
 		}
-		if f.kind != source.KindLocal {
+		if f.kind != source.KindLocal && f.kind != source.KindTemplate {
 			f.status = EdgeUnsupported
 			p.setEdgeStatus(f)
 			p.unsupported("include."+f.kind.String(), f.loc,
-				fmt.Sprintf("include:%s is not resolved yet: %s was skipped", f.kind, f.location))
+				fmt.Sprintf("include:%s is not resolved yet: %s was skipped", f.kind, f.shown))
 			continue
 		}
 		if !f.valid() {
@@ -311,21 +340,27 @@ func (p *processor) flush(files []*file) {
 // repeated include.
 func (p *processor) addEdge(f *file, lvl *level) int {
 	e := Edge{
-		Parent:   lvl.doc,
-		Entry:    f.loc.span,
-		Path:     f.loc.path,
-		Index:    f.index,
-		Kind:     f.kind,
-		Location: f.location,
-		Status:   EdgeFailed,
+		Parent:    lvl.doc,
+		Entry:     f.loc.span,
+		Path:      f.loc.path,
+		Index:     f.index,
+		Kind:      f.kind,
+		Location:  f.shown,
+		Written:   f.loc.written(f.kind, lvl),
+		Variables: f.loc.refs,
+		Status:    EdgeFailed,
+		Inputs:    f.loc.get("inputs"),
 	}
-	if f.kind == source.KindLocal {
+	switch f.kind {
+	case source.KindLocal:
 		e.Extra = f.loc.extra()
+	case source.KindTemplate:
+		e.Extra = tree.NewMapBuilder(0).Freeze() // File::Template#metadata: extra: {}
 	}
 	if f.kind == source.KindLocal {
 		cycle := false
 		for _, l := range lvl.chain {
-			if l.location == f.location {
+			if l.location == f.shown {
 				cycle = true
 				break
 			}
@@ -333,31 +368,32 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 		key := ""
 		switch {
 		case cycle:
-			key = "cycle:" + lvl.chain[len(lvl.chain)-1].location + "\x00" + f.location
+			key = "cycle:" + lvl.chain[len(lvl.chain)-1].location + "\x00" + f.shown
 			if !p.reported[key] {
 				p.reported[key] = true
 				names := make([]string, 0, len(lvl.chain)+1)
 				for _, l := range lvl.chain {
 					names = append(names, l.location)
 				}
-				names = append(names, f.location)
+				names = append(names, f.shown)
 				p.add(diag.New(diag.LINTIncludeCycle, f.loc.path, spanPtr(f.loc.span)).
 					WithStage(prov.StageIncluded).
 					WithRelated(chainRelated(lvl.chain)...).
-					WithMessagef("%s includes itself: %s; GitLab expands the cycle until the limit of %d includes", f.location, strings.Join(names, " → "), p.opts.Profile.MaxIncludes))
+					WithMessagef("%s includes itself: %s; GitLab expands the cycle until the limit of %d includes", f.shown, strings.Join(names, " → "), p.opts.Profile.MaxIncludes))
 			}
-		case p.seen(f.location):
-			key = "dup:" + f.location
+		case p.seen(f.shown):
+			key = "dup:" + f.shown
 			if !p.reported[key] {
 				p.reported[key] = true
 				p.add(diag.New(diag.LINTDuplicateInclude, f.loc.path, spanPtr(f.loc.span)).
 					WithStage(prov.StageIncluded).
 					WithRelated(chainRelated(lvl.chain)...).
-					WithMessagef("%s is included more than once; GitLab merges it again each time and counts every inclusion", f.location))
+					WithMessagef("%s is included more than once; GitLab merges it again each time and counts every inclusion", f.shown))
 			}
 		}
 	}
 	p.graph.Edges = append(p.graph.Edges, e)
+	p.counted++
 	return len(p.graph.Edges) - 1
 }
 
@@ -365,7 +401,7 @@ func (p *processor) addEdge(f *file, lvl *level) int {
 func (p *processor) seen(location string) bool {
 	n := 0
 	for _, e := range p.graph.Edges {
-		if e.Kind == source.KindLocal && e.Location == location {
+		if e.Kind == source.KindLocal && e.Status != EdgeSkipped && e.Location == location {
 			n++
 		}
 	}
@@ -383,43 +419,22 @@ func (p *processor) setEdgeStatus(f *file) {
 // recursively) and validate_parsed_content_presence!. It returns the
 // content's size in bytes and whether the file is valid.
 func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
-	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
-	if err != nil {
-		switch {
-		case errors.Is(err, source.ErrRead):
-			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.location, err)))
-		case errors.Is(err, source.ErrUnsupported):
-			f.status = EdgeUnsupported
-			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.location))
-		default:
-			code, ok := source.CodeOf(err)
-			if !ok {
-				code = diag.SRCNotFound
-			}
-			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
-				fmt.Sprintf("Local file `%s` does not exist!", f.location),
-				fmt.Sprintf("%s: %v", f.location, err)))
-		}
+	fetch := p.fetchLocal
+	if f.kind == source.KindTemplate {
+		fetch = p.fetchTemplate
+	}
+	fetched, ok := fetch(f, lvl)
+	if !ok {
 		return 0, false
 	}
-	if source.Blank(fetched.Bytes) {
-		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
-			fmt.Sprintf("Local file `%s` is empty!", f.location),
-			fmt.Sprintf("%s is empty", f.location)))
-		return 0, false
-	}
-	if fetched.Symlink {
-		p.add(diag.New(diag.LINTSymlink, f.loc.path, spanPtr(f.loc.span)).
-			WithStage(prov.StageIncluded).
-			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.location, string(fetched.Bytes)))
-	}
-	if f.loc.get("inputs") != nil {
+	al, argsLoader := p.opts.Loader.(ArgsLoader)
+	if f.loc.get("inputs") != nil && !argsLoader {
 		f.status = EdgeUnsupported
-		p.unsupported("include.inputs", f.loc, fmt.Sprintf("include:inputs is not supported yet: %s was skipped", f.location))
+		p.unsupported("include.inputs", f.loc, fmt.Sprintf("include:inputs is not supported by this loader: %s was skipped", f.shown))
 		return 0, false
 	}
 
-	kind := source.KindLocal
+	kind := f.kind
 	if f.root {
 		kind = source.KindRoot
 	}
@@ -433,7 +448,23 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		p.edgeOfDoc[doc.ID] = f.edge
 	}
 
-	node, ds := p.opts.Loader.Load(doc)
+	// The file's own context: its spec:include and its include: list
+	// resolve in it (expanded_context).
+	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true,
+		noProject: lvl.noProject || f.kind == source.KindTemplate}
+	if f.kind != source.KindTemplate {
+		child.vars = lvl.vars
+	}
+	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
+		link{location: f.shown, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+
+	var node *tree.Node
+	var ds []diag.Diagnostic
+	if argsLoader {
+		node, ds = al.LoadArgs(doc, p.args(f.loc.get("inputs"), child))
+	} else {
+		node, ds = p.opts.Loader.Load(doc)
+	}
 	loadFailed := false
 	for _, d := range ds {
 		if !d.IsError() {
@@ -443,7 +474,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		loadFailed = true
 		if d.GitLab != "" {
 			// File::Base#load_and_validate_expanded_hash!: "`location`: error".
-			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.location, d.GitLab))
+			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.shown, d.GitLab))
 		}
 		d = d.WithRelated(chainRelated(lvl.chain)...)
 		f.errs = append(f.errs, d)
@@ -453,20 +484,29 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	}
 	if rubyBlank(node) {
 		f.errs = append(f.errs, p.fileDiag(diag.INCNoConfiguration, f, lvl,
-			fmt.Sprintf("Included file `%s` contains no configuration!", f.location),
-			fmt.Sprintf("%s has no configuration", f.location)))
+			fmt.Sprintf("Included file `%s` contains no configuration!", f.shown),
+			fmt.Sprintf("%s has no configuration", f.shown)))
 		return 0, false
 	}
 	if node.Kind() != tree.KindMap {
 		f.errs = append(f.errs, p.fileDiag(diag.YAMLInvalidFormat, f, lvl,
-			fmt.Sprintf("`%s`: Invalid configuration format", f.location),
-			fmt.Sprintf("%s is not a mapping", f.location)))
+			fmt.Sprintf("`%s`: Invalid configuration format", f.shown),
+			fmt.Sprintf("%s is not a mapping", f.shown)))
 		return 0, false
 	}
 
-	child := &level{doc: doc.ID, edge: f.edge, parent: f.location, hasParent: true}
-	child.chain = append(append(make([]link, 0, len(lvl.chain)+1), lvl.chain...),
-		link{location: f.location, doc: doc.ID, entry: f.loc.span, path: f.loc.path})
+	if f.inputsOnly {
+		// validate_content_keys!; expand_includes returns the hash as is.
+		if keys := unknownHeaderKeys(node, p.opts.Profile.RubyAtLeast("3.4")); keys != "" {
+			f.errs = append(f.errs, p.fileDiag(diag.INPHeaderInclude, f, lvl,
+				fmt.Sprintf("Header include file `%s` contains unknown keys: %s", f.shown, keys),
+				fmt.Sprintf("%s is a spec:include file, which may hold only inputs: it also holds %s", f.shown, keys)))
+			return 0, false
+		}
+		f.result = node
+		f.status = EdgeLoaded
+		return len(fetched.Bytes), true
+	}
 	res := p.expand(node, child)
 	if p.aborted {
 		return 0, false
@@ -474,4 +514,72 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	f.result = res
 	f.status = EdgeLoaded
 	return len(fetched.Bytes), true
+}
+
+// args is what the file of context lvl is loaded with: the include's
+// inputs and its spec:include, resolved in lvl.
+func (p *processor) args(inputs *tree.Node, lvl *level) interp.Args {
+	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) }}
+}
+
+// fetchLocal is validate_context!, validate_content_presence! and the read of
+// an include:local file.
+func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
+	if lvl.noProject {
+		f.errs = append(f.errs, p.fileDiag(diag.INCNoProject, f, lvl,
+			fmt.Sprintf("Local file `%s` does not have project!", f.shown),
+			fmt.Sprintf("%s is included from a template, which has no project to read it from", f.shown)))
+		return nil, false
+	}
+	fetched, err := source.Local(p.ctx, p.opts.Resolver, f.location)
+	if err != nil {
+		switch {
+		case errors.Is(err, source.ErrRead):
+			f.errs = append(f.errs, p.fileDiag(diag.SRCRead, f, lvl, "", fmt.Sprintf("%s could not be read: %v", f.shown, err)))
+		case errors.Is(err, source.ErrUnsupported):
+			f.status = EdgeUnsupported
+			p.unsupported("include.local", f.loc, fmt.Sprintf("the source cannot serve %s", f.shown))
+		default:
+			code, ok := source.CodeOf(err)
+			if !ok {
+				code = diag.SRCNotFound
+			}
+			f.errs = append(f.errs, p.fileDiag(code, f, lvl,
+				fmt.Sprintf("Local file `%s` does not exist!", f.shown),
+				fmt.Sprintf("%s: %v", f.shown, err)))
+		}
+		return nil, false
+	}
+	if source.Blank(fetched.Bytes) {
+		f.errs = append(f.errs, p.fileDiag(diag.SRCEmpty, f, lvl,
+			fmt.Sprintf("Local file `%s` is empty!", f.shown),
+			fmt.Sprintf("%s is empty", f.shown)))
+		return nil, false
+	}
+	if fetched.Symlink {
+		p.add(diag.New(diag.LINTSymlink, f.loc.path, spanPtr(f.loc.span)).
+			WithStage(prov.StageIncluded).
+			WithMessagef("%s is a symbolic link: GitLab reads the link's target path (%q) as its content", f.shown, string(fetched.Bytes)))
+	}
+	return fetched, true
+}
+
+// fetchTemplate reads an include:template file from the vendored bundle
+// (File::Template#content, validate_content_presence!).
+func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
+	content, ok, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))
+	if err != nil {
+		// GitLab raises Gitlab::PathTraversal::PathTraversalAttackError, which
+		// Config does not rescue: there is no GitLab message to reproduce.
+		f.status = EdgeUnsupported
+		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v", f.shown, err))
+		return nil, false
+	}
+	if !ok || source.Blank(content) {
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Included file `%s` is empty or does not exist!", f.shown),
+			fmt.Sprintf("no template named %s in the bundle of GitLab %s", f.shown, source.TemplateBundleCommit[:8])))
+		return nil, false
+	}
+	return &source.Fetched{Location: f.location, Display: "template:" + f.location, Bytes: content}, true
 }

@@ -1,6 +1,6 @@
 GitLab's own template Jobs/Dependency-Scanning.v2.gitlab-ci.yml, linted as the entry file.
 area: templates
-features: [corpus.gitlab-templates, header.spec]
+features: [corpus.gitlab-templates, header.spec, expr]
 source: template:Jobs/Dependency-Scanning.v2.gitlab-ci.yml
 -- case.yaml --
 mode: lint

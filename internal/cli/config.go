@@ -5,11 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
@@ -27,6 +29,7 @@ type config struct {
 	format   string
 	settings multiFlag
 	flags    multiFlag
+	context  string
 }
 
 // register declares the shared flags on fs.
@@ -38,6 +41,7 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.StringVar(&c.format, "format", "", "output format")
 	fs.Var(&c.settings, "setting", "NAME=VALUE")
 	fs.Var(&c.flags, "feature-flag", "NAME=BOOL")
+	fs.StringVar(&c.context, "context", "", "evaluation context file")
 }
 
 // session is one engine run with everything the commands render from.
@@ -110,6 +114,17 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	if err != nil {
 		return nil, err
 	}
+	ectx := evalctx.New()
+	if c.context != "" {
+		data, err := os.ReadFile(c.context)
+		if err == nil {
+			ectx, err = evalctx.Parse(data)
+		}
+		if err != nil {
+			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
+		}
+	}
+	ectx.Profile = prof
 	wt, err := source.NewWorktree(c.dir)
 	if err != nil {
 		return nil, failf("-C %s: %v", c.dir, errors.Unwrap(err))
@@ -123,7 +138,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		}
 		return nil, failf("entry file %s: %v", entry, err)
 	}
-	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Stop: stop})
+	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: wt, Profile: prof, Context: &ectx, Stop: stop})
 	t := docTable{reg: res.Registry, graph: res.Graph}
 	return &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof}, nil
 }

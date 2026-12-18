@@ -51,14 +51,15 @@ func (v Violation) String() string {
 // sliceOps are the operations slices 1 to 3 may record: the ten of the
 // local-composition slice (openspec/specs/provenance, from change
 // add-local-composition), the entry stage's default, inherit-variables,
-// normalize and flatten (change add-entry-validation), and the normaliser's
-// matrix-expand (change add-remaining-keywords-normalize).
+// normalize and flatten (change add-entry-validation), the normaliser's
+// matrix-expand (change add-remaining-keywords-normalize), and stage 1's
+// interpolate and input-default (change add-inputs-includes-lockfile).
 var sliceOps = map[prov.Op]bool{
 	prov.OpParse: true, prov.OpCoerce: true, prov.OpAlias: true, prov.OpYAMLMerge: true,
 	prov.OpDuplicateKey: true, prov.OpIncludeMerge: true, prov.OpOverride: true,
 	prov.OpExtends: true, prov.OpReference: true, prov.OpInject: true,
 	prov.OpDefault: true, prov.OpInheritVariables: true, prov.OpNormalize: true, prov.OpFlatten: true,
-	prov.OpMatrixExpand: true,
+	prov.OpMatrixExpand: true, prov.OpInterpolate: true, prov.OpInputDefault: true,
 }
 
 // overrideCauseStage is the stage that records an override of each cause in

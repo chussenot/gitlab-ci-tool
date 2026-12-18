@@ -1,0 +1,4 @@
+exit: 2
+--- stdout ---
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["include:remote is not resolved yet: https://example.com/ci.yml was skipped"],"uncertain_errors":["Local file `missing.yml` does not exist!"]}
+--- stderr ---

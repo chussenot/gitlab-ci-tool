@@ -53,8 +53,9 @@ func forbiddenIO(path string) bool {
 
 // l2Edges are the only imports allowed between two L2 packages: stage packages
 // do not import each other, except include, which calls interp for each
-// fetched document, as GitLab does.
-var l2Edges = map[string][]string{"include": {"interp"}}
+// fetched document, and validates include:rules with entry/keyword's
+// Entry::Include::Rules, as GitLab does.
+var l2Edges = map[string][]string{"include": {"interp", "entry/keyword"}}
 
 // Violation is one broken rule.
 type Violation struct {
@@ -143,7 +144,7 @@ func Check(graph map[string][]string) []Violation {
 			case to > from:
 				out = append(out, Violation{pkg, "layering", fmt.Sprintf("L%d imports internal/%s (L%d): only lower layers may be imported", from, target, to)})
 			case to == from && from == 2 && target != pkg && !contains(l2Edges[pkg], target):
-				out = append(out, Violation{pkg, "stage", fmt.Sprintf("stage package imports stage package internal/%s; only include may import interp", target)})
+				out = append(out, Violation{pkg, "stage", fmt.Sprintf("stage package imports stage package internal/%s; only include may import interp and entry/keyword", target)})
 			}
 		}
 	}

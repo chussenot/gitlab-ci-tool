@@ -119,7 +119,7 @@ func TestEntryErrorFirst(t *testing.T) {
 // TestLaterSlice: a logical error after a TOOL is not certain; the
 // normaliser's limits are TOOL.
 func TestLaterSlice(t *testing.T) {
-	res, ds := run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
+	res, ds := run(t, `{test: {script: [x], rules: [{if: '/a/ == "a"', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
 	if res.Complete() || len(ds) != 1 || ds[0].GitLab != "test job: undefined need: unknown_job" || ds[0].Certain {
 		t.Errorf("rules:if: complete %v, %v", res.Complete(), ds)
 	}

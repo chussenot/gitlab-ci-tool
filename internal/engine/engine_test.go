@@ -7,6 +7,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -169,17 +170,41 @@ func TestUnsupportedIsIncomplete(t *testing.T) {
 	}
 }
 
-func TestHeaderIsUnsupported(t *testing.T) {
-	r := run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs: {}\n---\njob:\n  script: x\n")}, engine.Options{})
-	if r.Complete {
-		t.Error("a spec: header gave a complete result")
+// TestHeaderIsInterpolated: a file with a spec: header is interpolated in
+// stage 1; what the tool does not reproduce (a remote spec:include) is not
+// checked.
+func TestHeaderIsInterpolated(t *testing.T) {
+	r := run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs:\n    v:\n      default: x\n---\njob:\n  script: echo $[[ inputs.v ]]\n")}, engine.Options{})
+	n, _ := r.Snapshot(prov.StageLoaded)
+	if !r.Complete || n.String() != `{job: {script: "echo x"}}` {
+		t.Errorf("complete=%v loaded=%v diags=%v", r.Complete, n, r.Diags.All())
 	}
+	r = run(t, source.MemFS{".gitlab-ci.yml": []byte("spec:\n  include: [https://example.com/a.yml]\n---\njob:\n  script: x\n")}, engine.Options{})
 	found := false
 	for _, d := range r.Diags.All() {
-		found = found || d.Feature == "header.spec"
+		found = found || d.Feature == "spec.include"
 	}
-	if !found {
-		t.Errorf("no header.spec diagnostic: %v", r.Diags.All())
+	if r.Complete || !found {
+		t.Errorf("complete=%v diags=%v", r.Complete, r.Diags.All())
+	}
+}
+
+// TestContextInputs: a --context file's inputs are the pipeline inputs of the
+// entry's header (JSON types kept); CI Lint takes none.
+func TestContextInputs(t *testing.T) {
+	ctx, err := evalctx.Parse([]byte(`{"schema":"gitlab-ci-tool/context/v1","inputs":{"env":"prod","n":3}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := source.MemFS{".gitlab-ci.yml": []byte("spec:\n  inputs:\n    env:\n    n:\n      type: number\n---\njob:\n  script: echo $[[ inputs.env ]] $[[ inputs.n ]]\n")}
+	r := run(t, files, engine.Options{Context: &ctx})
+	n, _ := r.Snapshot(prov.StageLoaded)
+	if !r.Complete || n.String() != `{job: {script: "echo prod 3"}}` {
+		t.Errorf("complete=%v loaded=%v diags=%v", r.Complete, n, r.Diags.All())
+	}
+	r = run(t, files, engine.Options{Context: &ctx, Mode: engine.ModeLint})
+	if e := gitlabErrors(r); len(e) == 0 || !strings.Contains(e[0], "`env` input: required value has not been provided") {
+		t.Errorf("lint %q", e)
 	}
 }
 
@@ -240,7 +265,7 @@ func TestEntryAndLogicStages(t *testing.T) {
 		{"logical error", "stages: [build]\na:\n  script: [echo]\n", false, diag.ExitInvalid,
 			[]string{"a job: chosen stage test does not exist; available stages are .pre, build, .post"}},
 		{"valid", "build:\n  script: [echo]\n", false, diag.ExitValid, nil},
-		{"expression not checked", "a:\n  script: [echo]\n  rules: [{if: '$X == \"1\"'}]\n", false, diag.ExitIncomplete, nil},
+		{"expression not checked", "a:\n  script: [echo]\n  rules: [{if: '/a/ == \"a\"'}]\n", false, diag.ExitIncomplete, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src)}, engine.Options{})

@@ -16,13 +16,14 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
-	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // Mode selects which GitLab entry point is reproduced: pipeline creation (the
@@ -219,18 +220,30 @@ func (r *run) stages() {
 	// Stages 1 and 2: the include stage loads every document itself.
 	var root *tree.Node
 	loaded := map[prov.DocID]*tree.Node{}
-	loader := include.LoaderFunc(func(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
-		n, ds := yamlx.LoadFile(doc, r.prof)
+	loader := include.ArgsLoaderFunc(func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+		n, ds := interp.Load(doc, args, r.prof)
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
 		}
 		return n, ds
 	})
 	if !r.guard(prov.StageIncluded, func() {
-		inc := include.Process(r.ctx, include.Options{
+		io := include.Options{
 			Entry: r.opts.Entry, Mode: r.opts.Mode, Resolver: r.opts.Resolver, Loader: loader,
 			Profile: r.prof, Registry: res.Registry, Diags: res.Diags, Instance: r.opts.Instance,
-		})
+		}
+		if c := r.opts.Context; c != nil {
+			for _, v := range c.Variables {
+				io.Variables = append(io.Variables, vars.Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File})
+			}
+			io.ChangedPaths = c.ChangedPaths
+			in, err := pipelineInputs(c.Inputs)
+			if err != nil {
+				panic(err) // evalctx.Parse accepted it as JSON: an internal error
+			}
+			io.Inputs = in
+		}
+		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph
 		res.Complete = inc.Complete
 		root = inc.Root
@@ -401,7 +414,7 @@ func (r *run) loadEntry() {
 		var f *source.Fetched
 		if f, err = source.Local(r.ctx, r.opts.Resolver, path); err == nil {
 			doc := res.Registry.Register(source.NewDocument(source.KindRoot, f))
-			n, ds := yamlx.LoadFile(doc, r.prof)
+			n, ds := interp.LoadFile(doc, r.prof)
 			res.Diags.AddAll(ds...)
 			if n != nil {
 				r.keep(prov.StageLoaded, n)

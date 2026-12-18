@@ -1,6 +1,6 @@
 Mined from the GitLab spec example: Gitlab::Ci::YamlProcessor::Result #uses_input_rules? when inputs with rules are defined in spec
 area: keywords
-features: [header.spec]
+features: [header.spec, expr]
 source: spec-mined:spec/lib/gitlab/ci/yaml_processor/result_spec.rb:167
 -- case.yaml --
 mode: lint

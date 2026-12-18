@@ -13,6 +13,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 type runOpt func(*include.Options)
@@ -272,6 +273,38 @@ func TestExtraKeys(t *testing.T) {
 	}
 }
 
+// TestTemplates: a template is read from the bundle, its metadata is GitLab's
+// (no blob, a raw URL on gitlab.com, empty extra), and a local include inside
+// it has no project.
+func TestTemplates(t *testing.T) {
+	res := run(t, map[string]string{
+		".gitlab-ci.yml": "include:\n  - template: Bash.gitlab-ci.yml\n    ref: ignored\n",
+	})
+	if errs := gitlabErrors(res.Diags); errs != nil {
+		t.Fatal(errs)
+	}
+	ins := res.Graph.Includes()
+	if len(ins) != 1 || ins[0].Type != "template" || ins[0].Blob != "" || ins[0].Extra == nil || ins[0].Extra.Len() != 0 ||
+		ins[0].Raw != "https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/Bash.gitlab-ci.yml" {
+		t.Fatalf("includes %+v", ins)
+	}
+	if _, ok := res.Root.Get("build1"); !ok {
+		t.Error("the template's job build1 is not in the merged configuration")
+	}
+	for include, want := range map[string]string{
+		"{template: Jobs/Build.yml}":                           "Template file `Jobs/Build.yml` is not a valid location!",
+		"{template: Nope.gitlab-ci.yml}":                       "Included file `Nope.gitlab-ci.yml` is empty or does not exist!",
+		"{template: 5}":                                        "Included file `5` needs to be a string",
+		"{template: Bash}":                                     "Included file `Bash` does not have YAML extension!",
+		"{template: Verify/Browser-Performance.gitlab-ci.yml}": "Included file `Verify/Browser-Performance.gitlab-ci.yml` is empty or does not exist!",
+	} {
+		r := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\n"})
+		if got := gitlabErrors(r.Diags); len(got) != 1 || got[0] != want {
+			t.Errorf("%s: errors %q, want %q", include, got, want)
+		}
+	}
+}
+
 // TestUnsupported: every out-of-scope form yields its own TOOL001, the
 // include is skipped and the result is incomplete.
 func TestUnsupported(t *testing.T) {
@@ -282,12 +315,11 @@ func TestUnsupported(t *testing.T) {
 		{"https://example.com/ci.yml", "include.remote"},
 		{"{remote: 'https://example.com/ci.yml'}", "include.remote"},
 		{"{project: group/p, file: ci.yml}", "include.project"},
-		{"{template: Auto-DevOps.gitlab-ci.yml}", "include.template"},
+		{"{template: ../Bash.gitlab-ci.yml}", "include.template"}, // GitLab raises PathTraversalAttackError
 		{"{component: 'gitlab.com/g/p/c@1'}", "include.component"},
 		{"{artifact: a.yml, job: build}", "include.artifact"},
-		{"$DIR/a.yml", "include.variables"},
-		{"{local: '${DIR}/a.yml'}", "include.variables"},
-		{"{local: a.yml, rules: [{if: '$X'}]}", "include.rules"},
+		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "rules.changes"},
+		{"{local: a.yml, rules: [{exists: {paths: [a.yml], project: g/p}}]}", "include.rules"},
 		{"{local: a.yml, inputs: {x: 1}}", "include.inputs"},
 	}
 	for _, tt := range tests {
@@ -657,5 +689,66 @@ func TestBlankEntryRoot(t *testing.T) {
 				t.Errorf("%v %s: root span %v, parse position %v", mode, loaded, res.Root.Span(), sp)
 			}
 		}
+	}
+}
+
+func withVars(c vars.Collection) runOpt { return func(o *include.Options) { o.Variables = c } }
+
+// TestRulesAndVariables: include locations expand the context's variables,
+// include:rules decide which includes load, skipped includes are edges with
+// the deciding rule, and unset variables are listed in one info diagnostic.
+func TestRulesAndVariables(t *testing.T) {
+	files := map[string]string{
+		".gitlab-ci.yml": `include:
+  - $DIR/a.yml
+  - {local: b.yml, rules: [{if: $NOPE}]}
+  - {local: c.yml, rules: [{if: '$DIR == "ci"', when: never}]}
+  - {local: d.yml, rules: [{exists: [ci/*.yml]}]}
+job: {script: x}
+`,
+		"ci/a.yml": "a: {script: a}\n",
+		"b.yml":    "b: {script: b}\n",
+		"c.yml":    "c: {script: c}\n",
+		"d.yml":    "d: {script: d}\n",
+	}
+	res := run(t, files, withVars(vars.Collection{{Key: "DIR", Value: "ci"}}))
+	if !res.Complete {
+		t.Fatalf("incomplete\n%s", dumpDiags(res.Diags))
+	}
+	if got := erased(res.Root); got != `{a: {script: "a"}, d: {script: "d"}, job: {script: "x"}}` {
+		t.Errorf("root %s", got)
+	}
+	var got []string
+	for _, e := range res.Graph.Edges {
+		got = append(got, fmt.Sprintf("%s %s %s %q", e.Location, e.Status, e.Rule, e.Written))
+	}
+	want := []string{
+		`b.yml skipped  ""`,
+		`c.yml skipped rules[0] ""`,
+		`ci/a.yml loaded  "$DIR/a.yml"`,
+		`d.yml loaded  ""`,
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("edges\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	var unset []string
+	for _, d := range res.Diags.All() {
+		if d.Code == diag.LINTUnsetVariables {
+			unset = append(unset, d.Message)
+		}
+	}
+	if len(unset) != 1 || !strings.HasSuffix(unset[0], ": NOPE") {
+		t.Errorf("unset diagnostics %q", unset)
+	}
+}
+
+// TestMaskedLocation: a masked variable's value never reaches a message.
+func TestMaskedLocation(t *testing.T) {
+	res := run(t, map[string]string{".gitlab-ci.yml": "include: $SECRET.yml\n"},
+		withVars(vars.Collection{{Key: "SECRET", Value: "hunter2", Masked: true}}))
+	msgs := gitlabErrors(res.Diags)
+	if len(msgs) != 1 || strings.Contains(msgs[0], "hunter2") || msgs[0] != "Local file `xxxxxxx.yml` does not exist!" {
+		t.Errorf("messages %q", msgs)
 	}
 }

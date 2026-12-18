@@ -17,7 +17,7 @@ jobs:
     name: :a
     stage: test
     rules:
-    - if: $X == "1"
+    - if: /a/ == "a"
     job_variables: {}
     root_variables_inheritance: true
     script:
@@ -25,4 +25,4 @@ jobs:
     ignore: false
     scheduling_type: :stage
 --- stderr ---
-.gitlab-ci.yml:3:16: warning TOOL001: jobs:a:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here
+.gitlab-ci.yml:3:16: warning TOOL001: jobs:a:rules:rule if: CI expression construct a regular expression compared with "a" is not checked (unsupported feature expr): the analysis is incomplete from here

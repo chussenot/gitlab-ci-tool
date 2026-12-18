@@ -82,7 +82,8 @@ class Api
   end
 
   # Returns [status, parsed body]; retries a dropped connection, 502/503 (puma restart) and
-  # GitLab's own wrapping of one, 400 "Internal API error (502)", for about two minutes.
+  # GitLab's own wrapping of one, 400 "Internal API error (502)", for about six minutes: puma
+  # was seen refusing its socket for longer than two on a CI runner, where a cold boot takes five.
   def call(verb, path, body = nil)
     attempts = 0
     begin
@@ -96,7 +97,7 @@ class Api
       [res.code.to_i, (JSON.parse(res.body) rescue res.body)] # rubocop:disable Style/RescueModifier
     rescue SystemCallError, IOError, Net::ReadTimeout => e
       attempts += 1
-      raise Fail, "#{verb} #{path}: #{e.message}" if attempts > 8
+      raise Fail, "#{verb} #{path}: #{e.message}" if attempts > 20
 
       sleep([4 * attempts, 20].min)
       retry

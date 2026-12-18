@@ -184,7 +184,9 @@ L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/li
   import `yamlx`. The layering test allows one L2-to-L2 edge, `include` to `interp`, for
   interpolating each document once `interp` exists; nothing uses it yet.
 - `entry/keyword` mirrors `lib/gitlab/ci/config/entry/` one file per class, so each Go file
-  has an upstream counterpart in `docs/upstream-map.yaml`.
+  has an upstream counterpart in `docs/upstream-map.yaml`. A second L2-to-L2 edge, `include`
+  to `entry/keyword`, lets `include` validate `include:rules` with `Entry::Include::Rules`
+  while it maps an include list, as `External::Rules` does before `Config` composes the root.
 
 ## 5. Core data model
 

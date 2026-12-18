@@ -8,9 +8,7 @@
 package keyword
 
 import (
-	"encoding/base64"
 	"strconv"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -51,7 +49,7 @@ var Include = &entry.Def{
 	Validations: []entry.Validation{
 		// BaseInclude's validations, then the class's own.
 		entry.Validates("config", entry.HashOrString()),
-		entry.Validate(baseIncludeChecks),
+		entry.Validate(entry.BaseIncludeChecks),
 		entry.Validates("cache", entry.IncludeCache()).If(func(n *entry.Node) bool {
 			return includeIsHash(n) && !entry.Blank(n.Attr("cache"))
 		}),
@@ -64,41 +62,6 @@ var Include = &entry.Def{
 		entry.Validates("rules", entry.ArrayOfHashes()).AllowNil(),
 	},
 	Children: []entry.Child{{Key: "rules", Def: IncludeRules}},
-}
-
-// baseIncludeChecks is the `validate` block of Concerns::BaseInclude.
-func baseIncludeChecks(v *entry.V) {
-	if !includeIsHash(v.Node()) {
-		return
-	}
-	if truthy(v.Attr("project")) && entry.Blank(v.Attr("file")) {
-		v.Add("config", "must specify the file where to fetch the config from")
-	}
-	integrity := v.Attr("integrity")
-	if !truthy(integrity) {
-		return
-	}
-	if entry.Blank(v.Attr("remote")) {
-		v.Add("config", "integrity can only be specified for remote includes")
-	}
-	s, _ := integrity.Text()
-	if !isStr(integrity) || !strings.HasPrefix(s, "sha256-") {
-		v.Add("config", "integrity hash must start with 'sha256-'")
-		return
-	}
-	if !strictBase64(strings.TrimPrefix(s, "sha256-")) {
-		v.Add("config", "integrity hash must be base64 encoded")
-	}
-}
-
-// strictBase64 is Base64.strict_decode64 not raising: padded, canonical, no
-// line breaks.
-func strictBase64(s string) bool {
-	if strings.ContainsAny(s, "\r\n") {
-		return false
-	}
-	_, err := base64.StdEncoding.Strict().DecodeString(s)
-	return err == nil
 }
 
 // IncludeRules is Entry::Include::Rules: an array of IncludeRule.
@@ -129,5 +92,19 @@ var IncludeRule = &entry.Def{
 	Children: []entry.Child{
 		{Key: "changes", Def: Changes},
 		{Key: "exists", Def: Exists, Metadata: map[string]any{"disable_simple_exists_paths_limit": true}},
+	},
+	// config.merge(changes:, exists:).compact: what External::Rules evaluates.
+	Value: func(n *entry.Node) *tree.Node {
+		val := func(key string) *tree.Node {
+			c := n.Child(key)
+			if !c.Specified() {
+				return nil
+			}
+			if !c.Relevant() {
+				return n.Attr(key)
+			}
+			return n.ChildValue(key)
+		}
+		return merged(n, n.Config(), true, kv{"changes", val("changes")}, kv{"exists", val("exists")})
 	},
 }

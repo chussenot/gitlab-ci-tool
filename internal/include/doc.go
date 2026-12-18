@@ -17,14 +17,21 @@
 //     UrlSanitizer.valid? says so; a hash is kept; anything else fails with
 //     "Each include must be a hash or a string"; include: null and [] are
 //     no includes at all;
-//   - the Filter (include:rules), the LocationExpander (project file arrays;
+//   - the Filter: include:rules validated as Entry::Include::Rules and
+//     evaluated by internal/rules against Options.Variables, ChangedPaths and
+//     the listed files; a dropped include is an EdgeSkipped edge naming the
+//     deciding rule. A template's includes see no variables and no project;
+//   - the LocationExpander (project file arrays;
 //     local wildcards matched like Repository#search_files_by_wildcard_path
 //     against the files a source.Lister lists, without the including file
-//     itself) and the VariablesExpander;
+//     itself) and the VariablesExpander (a string include is expanded twice,
+//     as the Normalizer expands it too); unset variables read are listed in
+//     one LINT008 info diagnostic, and masked values are masked in messages;
 //   - the Matcher: exactly one of local, project, remote, template, artifact,
 //     component, with GitLab's two messages (the location printed with
 //     to_json);
-//   - the Verifier's passes: every include counts towards ci_max_includes,
+//   - the Verifier's passes: every include that passed the rules counts
+//     towards ci_max_includes,
 //     repeats included and with no cycle detection, so a cycle ends with
 //     "Maximum of N nested includes are allowed!"; the location's YAML
 //     extension; the file's presence ("does not exist", "is empty"); loading
@@ -61,10 +68,27 @@
 // (an include cycle), LINT007 (a file included more than once) and LINT005
 // (a symbolic link), which GitLab does not report.
 //
-// Include forms the tool does not resolve yet — project, remote, template,
-// component, artifact, variables in locations, include:rules
-// and include:inputs — each produce a TOOL001 diagnostic with their feature
-// id, and the include is skipped: the result is then incomplete.
+// include:template reads the bundle of GitLab's templates vendored in
+// internal/source (File::Template): its location checks and messages, and the
+// reset of the project for the includes of a template, whose local: includes
+// fail with "does not have project!".
+//
+// Include forms the tool does not resolve yet — project, remote,
+// component, artifact, and the rules clauses internal/rules does not
+// evaluate (changes:compare_to, regexp globs, exists:project) — each produce
+// a TOOL001 diagnostic with their feature id, and the include is skipped: the
+// result is then incomplete.
+//
+// # Inputs and spec:include
+//
+// With an ArgsLoader, each file is loaded with its include's inputs: (the
+// pipeline wrapper's are Options.Inputs, in pipeline mode only), recorded on
+// its edge, and with the resolver of its header's spec:include:
+// External::Header::Processor in the file's own context, whose files are
+// edges of the declaring file, counted towards ci_max_includes, loaded but
+// not include-expanded, and hold only inputs. Its error is the declaring
+// file's interpolation error, so it carries that file's "`location`: "
+// prefix.
 //
 // # Provenance
 //

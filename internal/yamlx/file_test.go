@@ -11,14 +11,14 @@ import (
 func loadFile(text string) (string, []diag.Diagnostic) {
 	var reg source.Registry
 	doc := reg.Register(source.NewDocument(source.KindRoot, &source.Fetched{Location: "a.yml", Bytes: []byte(text)}))
-	n, ds := LoadFile(doc, gitlabversion.Profile{})
+	_, n, ds := LoadUninterpolated(doc, gitlabversion.Profile{})
 	if n == nil {
 		return "", ds
 	}
 	return n.String(), ds
 }
 
-func TestLoadFile(t *testing.T) {
+func TestLoadUninterpolated(t *testing.T) {
 	if got, ds := loadFile("a: 1\na: 2\n"); got != "{a: 2}" || len(ds) != 1 || ds[0].Code != diag.LINTDuplicateKey {
 		t.Errorf("duplicate keys: %s %v", got, ds)
 	}
@@ -42,9 +42,11 @@ func TestLoadFile(t *testing.T) {
 		t.Errorf("span %v, want line 4 of the document", ds[0].Span)
 	}
 
-	_, ds = loadFile("spec:\n  inputs: {}\n---\njob: {script: x}\n")
-	if len(ds) != 1 || ds[0].Code != diag.TOOLUnsupported || ds[0].Feature != "header.spec" || !ds[0].IsError() {
-		t.Errorf("header: %v", ds)
+	var reg source.Registry
+	doc := reg.Register(source.NewDocument(source.KindRoot, &source.Fetched{Location: "a.yml", Bytes: []byte("spec:\n  inputs: {}\n---\njob: {script: x}\n")}))
+	h, n, ds := LoadUninterpolated(doc, gitlabversion.Profile{})
+	if h.String() != "{spec: {inputs: {}}}" || n.String() != `{job: {script: "x"}}` || len(ds) != 0 {
+		t.Errorf("header: %v %v %v", h, n, ds)
 	}
 
 	_, ds = loadFile("[1]\n")
@@ -62,7 +64,7 @@ func TestLoadFile(t *testing.T) {
 func TestEmptyFileSpan(t *testing.T) {
 	var reg source.Registry
 	doc := reg.Register(source.NewDocument(source.KindRoot, &source.Fetched{Location: "a.yml", Bytes: []byte("# nothing\n")}))
-	n, _ := LoadFile(doc, gitlabversion.Profile{})
+	_, n, _ := LoadUninterpolated(doc, gitlabversion.Profile{})
 	sp, ok := n.Derivation().Pos()
 	if !ok || n.Span() != sp || sp.Start.Line != 1 || sp.Start.Col != 1 {
 		t.Errorf("span %v, parse position %v", n.Span(), sp)

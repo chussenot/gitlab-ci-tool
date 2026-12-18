@@ -1,0 +1,154 @@
+// Upstream: lib/expand_variables.rb
+// Upstream: lib/gitlab/ci/variables/collection.rb
+// Upstream: lib/gitlab/ci/mask_secret.rb
+
+// Package vars is GitLab's CI variable collection as far as include
+// evaluation reads it: the raw lookup of Variables::Collection (the
+// variables_hash that `include:rules:if` sees), ExpandVariables.expand and
+// expand_existing (include locations), and MaskSecret (include messages).
+// Sorting, nested expansion (sort_and_expand_all) and scopes are slice 5.
+//
+// It is layer L1 and imports only the standard library.
+package vars
+
+import (
+	"strings"
+	"unicode"
+)
+
+// Variable is one CI variable. A file variable's Value is the file's content.
+type Variable struct {
+	Key    string
+	Value  string
+	Masked bool
+	File   bool
+}
+
+// Collection is an ordered variable list, lowest precedence first.
+type Collection []Variable
+
+// Get is Collection#[]: the last variable of key.
+func (c Collection) Get(key string) (Variable, bool) {
+	for i := len(c) - 1; i >= 0; i-- {
+		if c[i].Key == key {
+			return c[i], true
+		}
+	}
+	return Variable{}, false
+}
+
+// Lookup is LazyHash#fetch(key, nil): the raw value of key, unexpanded. It
+// fits expr.Env.Variables.
+func (c Collection) Lookup(key string) (string, bool) {
+	v, ok := c.Get(key)
+	return v.Value, ok
+}
+
+// Ref is one variable reference met by an expansion, in order.
+type Ref struct {
+	Name string
+	Set  bool // false: the collection has no such variable
+}
+
+// maxExpandedSize is Collection::MAX_EXPANDED_SIZE (10 megabytes).
+const maxExpandedSize = 10 * 1024 * 1024
+
+// Expand is ExpandVariables.expand(s, c): `$VAR`, `${VAR}` and `%VAR%`
+// replaced by their raw values in one pass (a file variable by its content),
+// an unknown variable by "". It also returns the references it met.
+func Expand(s string, c Collection) (string, []Ref) { return expand(s, c, false) }
+
+// ExpandExisting is ExpandVariables.expand_existing: as Expand, but an
+// unknown variable is kept as written.
+func ExpandExisting(s string, c Collection) (string, []Ref) { return expand(s, c, true) }
+
+func expand(s string, c Collection, keep bool) (string, []Ref) {
+	var b strings.Builder
+	var refs []Ref
+	size := 0
+	for i := 0; i < len(s); {
+		name, n := reference(s[i:])
+		if n == 0 {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		v, ok := c.Get(name)
+		refs = append(refs, Ref{Name: name, Set: ok})
+		switch {
+		case ok:
+			b.WriteString(v.Value)
+			size += len(v.Value)
+		case keep:
+			b.WriteString(s[i : i+n])
+			size += n
+		}
+		if size > maxExpandedSize {
+			return s, refs // the expansion is abandoned and the value kept
+		}
+		i += n
+	}
+	return b.String(), refs
+}
+
+// reference matches ExpandVariables::VARIABLES_REGEXP at the start of s,
+// `\$([a-zA-Z_][a-zA-Z0-9_]*+)|\${\g<1>}|%\g<1>%`, and returns the name and
+// the length of the match (0: none).
+func reference(s string) (name string, n int) {
+	if s == "" || (s[0] != '$' && s[0] != '%') {
+		return "", 0
+	}
+	if s[0] == '$' {
+		if k := nameLen(s[1:]); k > 0 {
+			return s[1 : 1+k], 1 + k
+		}
+		if len(s) > 1 && s[1] == '{' {
+			if k := nameLen(s[2:]); k > 0 && len(s) > 2+k && s[2+k] == '}' {
+				return s[2 : 2+k], 3 + k
+			}
+		}
+		return "", 0
+	}
+	if k := nameLen(s[1:]); k > 0 && len(s) > 1+k && s[1+k] == '%' {
+		return s[1 : 1+k], 2 + k
+	}
+	return "", 0
+}
+
+// nameLen is the length of the [a-zA-Z_][a-zA-Z0-9_]*+ that starts s.
+func nameLen(s string) int {
+	i := 0
+	for i < len(s) {
+		c := s[i]
+		if c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || i > 0 && c >= '0' && c <= '9' {
+			i++
+			continue
+		}
+		break
+	}
+	return i
+}
+
+// maskedString is MaskSecret::MASKED_STRING.
+const maskedString = "[MASKED]"
+
+// Mask is External::Context#mask_variables_from(s): the value of each masked
+// variable, in collection order, replaced as MaskSecret.mask! does.
+func Mask(s string, c Collection) string {
+	for _, v := range c {
+		if !v.Masked || blank(s) || blank(v.Value) {
+			continue
+		}
+		mask := strings.Repeat("x", len(v.Value))
+		if len(v.Value) >= len(maskedString) {
+			mask = maskedString + mask[len(maskedString):]
+		}
+		s = strings.ReplaceAll(s, v.Value, mask)
+	}
+	return s
+}
+
+// blank is String#blank? for the masking guard (present?).
+func blank(s string) bool {
+	return strings.TrimFunc(s, unicode.IsSpace) == ""
+}

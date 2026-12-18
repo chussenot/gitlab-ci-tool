@@ -1,7 +1,21 @@
-exit: 2
+exit: 0
 --- stdout ---
 .gitlab-ci.yml
-  → template: Auto-DevOps.gitlab-ci.yml (include[0], line 2) not followed: include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped
+  → template:Auto-DevOps.gitlab-ci.yml (include[0], line 2)
+    → template:Jobs/Build.gitlab-ci.yml (include[0], line 170)
+    → template:Jobs/Test.gitlab-ci.yml (include[1], line 171)
+    → template:Jobs/Code-Quality.gitlab-ci.yml (include[2], line 172)
+    → template:Jobs/Code-Intelligence.gitlab-ci.yml (include[3], line 173)
+    → template:Jobs/Deploy.gitlab-ci.yml (include[4], line 174)
+    → template:Jobs/Deploy/ECS.gitlab-ci.yml (include[5], line 175)
+    → template:Jobs/Deploy/EC2.gitlab-ci.yml (include[6], line 176)
+    → template:Jobs/DAST-Default-Branch-Deploy.gitlab-ci.yml (include[7], line 177)
+    → template:Jobs/Browser-Performance-Testing.gitlab-ci.yml (include[8], line 178)
+    → template:Jobs/Helm-2to3.gitlab-ci.yml (include[9], line 179)
+    → template:Security/DAST.gitlab-ci.yml (include[10], line 180)
+    → template:Jobs/Container-Scanning.gitlab-ci.yml (include[11], line 181)
+    → template:Jobs/Dependency-Scanning.gitlab-ci.yml (include[12], line 182)
+    → template:Jobs/SAST.gitlab-ci.yml (include[13], line 183)
+    → template:Jobs/Secret-Detection.gitlab-ci.yml (include[14], line 184)
   → ci/lint.yml (include[1], line 3)
 --- stderr ---
-.gitlab-ci.yml:2:5: warning TOOL001: include:template is not resolved yet: Auto-DevOps.gitlab-ci.yml was skipped

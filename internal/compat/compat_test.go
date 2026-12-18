@@ -212,7 +212,7 @@ func TestDiff(t *testing.T) {
 
 func TestParseCaseOK(t *testing.T) {
 	arc := header + "-- case.yaml --\nentry: root.yml\nmode: lint\nsettings: {x: 1}\nfeature_flags: {f: true}\nvariables:\n  V: \"a b\"\n" +
-		"-- root.yml --\nx: 1\n-- sub/a.yml --\ny: 2\n" +
+		"-- root.yml --\nx: 1\n-- sub/a.yml --\ny: 2\n-- external.yaml --\nchanges: [a]\n" +
 		"-- expected/gitlab-src@v19.6.0-ee.json --\nnot json, another version\n" +
 		rec(`{"stamp":{"gitlab_version":"19.7.0","edition":"ee"},"valid":false,"errors":["e1"],"warnings":["w"],"yaml_error":null,"merged":null,"merged_yaml":null,"stages":null,"jobs":null,"includes":null}`)
 	c, err := ParseCase(arc, testPin)
@@ -220,7 +220,7 @@ func TestParseCaseOK(t *testing.T) {
 		t.Fatal(err)
 	}
 	if c.Entry != "root.yml" || c.Mode != "lint" || c.Settings["x"] != "1" || c.FeatureFlags["f"] != "true" || c.Variables["V"] != "a b" ||
-		len(c.Files) != 2 || c.Area != "include" || len(c.Features) != 2 || c.Description != "desc" {
+		len(c.Files) != 2 || c.External != "changes: [a]\n" || c.Area != "include" || len(c.Features) != 2 || c.Description != "desc" {
 		t.Fatalf("%+v", c)
 	}
 	if d, ok := c.File("sub/a.yml"); !ok || d != "y: 2\n" {

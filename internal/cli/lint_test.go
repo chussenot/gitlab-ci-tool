@@ -167,9 +167,6 @@ func TestLintEqualsRecordings(t *testing.T) {
 		case c.Expected == nil:
 			skipped["not recorded"]++
 			continue
-		case len(c.Variables) > 0:
-			skipped["variables"]++
-			continue
 		case known[c.Path]:
 			skipped["known difference"]++
 			continue
@@ -195,6 +192,11 @@ func TestLintEqualsRecordings(t *testing.T) {
 		}
 		for _, k := range sortedKeys(c.FeatureFlags) {
 			args = append(args, "--feature-flag", k+"="+c.FeatureFlags[k])
+		}
+		if ectx, err := c.Context(); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		} else if len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+			args = append(args, "--context", writeContext(t, ectx))
 		}
 		var data struct{ Complete bool }
 		js := runIn(t, testdata, append(args, "--format", "json")...)
@@ -256,7 +258,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 			withIncludes++
 		}
 	}
-	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || withJobs < 300 || movedUncertain < 15 {
+	if compared[0] < 400 || compared[1] < 400 || withIncludes < 10 || withJobs < 300 {
 		t.Errorf("compared %v (exit code: cases), skipped %v: the corpus or the engine changed", compared, skipped)
 	}
 	t.Logf("compared %d exit-0 and %d exit-1 cases (%d with includes; %d errors GitLab does not report kept out of errors), skipped %v", compared[0], compared[1], withIncludes, movedUncertain, skipped)

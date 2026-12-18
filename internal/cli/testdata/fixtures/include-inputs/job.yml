@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    name:
+    img:
+      default: busybox
+---
+$[[ inputs.name ]]:
+  image: $[[ inputs.img ]]
+  script: echo hello

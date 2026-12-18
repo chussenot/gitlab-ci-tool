@@ -8,12 +8,15 @@ package include
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // DefaultEntry is the configuration path GitLab uses when the project sets
@@ -88,6 +91,28 @@ type LoaderFunc func(doc *source.Document) (*tree.Node, []diag.Diagnostic)
 // Load calls f.
 func (f LoaderFunc) Load(doc *source.Document) (*tree.Node, []diag.Diagnostic) { return f(doc) }
 
+// ArgsLoader is a Loader that also takes what GitLab gives the loader of an
+// included file (File::Base#content_result): the include's inputs and the
+// resolver of the file's spec:include in its own context. With a Loader that
+// is not one, an include with inputs is skipped as unsupported.
+type ArgsLoader interface {
+	Loader
+	LoadArgs(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic)
+}
+
+// ArgsLoaderFunc adapts a function to ArgsLoader; Load passes zero Args.
+type ArgsLoaderFunc func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic)
+
+// Load calls f with zero Args.
+func (f ArgsLoaderFunc) Load(doc *source.Document) (*tree.Node, []diag.Diagnostic) {
+	return f(doc, interp.Args{})
+}
+
+// LoadArgs calls f.
+func (f ArgsLoaderFunc) LoadArgs(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+	return f(doc, args)
+}
+
 // Options configures one run of the include stage.
 type Options struct {
 	// Entry is the configuration file, relative to the repository root;
@@ -111,6 +136,18 @@ type Options struct {
 	// Instance is the identity written into include metadata. The zero value
 	// means CompatInstance.
 	Instance Instance
+	// Variables are the configuration variables (GitLab's config_variables,
+	// from the --context file), lowest precedence first: what include
+	// locations and include:rules read. YAML variables: never are.
+	Variables vars.Collection
+	// ChangedPaths are the pipeline's changed paths, for rules:changes; nil
+	// means GitLab has no diff information. Lint mode ignores them: CI Lint
+	// has no push to diff.
+	ChangedPaths []string
+	// Inputs are the pipeline inputs: in ModePipeline the inputs of the
+	// synthetic wrapper include, so the entry's header receives them; nil
+	// for none. ModeLint ignores them, as the CI Lint passes none.
+	Inputs *tree.Node
 }
 
 // Result is the outcome of the include stage.
@@ -132,6 +169,9 @@ type Result struct {
 	// Complete is false when an unsupported include form or an unreadable
 	// file was met: the result may differ from GitLab's.
 	Complete bool
+	// FullyFilteredByRules is Context#any_includes_fully_filtered_by_rules?:
+	// include:rules dropped every location of some non-empty include list.
+	FullyFilteredByRules bool
 }
 
 // Process runs the include stage on the entry file: it loads it, expands its
@@ -156,6 +196,9 @@ func Process(ctx context.Context, opts Options) *Result {
 	if opts.Diags == nil {
 		opts.Diags = &diag.List{}
 	}
+	if opts.Mode == ModeLint {
+		opts.ChangedPaths = nil
+	}
 	p := &processor{
 		ctx:       ctx,
 		opts:      opts,
@@ -173,6 +216,10 @@ func Process(ctx context.Context, opts Options) *Result {
 	if p.aborted {
 		root = nil
 	}
+	if len(p.unset) > 0 {
+		p.add(diag.New(diag.LINTUnsetVariables, prov.Path{}, nil).WithStage(prov.StageIncluded).
+			WithMessagef("variables read but not set in the context, so unset as GitLab would see them without it: %s", strings.Join(p.unset, ", ")))
+	}
 	p.graph.Docs = opts.Registry.Docs()
 	return &Result{
 		Root:     root,
@@ -180,6 +227,8 @@ func Process(ctx context.Context, opts Options) *Result {
 		Diags:    opts.Diags,
 		Failed:   p.failed,
 		Complete: !p.incomplete,
+
+		FullyFilteredByRules: p.filtered,
 	}
 }
 
@@ -208,7 +257,14 @@ func (p *processor) lintRoot() *tree.Node {
 	}
 	doc := p.opts.Registry.Register(source.NewDocument(source.KindRoot, fetched))
 	p.graph.Root, p.graph.HasRoot = doc.ID, true
-	node, ds := p.opts.Loader.Load(doc)
+	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}, vars: p.opts.Variables}
+	var node *tree.Node
+	var ds []diag.Diagnostic
+	if al, ok := p.opts.Loader.(ArgsLoader); ok {
+		node, ds = al.LoadArgs(doc, p.args(nil, lvl))
+	} else {
+		node, ds = p.opts.Loader.Load(doc)
+	}
 	var failed bool
 	for _, d := range ds {
 		if d.IsError() {
@@ -230,7 +286,6 @@ func (p *processor) lintRoot() *tree.Node {
 		p.add(diag.New(diag.YAMLInvalidFormat, prov.Path{}, nil).WithGitLab("Invalid configuration format"))
 		return nil
 	}
-	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}}
 	root := p.expand(node, lvl)
 	if root != nil && lvl.merged {
 		root = p.wrapRoot(root)
@@ -244,11 +299,17 @@ func (p *processor) lintRoot() *tree.Node {
 // and then deleted, so the root is the entry's expanded content without
 // include:.
 func (p *processor) pipelineRoot() *tree.Node {
-	top := &level{internal: true, edge: -1}
+	top := &level{internal: true, edge: -1, vars: p.opts.Variables}
+	entry := removeLeadingSlashesString(p.opts.Entry)
+	loc := &location{}
+	if p.opts.Inputs != nil {
+		loc.params = []param{{name: "inputs", sym: true, value: p.opts.Inputs}}
+	}
 	f := &file{
-		loc:      &location{},
+		loc:      loc,
 		kind:     source.KindLocal,
-		location: removeLeadingSlashesString(p.opts.Entry),
+		location: entry,
+		shown:    vars.Mask(entry, p.opts.Variables),
 		edge:     -1,
 		root:     true,
 	}

@@ -36,7 +36,8 @@ exit: 0
         "path": "include",
         "line": 1,
         "col": 10,
-        "reason": null
+        "reason": null,
+        "inputs": null
       },
       {
         "parent": 1,
@@ -48,7 +49,8 @@ exit: 0
         "path": "include",
         "line": 1,
         "col": 10,
-        "reason": null
+        "reason": null,
+        "inputs": null
       }
     ]
   },
