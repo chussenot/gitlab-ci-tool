@@ -23,8 +23,6 @@ In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the 
 ### Requirement: The CI Lint format prints the jobs key
 `check --format gitlab` SHALL print, after `includes`, the `jobs` key of the CI Lint API as it answers with `include_jobs=true` on a static check: one object per build of `Result#builds` on exit 0, grouped by stage in the order of `stages`; `[]` on exit 1; no key on exit 2.
 
-Each object SHALL hold, in this order, `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure` and `needs`. The three scripts and `tag_list` SHALL be `[]` when the job has none, and the other keys `null`.
-
 #### Scenario: Valid configuration
 - **WHEN** `check --format gitlab` runs on `stages: [b, a]` with a job `first` in stage `a` and a job `second` in stage `b`
 - **THEN** `jobs` lists `second` before `first`, and `first` has `"before_script":[]`, `"when":"on_success"`, `"allow_failure":false` and `"needs":null`
@@ -47,3 +45,10 @@ When `merged` or the composed value holds a rewrite GitLab's entries make in pla
 #### Scenario: Own retry
 - **WHEN** job `a` has `retry: {max: 1, when: always}` and `explain a.retry.when` runs
 - **THEN** it shows `[always]` with a `normalize` derivation over the written `always`, as `dump` prints it
+
+### Requirement: A lint job holds twelve keys in the API's order
+Each object of `jobs` SHALL hold, in this order, `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure` and `needs`. The three scripts and `tag_list` SHALL be `[]` when the job has none, and the other keys `null`.
+
+#### Scenario: Job with a script only
+- **WHEN** `check --format gitlab` runs on `build: {script: echo}`
+- **THEN** the job's `before_script`, `after_script` and `tag_list` are `[]`, and `except`, `environment` and `needs` are `null`
