@@ -7,9 +7,12 @@ audience: contributors
 # Tier-1 compatibility oracle
 
 GitLab v19.7.0-ee's own Ruby code (`Gitlab::Ci::YamlProcessor`, includes, `extends`,
-`!reference`, validation, normalization) run on Ruby 3.4.13 outside Rails, against
-compatibility cases in `testdata/compat/`. It writes the `expected/gitlab-src@<tag>.json`
-member of each case, in the [fixture format](../../docs/reference/fixture-format.md).
+`!reference`, validation, normalization) run outside Rails, against compatibility cases
+in `testdata/compat/`, under each Ruby of the pin: 3.3.14 (the default) and 3.4.13
+([ADR-0011](../../docs/explanation/decisions/0011-ruby-version-is-a-profile-setting.md)).
+It writes the `expected/gitlab-src@<tag>.json` member of each case, and
+`expected/gitlab-src@<tag>+ruby-3.4.13.json` where 3.4.13 answers differently, in the
+[fixture format](../../docs/reference/fixture-format.md).
 
 Setup, recording, the stubs and their limits:
 [docs/how-to/record-compatibility-fixtures.md](../../docs/how-to/record-compatibility-fixtures.md).

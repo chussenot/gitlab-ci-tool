@@ -24,9 +24,10 @@ Files:
 
 | File | Written by | Content |
 |---|---|---|
-| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty) |
+| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording |
 | any other path not under `expected/` | author | The repository files of the case |
-| `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below |
+| `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below, under the default Ruby of the pin (the first of `gitlab-pin.yaml` `ruby`, 3.3.14) |
+| `expected/gitlab-src@v<version>-<edition>+ruby-<ruby>.json` | **recorder only** | The result under another pinned Ruby (3.4.13), present only when it differs from the default one apart from `stamp`; without it, that Ruby's expected answer is the default one. Never without the default recording |
 
 Every file's content is kept exactly as written: unlike `golang.org/x/tools/txtar`,
 neither the reader (`internal/compat/txtar.go`, the contract) nor the recorder adds a
@@ -42,7 +43,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `stamp` | object | `oracle` (`gitlab-src`), `gitlab_version`, `gitlab_commit`, `edition`, `ruby`, `psych`, `libyaml`, `feature_flags`, `settings`, `recorded_at` |
+| `stamp` | object | `oracle` (`gitlab-src`), `gitlab_version`, `gitlab_commit`, `edition`, `ruby` (the Ruby that answered, one of the pin; the runner refuses any other, or a Ruby that does not match the file name), `psych`, `libyaml`, `feature_flags`, `settings`, `recorded_at` |
 | `valid` | bool | `YamlProcessor::Result#valid?` |
 | `errors` | string[] | GitLab's messages, in order |
 | `warnings` | string[] | In order |

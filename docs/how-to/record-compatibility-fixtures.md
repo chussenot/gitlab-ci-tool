@@ -1,6 +1,6 @@
 ---
 title: "Record compatibility fixtures"
-description: "Set up the tier-1 oracle (Ruby 3.4.13, the pinned GitLab checkout, GitLab's gems) and record the expected results of compatibility cases."
+description: "Set up the tier-1 oracle (Ruby 3.3.14 and 3.4.13, the pinned GitLab checkout, GitLab's gems) and record the expected results of compatibility cases."
 audience: contributors
 ---
 
@@ -8,7 +8,8 @@ audience: contributors
 
 The tier-1 oracle, [`tools/oracle`](../../tools/oracle/README.md), runs GitLab's own CI
 configuration code on a compatibility case and writes what GitLab answered into the case's
-`expected/gitlab-src@v19.7.0-ee.json`. The case layout and the JSON are specified in
+`expected/gitlab-src@v19.7.0-ee.json`, under each Ruby of the pin
+([ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md)). The case layout and the JSON are specified in
 [Compatibility fixture format](../reference/fixture-format.md); why GitLab's own code is
 the oracle is [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
 
@@ -17,19 +18,20 @@ need this page only to add a case or to re-record after a re-pin.
 
 ## 1. Set up
 
-You need the three things `gitlab-pin.yaml` names: Ruby **3.4.13**, the GitLab checkout at
-commit `e550935b…` (tag `v19.7.0-ee`), and GitLab's locked gems.
+You need the three things `gitlab-pin.yaml` names: both of its Rubies, **3.3.14** (the
+default) and **3.4.13**, the GitLab checkout at commit `e550935b…` (tag `v19.7.0-ee`), and
+GitLab's locked gems for each Ruby.
 
 ```sh
-# Ruby 3.4.13 on PATH (any installer; with mise: `mise install ruby@3.4.13`)
-ruby -v                                   # ruby 3.4.13
+mise install ruby@3.3.14 ruby@3.4.13      # or any installer; mise has both precompiled
 
 export GITLAB_DIR=$HOME/src/gitlab        # an existing checkout, or where to clone one
 export ORACLE_BUNDLE_PATH=$HOME/.cache/gitlab-ci-tool/oracle/bundle   # the default
-tools/oracle/setup
+for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/setup; done
 ```
 
-`setup` is idempotent. It checks the Ruby version, clones GitLab (blobless, sparse:
+`setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
+gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
 `lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
 checkout, refuses a checkout at another commit, and runs `bundle install` into
@@ -39,14 +41,18 @@ The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which r
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
 GitLab's version (63 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
 `gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
-Psych is Ruby's own: Psych 5.2.2 with libyaml 0.2.5, as in production.
+Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the omnibus
+image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
-Without a local Ruby, use the container (built from the repository root; **not built or
-tested yet**):
+Without a local Ruby, use the container, one image per Ruby (built from the repository
+root; `RUBY_VERSION` defaults to 3.3.14). An image has one Ruby, so it records or checks
+that Ruby's answers only and says the other was not found:
 
 ```sh
 docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
-docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat
+docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitlab-ci-tool-oracle:ruby-3.4.13 .
+docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat              # first
+docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle:ruby-3.4.13 record testdata/compat
 ```
 
 ## 2. Write a case
@@ -97,9 +103,20 @@ tools/oracle/oracle run testdata/compat/include/local-missing-file.txtar   # pri
 tools/oracle/oracle record testdata/compat                                  # write expected/ files
 ```
 
-`record` takes files or directories (walked for `*.txtar`), prints one line per case
-(`recorded` or `unchanged`, `valid` or `invalid`, milliseconds), and exits non-zero if
-any case failed to record. It is idempotent: when nothing but the time would change, the
+`record` runs once per Ruby of the pin, the default first: the oracle starts itself again
+under each Ruby it finds (the one running it, `ORACLE_RUBY_3_3_14`-style variables naming
+an interpreter, or `mise where ruby@<version>`) and warns about one it cannot find. The
+default Ruby writes `expected/gitlab-src@v19.7.0-ee.json`; another Ruby writes
+`expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json` only when its answer differs, and removes
+it when it no longer does. Re-recording the whole corpus, both Rubies, takes about 16 s:
+
+```sh
+GITLAB_DIR=... ORACLE_BUNDLE_PATH=... tools/oracle/oracle record testdata/compat
+```
+
+It takes files or directories (walked for `*.txtar`), prints one line per case and Ruby
+(`recorded`, `unchanged`, `removed` or `default`, `valid` or `invalid`, milliseconds), and
+exits non-zero if any case failed to record. It is idempotent: when nothing but the time would change, the
 archive is left untouched and the previous `recorded_at` is kept. Commit the archives
 with the change that needs them.
 
@@ -112,13 +129,16 @@ tools/oracle/oracle record --check testdata/compat
 Re-records every case in memory and writes nothing. For each case whose committed
 `expected/` member differs from what GitLab's code answers now (ignoring `recorded_at`),
 it prints `DIFFERS <case>: ... differs from GitLab's answer at <field path>` and the
-command exits 1; a case with no recording for the pin also fails. It passes on the
+command exits 1; a case with no recording for the pin also fails. It checks under each
+pinned Ruby it finds, and says which one it could not: under 3.4.13 a case with no second
+recording must answer as the default one does, and a second recording equal to the default
+fails too. It passes on the
 committed corpus. It needs the oracle environment, so it is not in `mise run check`: the
 weekly workflow `.github/workflows/oracle-recheck.yml` builds the container
-(`tools/oracle/Dockerfile`) and runs it, and `mise run oracle-check` does the same
-locally with docker. A failure means either a hand edit (re-record to undo it) or drift.
+(`tools/oracle/Dockerfile`) once per Ruby and runs it in each, and `mise run oracle-check`
+does the same locally with docker. A failure means either a hand edit (re-record to undo it) or drift.
 
-Both commands refuse to run on another Ruby or another GitLab commit than the pin;
+Both commands refuse to run on a Ruby the pin does not list or another GitLab commit;
 `--allow-unpinned` lifts the commit check for experiments, never for committed fixtures.
 `--gitlab DIR` overrides `GITLAB_DIR`.
 
@@ -167,7 +187,6 @@ the cases each applied to. Anything else is unexplained.
 | `include-type-file` | The API shows an include of type `project` as `file` |
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
-| `ruby-version` | **Pending gct-tj3; remove or confirm when it is decided.** The omnibus image runs Ruby 3.3.14 / Psych 5.1.2, tier 1 Ruby 3.4.13 / Psych 5.2.2: `Hash#inspect` spacing (`{"b"=>"c"}`), Psych 5.2 quoting `Y`/`N` in `merged_yaml`, Psych 5.1 raising on `0x_`/`0b_`. Each applies only when it is the whole difference |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
@@ -175,8 +194,11 @@ the cases each applied to. Anything else is unexplained.
 First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
 unexplained, all tier-1 harness findings. Fixed: `keywords/root-49284cab` (ChronicDuration now
 runs in raising mode) and the `help_page_url` stand-in, which dropped the `.md` the real one keeps
-(four `lsif` warning cases). Five `yaml/div-*` cases are the Ruby/Psych version difference
-above (`ruby-version`), left to the owner's decision (gct-tj3).
+(four `lsif` warning cases). Five `yaml/div-*` cases were the Ruby/Psych version difference
+between the image (Ruby 3.3.14) and tier 1 (then 3.4.13 only); since
+[ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md) the default
+recording is 3.3.14's and they agree with no rule (2026-12-18: 1,486 cases, 1,484 compared,
+0 unexplained).
 
 No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
 neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
