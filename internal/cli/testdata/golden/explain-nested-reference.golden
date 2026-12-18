@@ -1,0 +1,15 @@
+exit: 0
+--- stdout ---
+job.script = ["echo a"]
+  written at  .gitlab-ci.yml:2:11
+  via         !reference ".c".script at .gitlab-ci.yml:8:11
+  via         !reference ".a".script at .gitlab-ci.yml:4:11
+  via         extends .c → .b (.gitlab-ci.yml:6:12)
+derivation
+  referenced reference .gitlab-ci.yml:8:11-8:34 {!reference [.c, script]}
+    referenced reference .gitlab-ci.yml:4:11-4:34 {!reference [.a, script]}
+      loaded parse .gitlab-ci.yml:2:11-2:19 {lexeme "" style flow tag !!seq}
+      extended extends .gitlab-ci.yml:6:12-6:14 {.c → .b}
+        loaded parse .gitlab-ci.yml:4:11-4:34 {lexeme "" style flow tag !reference}
+    loaded parse .gitlab-ci.yml:8:11-8:34 {lexeme "" style flow tag !reference}
+--- stderr ---

@@ -377,3 +377,30 @@ func TestMergeSameOriginsRecordsNoOverride(t *testing.T) {
 		t.Fatalf("recorded an override between one value and itself: %v", img.Derivation())
 	}
 }
+
+// One written value reaching a key by two routes keeps both routes under a
+// join, and shadows nothing (ADR-0010 rule 2).
+func TestMergeSameOriginsJoinsRoutes(t *testing.T) {
+	v := NewStr("alpine", at(0, 2, 10))
+	route := func(line int32) *Node {
+		sp := at(0, line, 3).Span
+		return v.WithDerivation(prov.New(prov.Spec{Op: prov.OpYAMLMerge, Pos: &sp, Inputs: []*prov.Derivation{v.Derivation()},
+			Detail: prov.YAMLMergeDetail{Key: sp}}))
+	}
+	base, over := route(4), route(5)
+	opts := MergeOptions{Stage: prov.StageLoaded, Cause: prov.OpYAMLMerge, Edge: -1}
+	img, _ := Merge(mapOf(sym("image"), base), mapOf(sym("image"), over), opts).Get("image")
+	d := img.Derivation()
+	if !d.IsJoin() || d.Op() != prov.OpYAMLMerge || len(d.Shadowed()) != 0 {
+		t.Fatalf("want a yaml-merge join shadowing nothing, got %v", d)
+	}
+	if in := d.Inputs(); len(in) != 2 || in[0] != over.Derivation() || in[1] != base.Derivation() {
+		t.Fatalf("join inputs = %v, want [winner, loser]", in)
+	}
+	if o := d.Origins(); len(o) != 1 || o[0] != v.Derivation() {
+		t.Fatalf("origins = %v, want the one parse", o)
+	}
+	if err := d.Check(); err != nil {
+		t.Fatal(err)
+	}
+}

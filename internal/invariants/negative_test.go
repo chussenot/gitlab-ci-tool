@@ -204,6 +204,21 @@ func TestCaughtReference(t *testing.T) {
 	expect(t, invariants.Check(res), invariants.InvReference, "viaextends.script")
 }
 
+// TestTwoRoutesClean: a value arriving by "<<" and by extends of the same
+// template, and a reference to a reference inherited through extends, break no
+// invariant (ADR-0010 rules 2 and 3).
+func TestTwoRoutesClean(t *testing.T) {
+	for _, src := range []string{
+		".t: &t\n  image: alpine\njob:\n  <<: *t\n  extends: .t\n  script: [x]\n",
+		".a:\n  script: [echo a]\n.b:\n  script: !reference [.a, script]\n.c:\n  extends: .b\njob:\n  script: !reference [.c, script]\n",
+	} {
+		in := input{files: map[string]string{".gitlab-ci.yml": src}}
+		if vs := invariants.Check(in.run()); len(vs) != 0 {
+			t.Errorf("%q breaks invariants: %v", src, vs)
+		}
+	}
+}
+
 // TestOutputsShowProvenance: the bytes the determinism test compares carry
 // the provenance, so a derivation that changed between runs would show.
 func TestOutputsShowProvenance(t *testing.T) {

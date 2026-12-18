@@ -167,7 +167,8 @@ the invariants:
 - a key present on both sides of a merge takes the winning side's key node, so a job's own
   key reports where the job wrote it, not the position of the same key in a base;
 - one written value that reaches a key by two routes (a merge key or an alias, and
-  `extends` or an include) records no override: nothing was shadowed.
+  `extends` or an include) records no override: nothing was shadowed. Both routes are kept
+  under a join, so `explain` and `where-used` still show each.
 
 ## 5. Determinism
 

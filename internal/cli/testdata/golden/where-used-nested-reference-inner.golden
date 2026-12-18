@@ -1,0 +1,9 @@
+exit: 0
+--- stdout ---
+via ".b".script = ["echo a"] (reference at .gitlab-ci.yml:4:11)
+via ".b".script[0] = "echo a" (reference at .gitlab-ci.yml:4:11)
+via ".c".script = ["echo a"] (reference at .gitlab-ci.yml:4:11)
+via ".c".script[0] = "echo a" (reference at .gitlab-ci.yml:4:11)
+via job.script = ["echo a"] (reference at .gitlab-ci.yml:4:11)
+via job.script[0] = "echo a" (reference at .gitlab-ci.yml:4:11)
+--- stderr ---

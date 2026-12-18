@@ -1,0 +1,8 @@
+.a:
+  script: [echo a]
+.b:
+  script: !reference [.a, script]
+.c:
+  extends: .b
+job:
+  script: !reference [.c, script]

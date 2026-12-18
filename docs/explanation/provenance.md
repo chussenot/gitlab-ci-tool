@@ -161,6 +161,14 @@ emits it yet: it arrives with stage 6.
 emitted by every merge-like operation, so the same query works whether the override came from
 an include, an `extends` chain, a YAML merge key or `default:`.
 
+When the two sides of a merge are the same written value (one value reaching a key by two
+routes, such as `<<: *t` and `extends: .t`), nothing is replaced and no `override` is recorded.
+The result gets a *join*: a derivation of the merging op (`extends`, `yaml-merge`,
+`include-merge`) with no position and no detail, whose inputs are the winning side's
+derivation, then the other side's. A join is not a step of its own: `explain` and `trace` show
+each input's route, and `where-used` finds the value from either route's line
+([ADR-0010](decisions/0010-origins-and-routes.md), rule 2).
+
 ## 4. Answering the questions from the brief
 
 | Question | Query |
