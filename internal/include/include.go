@@ -8,12 +8,14 @@ package include
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // DefaultEntry is the configuration path GitLab uses when the project sets
@@ -111,6 +113,14 @@ type Options struct {
 	// Instance is the identity written into include metadata. The zero value
 	// means CompatInstance.
 	Instance Instance
+	// Variables are the configuration variables (GitLab's config_variables,
+	// from the --context file), lowest precedence first: what include
+	// locations and include:rules read. YAML variables: never are.
+	Variables vars.Collection
+	// ChangedPaths are the pipeline's changed paths, for rules:changes; nil
+	// means GitLab has no diff information. Lint mode ignores them: CI Lint
+	// has no push to diff.
+	ChangedPaths []string
 }
 
 // Result is the outcome of the include stage.
@@ -132,6 +142,9 @@ type Result struct {
 	// Complete is false when an unsupported include form or an unreadable
 	// file was met: the result may differ from GitLab's.
 	Complete bool
+	// FullyFilteredByRules is Context#any_includes_fully_filtered_by_rules?:
+	// include:rules dropped every location of some non-empty include list.
+	FullyFilteredByRules bool
 }
 
 // Process runs the include stage on the entry file: it loads it, expands its
@@ -156,6 +169,9 @@ func Process(ctx context.Context, opts Options) *Result {
 	if opts.Diags == nil {
 		opts.Diags = &diag.List{}
 	}
+	if opts.Mode == ModeLint {
+		opts.ChangedPaths = nil
+	}
 	p := &processor{
 		ctx:       ctx,
 		opts:      opts,
@@ -173,6 +189,10 @@ func Process(ctx context.Context, opts Options) *Result {
 	if p.aborted {
 		root = nil
 	}
+	if len(p.unset) > 0 {
+		p.add(diag.New(diag.LINTUnsetVariables, prov.Path{}, nil).WithStage(prov.StageIncluded).
+			WithMessagef("variables read but not set in the context, so unset as GitLab would see them without it: %s", strings.Join(p.unset, ", ")))
+	}
 	p.graph.Docs = opts.Registry.Docs()
 	return &Result{
 		Root:     root,
@@ -180,6 +200,8 @@ func Process(ctx context.Context, opts Options) *Result {
 		Diags:    opts.Diags,
 		Failed:   p.failed,
 		Complete: !p.incomplete,
+
+		FullyFilteredByRules: p.filtered,
 	}
 }
 
@@ -230,7 +252,7 @@ func (p *processor) lintRoot() *tree.Node {
 		p.add(diag.New(diag.YAMLInvalidFormat, prov.Path{}, nil).WithGitLab("Invalid configuration format"))
 		return nil
 	}
-	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}}
+	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}, vars: p.opts.Variables}
 	root := p.expand(node, lvl)
 	if root != nil && lvl.merged {
 		root = p.wrapRoot(root)
@@ -244,11 +266,13 @@ func (p *processor) lintRoot() *tree.Node {
 // and then deleted, so the root is the entry's expanded content without
 // include:.
 func (p *processor) pipelineRoot() *tree.Node {
-	top := &level{internal: true, edge: -1}
+	top := &level{internal: true, edge: -1, vars: p.opts.Variables}
+	entry := removeLeadingSlashesString(p.opts.Entry)
 	f := &file{
 		loc:      &location{},
 		kind:     source.KindLocal,
-		location: removeLeadingSlashesString(p.opts.Entry),
+		location: entry,
+		shown:    vars.Mask(entry, p.opts.Variables),
 		edge:     -1,
 		root:     true,
 	}

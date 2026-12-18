@@ -1,0 +1,11 @@
+include:
+  - $DIR/a.yml
+  - local: b.yml
+    rules:
+      - if: $NOPE
+  - local: c.yml
+    rules:
+      - if: $DIR == "ci"
+        when: never
+job:
+  script: echo

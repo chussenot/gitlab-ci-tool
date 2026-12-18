@@ -1,0 +1,85 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "local",
+        "display": "ci/a.yml",
+        "location": "ci/a.yml"
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "local",
+        "location": "b.yml",
+        "status": "skipped",
+        "index": -1,
+        "path": "include[1]",
+        "line": 3,
+        "col": 5,
+        "reason": "no rule matched"
+      },
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "local",
+        "location": "c.yml",
+        "status": "skipped",
+        "rule": "rules[0]",
+        "index": -1,
+        "path": "include[2]",
+        "line": 6,
+        "col": 5,
+        "reason": "by rules[0]"
+      },
+      {
+        "parent": 0,
+        "child": 1,
+        "kind": "local",
+        "location": "ci/a.yml",
+        "written": "$DIR/a.yml",
+        "variables": [
+          {
+            "name": "DIR",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "loaded",
+        "index": 0,
+        "path": "include[0]",
+        "line": 2,
+        "col": 5,
+        "reason": null
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "LINT008",
+      "severity": "info",
+      "stage": "included",
+      "message": "variables read but not set in the context, so unset as GitLab would see them without it: NOPE",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    }
+  ]
+}
+--- stderr ---

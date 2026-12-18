@@ -1,0 +1,9 @@
+exit: 1
+--- stdout ---
+.gitlab-ci.yml
+  → local: b.yml (include[1], line 3) skipped: no rule matched
+  → local: c.yml (include[2], line 6) skipped: no rule matched
+  → local: a.yml (include[0], line 2) failed: Local file `a.yml` does not exist!
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC001: a.yml: source: local "a.yml": not found (include chain: .gitlab-ci.yml → a.yml)
+-: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: DIR, NOPE

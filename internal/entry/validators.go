@@ -7,12 +7,14 @@ package entry
 
 import (
 	"encoding/hex"
+	"errors"
 	"math/big"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/expr"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/duration"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/untrusted"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -342,9 +344,42 @@ func Scalar() Check {
 	})
 }
 
-// Expression is `expression: true`: CI expression syntax, which the tool does
-// not check yet.
-func Expression() Check { return Skip("expr", "CI expression syntax") }
+// Expression is `expression: true` (ExpressionValidator): a String that
+// Expression::Statement#valid? accepts. A construct internal/expr does not
+// reproduce is skipped (TOOL), naming it.
+func Expression() Check {
+	return each(func(p *pass, attr string, v *tree.Node) {
+		if isString(v) && validExpression(p, attr, v) {
+			return
+		}
+		p.add(diag.KEYFormat, attr, "Invalid expression syntax", v)
+	})
+}
+
+// StringExpressions is the String half of Policy#variables_expressions_syntax:
+// each String item of an Array is an expression Statement#valid? accepts.
+func StringExpressions() Check {
+	return each(func(p *pass, attr string, v *tree.Node) {
+		for _, it := range seqItems(v) {
+			if isString(it) && !validExpression(p, attr, it) {
+				p.add(diag.KEYFormat, attr, "Invalid expression syntax", it)
+			}
+		}
+	})
+}
+
+// validExpression is Statement#valid? on the String v; a construct
+// internal/expr does not reproduce is skipped (TOOL) and counts as valid.
+func validExpression(p *pass, attr string, v *tree.Node) bool {
+	s, _ := v.Text()
+	valid, err := expr.Valid(s)
+	var unsupported *expr.UnsupportedError
+	if errors.As(err, &unsupported) {
+		p.n.skip(p.ctx, attr, v, Skip("expr", "CI expression construct "+unsupported.Construct))
+		return true
+	}
+	return valid
+}
 
 // PortNamePresentAndUnique is `port_name_present_and_unique: true`.
 func PortNamePresentAndUnique() Check {

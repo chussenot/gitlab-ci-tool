@@ -240,7 +240,7 @@ func TestEntryAndLogicStages(t *testing.T) {
 		{"logical error", "stages: [build]\na:\n  script: [echo]\n", false, diag.ExitInvalid,
 			[]string{"a job: chosen stage test does not exist; available stages are .pre, build, .post"}},
 		{"valid", "build:\n  script: [echo]\n", false, diag.ExitValid, nil},
-		{"expression not checked", "a:\n  script: [echo]\n  rules: [{if: '$X == \"1\"'}]\n", false, diag.ExitIncomplete, nil},
+		{"expression not checked", "a:\n  script: [echo]\n  rules: [{if: '/a/ == \"a\"'}]\n", false, diag.ExitIncomplete, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src)}, engine.Options{})

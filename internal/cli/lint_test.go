@@ -167,9 +167,6 @@ func TestLintEqualsRecordings(t *testing.T) {
 		case c.Expected == nil:
 			skipped["not recorded"]++
 			continue
-		case len(c.Variables) > 0:
-			skipped["variables"]++
-			continue
 		case known[c.Path]:
 			skipped["known difference"]++
 			continue
@@ -195,6 +192,11 @@ func TestLintEqualsRecordings(t *testing.T) {
 		}
 		for _, k := range sortedKeys(c.FeatureFlags) {
 			args = append(args, "--feature-flag", k+"="+c.FeatureFlags[k])
+		}
+		if ectx, err := c.Context(); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		} else if len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+			args = append(args, "--context", writeContext(t, ectx))
 		}
 		var data struct{ Complete bool }
 		js := runIn(t, testdata, append(args, "--format", "json")...)

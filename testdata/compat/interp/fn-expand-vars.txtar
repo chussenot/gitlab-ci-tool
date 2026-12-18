@@ -1,6 +1,6 @@
 expand_vars on a string.
 area: interp
-features: [interp.functions]
+features: [header.spec, interp.functions]
 source: hand-written
 -- case.yaml --
 mode: lint

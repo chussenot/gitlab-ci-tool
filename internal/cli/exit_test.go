@@ -28,16 +28,16 @@ func TestExitCodes(t *testing.T) {
 		{"dump composed clean is 0", "threefile", []string{"dump", "--stage", "composed"}, 0},
 		{"check of an entry error is 1", "entry-error", []string{"check"}, 1},
 		{"check of a logical error is 1", "logical-error", []string{"check"}, 1},
-		{"check of an expression is 2", "expression", []string{"check"}, 2},
+		{"check of an expression is 2", "expression-unsupported", []string{"check"}, 2},
 		{"dump composed of an entry error is 1", "entry-error", []string{"dump", "--stage", "composed"}, 1},
 		{"trace of an entry error is 1", "entry-error", []string{"trace", "--job", "a"}, 1},
-		{"explain of an expression is 2", "expression", []string{"explain", "a.script"}, 2},
+		{"explain of an expression is 2", "expression-unsupported", []string{"explain", "a.script"}, 2},
 		{"trace of a logical error is 0", "logical-error", []string{"trace", "--job", "a"}, 0},
 		{"dump of a certain error is 1", "missing-include", []string{"dump"}, 1},
 		{"check of a certain error is 1", "missing-include", []string{"check"}, 1},
 		{"includes of a certain error is 1", "missing-include", []string{"includes"}, 1},
 		{"syntax error is 1", "syntax-error", []string{"check"}, 1},
-		{"unsupported include is 2", "template-include", []string{"dump"}, 2},
+		{"unsupported include is 2", "unsupported-include", []string{"dump"}, 2},
 		{"uncertain error only is 2", "unsupported-remote", []string{"check"}, 2},
 		{"unknown command is 3", "threefile", []string{"nope"}, 3},
 		{"unknown flag is 3", "threefile", []string{"check", "--nope"}, 3},
@@ -63,7 +63,7 @@ func TestExitCodes(t *testing.T) {
 // TestCheckReportsValidOnlyOnExit0: check says "valid" exactly when it exits
 // 0, and otherwise says what was not checked or that it is invalid.
 func TestCheckReportsValidOnlyOnExit0(t *testing.T) {
-	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "inputs"} {
+	for _, fx := range []string{"threefile", "local-chain", "references", "missing-include", "unsupported-remote", "syntax-error", "entry-error", "logical-error", "expression", "expression-unsupported", "inputs"} {
 		for _, format := range []string{"text", "json"} {
 			got := runIn(t, fixture(fx), "check", "--format", format)
 			valid := strings.Contains(got.stdout, "is valid") || strings.Contains(got.stdout, `"verdict": "valid"`)

@@ -252,6 +252,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 | `LINT005` | warning | Included file is a symbolic link | – |
 | `LINT006` | warning | Include cycle | – |
 | `LINT007` | info | File included more than once | – |
+| `LINT008` | info | Variables not set in the context | – |
 
 - **`LINT001`** (`diag.LINTDuplicateKey`): A mapping repeats a key (including `a:` and `:a:`, which collide after symbolisation). GitLab keeps the last value at the first key's position, silently.
 - **`LINT002`** (`diag.LINTInterpolationWithoutHeader`): Without a header GitLab does not interpolate, so the block stays literal text.
@@ -260,6 +261,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 - **`LINT005`** (`diag.LINTSymlink`): GitLab reads files from the git tree, where a symbolic link is a blob holding the link's target path, so the content is that path, not the target's content.
 - **`LINT006`** (`diag.LINTIncludeCycle`): A file includes itself, directly or through other files. GitLab has no cycle detection: it expands the cycle until the include limit.
 - **`LINT007`** (`diag.LINTDuplicateInclude`): GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.
+- **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
 
 ## `TOOL`
 

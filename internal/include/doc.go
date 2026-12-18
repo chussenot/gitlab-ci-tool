@@ -17,14 +17,21 @@
 //     UrlSanitizer.valid? says so; a hash is kept; anything else fails with
 //     "Each include must be a hash or a string"; include: null and [] are
 //     no includes at all;
-//   - the Filter (include:rules), the LocationExpander (project file arrays;
+//   - the Filter: include:rules validated as Entry::Include::Rules and
+//     evaluated by internal/rules against Options.Variables, ChangedPaths and
+//     the listed files; a dropped include is an EdgeSkipped edge naming the
+//     deciding rule. A template's includes see no variables and no project;
+//   - the LocationExpander (project file arrays;
 //     local wildcards matched like Repository#search_files_by_wildcard_path
 //     against the files a source.Lister lists, without the including file
-//     itself) and the VariablesExpander;
+//     itself) and the VariablesExpander (a string include is expanded twice,
+//     as the Normalizer expands it too); unset variables read are listed in
+//     one LINT008 info diagnostic, and masked values are masked in messages;
 //   - the Matcher: exactly one of local, project, remote, template, artifact,
 //     component, with GitLab's two messages (the location printed with
 //     to_json);
-//   - the Verifier's passes: every include counts towards ci_max_includes,
+//   - the Verifier's passes: every include that passed the rules counts
+//     towards ci_max_includes,
 //     repeats included and with no cycle detection, so a cycle ends with
 //     "Maximum of N nested includes are allowed!"; the location's YAML
 //     extension; the file's presence ("does not exist", "is empty"); loading
@@ -67,8 +74,8 @@
 // fail with "does not have project!".
 //
 // Include forms the tool does not resolve yet — project, remote,
-// component, artifact, variables in locations, include:rules
-// and include:inputs — each produce a TOOL001 diagnostic with their feature
+// component, artifact, include:inputs, and the rules clauses internal/rules
+// does not evaluate (changes:compare_to, regexp globs, exists:project) — each produce a TOOL001 diagnostic with their feature
 // id, and the include is skipped: the result is then incomplete.
 //
 // # Provenance

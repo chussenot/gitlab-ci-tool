@@ -47,6 +47,9 @@ Flags of the configuration commands:
   --format FORMAT       output format; text or json for every command, gitlab for check
   --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
+  --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
+                        CI variables include locations and include:rules read, the
+                        changed paths of rules:changes; without it, none are set
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
             dump, trace, explain: stages 1-6), 1 certain error,

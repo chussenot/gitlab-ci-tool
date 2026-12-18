@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context bad-ctx.json: json: unknown field "variabels"
+Run 'gitlab-ci-tool help' for the usage.
