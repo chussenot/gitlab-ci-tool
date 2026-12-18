@@ -84,11 +84,14 @@ class Tier2Test < Minitest::Test
   end
 
   def test_predefined_variables_explain_a_difference_only_when_mentioned
-    files = { '.gitlab-ci.yml' => "job:\n  script: echo $CI_COMMIT_SHA\n" }
+    files = { '.gitlab-ci.yml' => "include: \"$CI_PROJECT_DIR/a.yml\"\njob:\n  script: x\n" }
     diffs, rules = Tier2.compare(kase(files: files), api('merged_yaml' => 'other'))
     assert_empty diffs
     assert_equal ['predefined-variables'], rules
     assert_equal ['merged_yaml'], Tier2.compare(kase, api('merged_yaml' => 'other')).first.map(&:field)
+    # without an include, a mention of a predefined variable excuses nothing
+    single = { '.gitlab-ci.yml' => "job:\n  script: echo $CI_COMMIT_SHA\n" }
+    assert_equal ['merged_yaml'], Tier2.compare(kase(files: single), api('merged_yaml' => 'other')).first.map(&:field)
   end
 
   def test_decode_turns_symbols_into_strings

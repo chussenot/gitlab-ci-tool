@@ -204,7 +204,7 @@ the cases each applied to. Anything else is unexplained.
 | `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
 | `include-type-file` | The API shows an include of type `project` as `file` |
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
-| `predefined-variables` | Tier 1 has no `CI_*` variables; a case whose files mention `$CI_…` or `$GITLAB_…` may differ in any field |
+| `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml` are not applied to the instance: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
