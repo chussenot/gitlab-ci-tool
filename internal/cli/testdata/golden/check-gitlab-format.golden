@@ -1,4 +1,0 @@
-exit: 3
---- stdout ---
---- stderr ---
-gitlab-ci-tool: --format gitlab (the CI Lint JSON) is not implemented in this slice: it arrives with keyword validation

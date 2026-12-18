@@ -22,10 +22,7 @@ func runCheck(inv *invocation) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	}
-	if c.format == "gitlab" {
-		return 0, failf("--format gitlab (the CI Lint JSON) is not implemented in this slice: it arrives with keyword validation")
-	}
-	format, err := c.checkFormat([]string{"text", "json"}, nil)
+	format, err := c.checkFormat([]string{"text", "json", "gitlab"}, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -37,6 +34,14 @@ func runCheck(inv *invocation) (int, error) {
 	// error is in the GitLab view; 1 on a certain error; 2 otherwise.
 	code := exitFor(s)
 	complete := s.res.Complete && !s.res.Diags.Incomplete()
+	if format == "gitlab" {
+		data, err := lintAnswer(s, code)
+		if err != nil {
+			return 0, err
+		}
+		_, _ = fmt.Fprintf(inv.stdout, "%s\n", data)
+		return code, nil
+	}
 	if format == "json" {
 		data, err := json.MarshalIndent(newCheckData(s, code, complete), "", "  ")
 		if err != nil {

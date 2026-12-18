@@ -11,14 +11,14 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 )
 
-// recordedMergedYAML returns the merged_yaml of the recording for pin in a
-// case archive: the recording is the file expected/<pin>.json of the txtar.
-func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, bool) {
+// recording returns the recording for pin in a case archive (the file
+// expected/<pin>.json of the txtar), false when there is none.
+func recording(t *testing.T, archive string, pin compat.Pin) (compat.Value, bool) {
 	t.Helper()
 	marker := "\n-- " + pin.ExpectedName() + " --\n"
 	i := strings.Index(archive, marker)
 	if i < 0 {
-		return "", false
+		return compat.Value{}, false
 	}
 	body := archive[i+len(marker):]
 	if j := strings.Index(body, "\n-- "); j >= 0 {
@@ -27,6 +27,17 @@ func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, b
 	v, err := compat.ParseValue([]byte(body))
 	if err != nil {
 		t.Fatalf("recording: %v", err)
+	}
+	return v, true
+}
+
+// recordedMergedYAML returns the merged_yaml of the recording for pin in a
+// case archive, false when it has none or it is null.
+func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, bool) {
+	t.Helper()
+	v, ok := recording(t, archive, pin)
+	if !ok {
+		return "", false
 	}
 	m, ok := v.Get("merged_yaml")
 	if !ok || m.Kind != compat.String {
