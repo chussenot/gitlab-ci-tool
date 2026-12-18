@@ -223,3 +223,65 @@ entries:
     note: "options of a kind where Ruby raises (exclude? on an Integer, a String against a non-String value) report nothing"
     upstream:
       - path: lib/gitlab/ci/config/entry/variable.rb
+  - go: internal/entry/keyword/imageable.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/imageable.rb
+  - go: internal/entry/keyword/image.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/image.rb
+  - go: internal/entry/keyword/service.go
+    note: "variables and command are placeholders until Variables (gct-fdt) and Commands (gct-6sa) land"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/service.rb
+  - go: internal/entry/keyword/services.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/services.rb
+  - go: internal/entry/keyword/ports.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/ports.rb
+  - go: internal/entry/keyword/port.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/port.rb
+  - go: internal/entry/keyword/pull_policy.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/pull_policy.rb
+  - go: internal/entry/keyword/caches.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/caches.rb
+  - go: internal/entry/keyword/cache.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/cache.rb
+  - go: internal/entry/keyword/key.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/key.rb
+  - go: internal/entry/keyword/files.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/files.rb
+  - go: internal/entry/keyword/prefix.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/prefix.rb
+  - go: internal/entry/keyword/paths.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/paths.rb
+  - go: internal/entry/keyword/artifacts.go
+    note: "the value is computed without writing reports back into the config (gct-auo.1)"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/artifacts.rb
+      - path: app/models/ci/job_artifact.rb
+        lines: 18-19
+  - go: internal/entry/keyword/reports.go
+    note: the lsif warning's docs URL is the oracle's host
+    upstream:
+      - path: lib/gitlab/ci/config/entry/reports.rb
+  - go: internal/entry/keyword/coverage_report.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/reports/coverage_report.rb
+  - go: internal/entry/keyword/environment.go
+    upstream:
+      - path: lib/gitlab/ci/config/entry/environment.rb
+      - path: lib/gitlab/regex.rb
+        lines: 63-77
+  - go: internal/entry/keyword/kubernetes.go
+    note: managed_resources and dashboard JSON schemas are reported, not checked
+    upstream:
+      - path: lib/gitlab/ci/config/entry/kubernetes.rb
