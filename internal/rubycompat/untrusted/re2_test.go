@@ -1,4 +1,4 @@
-package entry
+package untrusted
 
 import (
 	"bytes"
@@ -59,14 +59,14 @@ func TestRE2Verdict(t *testing.T) {
 		{strings.Repeat(`a{1000}`, 700), true, false},
 		{"\xff", false, false},
 	} {
-		valid, certain := re2Verdict(tc.pattern)
+		valid, certain := Verdict(tc.pattern)
 		if valid != tc.valid || certain != tc.certain {
-			t.Errorf("re2Verdict(%.40q) = %v, %v; want %v, %v", tc.pattern, valid, certain, tc.valid, tc.certain)
+			t.Errorf("Verdict(%.40q) = %v, %v; want %v, %v", tc.pattern, valid, certain, tc.valid, tc.certain)
 		}
 	}
 }
 
-// TestRE2Differential compares re2Verdict with the re2 gem on generated
+// TestRE2Differential compares Verdict with the re2 gem on generated
 // patterns: every certain verdict must be RE2's. It needs the oracle's Ruby,
 // so it runs only when GCT_RE2_PROBE holds the command of
 // testdata/re2_probe.rb. GCT_RE2_SEED changes the random patterns.
@@ -90,7 +90,7 @@ func TestRE2Differential(t *testing.T) {
 	}
 	undecided, wrong := 0, 0
 	for i, p := range patterns {
-		valid, certain := re2Verdict(p)
+		valid, certain := Verdict(p)
 		switch {
 		case i >= bound && !ok[i]:
 			t.Errorf("RE2 refuses %.40q (%d bytes), under the bound of re2Cost", p, len(p))
@@ -98,12 +98,12 @@ func TestRE2Differential(t *testing.T) {
 			undecided++
 		case valid != ok[i]:
 			if wrong++; wrong <= 50 {
-				t.Errorf("re2Verdict(%.80q) = %v, RE2 says %v", p, valid, ok[i])
+				t.Errorf("Verdict(%.80q) = %v, RE2 says %v", p, valid, ok[i])
 			}
 		}
 	}
 	for name := range re2Groups {
-		if valid, certain := re2Verdict(`\p{` + name + `}`); !valid || !certain {
+		if valid, certain := Verdict(`\p{` + name + `}`); !valid || !certain {
 			t.Errorf("re2Groups has %q, which Go refuses", name)
 		}
 	}
@@ -160,7 +160,7 @@ func re2Corpus() (out []string, bound int) {
 		out = append(out, p)
 	}
 	// Each atom repeated until re2Cost reaches RE2's limit, twice what
-	// re2Verdict calls certain: RE2 must still compile it, or re2Cost is not
+	// Verdict calls certain: RE2 must still compile it, or re2Cost is not
 	// an upper bound.
 	bound = len(out)
 	atoms := []string{"a", "é", "€", "😀", "(?:)", "(a)", "a?", "a*", "^", `\b`, ".", "(?s:.)", `\C`, "[a-c]", "[^a]", `\d`, `\w`, `\W`, "(?i:a)", "(?i:k)", "(?i:é)", "(?i:ǅ)", "(?i:ß)", "(?i:σ)", "(?i:[k-s])", "(?i:[^k])", "(?:a|bc)", "(?:ax|by|cz)*", "(?:a|b|[c-e]|é)+?", "[é-ü]", `[\x{80}-\x{10FFFF}]`, `[\x{801}-\x{FFFE}]`, `[\x{10001}-\x{10FFFE}]`, `[\x{81}-\x{10FFFE}]`, `[^\x{100}\x{1000}\x{10000}]`, "a{2,5}", "a{0,3}", "a{3,}", "(?:a?b){3}", "(?:a+){3,}", "(?:a*)*", `[\pL\pN]`, `[^\pL\pN_]`, `(?i)\p{Lu}`, `(?i)\pL`, `(?i)\p{Greek}`, `[\p{Greek}\p{Han}]`, `[\x{100}\x{102}\x{104}\x{106}\x{1000}\x{1002}\x{10000}\x{10002}]`, `(?i:[\x{100}-\x{17f}])`, "(?P<n>a|b)", "x*y", "a|b", "^a$", `\Aa\z`, `(?m)^a$`}
@@ -178,7 +178,7 @@ func re2Corpus() (out []string, bound int) {
 			panic(atom)
 		}
 		if n := limit / (1000*re2NodeCost(re) + 2); n > 0 {
-			if valid, _ := re2Verdict("(?:" + atom + "){1000}"); valid { // not an atom with a repetition
+			if valid, _ := Verdict("(?:" + atom + "){1000}"); valid { // not an atom with a repetition
 				out = append(out, strings.Repeat("(?:"+atom+"){1000}", n))
 			}
 		}

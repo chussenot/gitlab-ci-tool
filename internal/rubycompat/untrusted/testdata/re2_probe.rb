@@ -3,7 +3,7 @@
 # UntrustedRegexp does (RE2::Regexp.new(pattern, log_errors: false).ok?).
 #
 #   GCT_RE2_PROBE="env PATH=<ruby 3.4 bin>:$PATH GEM_PATH=/root/oracle/gems/bundle/ruby/3.4.0 \
-#     ruby internal/entry/testdata/re2_probe.rb" go test ./internal/entry -run TestRE2Differential
+#     ruby internal/rubycompat/untrusted/testdata/re2_probe.rb" go test ./internal/rubycompat/untrusted -run TestRE2Differential
 require 'json'
 require 're2'
 

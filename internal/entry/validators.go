@@ -14,6 +14,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/duration"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/untrusted"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -262,7 +263,7 @@ func ArrayOfStringsOrRegexps() Check {
 	})
 }
 
-// re2Skip is the check of a regular expression re2Verdict does not decide.
+// re2Skip is the check of a regular expression untrusted.Verdict does not decide.
 var re2Skip = Skip("entry.regexp", "a regular expression whose RE2 syntax the tool cannot decide (a non-ASCII group name, more than 1000 nested groups, a very large pattern)")
 
 // ArrayOfStringsOrString is `array_of_strings_or_string: true` (symbols count
@@ -718,7 +719,7 @@ func matchesRegexpSyntax(v *tree.Node) bool {
 }
 
 // validRegexp is RegexpValidator#validate_regexp: RubySyntax.matches_syntax?
-// and an RE2 compile of "(?flags)pattern". certain is false when re2Verdict
+// and an RE2 compile of "(?flags)pattern". certain is false when untrusted.Verdict
 // does not decide.
 func validRegexp(v *tree.Node) (valid, certain bool) {
 	if !isString(v) {
@@ -733,5 +734,5 @@ func validRegexp(v *tree.Node) (valid, certain bool) {
 	if m[2] != "" {
 		pattern = "(?" + m[2] + ")" + pattern
 	}
-	return re2Verdict(pattern)
+	return untrusted.Verdict(pattern)
 }

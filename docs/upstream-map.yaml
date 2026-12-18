@@ -203,8 +203,37 @@ entries:
     upstream:
       - path: config/initializers/chronic_duration.rb
       - path: lib/gitlab/ci/build/duration_parser.rb
+  - go: internal/rubycompat/untrusted
+    note: "UntrustedRegexp with multiline false, its scan regexp and RubySyntax.fabricate!; RE2 (re2 gem 2.29.0) is Go's regexp where Verdict decides, an undecided answer where it does not, and the any-byte escape (C after a backslash) is not decided for matching"
+    upstream:
+      - path: gems/gitlab-utils/lib/gitlab/untrusted_regexp.rb
+      - path: gems/gitlab-utils/lib/gitlab/untrusted_regexp/ruby_syntax.rb
+  - go: internal/expr
+    note: "lexer, shunting-yard parser and evaluator, ported literally; ActiveSupport's present? (activesupport 8.0.5.2) is not in the checkout. Recorded against this code by internal/expr/testdata/probe.rb; Ruby crashes (NoMethodError, ArgumentError) and values that print an object address are not reproduced"
+    upstream:
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexer.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/base.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/logical_operator.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/equals.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not_equals.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/matches.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not_matches.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/and.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/or.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/not.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/pattern.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/variable.rb
+      - path: gems/gitlab-ci-config/lib/gitlab/ci/pipeline/expression/lexeme/input.rb
+      - path: lib/gitlab/ci/pipeline/expression/parser.rb
+      - path: lib/gitlab/ci/pipeline/expression/statement.rb
+  - go: internal/vars
+    note: "the raw lookup of Variables::Collection (variables_hash), ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from; sort_and_expand_all and scopes are slice 5"
+    upstream:
+      - path: lib/expand_variables.rb
+      - path: lib/gitlab/ci/variables/collection.rb
+      - path: lib/gitlab/ci/mask_secret.rb
   - go: internal/entry
-    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/entry/re2.go), and not checked where the tool cannot decide"
+    note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:
       - path: lib/gitlab/config/entry/node.rb
       - path: lib/gitlab/config/entry/factory.rb
