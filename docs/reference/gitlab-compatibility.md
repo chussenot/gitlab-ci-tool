@@ -78,7 +78,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
-| `include.template` | `template:` from the pinned version's bundle | Partial (1 of 30 cases pass) | slice 4 |
+| `include.template` | `template:` from the pinned version's bundle | Partial (8 of 30 cases pass; 18 of 30 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Partial (5 of 7 cases pass) | slice 4 |
 | `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (1 of 7 cases pass) | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Not implemented | slice 4 |
@@ -164,7 +164,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `expr` | `rules:if` expression language | Not implemented (118 of 120 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 5 (`include.rules` needs part of it in slice 4) |
+| `expr` | `rules:if` expression language | Composition matches, validation pending (136 of 136 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Not implemented | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |
@@ -176,7 +176,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (40 of 134 cases pass; 76 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (40 of 134 cases pass; 93 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 

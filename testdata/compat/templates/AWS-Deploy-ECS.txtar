@@ -1,6 +1,6 @@
 GitLab's own template AWS/Deploy-ECS.gitlab-ci.yml, linted as the entry file.
 area: templates
-features: [corpus.gitlab-templates, include.template]
+features: [corpus.gitlab-templates, include.template, expr]
 source: template:AWS/Deploy-ECS.gitlab-ci.yml
 -- case.yaml --
 mode: lint

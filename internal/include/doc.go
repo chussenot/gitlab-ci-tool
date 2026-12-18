@@ -61,7 +61,12 @@
 // (an include cycle), LINT007 (a file included more than once) and LINT005
 // (a symbolic link), which GitLab does not report.
 //
-// Include forms the tool does not resolve yet — project, remote, template,
+// include:template reads the bundle of GitLab's templates vendored in
+// internal/source (File::Template): its location checks and messages, and the
+// reset of the project for the includes of a template, whose local: includes
+// fail with "does not have project!".
+//
+// Include forms the tool does not resolve yet — project, remote,
 // component, artifact, variables in locations, include:rules
 // and include:inputs — each produce a TOOL001 diagnostic with their feature
 // id, and the include is skipped: the result is then incomplete.

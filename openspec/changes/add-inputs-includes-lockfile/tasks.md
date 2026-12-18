@@ -56,7 +56,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 10. Implement include:template from a vendored bundle (gct-fyu)
 
-- [ ] 10.1 Vendor `lib/gitlab/ci/templates/` at the pin as an embedded `templates` source with its upstream path and commit, and port `GlobalTemplateFinder#find` (categories, `SAST`, exclusions, traversal), EE differences from recordings; verify the `include.template` cases offline and a test that the bundle's commit equals the pin
+- [x] 10.1 Vendor `lib/gitlab/ci/templates/` at the pin as an embedded `templates` source with its upstream path and commit, and port `GlobalTemplateFinder#find` (categories, `SAST`, exclusions, traversal), EE differences from recordings; verify the `include.template` cases offline and a test that the bundle's commit equals the pin
 - [ ] 10.2 Give templates the reset nested context and their `includes` metadata; verify the 17 corpus templates that include templates pass at O3
 
 ## 11. Implement the lockfile, external sources and the lock command (gct-b79)

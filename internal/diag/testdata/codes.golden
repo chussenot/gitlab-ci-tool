@@ -77,3 +77,5 @@ LOG014 LOGDependencyStageOrder
 LOG015 LOGPagesPublish
 LOG016 LOGIdentityUnavailable
 NRM001 NRMMatrixVariable
+INC009 INCTemplateLocation
+INC010 INCNoProject
