@@ -1,0 +1,127 @@
+package logic_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/logic"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+)
+
+// run composes yaml and runs stage 8 on it.
+func run(t *testing.T, yaml string, prof gitlabversion.Profile) (*entry.Result, []diag.Diagnostic) {
+	t.Helper()
+	res := engine.Run(context.Background(), engine.Options{Resolver: source.MemFS{".gitlab-ci.yml": []byte(yaml)}, Profile: prof})
+	if res.Merged() == nil {
+		t.Fatalf("stages 1-5 failed on %q", yaml)
+	}
+	er := entry.Run(keyword.Root, res.Merged(), entry.Options{Profile: prof})
+	return er, logic.Validate(er)
+}
+
+func messages(ds []diag.Diagnostic) []string {
+	var out []string
+	for _, d := range ds {
+		if d.Code.Mnemonic() == "LOG" {
+			out = append(out, d.GitLab)
+		}
+	}
+	return out
+}
+
+// TestScenarios are the scenarios of the logical-validation spec: every
+// logical error, the first being GitLab's.
+func TestScenarios(t *testing.T) {
+	for _, c := range []struct{ name, yaml, want string }{
+		{"valid", `{stages: [build, test, deploy], build: {stage: build, script: [x]}, test: {script: [x], needs: [build, {job: ghost, optional: true}]}, deploy: {stage: deploy, script: [x], environment: {name: prod, on_stop: stop}}, stop: {stage: deploy, script: [x], when: manual, environment: {name: prod, action: stop}}}`, ""},
+		{"first error", `{a: {script: [x], environment: {name: e, on_stop: zz}}, b: {stage: nope, script: [x]}}`,
+			"a job: on_stop job zz is not defined|b job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post"},
+		{"undefined stage", `{stages: [build, test], rspec: {stage: acceptance, script: [x]}}`,
+			"rspec job: chosen stage acceptance does not exist; available stages are .pre, build, test, .post"},
+		{"implicit stage", `{stages: [build], a: {script: [x]}}`,
+			"a job: chosen stage test does not exist; available stages are .pre, build, .post"},
+		{"reserved stage", `{stages: [.pipeline-policy-pre, build], a: {stage: .pipeline-policy-pre, script: [x]}}`,
+			"a job: chosen stage `.pipeline-policy-pre` is reserved for Pipeline Execution Policies"},
+		{"undefined need", `{test: {script: [x], needs: [unknown_job]}}`, "test job: undefined need: unknown_job"},
+		{"hidden need", `{.h: {script: [x]}, a: {script: [x], needs: [.h]}}`, "a job: undefined need: .h"},
+		{"later stage", `{build: {stage: build, script: [x], needs: [test]}, test: {stage: test, script: [x]}}`,
+			"build job: need test is not defined in current or prior stages"},
+		{"needed stage missing", `{a: {stage: build, script: [x], needs: [b]}, b: {stage: nope, script: [x]}}`,
+			"a job: need b is not defined in current or prior stages|b job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post"},
+		{"rule need", `{a: {script: [x], rules: [{when: always, needs: [b]}]}, b: {stage: deploy, script: [x]}}`,
+			"a job: need b is not defined in current or prior stages"},
+		{"duplicated need", `{a: {script: [x], needs: [{job: b, optional: true}, b]}, b: {script: [x]}}`, "a has the following needs duplicated: b."},
+		{"order before duplicates", `{a: {script: [x], needs: [b, b]}, b: {stage: deploy, script: [x]}}`,
+			"a job: need b is not defined in current or prior stages"},
+		{"on_stop no environment", `{review: {script: [x], environment: {name: review, on_stop: close_review}}, close_review: {script: [x]}}`,
+			"review job: on_stop job close_review does not have environment defined"},
+		{"on_stop other name", `{a: {script: [x], environment: {name: e, on_stop: s}}, s: {script: [x], environment: {name: f}}}`,
+			"a job: on_stop job s have different environment name"},
+		{"string environment", `{a: {script: [x], environment: e}, b: {script: [x], environment: {name: e, on_stop: a}}}`,
+			"b job: on_stop job a needs to have action stop defined"},
+		{"three-job cycle", `{job_a: {script: [x], needs: [job_c]}, job_b: {script: [x], needs: [job_a]}, job_c: {script: [x], needs: [job_b]}}`,
+			`The pipeline has circular dependencies: topological sort failed: ["job_a", "job_c", "job_b"]`},
+		{"cycle through another job", `{a: {script: [x], needs: [b]}, b: {script: [x], needs: [c]}, c: {script: [x], needs: [b]}}`,
+			`The pipeline has circular dependencies: topological sort failed: ["b", "c"]`},
+		{"self need", `{a: {script: [x], needs: [b]}, b: {script: [x], needs: [b]}}`,
+			"The pipeline has circular dependencies: self-dependency: b"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			res, ds := run(t, c.yaml, gitlabversion.DefaultProfile())
+			if len(res.Errors) > 0 {
+				t.Fatalf("entry errors %q", res.Messages())
+			}
+			if got := strings.Join(messages(ds), "|"); got != c.want {
+				t.Errorf("got  %q\nwant %q", got, c.want)
+			}
+			for _, d := range ds {
+				if !d.Certain {
+					t.Errorf("%s is not certain", d)
+				}
+			}
+		})
+	}
+}
+
+// TestEntryErrorFirst: stage 8 does not run after an entry error.
+func TestEntryErrorFirst(t *testing.T) {
+	res, ds := run(t, `{a: {script: [x], when: bogus, stage: nope}}`, gitlabversion.DefaultProfile())
+	if len(res.Errors) == 0 || ds != nil {
+		t.Errorf("entry %q, logic %v", res.Messages(), ds)
+	}
+}
+
+// TestLaterSlice: a dependency is reported as TOOL, and a logical error after
+// it, or after a TOOL of the entry stage, is not certain.
+func TestLaterSlice(t *testing.T) {
+	_, ds := run(t, `{a: {script: [x], dependencies: [ghost]}, b: {stage: nope, script: [x]}}`, gitlabversion.DefaultProfile())
+	if len(ds) != 2 || ds[0].Code != diag.TOOLUnsupported || ds[1].Code != diag.LOGStageUndefined || ds[1].Certain {
+		t.Errorf("dependencies: %v", ds)
+	}
+	res, ds := run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
+	if res.Complete() || len(ds) != 1 || ds[0].GitLab != "test job: undefined need: unknown_job" || ds[0].Certain {
+		t.Errorf("rules:if: complete %v, %v", res.Complete(), ds)
+	}
+	_, ds = run(t, `{a: {script: [x]}}`, gitlabversion.DefaultProfile().WithFeatureFlag("ci_check_limits_during_job_normalization", true))
+	if len(ds) != 1 || ds[0].Code != diag.TOOLUnsupported {
+		t.Errorf("normaliser limits: %v", ds)
+	}
+}
+
+// TestFirstIsGitLabs: in a diag.List after the entry result, only the first
+// logical error stays in the GitLab view.
+func TestFirstIsGitLabs(t *testing.T) {
+	res, ds := run(t, `{a: {stage: x, script: [x]}, b: {stage: y, script: [x]}}`, gitlabversion.DefaultProfile())
+	var l diag.List
+	l.AddAll(res.Diagnostics()...)
+	l.AddAll(ds...)
+	if v := l.GitLabView(); len(v) != 1 || !strings.HasPrefix(v[0].GitLab, "a job:") || len(l.Extended()) != 1 {
+		t.Errorf("GitLab view %v, extended %v", v, l.Extended())
+	}
+}
