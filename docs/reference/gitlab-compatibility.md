@@ -8,7 +8,8 @@ audience: users, contributors
 
 > **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
 > ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
-> **Status: slice 3.** Composition of local files (stages 1–5), the entries of every keyword (stage 6),
+> **Status: slice 4.** Composition (stages 1–5) with interpolation, every include form (external ones through
+> the [lockfile](lockfile.md)), the entries of every keyword (stage 6),
 > normalisation (stage 7), the logical checks (stage 8) and GitLab's `Result#builds` are implemented and
 > compared against recorded GitLab results at observation point O3: `valid`, `errors`, `warnings`, `merged`,
 > `stages` and `jobs` are compared. What the tool does not check yet is reported, not guessed

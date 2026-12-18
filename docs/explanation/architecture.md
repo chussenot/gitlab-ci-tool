@@ -6,8 +6,9 @@ audience: contributors
 
 # Architecture
 
-> Status: **design, partly built**. Stages 1-5 (load, include, extends, reference, edge
-> stages), `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
+> Status: **design, partly built**. Stages 1-8 (load and interpolate, include, extends,
+> reference, edge stages, entries, normalisation, logical checks), the lockfile and its
+> sources, `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
 > [command line reference](../reference/cli.md) exist; `simulate` does
 > not. Where a sketch below differs from the code, the code is right and the
 > section says so. The research behind each choice is in [research/](research/index.md); decisions are in [decisions/](decisions/index.md).
@@ -471,6 +472,8 @@ Exit codes for `check`:
 What the commands print today is in the [command line reference](../reference/cli.md) and
 the [first tutorial](../tutorials/first-provenance.md). `check --format gitlab` and `where-used LOCATION` were added after the first sketch above;
 `check` exits 0 only when stages 1 to 8 ran and nothing was left unchecked.
+`--allow-network` is a flag of `lock` only; `--context` is read by every configuration
+command, for the variables, inputs and changed paths that include processing needs.
 
 ## 8. Cross-cutting concerns
 

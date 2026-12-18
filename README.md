@@ -17,9 +17,10 @@ differential tests against GitLab's own code, and keep the full derivation of ev
 
 ## Status
 
-**Phase 0 (research and design) is complete, and slice 3 works: local composition with
-provenance, and validation of every keyword.** The tool composes a configuration made of
-local files (`include:local`, `extends`, `!reference`, `.pre`/`.post`), validates the
+**Phase 0 (research and design) is complete, and slice 4 works: composition with
+provenance, every include form, `spec:` inputs, and validation of every keyword.** The tool
+composes a configuration (local, template and external includes, `include:rules`,
+`spec:inputs`, `extends`, `!reference`, `.pre`/`.post`), validates the
 keywords, expands `parallel`, runs the logical checks, builds the jobs GitLab would create,
 and explains where each value comes from. It says a
 configuration is valid only when it checked everything; what it does not check yet, it
@@ -28,7 +29,7 @@ reports. What exists:
 - a study of GitLab's configuration engine, read from source and checked by running GitLab's
   own code ([Phase 0 study](docs/explanation/research/index.md));
 - the architecture, provenance model, testing strategy and decisions;
-- the first three slices of the implementation plan
+- the first four slices of the implementation plan
   ([implementation plan](docs/explanation/implementation-plan.md));
 - two reproducible experiments under [`tools/`](tools/);
 - the harness: pinned toolchain, CI, documentation site, releases, and the agent workflow
@@ -78,9 +79,10 @@ The same files give the merged configuration (`dump`), the include graph (`inclu
 derivation of a whole job (`trace --job build`) and what a source line reaches
 (`where-used`). `check` validates the configuration and says whether it is valid. [Walk through it](docs/tutorials/first-provenance.md).
 
-Still to come: CI expressions, `spec:` inputs, `diff`, `simulate`, and external includes (`project`, `remote`,
-`template`, `component`), which are pinned in a lockfile. All commands run offline, give
-identical output for identical input, and support JSON. The tool never runs jobs.
+`diff` compares two configurations, or two git revisions, value by value. External
+includes (`project`, `remote`, `component`) are pinned in a committed lockfile, so every
+command but `lock` runs offline. Still to come: `simulate`, which jobs a pipeline would
+create. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
 
 ## How it works
 
