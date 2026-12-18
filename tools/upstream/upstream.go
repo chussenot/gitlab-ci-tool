@@ -347,12 +347,18 @@ func countLines(path string) (int, error) {
 
 // Check returns the problems found: mapped Go paths that do not exist, upstream
 // files missing from the GitLab checkout (when gitlabDir is not empty), line
-// ranges past the end of a file, and unmapped Upstream headers.
+// ranges past the end of a file, an upstream under ee/, and unmapped Upstream
+// headers (so a header naming ee/ fails either way).
 func Check(root, gitlabDir string, m *Map) []string {
 	var probs []string
 	for _, e := range m.Entries {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(e.Go))); err != nil {
 			probs = append(probs, fmt.Sprintf("map line %d: Go path %s does not exist", e.line, e.Go))
+		}
+		for _, s := range e.Upstream {
+			if strings.HasPrefix(s.Path, "ee/") { // nothing is ported from ee/: cite the recording
+				probs = append(probs, fmt.Sprintf("map line %d: %s: upstream %s is under ee/, which is never a source; name the recorded fixture in a note", s.declaredAt, e.Go, s.Path))
+			}
 		}
 		if gitlabDir == "" {
 			continue

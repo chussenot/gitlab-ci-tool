@@ -98,8 +98,8 @@ var defaultFlags = map[string]bool{
 	"increase_ci_cache_key_files_limit":           false, // beta; config/entry/files.rb:44
 	"ci_parallel_matrix_value_alias":              false, // beta; config/entry/product/variables.rb:27
 	"ci_check_limits_during_job_normalization":    false, // beta; config.rb:298
-	"required_pipelines":                          false, // ops; ee/lib/ee/gitlab/ci/config_ee.rb:100
-	"dependency_firewall_native_enablement_proxy": false, // wip; ee/lib/ee/gitlab/ci/config_ee.rb:84
+	"required_pipelines":                          false, // EE; default from the stamp of every recording in testdata/compat
+	"dependency_firewall_native_enablement_proxy": false, // EE; default from the stamp of every recording in testdata/compat
 }
 
 // DefaultProfile returns the defaults of the pinned release.

@@ -1,5 +1,8 @@
 // Upstream: lib/gitlab/ci/config/entry/needs.rb
-// Upstream: ee/lib/ee/gitlab/ci/config/entry/needs.rb
+//
+// The limit on cross-project needs is derived from the oracle recordings
+// testdata/compat/keywords/ee-needs-project-{five-valid,six,five-pipeline-five-valid}.txtar
+// (EE v19.7.0), not from GitLab source.
 
 package keyword
 
@@ -10,11 +13,11 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// needsCrossLimit is NEEDS_CROSS_PIPELINE_DEPENDENCIES_LIMIT (CE) and
-// NEEDS_CROSS_PROJECT_DEPENDENCIES_LIMIT (EE).
+// needsCrossLimit is NEEDS_CROSS_PIPELINE_DEPENDENCIES_LIMIT, and the same
+// limit recorded for cross-project needs (ee-needs-project-five-valid, -six).
 const needsCrossLimit = 5
 
-// Needs is Entry::Needs (with EE's validation), a job's, bridge's or rule's
+// Needs is Entry::Needs (with the recorded EE limit), a job's, bridge's or rule's
 // `needs:`: one Need per item. The parent's metadata allowed_needs lists the
 // types it accepts. Its value groups the needs' values by type. Whether the
 // needed jobs exist is checked later (stage 8).
@@ -52,7 +55,7 @@ var Needs = &entry.Def{
 			}
 		}).On(entry.Composed),
 		crossLimit("pipeline").On(entry.Composed),
-		crossLimit("project").On(entry.Composed), // EE
+		crossLimit("project").On(entry.Composed), // EE, counted apart: ee-needs-project-five-pipeline-five-valid
 	},
 	Composable: func(*entry.Node, *tree.Node, *tree.Node) *entry.Def { return Need },
 	Value: func(n *entry.Node) *tree.Node {
@@ -76,7 +79,7 @@ var Needs = &entry.Def{
 }
 
 // crossLimit is the check that at most five cross-dependency needs have a
-// pipeline (CE) or a project (EE).
+// pipeline (CE) or a project (EE, as recorded).
 func crossLimit(key string) entry.Validation {
 	return entry.Validate(func(v *entry.V) {
 		count := 0
