@@ -25,7 +25,7 @@ var reportsPathKeys = []string{"junit", "api_fuzzing", "coverage_fuzzing", "sast
 // oracle's host.
 // shortcut: the host is the recording's (http://localhost); a real instance
 // writes its own external URL there.
-const lsifDocsURL = "http://localhost/help/user/project/code_intelligence"
+const lsifDocsURL = "http://localhost/help/user/project/code_intelligence.md"
 
 // Reports is Entry::Reports, `artifacts:reports`. Its value is the config
 // without nulls, every report but a mapping wrapped in an Array.
