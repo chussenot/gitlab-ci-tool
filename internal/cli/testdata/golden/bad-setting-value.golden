@@ -28,5 +28,6 @@ Flags of the configuration commands:
   --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
 
-Exit codes: 0 no error and complete analysis (never check, in this slice),
-            1 certain error, 2 incomplete, 3 usage or internal error.
+Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
+            dump, trace, explain: stages 1-6), 1 certain error,
+            2 incomplete, 3 usage or internal error.

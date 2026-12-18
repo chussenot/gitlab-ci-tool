@@ -1,4 +1,5 @@
 // Upstream: lib/gitlab/ci/config.rb
+// Upstream: lib/gitlab/ci/yaml_processor.rb
 
 package engine
 
@@ -8,10 +9,13 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/edgestages"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/logic"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -45,8 +49,9 @@ type Options struct {
 	// Context.Profile.
 	Profile gitlabversion.Profile
 	// Stop is the last stage to run: StageLoaded, StageIncluded,
-	// StageExtended, StageReferenced or StageMerged. StageNone runs every
-	// stage (up to StageMerged in this slice).
+	// StageExtended, StageReferenced, StageMerged, StageComposed (the entry
+	// stage) or StageLogic. StageNone runs every stage (up to StageLogic in
+	// this slice; stage 7 needs no run, see doc.go).
 	Stop prov.Stage
 	// Instance is the identity written into include metadata; the zero value
 	// means include.CompatInstance.
@@ -63,7 +68,8 @@ type Snapshot struct {
 type Result struct {
 	// Snapshots holds the root after each stage that ran and produced one,
 	// in stage order: loaded (the entry document), included, extended,
-	// referenced, merged.
+	// referenced, merged, composed (keyword.Composed: stages, variables,
+	// workflow, jobs).
 	Snapshots []Snapshot
 	// Registry holds every document read, indexed by DocID.
 	Registry *source.Registry
@@ -72,13 +78,20 @@ type Result struct {
 	// Diags holds every diagnostic in GitLab's evaluation order, with the
 	// GitLab-view and certainty marks applied.
 	Diags *diag.List
+	// Entry is the entry stage's result (stage 6); nil when it did not run.
+	Entry *entry.Result
 	// Last is the last stage that ran.
 	Last prov.Stage
 	// Complete is false when an unsupported feature, an unreadable source or
 	// an internal error was met: the result may differ from GitLab's.
 	Complete bool
-	// ExitCode is Diags.ExitCode(Complete): the verdict of stages 1–5.
+	// ExitCode is Diags.ExitCode(Complete): the verdict of the stages that
+	// ran.
 	ExitCode int
+
+	// gitlabMerged is the merged snapshot with the in-place rewrites of the
+	// entries Config#jobs reads (keyword.InPlace), once stage 6 ran.
+	gitlabMerged *tree.Node
 }
 
 // Snapshot returns the root after stage s, and whether that stage ran and
@@ -92,21 +105,37 @@ func (r *Result) Snapshot(s prov.Stage) (*tree.Node, bool) {
 	return nil, false
 }
 
-// Failed reports that a stage 1–5 error is in the GitLab view: GitLab rejects
-// the configuration with it (Diags.Fatal).
+// Failed reports that GitLab's Config raised: a stage 1–5 error is in the
+// GitLab view (Diags.Fatal), or the entry stage raised (an InheritError). The
+// configuration then has that one error and no merged value, stages, jobs or
+// include metadata.
 func (r *Result) Failed() bool {
-	_, ok := r.Diags.Fatal()
-	return ok
+	if r.Entry != nil && r.Entry.Raised {
+		return true
+	}
+	d, ok := r.Diags.Fatal()
+	return ok && d.Stage <= prov.StageMerged
 }
 
 // Merged returns GitLab's merged configuration (Config#to_hash, the source of
-// merged_yaml): the merged snapshot when every stage ran and none failed;
-// nil otherwise.
+// merged_yaml): the merged snapshot when stages 1–5 ran and none failed, with
+// the in-place rewrites of stage 6 when it ran and reported no error; nil
+// when the run failed or stopped earlier.
 func (r *Result) Merged() *tree.Node {
 	if r.Failed() {
 		return nil
 	}
+	if r.gitlabMerged != nil {
+		return r.gitlabMerged
+	}
 	root, _ := r.Snapshot(prov.StageMerged)
+	return root
+}
+
+// Composed returns the entry stage's output (keyword.Composed), nil when it
+// did not run or raised.
+func (r *Result) Composed() *tree.Node {
+	root, _ := r.Snapshot(prov.StageComposed)
 	return root
 }
 
@@ -242,7 +271,38 @@ func (r *run) stages() {
 		return
 	}
 	r.keep(prov.StageMerged, root)
+	if r.stopAfter(prov.StageMerged) || r.Failed() {
+		return
+	}
+
+	// Stage 6: the entries. Its derivations are StageComposed, so the
+	// rewritten merged is not a snapshot of the merged stage.
+	var er *entry.Result
+	if !r.guard(prov.StageComposed, func() {
+		er = entry.Run(keyword.Root, root, entry.Options{Profile: r.prof})
+		res.Entry = er
+		// Errors, warnings, then TOOL: List.Add marks what follows a TOOL
+		// uncertain, and the entry result has marked its own.
+		res.Diags.AddAll(er.Diagnostics()...)
+		res.gitlabMerged = keyword.InPlace(root, er)
+	}) {
+		return
+	}
+	if c := keyword.Composed(er); c != nil {
+		r.keep(prov.StageComposed, c)
+	}
+	if r.stopAfter(prov.StageComposed) {
+		return
+	}
+
+	// Stage 7 (Config::Normalizer) leaves the jobs unchanged without
+	// `parallel`, which the entry stage reports as TOOL. Stage 8: the logical
+	// checks; nil when the entry stage raised or has an error.
+	r.guard(prov.StageLogic, func() { res.Diags.AddAll(logic.Validate(er)...) })
 }
+
+// Failed is Result.Failed during the run.
+func (r *run) Failed() bool { return r.res.Failed() }
 
 // loadEntry is a run stopped after stage 1: the entry document alone, read and
 // loaded, without expanding its includes. Its load error is GitLab's root-file

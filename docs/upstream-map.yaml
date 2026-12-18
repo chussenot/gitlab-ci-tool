@@ -15,10 +15,17 @@
 version: 1
 entries:
   - go: internal/engine/engine.go
-    note: "the stage order of build_config; recovery after the first error, snapshots and the extended view are the tool's own"
+    note: "the stage order of build_config, then Entry::Root and the logical validations of YamlProcessor#execute; recovery after the first error, snapshots and the extended view are the tool's own"
     upstream:
       - path: lib/gitlab/ci/config.rb
         lines: 200-253
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 21-38
+  - go: internal/entry/keyword/composed.go
+    note: "the readers of Config the pipeline builder calls; the {stages, variables, workflow, jobs} grouping is the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config.rb
+        lines: 109-153
   - go: internal/yamlx/file.go
     note: "one file through MultiDocYaml and the content document; a spec: header (interpolation, inputs) is reported unsupported"
     upstream:
@@ -341,6 +348,19 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/retry.rb
       - path: app/models/concerns/enums/ci/commit_status.rb
+  - go: internal/logic/logic.go
+    note: "stage, dependencies, needs and on_stop checks with EE's reserved-stage check; trigger:include, pages:publish, identity and the normaliser are TOOL (slice 3); the extended view continues past GitLab's first error"
+    upstream:
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 64-199
+      - path: ee/lib/ee/gitlab/ci/yaml_processor.rb
+        lines: 17-29
+  - go: internal/logic/dag.go
+    note: "Dag with Ruby's TSort (each_strongly_connected_component_from), stopping at the first cycle"
+    upstream:
+      - path: lib/gitlab/ci/yaml_processor/dag.rb
+      - path: lib/gitlab/ci/yaml_processor.rb
+        lines: 207-218
   - go: internal/entry/keyword/needs.go
     upstream:
       - path: lib/gitlab/ci/config/entry/needs.rb

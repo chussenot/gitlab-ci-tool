@@ -1,0 +1,34 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": {
+    "verdict": "invalid",
+    "exit_code": 1,
+    "complete": true,
+    "gitlab_view": [
+      {
+        "severity": "error",
+        "message": "jobs:a when should be one of: on_success, on_failure, always, manual, delayed",
+        "certain": true
+      }
+    ],
+    "not_checked": []
+  },
+  "diagnostics": [
+    {
+      "code": "KEY006",
+      "severity": "error",
+      "stage": "composed",
+      "message": "jobs:a when should be one of: on_success, on_failure, always, manual, delayed",
+      "gitlab_message": "jobs:a when should be one of: on_success, on_failure, always, manual, delayed",
+      "reported": true,
+      "certain": true,
+      "path": "a.when",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 9, "offset": 28}, "end": {"line": 3, "col": 14, "offset": 33}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

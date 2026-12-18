@@ -140,7 +140,9 @@ func compareSyntaxError(want *YAMLError, obs Observed) string {
 }
 
 // objectAddress is the oracle's OBJECT_ADDRESS (tools/oracle/lib/encode.rb).
-var objectAddress = regexp.MustCompile(`(#<[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-F]+`)
+// The tool's own placeholder address (tree.ReferenceToS) counts as one, also
+// once GitLab's message formatting has downcased it.
+var objectAddress = regexp.MustCompile(`(#<[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-FxX]+`)
 
 // normalizeAddresses replaces the address in a Ruby object's default inspect,
 // #<Name:0x00007f...>, by 0xXXXXXXXX, as the oracle does with GitLab's output

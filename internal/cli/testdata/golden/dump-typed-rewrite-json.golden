@@ -1,4 +1,4 @@
-exit: 2
+exit: 0
 --- stdout ---
 {
   "schema": "gitlab-ci-tool/v1",
@@ -7,28 +7,19 @@ exit: 2
     "job": {
       "script": "x",
       "retry": {
-        "when": "always"
+        "when": [
+          "always"
+        ]
       },
       "artifacts": {
         "reports": {
-          "junit": "a"
+          "junit": [
+            "a"
+          ]
         }
       }
     }
   },
-  "diagnostics": [
-    {
-      "code": "TOOL001",
-      "severity": "warning",
-      "stage": "merged",
-      "message": "GitLab rewrites artifacts:reports, retry:when in place when it validates the entries of the configuration, and entry validation is not implemented yet: the merged configuration can differ from GitLab's merged YAML there",
-      "gitlab_message": null,
-      "reported": false,
-      "certain": true,
-      "path": "",
-      "span": null,
-      "related": []
-    }
-  ]
+  "diagnostics": []
 }
 --- stderr ---

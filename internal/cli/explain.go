@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -70,7 +71,7 @@ func runExplain(inv *invocation) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	}
-	s, err := q.c.run(inv, q.pos[1:], prov.StageNone)
+	s, err := q.c.run(inv, q.pos[1:], prov.StageComposed)
 	if err != nil {
 		return 0, err
 	}
@@ -109,7 +110,7 @@ func runTrace(inv *invocation) (int, error) {
 	if *job == "" {
 		return 0, usagef("trace", "trace needs --job NAME")
 	}
-	s, err := q.c.run(inv, q.pos, prov.StageNone)
+	s, err := q.c.run(inv, q.pos, prov.StageComposed)
 	if err != nil {
 		return 0, err
 	}
@@ -122,6 +123,7 @@ func runTrace(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, queryError(err)
 	}
+	t.AddComposed(composedJob(s, *job))
 	if q.format == "json" {
 		data, err := t.JSON()
 		if err != nil {
@@ -135,6 +137,27 @@ func runTrace(inv *invocation) (int, error) {
 	return exitFor(s), nil
 }
 
+// composedJob returns the job's composed value and the variables it
+// receives (keyword.ReceivedVariables), nil when the entry stage did not
+// compose it.
+func composedJob(s *session, name string) (job, received *tree.Node) {
+	comp := s.res.Composed()
+	if comp == nil {
+		return nil, nil
+	}
+	jobs, _ := comp.Get("jobs")
+	if jobs == nil || jobs.Kind() != tree.KindMap {
+		return nil, nil
+	}
+	job, _ = jobs.Get(name)
+	if er := s.res.Entry; er != nil && er.Root != nil {
+		if n := er.Root.Child("jobs").Child(name); n != nil {
+			received = keyword.ReceivedVariables(er.Root, n)
+		}
+	}
+	return job, received
+}
+
 func runWhereUsed(inv *invocation) (int, error) {
 	q, err := parseQuery(inv, "where-used", 1, nil)
 	if err != nil {
@@ -144,7 +167,7 @@ func runWhereUsed(inv *invocation) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	}
-	s, err := q.c.run(inv, q.pos[1:], prov.StageNone)
+	s, err := q.c.run(inv, q.pos[1:], prov.StageComposed)
 	if err != nil {
 		return 0, err
 	}

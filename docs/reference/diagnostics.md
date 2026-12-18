@@ -189,7 +189,37 @@ No code is registered yet: the family is reserved for the slice that implements 
 
 Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `LOG001` | error | Undefined stage | `<job> job: chosen stage <stage> does not exist; available stages are <stages>` |
+| `LOG002` | error | Reserved policy stage | `` <job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies `` |
+| `LOG003` | error | Undefined need | `<job> job: undefined need: <name>` |
+| `LOG004` | error | Need name too long | `` <job> job: need `<name>` name is too long (maximum is 255 characters) `` |
+| `LOG005` | error | Need in a later stage | `<job> job: need <name> is not defined in current or prior stages` |
+| `LOG006` | error | Duplicated need | `<job> has the following needs duplicated: <names>.` |
+| `LOG007` | error | Undefined on_stop job | `<job> job: on_stop job <name> is not defined` |
+| `LOG008` | error | on_stop job without environment | `<job> job: on_stop job <name> does not have environment defined` |
+| `LOG009` | error | on_stop job of another environment | `<job> job: on_stop job <name> have different environment name` |
+| `LOG010` | error | on_stop job without action stop | `<job> job: on_stop job <name> needs to have action stop defined` |
+| `LOG011` | error | Job needs itself | `The pipeline has circular dependencies: self-dependency: <job>` |
+| `LOG012` | error | Circular needs | `The pipeline has circular dependencies: topological sort failed: [<names>]` |
+| `LOG013` | error | Undefined dependency | `<job> job: undefined dependency: <name>` |
+| `LOG014` | error | Dependency in a later stage | `<job> job: dependency <name> is not defined in current or prior stages` |
+
+- **`LOG001`** (`diag.LOGStageUndefined`): A job's stage, written or the implicit `test`, is not in `stages` (`.pre` and `.post` included). GitLab raises at the first logical error: the GitLab view holds only the first, the extended view every one. Upstream: `lib/gitlab/ci/yaml_processor.rb:92`.
+- **`LOG002`** (`diag.LOGStageReserved`): A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies. Upstream: `ee/lib/ee/gitlab/ci/yaml_processor.rb:28`.
+- **`LOG003`** (`diag.LOGNeedUndefined`): A job (or one of its rules) needs a job that is not in the configuration; hidden jobs do not count. An `optional` need is skipped. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
+- **`LOG004`** (`diag.LOGNeedNameTooLong`): A needed job's name is longer than 255 characters (Ci::BuildNeed::MAX_JOB_NAME_LENGTH). Upstream: `lib/gitlab/ci/yaml_processor.rb:158`.
+- **`LOG005`** (`diag.LOGNeedStageOrder`): A needed job's stage comes after the job's, or is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.
+- **`LOG006`** (`diag.LOGNeedDuplicated`): A needs list names a job more than once; checked after every need of the list passed. Upstream: `lib/gitlab/ci/yaml_processor.rb:143`.
+- **`LOG007`** (`diag.LOGOnStopUndefined`): An environment's `on_stop` names a job that is not in the configuration. Upstream: `lib/gitlab/ci/yaml_processor.rb:187`.
+- **`LOG008`** (`diag.LOGOnStopNoEnvironment`): The `on_stop` job has no `environment`. Upstream: `lib/gitlab/ci/yaml_processor.rb:189`.
+- **`LOG009`** (`diag.LOGOnStopEnvironmentName`): The `on_stop` job's environment has a different name. Upstream: `lib/gitlab/ci/yaml_processor.rb:192`.
+- **`LOG010`** (`diag.LOGOnStopAction`): The `on_stop` job's environment does not have `action: stop`. Upstream: `lib/gitlab/ci/yaml_processor.rb:197`.
+- **`LOG011`** (`diag.LOGSelfNeed`): A job reached by Ruby's TSort over the job needs needs itself. Upstream: `lib/gitlab/ci/yaml_processor/dag.rb:27`.
+- **`LOG012`** (`diag.LOGCycle`): The job needs form a cycle: the first strongly connected component of several jobs TSort completes, names in Ruby inspect form. Upstream: `lib/gitlab/ci/yaml_processor/dag.rb:21`.
+- **`LOG013`** (`diag.LOGDependencyUndefined`): A job's `dependencies` names a job that is not in the configuration; hidden jobs do not count. Checked after the job's stage and before its needs. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
+- **`LOG014`** (`diag.LOGDependencyStageOrder`): A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.
 
 ## `RUL`
 

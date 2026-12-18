@@ -211,11 +211,27 @@ extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templat
     include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
     via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
     via         extends .go-template → .base-template (templates/language.yml:3:12)
+GitLab implicit defaults
+  ignore = false
+    inject    ignored? (lib/gitlab/ci/config/entry/job.rb:231-237)
+  job_variables = {}
+    inject    default variables {} (lib/gitlab/ci/config/entry/variables.rb:13-15)
+    via         normalize {Entry::Variables}
+  only = {refs: ["branches", "tags"]}
+    inject    default only: of a job (lib/gitlab/ci/config/entry/policy.rb:14)
+    via         normalize {Entry::ComplexPolicy}
+  root_variables_inheritance = true
+    inject    declared default true (lib/gitlab/ci/config/entry/inherit.rb:19-25)
+  scheduling_type = :stage
+    inject    scheduling_type (lib/gitlab/ci/config/entry/job.rb:210)
+  stage = "test"
+    inject    default stage (lib/gitlab/ci/config/entry/stage.rb:17-19)
 ```
 
 `image` and `extends` are the job's own. `tags` and `script` come from the base through
-`extends build → .go-template → .base-template`. Every value carries a file, a line and a
-column.
+`extends build → .go-template → .base-template`. Every value written in a file carries a
+file, a line and a column. The last group is what GitLab adds when it reads the job: no
+file wrote `stage: test`, GitLab's implicit default did, and the trace names the rule.
 
 ## 7. Ask what `check` says
 
@@ -231,18 +247,16 @@ Extended view
 -------------
   nothing reported
 
-Keyword validation is not implemented in this slice: this configuration is not reported as valid.
+The configuration is valid: every stage ran and nothing out of scope was met.
 ```
 
-and the command exits with status 2 (`echo $?` prints `2`).
+and the command exits with status 0 (`echo $?` prints `0`).
 
-This is not a failure of your project. `check` reports what GitLab would report for the
-stages the tool has built: loading, includes, `extends`, `!reference` and the `.pre`/`.post`
-stages. Both views are empty, so GitLab would find nothing wrong there. But GitLab then
-validates every keyword (is `image` a string, is `tags` a list of strings), and the tool
-does not do that yet: it arrives with the next slice. Until it does, `check` never says
-"valid", and never exits 0, because it has not checked everything a valid configuration
-needs. Exit 2 means "no error found, result incomplete".
+`check` reports what GitLab would report: the GitLab view holds GitLab's own messages, the
+extended view the tool's, with a position for each. Both are empty. The tool says "valid"
+only when it checked everything GitLab checks for this configuration; when it meets
+something it does not check yet (a `rules:if` expression, a `release:` keyword), it lists
+it under "Not checked" and exits 2 instead.
 
 ## What you did
 

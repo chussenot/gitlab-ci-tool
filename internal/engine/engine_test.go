@@ -31,7 +31,7 @@ func gitlabErrors(r *engine.Result) []string {
 // allStages exercises every stage: an include, an extends, a !reference and
 // a stages: list.
 var allStages = source.MemFS{
-	".gitlab-ci.yml": []byte("include: base.yml\nstages: [build]\njob:\n  extends: .base\n  script: !reference [.setup, script]\n"),
+	".gitlab-ci.yml": []byte("include: base.yml\nstages: [build]\njob:\n  extends: .base\n  stage: build\n  script: !reference [.setup, script]\n"),
 	"base.yml":       []byte(".base:\n  image: alpine\n.setup:\n  script: [make]\n"),
 }
 
@@ -44,7 +44,7 @@ func TestStagesRunInGitLabOrder(t *testing.T) {
 	for _, s := range r.Snapshots {
 		order = append(order, s.Stage)
 	}
-	want := []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged}
+	want := []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageComposed}
 	if len(order) != len(want) {
 		t.Fatalf("snapshots %v, want %v", order, want)
 	}
@@ -64,11 +64,12 @@ func TestStagesRunInGitLabOrder(t *testing.T) {
 		stage prov.Stage
 		want  string
 	}{
-		{prov.StageLoaded, `{include: "base.yml", stages: ["build"], job: {extends: ".base", script: !reference [".setup", "script"]}}`},
-		{prov.StageIncluded, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {extends: ".base", script: !reference [".setup", "script"]}}`},
-		{prov.StageExtended, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {image: "alpine", extends: ".base", script: !reference [".setup", "script"]}}`},
-		{prov.StageReferenced, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {image: "alpine", extends: ".base", script: ["make"]}}`},
-		{prov.StageMerged, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: [".pre", "build", ".post"], job: {image: "alpine", extends: ".base", script: ["make"]}}`},
+		{prov.StageLoaded, `{include: "base.yml", stages: ["build"], job: {extends: ".base", stage: "build", script: !reference [".setup", "script"]}}`},
+		{prov.StageIncluded, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {extends: ".base", stage: "build", script: !reference [".setup", "script"]}}`},
+		{prov.StageExtended, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {image: "alpine", extends: ".base", stage: "build", script: !reference [".setup", "script"]}}`},
+		{prov.StageReferenced, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: ["build"], job: {image: "alpine", extends: ".base", stage: "build", script: ["make"]}}`},
+		{prov.StageMerged, `{".base": {image: "alpine"}, ".setup": {script: ["make"]}, stages: [".pre", "build", ".post"], job: {image: "alpine", extends: ".base", stage: "build", script: ["make"]}}`},
+		{prov.StageComposed, `{stages: [".pre", "build", ".post"], variables: {}, workflow: {rules: nil, name: nil, auto_cancel: nil}, jobs: {job: {name: :job, stage: "build", extends: ".base", job_variables: {}, root_variables_inheritance: true, only: {refs: ["branches", "tags"]}, script: ["make"], image: {name: "alpine"}, ignore: false, scheduling_type: :stage}}}`},
 	} {
 		if got := snap(c.stage); got != c.want {
 			t.Errorf("%s:\n got %s\nwant %s", c.stage, got, c.want)
@@ -215,5 +216,59 @@ func TestDeterministic(t *testing.T) {
 	b := run(t, allStages, engine.Options{}).Merged()
 	if !tree.Equal(a, b) || a.String() != b.String() {
 		t.Error("two runs differ")
+	}
+}
+
+// TestEntryAndLogicStages: stage 6 runs after merged only when stages 1–5
+// report no GitLab-view error; its raise fails the run like a stage 1–5
+// error; a logical error leaves merged; the in-place rewrites are in Merged
+// only, with stage-6 derivations.
+func TestEntryAndLogicStages(t *testing.T) {
+	for _, c := range []struct {
+		name, src string
+		failed    bool
+		exit      int
+		errors    []string
+	}{
+		{"include error first", "include: missing.yml\na:\n  script: x\n  foo: 1\n", true, diag.ExitInvalid,
+			[]string{"Local file `missing.yml` does not exist!"}},
+		{"inherit conflict raises", "image: a\ndefault:\n  image: b\nj:\n  script: x\n", true, diag.ExitInvalid,
+			[]string{"image is defined in top-level and `default:` entry"}},
+		{"entry error", "a:\n  script: x\n  when: bogus\n", false, diag.ExitInvalid,
+			[]string{"jobs:a when should be one of: on_success, on_failure, always, manual, delayed"}},
+		{"logical error", "stages: [build]\na:\n  script: [echo]\n", false, diag.ExitInvalid,
+			[]string{"a job: chosen stage test does not exist; available stages are .pre, build, .post"}},
+		{"valid", "build:\n  script: [echo]\n", false, diag.ExitValid, nil},
+		{"expression not checked", "a:\n  script: [echo]\n  rules: [{if: '$X == \"1\"'}]\n", false, diag.ExitIncomplete, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src)}, engine.Options{})
+			if r.Failed() != c.failed || r.ExitCode != c.exit || strings.Join(gitlabErrors(r), "\n") != strings.Join(c.errors, "\n") {
+				t.Fatalf("failed=%v exit=%d errors=%q, want %v %d %q", r.Failed(), r.ExitCode, gitlabErrors(r), c.failed, c.exit, c.errors)
+			}
+			if c.failed != (r.Merged() == nil) {
+				t.Errorf("merged %v with failed=%v", r.Merged(), c.failed)
+			}
+			for _, d := range r.Diags.All() {
+				if c.name == "include error first" && d.Code.Mnemonic() == "KEY" {
+					t.Errorf("KEY diagnostic after an include error: %v", d)
+				}
+			}
+		})
+	}
+}
+
+func TestMergedRewrites(t *testing.T) {
+	src := "a:\n  script: x\n  retry: {max: 1, when: always}\n"
+	r := run(t, source.MemFS{".gitlab-ci.yml": []byte(src)}, engine.Options{})
+	if got, want := r.Merged().String(), `{a: {script: "x", retry: {max: 1, when: ["always"]}}}`; got != want {
+		t.Errorf("merged %s, want %s", got, want)
+	}
+	if m, _ := r.Snapshot(prov.StageMerged); !strings.Contains(m.String(), `when: "always"`) {
+		t.Errorf("the merged snapshot holds a rewrite: %s", m)
+	}
+	r = run(t, source.MemFS{".gitlab-ci.yml": []byte(src + "  stage: 1\n")}, engine.Options{})
+	if got := r.Merged().String(); !strings.Contains(got, `when: "always"`) {
+		t.Errorf("merged rewritten although stage 6 has an error: %s", got)
 	}
 }

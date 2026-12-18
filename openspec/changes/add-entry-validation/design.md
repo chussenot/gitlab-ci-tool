@@ -34,9 +34,8 @@ Constraints:
 **Non-Goals:**
 
 - Stage 7 (`parallel`, `parallel:matrix`, the normaliser's errors), `Result#builds`, and the
-  stage-8 checks of later-slice keywords (`dependencies`, `trigger:include` jobs,
-  `pages:publish`, `identity`): slice 3. The four stage-8 checks of the core keywords are in
-  this slice (D1).
+  stage-8 checks of later-slice keywords (`trigger:include` jobs, `pages:publish`,
+  `identity`): slice 3. The five stage-8 checks of the core keywords are in this slice (D1).
 - The keywords of slice 3 (`release`, `pages`, `publish`, `id_tokens`, `hooks`,
   `secrets`, `identity`, `dast_configuration`, `coverage`, `dependencies`, `trigger`
   content, `parallel`, `manual_confirmation`, `run`, `inputs`) beyond reporting them.
@@ -49,7 +48,7 @@ Constraints:
 
 ## Decisions
 
-### D1. `check` exits 0 once the four stage-8 checks of the core keywords pass
+### D1. `check` exits 0 once the stage-8 checks of the core keywords pass
 
 GitLab's `valid` is `YamlProcessor::Result#valid?`: once `Config` is valid,
 `run_logical_validations!` (`lib/gitlab/ci/yaml_processor.rb:28-32,64-75`) can still fail
@@ -59,7 +58,9 @@ These are all reachable with core keywords alone (a job's implicit `stage: test`
 those four checks in this slice (bead `gct-auo.8`, spec `logical-validation`): the stage
 exists and is not an EE reserved policy stage, needed jobs exist in the same or an earlier
 stage and are not duplicated, an `on_stop` job exists and stops the same environment, and
-`needs` has no cycle. Stage 7 needs no port for this: `Config::Normalizer` returns the jobs
+`needs` has no cycle. A fifth, `dependencies` (depended jobs exist in the same or an earlier
+stage), was added by a later owner decision (bead `gct-auo.13`): without it `check` could not
+answer for any job that lists `dependencies`. Stage 7 needs no port for this: `Config::Normalizer` returns the jobs
 unchanged when no job has `parallel` and `ci_check_limits_during_job_normalization` is off
 (its upstream default, read from the profile).
 
@@ -76,7 +77,7 @@ by: `rules:if` and `only:variables` expression syntax; Onigmo regexps (`rules:ch
 `parallel`).
 Alternatives rejected: never exit 0 in this slice, saying that entry validation passed and
 logical validation is not implemented (the earlier version of this decision): correct, but
-`check` would be useless for exactly the configurations the slice supports, and the four
+`check` would be useless for exactly the configurations the slice supports, and the
 checks are small and already have mined cases. Exit 0 on a valid entry stage alone: it
 reports "valid" for configurations GitLab rejects.
 

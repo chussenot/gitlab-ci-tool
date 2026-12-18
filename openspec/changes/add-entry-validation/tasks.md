@@ -54,7 +54,7 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 9. Emulate the in-place value rewrites (gct-auo.1)
 
-- [ ] 9.1 Apply the `artifacts:reports`, `retry` and `allow_failure:exit_codes` rewrites to the GitLab-view `merged` when stage 6 is valid, with `normalize` derivations, and remove `internal/entryrewrite`'s guard; verify the recorded case and that the 40 withheld templates compare on `merged`
+- [x] 9.1 Apply the `artifacts:reports`, `retry` and `allow_failure:exit_codes` rewrites to the GitLab-view `merged` when stage 6 is valid, with `normalize` derivations, and remove `internal/entryrewrite`'s guard; verify the recorded case and that the 40 withheld templates compare on `merged`
 
 ## 10. Calibrate tier 1 against tier 2 (gct-5na)
 
@@ -62,15 +62,16 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 11. Implement the stage-8 checks of the core keywords (gct-auo.8)
 
-- [ ] 11.1 Port the stage, needs and environment checks of `YamlProcessor#run_logical_validations!` (with the EE reserved-stage check) into `internal/logic`, first error in the GitLab view and every error in the extended view as `LOG` diagnostics; verify the `logic.stages`, `logic.needs` and `logic.environment` cases of slice 2, messages byte-exact
-- [ ] 11.2 Port `YamlProcessor::Dag` (Ruby `TSort`: self-dependency, then the first strongly connected component in push order); verify the `logic.dag` cases and the scenarios of the `logical-validation` spec
-- [ ] 11.3 Report the stage-8 checks of later-slice keywords through their stage-6 `TOOL` diagnostics and mark `LOG` diagnostics not certain after any `TOOL`; verify a `dependencies` case exits 2 and a `rules:if` case reports its need error as not certain
+- [x] 11.1 Port the stage, needs and environment checks of `YamlProcessor#run_logical_validations!` (with the EE reserved-stage check) into `internal/logic`, first error in the GitLab view and every error in the extended view as `LOG` diagnostics; verify the `logic.stages`, `logic.needs` and `logic.environment` cases of slice 2, messages byte-exact
+- [x] 11.2 Port `YamlProcessor::Dag` (Ruby `TSort`: self-dependency, then the first strongly connected component in push order); verify the `logic.dag` cases and the scenarios of the `logical-validation` spec
+- [x] 11.3 Report the stage-8 checks of later-slice keywords through their stage-6 `TOOL` diagnostics and mark `LOG` diagnostics not certain after any `TOOL`; verify a `dependencies` case exits 2 and a `rules:if` case reports its need error as not certain
+- [x] 11.4 Port `validate_job_dependencies!` (gct-auo.13): undefined dependency and stage order, after the stage check and before the needs check, and remove its `TOOL`; verify the four recorded dependency errors and the two valid cases match GitLab exactly and a dependency on a `parallel` job stays not certain
 
 ## 12. Wire stage 6 into the engine and the CLI (gct-mn1)
 
-- [ ] 12.1 Run stages 6 and 8 in the engine after `merged`, register the `KEY` and `LOG` codes and regenerate the diagnostics page; verify provenance invariants on every case
-- [ ] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
-- [ ] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
+- [x] 12.1 Run stages 6 and 8 in the engine after `merged`, register the `KEY` and `LOG` codes and regenerate the diagnostics page; verify provenance invariants on every case
+- [x] 12.2 Implement `dump --stage composed`, the wording and exit codes of `check` (0 only when every stage ran and nothing was out of scope), and the exit codes of `dump`, `trace` and `explain`; verify a golden per exit code
+- [x] 12.3 Compare `warnings`, `composed`, `errors` and `valid` in the runner, with the pass-at-O2 status; verify the slice-2 results in the generated matrix
 
 ## 12b. Implement check --format gitlab (gct-auo.9)
 

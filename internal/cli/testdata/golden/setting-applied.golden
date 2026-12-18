@@ -8,5 +8,5 @@ Extended view
 -------------
   .gitlab-ci.yml:3:5: error INC004: more than 1 includes: ci/b.yml is include number 2 (include chain: .gitlab-ci.yml → ci/b.yml)
 
-Keyword validation is not implemented in this slice: this configuration is not reported as valid.
+The configuration is invalid.
 --- stderr ---

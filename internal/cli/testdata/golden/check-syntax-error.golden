@@ -8,5 +8,5 @@ Extended view
 -------------
   .gitlab-ci.yml:3:1: error YAML001: (<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11
 
-Keyword validation is not implemented in this slice: this configuration is not reported as valid.
+The configuration is invalid.
 --- stderr ---

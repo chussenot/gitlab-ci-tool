@@ -20,9 +20,111 @@ const (
 	SourceReference = "reference"
 	// SourceInjected: synthesised (inject, policy-inject).
 	SourceInjected = "injected"
+	// SourceDefault: added by the entry stage, inherited from default: (or
+	// a top-level global moved into it).
+	SourceDefault = "default"
+	// SourceVariables: added by the entry stage, a global variable the job
+	// receives.
+	SourceVariables = "variables"
+	// SourceImplicit: added by the entry stage, a GitLab implicit default.
+	SourceImplicit = "implicit"
 )
 
-var sourceRank = map[string]int{SourceOwn: 0, SourceInclude: 1, SourceExtends: 2, SourceReference: 3, SourceInjected: 4}
+var sourceRank = map[string]int{SourceOwn: 0, SourceInclude: 1, SourceExtends: 2, SourceReference: 3, SourceInjected: 4,
+	SourceDefault: 5, SourceVariables: 6, SourceImplicit: 7}
+
+// AddComposed lists, after the keys written in the merged job, the keys the
+// entry stage adds to it: from job (the job's composed value), each key the
+// merged job does not have whose value is inherited from default: or is a
+// GitLab implicit default, and from received (keyword.ReceivedVariables'
+// list of {key, value, ...}) each global variable the job receives and does
+// not set. Within a source, keys are sorted by name. Values the entry stage
+// reshapes from what the job wrote (its name) are not listed.
+func (t *JobTrace) AddComposed(job, received *tree.Node) {
+	have := map[string]bool{}
+	for _, gr := range t.Groups {
+		for _, en := range gr.Entries {
+			if segs := en.Key.Segments(); len(segs) > 0 && !segs[0].IsIndex() {
+				have[segs[0].Key()] = true
+			}
+		}
+	}
+	var added []Entry
+	var sources []string
+	add := func(source string, key prov.Path, v *tree.Node) {
+		added = append(added, Entry{Path: t.Path.Join(key), Key: key, Kind: v.Kind().String(), Value: valueText(v),
+			Enclosing: []Enclosing{}, Derived: t.graph.describe(v.Derivation())})
+		sources = append(sources, source)
+	}
+	if job != nil && job.Kind() == tree.KindMap {
+		for k, v := range job.Map().All() {
+			if name := tree.KeyString(k); !have[name] {
+				if src := addedSource(v.Derivation()); src == SourceDefault || src == SourceImplicit {
+					add(src, prov.KeyPath(name), v)
+				}
+			}
+		}
+	}
+	if received != nil && received.Kind() == tree.KindSeq {
+		for _, it := range received.ItemSlice() {
+			k, _ := it.Get("key")
+			v, _ := it.Get("value")
+			if k == nil || v == nil || len(it.Derivation().Shadowed()) > 0 || addedSource(it.Derivation()) != SourceVariables {
+				continue // the job's own variable
+			}
+			if key := prov.KeyPath("variables").Key(tree.KeyString(k)); !t.has(key) {
+				add(SourceVariables, key, v.WithDerivation(it.Derivation()))
+			}
+		}
+	}
+	for _, src := range []string{SourceDefault, SourceVariables, SourceImplicit} {
+		gr := Group{Source: src, Chain: []ExtendsLink{}, Entries: []Entry{}}
+		for i, en := range added {
+			if sources[i] == src {
+				gr.Entries = append(gr.Entries, en)
+			}
+		}
+		sort.SliceStable(gr.Entries, func(a, b int) bool { return gr.Entries[a].Key.Dotted() < gr.Entries[b].Key.Dotted() })
+		if len(gr.Entries) > 0 {
+			t.Groups = append(t.Groups, gr)
+		}
+	}
+}
+
+// has reports whether the trace lists the leaf at key or one below it.
+func (t *JobTrace) has(key prov.Path) bool {
+	for _, gr := range t.Groups {
+		for _, en := range gr.Entries {
+			if en.Key.Dotted() == key.Dotted() || strings.HasPrefix(en.Key.Dotted(), key.Dotted()+".") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// addedSource is the source of a value the entry stage added: the outermost
+// default, inherit-variables or inject operation, looking through joins and
+// single-input steps; "" when the value comes from what was written.
+func addedSource(d *prov.Derivation) string {
+	for d != nil {
+		switch d.Op() {
+		case prov.OpDefault:
+			return SourceDefault
+		case prov.OpInheritVariables:
+			return SourceVariables
+		case prov.OpInject:
+			return SourceImplicit
+		case prov.OpParse:
+			return ""
+		}
+		if len(d.Inputs()) == 0 {
+			return ""
+		}
+		d = d.Inputs()[0]
+	}
+	return ""
+}
 
 // JobTrace is every leaf of one job with its history, grouped by source.
 type JobTrace struct {

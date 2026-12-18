@@ -60,3 +60,17 @@ KEY014 KEYInvalid
 KEY015 KEYUnknownShape
 KEY016 KEYWarning
 KEY017 KEYInheritConflict
+LOG001 LOGStageUndefined
+LOG002 LOGStageReserved
+LOG003 LOGNeedUndefined
+LOG004 LOGNeedNameTooLong
+LOG005 LOGNeedStageOrder
+LOG006 LOGNeedDuplicated
+LOG007 LOGOnStopUndefined
+LOG008 LOGOnStopNoEnvironment
+LOG009 LOGOnStopEnvironmentName
+LOG010 LOGOnStopAction
+LOG011 LOGSelfNeed
+LOG012 LOGCycle
+LOG013 LOGDependencyUndefined
+LOG014 LOGDependencyStageOrder
