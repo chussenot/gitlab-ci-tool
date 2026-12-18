@@ -85,8 +85,9 @@ $ gitlab-ci-tool check --format gitlab
 | 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
 | 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
 
-`dump --stage merged` prints nothing when the GitLab view holds an error: GitLab has no
-merged configuration then.
+`dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
+error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
+the merged configuration and exits 1.
 
 ## What `check` does not check
 
