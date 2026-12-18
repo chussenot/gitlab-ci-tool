@@ -61,7 +61,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `header.spec` | `spec:` header validation | Not implemented | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Not implemented | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Not implemented | slice 4 |
-| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Composition matches, validation pending (2 of 2 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Composition matches, validation pending (2 of 2 cases match so far, errors, jobs, stages, valid not compared yet) | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Not implemented | slice 4 |
 | `interp.limits` | Block count, node count, node size, interpolated size | Not implemented | slice 4 |
 | `spec.include` | Header-level includes for inputs | Not implemented | slice 4 |
@@ -70,12 +70,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (64 of 65 cases pass, 42 at O2; 1 of 65 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass, 10 at O2; needs a valid and an invalid case) | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
-| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Partial (9 of 10 cases pass, 7 at O2; 1 of 10 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `include.local.wildcard` | `*`, `**` in local paths (`File.fnmatch`) | Implemented at O2 (stages, jobs not compared yet) | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Not implemented | slice 4 |
 | `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Not implemented | slice 4 |
 | `include.inputs` | `include:inputs` | Not implemented | slice 4 |
@@ -106,9 +106,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Composition matches, validation pending (1 of 1 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Partial (1 of 1 cases pass, 1 at O2; needs a valid and an invalid case) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Partial (1 of 1 cases pass, 1 at O2; needs a valid and an invalid case) | slice 2 |
-| `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Partial (31 of 33 cases pass, 30 at O2; 2 of 33 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
 | `keyword.core` | `script` family, `stage(s)`, `image`, `services`, `variables`, `cache`, `artifacts`, `tags`, `timeout`, `retry`, `interruptible`, `environment`, `when`, `allow_failure`, `needs`, `rules`, `workflow`, `only`/`except` (structure) | Partial (743 of 777 cases pass, 741 at O2; 34 of 777 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
@@ -124,7 +124,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.cache` | `cache:` single and list, `key` (`files`, `prefix`), `paths`, `policy`, `when`, `unprotect`, `fallback_keys` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.artifacts` | `artifacts:` `paths`, `exclude`, `expire_in`, `name`, `untracked`, `when`, `reports`, `expose_as` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.environment` | `environment:` string and hash, `name`, `url`, `action`, `on_stop`, `deployment_tier`, `kubernetes` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
-| `keyword.core.default` | `default:` allowed keys and structure | Partial (31 of 33 cases pass, 30 at O2; 2 of 33 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.default` | `default:` allowed keys and structure | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.script` | `script`, `before_script`, `after_script` structure | Partial (179 of 187 cases pass, 178 at O2; 8 of 187 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.tags` | `tags:` structure | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 | `keyword.core.timeout` | `timeout:` duration (ChronicDuration) | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
@@ -135,17 +135,17 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Partial (19 of 20 cases pass, 19 at O2; 1 of 20 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Partial (6 of 11 cases pass, 6 at O2; 5 of 11 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (44 of 59 cases pass, 44 at O2; 15 of 59 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
-| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (171 of 432 cases pass, 166 at O2; 261 of 432 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.other` | `release`, `pages`, `id_tokens`, `hooks`, `secrets`, `coverage`, `dependencies`, `trigger`, `parallel`, `publish`, `manual_confirmation`, `run`, … | Partial (362 of 432 cases pass, 357 at O2; 70 of 432 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 
 ### Normalisation and logical validation (stages 7–8)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `normalize.parallel` | `parallel: N` | Partial (3 of 22 cases pass, 3 at O2; 19 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
-| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Composition matches, validation pending (44 of 44 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `normalize.parallel` | `parallel: N` | Partial (12 of 22 cases pass, 12 at O2; 10 of 22 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
+| `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Partial (19 of 44 cases pass, 19 at O2; 25 of 44 cases match so far, errors, jobs, stages, valid not compared yet) | slice 3 |
 | `logic.stages` | Job stage must exist and not be a reserved policy stage | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Partial (55 of 89 cases pass, 55 at O2; 34 of 89 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
-| `logic.environment` | `on_stop`, `pages:publish` checks | Partial (11 of 16 cases pass, 11 at O2; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`pages:publish`: slice 3) |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (57 of 89 cases pass, 57 at O2; 32 of 89 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.environment` | `on_stop`, `pages:publish` checks | Implemented at O2 (stages, jobs not compared yet) | slice 2 (`pages:publish`: slice 3) |
 | `logic.dag` | Circular `needs` | Implemented at O2 (stages, jobs not compared yet) | slice 2 |
 
 ### Pipeline-creation simulation (`simulate`, needs a context)
@@ -164,7 +164,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (39 of 134 cases pass, 39 at O2; 77 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
+| `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Partial (40 of 134 cases pass, 40 at O2; 76 of 134 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
 

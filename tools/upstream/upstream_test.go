@@ -198,3 +198,33 @@ func TestGemAndVerbatimSources(t *testing.T) {
 		t.Errorf("want 3 problems (unpinned version, malformed gem path, changed copy), got %v", probs)
 	}
 }
+
+func TestInventory(t *testing.T) {
+	root, gl := t.TempDir(), t.TempDir()
+	for p, body := range map[string]string{
+		filepath.Join(root, "tools/upstream/unsupported-entries.txt"): "# c\nee/lib/gitlab/ci/config/entry/x.rb | EE, later\nlib/gitlab/ci/config/entry/a.rb | stale\nee/lib/gitlab/ci/config/entry/y.rb\n",
+		filepath.Join(gl, "lib/gitlab/ci/config/entry/a.rb"):          "",
+		filepath.Join(gl, "lib/gitlab/ci/config/entry/new.rb"):        "",
+		filepath.Join(gl, "ee/lib/gitlab/ci/config/entry/x.rb"):       "",
+	} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := ParseMap(strings.NewReader("version: 1\nentries:\n  - go: internal/p/p.go\n    upstream:\n      - path: lib/gitlab/ci/config/entry/a.rb\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	probs := strings.Join(Inventory(root, gl, m), "\n")
+	for _, want := range []string{"a.rb is ported", "y.rb\" needs a reason", "entry/new.rb is neither ported", "y.rb is not an entry file"} {
+		if !strings.Contains(probs, want) {
+			t.Errorf("missing %q in\n%s", want, probs)
+		}
+	}
+	if strings.Contains(probs, "x.rb") && !strings.Contains(probs, "y.rb") {
+		t.Errorf("x.rb is listed and present: %s", probs)
+	}
+}

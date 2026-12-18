@@ -1,7 +1,7 @@
 // Command upstream keeps docs/upstream-map.yaml honest: the map from Go files
 // to the GitLab files they reproduce at the pinned commit (architecture.md §10).
 //
-//	upstream check [--gitlab DIR]       every mapped Go path and upstream file exists
+//	upstream check [--gitlab DIR]       every mapped Go path and upstream file exists; every entry class of the pin is mapped or listed as unsupported
 //	upstream diff --gitlab DIR OLD NEW  mapped upstream files changed between two commits
 //
 // It runs from anywhere inside the repository and uses the standard library only.
@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -389,6 +390,71 @@ func Check(root, gitlabDir string, m *Map) []string {
 	return probs
 }
 
+// entryDirs are the directories of the pin that hold entry classes: CE's and
+// the two EE ones (their file names only are read).
+var entryDirs = []string{"lib/gitlab/ci/config/entry", "ee/lib/ee/gitlab/ci/config/entry", "ee/lib/gitlab/ci/config/entry"}
+
+// Inventory checks the entry classes of the pin (architecture.md §10): every
+// path of unsupported-entries.txt has a reason and is not also mapped, and,
+// when gitlabDir is not empty, every entry file of the pin is mapped or listed
+// there. Nothing is read from the files themselves.
+func Inventory(root, gitlabDir string, m *Map) []string {
+	const file = "tools/upstream/unsupported-entries.txt"
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+	if err != nil {
+		return []string{err.Error()}
+	}
+	mapped := map[string]bool{}
+	for _, p := range m.UpstreamPaths() {
+		mapped[p] = true
+	}
+	var probs []string
+	listed := map[string]bool{}
+	for i, line := range strings.Split(string(data), "\n") {
+		if !meaningful(line) {
+			continue
+		}
+		path, reason, ok := strings.Cut(line, " | ")
+		path = strings.TrimSpace(path)
+		switch {
+		case !ok || strings.TrimSpace(reason) == "":
+			probs = append(probs, fmt.Sprintf("%s:%d: %q needs a reason after \" | \"", file, i+1, path))
+		case mapped[path]:
+			probs = append(probs, fmt.Sprintf("%s:%d: %s is ported (listed in docs/upstream-map.yaml): delete the line", file, i+1, path))
+		}
+		listed[path] = true
+	}
+	if gitlabDir == "" {
+		return probs
+	}
+	found := map[string]bool{}
+	for _, dir := range entryDirs {
+		_ = filepath.WalkDir(filepath.Join(gitlabDir, filepath.FromSlash(dir)), func(p string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".rb") {
+				rel, _ := filepath.Rel(gitlabDir, p)
+				found[filepath.ToSlash(rel)] = true
+			}
+			return nil
+		})
+	}
+	var missing []string
+	for p := range found {
+		if !mapped[p] && !listed[p] {
+			missing = append(missing, p)
+		}
+	}
+	sort.Strings(missing)
+	for _, p := range missing {
+		probs = append(probs, "entry class "+p+" is neither ported (docs/upstream-map.yaml) nor listed with a reason in "+file)
+	}
+	for p := range listed {
+		if !found[p] {
+			probs = append(probs, file+": "+p+" is not an entry file of "+gitlabDir)
+		}
+	}
+	return probs
+}
+
 // ChangedFiles lists the mapped upstream files that differ between two commits of the checkout.
 // gemRE is a gem file: gem:<name>-<version>/<path inside the gem>.
 var gemRE = regexp.MustCompile(`^([A-Za-z0-9_.-]+)-([0-9][0-9A-Za-z.]*)/(\S+)$`)
@@ -547,6 +613,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		probs = append(probs, Check(root, gitlab, m)...)
+		probs = append(probs, Inventory(root, gitlab, m)...)
 		for _, p := range probs {
 			fmt.Fprintln(stderr, "upstream: "+p)
 		}

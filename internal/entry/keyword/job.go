@@ -14,9 +14,8 @@ import (
 
 const jobUpstream = "lib/gitlab/ci/config/entry/job.rb"
 
-// laterSlice is the class of a job keyword of a later slice (hooks,
-// coverage, release, parallel, id_tokens, publish, pages, inputs and EE's
-// dast_configuration, identity and secrets): reported, not checked.
+// laterSlice is the class of a job keyword of a later slice (parallel and
+// EE's dast_configuration, identity and secrets): reported, not checked.
 var laterSlice = entry.Unsupported("keyword.other")
 
 // jobAllowedWhen is Job::ALLOWED_WHEN.
@@ -64,14 +63,13 @@ var Job = &entry.Def{
 		entry.Validates("publish", entry.Absence().WithMessage("can only be used within a `pages` job")).
 			Unless(func(n *entry.Node) bool { return isKind(n.Config(), tree.KindMap) && pagesJob(n) }),
 		entry.Validate(jobDependenciesInNeeds).On(entry.Composed),
-		// The `inputs` check (Ci::Inputs::Builder) reads inputs_value, a
-		// keyword of a later slice reported by its own TOOL diagnostic.
+		entry.Validate(jobInputsBuilt).On(entry.Composed),
 	),
 	Children: append(processableChildren(),
 		entry.Child{Key: "before_script", Def: Commands, Inherit: true},
 		entry.Child{Key: "script", Def: Commands},
 		entry.Child{Key: "after_script", Def: Commands, Inherit: true},
-		entry.Child{Key: "hooks", Def: laterSlice, Inherit: true},
+		entry.Child{Key: "hooks", Def: Hooks, Inherit: true},
 		entry.Child{Key: "cache", Def: Caches, Inherit: true},
 		entry.Child{Key: "image", Def: Image, Inherit: true},
 		entry.Child{Key: "services", Def: Services, Inherit: true},
@@ -80,14 +78,14 @@ var Job = &entry.Def{
 		entry.Child{Key: "tags", Def: Tags, Inherit: true},
 		entry.Child{Key: "artifacts", Def: Artifacts, Inherit: true},
 		entry.Child{Key: "needs", Def: Needs, Metadata: map[string]any{"allowed_needs": []string{"job", "cross_dependency"}}},
-		entry.Child{Key: "coverage", Def: laterSlice},
-		entry.Child{Key: "release", Def: laterSlice},
-		entry.Child{Key: "parallel", Def: laterSlice},
+		entry.Child{Key: "coverage", Def: Coverage},
+		entry.Child{Key: "release", Def: Release},
+		entry.Child{Key: "parallel", Def: Parallel},
 		entry.Child{Key: "allow_failure", Def: AllowFailure},
-		entry.Child{Key: "id_tokens", Def: laterSlice, Inherit: true},
-		entry.Child{Key: "publish", Def: laterSlice},
-		entry.Child{Key: "pages", Def: laterSlice},
-		entry.Child{Key: "inputs", Def: laterSlice},
+		entry.Child{Key: "id_tokens", Def: IDTokens, Inherit: true},
+		entry.Child{Key: "publish", Def: Publish},
+		entry.Child{Key: "pages", Def: Pages},
+		entry.Child{Key: "inputs", Def: JobInputs},
 		entry.Child{Key: "dast_configuration", Def: laterSlice}, // EE
 		entry.Child{Key: "identity", Def: laterSlice},           // EE
 		entry.Child{Key: "secrets", Def: laterSlice},            // EE
@@ -96,6 +94,24 @@ var Job = &entry.Def{
 	Inherit: processableInherit,
 	After:   processableAfter,
 	Value:   jobValue,
+}
+
+// jobInputsBuilt is Job's `validate on: :composed` that builds the inputs:
+// more than 50 are an error; otherwise Ci::Inputs::Builder checks each
+// default against its type, which the tool leaves to the input typing of
+// slice 4 (a TOOL diagnostic).
+func jobInputsBuilt(v *entry.V) {
+	if !v.Defined("inputs") {
+		return
+	}
+	iv := v.ChildValue("inputs")
+	switch {
+	case iv == nil: // inputs_value is nil: GitLab builds no inputs
+	case iv.Len() > 50:
+		v.Add("inputs", "has too many entries (maximum 50)")
+	default:
+		v.Check("inputs", entry.Skip("inputs.types", "the input typing (types, defaults, options and regexps)"))
+	}
 }
 
 // jobDependenciesInNeeds is Job's first `validate on: :composed`: the

@@ -1,0 +1,6 @@
+a:
+  script: [echo]
+  inputs:
+    n:
+      type: number
+      default: 1

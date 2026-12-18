@@ -75,11 +75,16 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 			"the normaliser's needs size limit (feature flag ci_check_limits_during_job_normalization) is not checked")
 	}
 	for i := range c.jobs {
+		c.expandedByNormalizer(&c.jobs[i])
+	}
+	for i := range c.jobs {
 		j := &c.jobs[i]
 		c.validateStage(j)
 		c.validateDependencies(j)
 		c.validateNeeds(j)
+		c.validateDynamicChildPipelineDependencies(j)
 		c.validateEnvironment(j)
+		c.validatePagesPublish(j)
 	}
 	c.checkCircularDependencies()
 
@@ -91,6 +96,25 @@ func Validate(res *entry.Result) []diag.Diagnostic {
 		}
 	}
 	return c.out
+}
+
+// expandedByNormalizer reports a job `parallel` expands, or a need that
+// selects the rows of a matrix: the normaliser (stage 7) renames those jobs
+// and rewrites the needs and dependencies that point at them, so what follows
+// is not certain. shortcut: reported as TOOL until stage 7 is implemented.
+func (c *checker) expandedByNormalizer(j *job) {
+	if p := get(j.value, "parallel"); p != nil {
+		c.tool(prov.StageNormalized, j.path.Key("parallel"), spanOf(p, j.cfg), "normalize.parallel",
+			"`parallel` expands this job, which the normaliser (stage 7) does not do yet: its name, needs and dependencies are not checked after expansion")
+		return
+	}
+	for i, n := range items(get(get(j.value, "needs"), "job")) {
+		if p := get(n, "parallel"); p != nil {
+			c.tool(prov.StageNormalized, j.path.Key("needs").Index(i).Key("parallel"), spanOf(p, j.cfg), "normalize.matrix",
+				"a need's `parallel:matrix` selects expanded jobs, which the normaliser (stage 7) does not do yet")
+			return
+		}
+	}
 }
 
 // validateStage is validate_job_stage!, with EE's reserved-stage check.
@@ -122,6 +146,24 @@ func (c *checker) validateDependencies(j *job) {
 	for i, d := range items(deps) {
 		if !c.validateDependency(j, rubyToS(d), d, at.Index(i), "dependency", false) {
 			return
+		}
+	}
+}
+
+// validateDynamicChildPipelineDependencies is
+// validate_dynamic_child_pipeline_dependencies!: the `job` of each `artifact`
+// include of a trigger is a dependency.
+func (c *checker) validateDynamicChildPipelineDependencies(j *job) {
+	inc := get(get(j.value, "trigger"), "include")
+	if inc == nil {
+		return
+	}
+	at := j.path.Key("trigger").Key("include")
+	for i, it := range items(inc) { // Array(includes): a Hash or a String gives no Hash item
+		if dep := get(it, "job"); truthy(dep) {
+			if !c.validateDependency(j, rubyToS(dep), dep, at.Index(i).Key("job"), "dependency", false) {
+				return
+			}
 		}
 	}
 }
@@ -226,6 +268,19 @@ func (c *checker) validateEnvironment(j *job) {
 		return
 	}
 	c.errorAt(diag.LOGOnStopAction, at, sp, "%s job: on_stop job %s needs to have action stop defined", j.name, onStop)
+}
+
+// validatePagesPublish is validate_job_pages_publish!.
+func (c *checker) validatePagesPublish(j *job) {
+	pages := get(j.value, "pages")
+	if pages == nil || pages.Map() == nil {
+		return
+	}
+	_, hasPublish := j.value.Get("publish")
+	if _, nested := pages.Get("publish"); hasPublish && nested {
+		c.errorAt(diag.LOGPagesPublish, j.path.Key("pages"), spanOf(pages, j.cfg),
+			"%s job: use either %s:publish or %s:pages:publish", j.name, j.name, j.name)
+	}
 }
 
 // stageIndex is @stages.index(stage), -1 for nil.

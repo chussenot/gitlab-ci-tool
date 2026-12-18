@@ -164,6 +164,8 @@ const (
 	LOGDependencyUndefined Code = "LOG013"
 	// LOGDependencyStageOrder: a job's dependency is in a later stage, or in none.
 	LOGDependencyStageOrder Code = "LOG014"
+	// LOGPagesPublish: a pages job sets both `publish` and `pages:publish`.
+	LOGPagesPublish Code = "LOG015"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -661,6 +663,13 @@ var registry = []Info{
 		Description: "A job named in `dependencies` is in a later stage than the job, or its stage is not one of the stages.",
 		GitLab:      "<job> job: dependency <name> is not defined in current or prior stages",
 		Upstream:    "lib/gitlab/ci/yaml_processor.rb:167",
+	},
+	{
+		Code: LOGPagesPublish, Name: "LOGPagesPublish", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Pages publish path given twice",
+		Description: "A job with a `pages:` hash sets `publish` and `pages:publish` both.",
+		GitLab:      "<job> job: use either <job>:publish or <job>:pages:publish",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:200-205",
 	},
 
 	// TOOL: the tool itself.
