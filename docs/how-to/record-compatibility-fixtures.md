@@ -45,7 +45,7 @@ Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the 
 image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
 Without a local Ruby, use the container, one image per Ruby (built from the repository
-root; `RUBY_VERSION` defaults to 3.3.14). An image has one Ruby, so it records or checks
+root; `RUBY_VERSION` defaults to 3.3.14; **not built or tested yet**). An image has one Ruby, so it records or checks
 that Ruby's answers only and says the other was not found:
 
 ```sh
