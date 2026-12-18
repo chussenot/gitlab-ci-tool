@@ -1,0 +1,320 @@
+// Upstream: lib/gitlab/ci/yaml_processor.rb
+
+package logic
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+)
+
+// maxNeedNameLength is Ci::BuildNeed::MAX_JOB_NAME_LENGTH.
+const maxNeedNameLength = 255
+
+// reservedStages are EE's Gitlab::Ci::Config::Stages::RESERVED.
+var reservedStages = []string{".pipeline-policy-pre", ".pipeline-policy-post"}
+
+// job is one entry of Config#jobs.
+type job struct {
+	name  string     // the key, as "#{name}" writes it
+	value *tree.Node // the composed job hash
+	path  prov.Path
+	cfg   *tree.Node // the merged config, for a span when the value has none
+}
+
+type checker struct {
+	stages []string
+	jobs   []job
+	byName map[string]*job // @jobs[name.to_sym]: Symbol keys only
+	out    []diag.Diagnostic
+}
+
+// Validate runs run_logical_validations! on the composed configuration of res
+// and returns its diagnostics in GitLab's order: LOG for the errors GitLab
+// raises (the first is GitLab's, the others the extended view's), TOOL for
+// the checks of later-slice keywords. It returns nil when stage 8 does not
+// run: res raised or holds an error. A diagnostic after a TOOL one, or after
+// any when res is incomplete, is not certain.
+func Validate(res *entry.Result) []diag.Diagnostic {
+	if res == nil || res.Root == nil || res.Raised || len(res.Errors) > 0 {
+		return nil
+	}
+	c := &checker{byName: map[string]*job{}}
+	for _, s := range items(valueOf(res.Root.Child("stages"))) {
+		t, _ := s.Text()
+		c.stages = append(c.stages, t)
+	}
+	jobsEntry := res.Root.Child("jobs")
+	if m := mapOf(jobsEntry); m != nil {
+		for k, v := range m.All() {
+			name, ok := k.Text()
+			if !ok {
+				name = k.String()
+			}
+			j := job{name: name, value: v}
+			if e := jobsEntry.ChildAt(k); e != nil {
+				j.path, j.cfg = e.Path(), e.Config()
+			}
+			c.jobs = append(c.jobs, j)
+		}
+		for i := range c.jobs {
+			if _, ok := m.Get(c.jobs[i].name); ok {
+				c.byName[c.jobs[i].name] = &c.jobs[i]
+			}
+		}
+	}
+
+	if res.Root.FeatureFlag("ci_check_limits_during_job_normalization") {
+		// shortcut: the normaliser's needs size limit is not ported; port it with stage 7 (slice 3).
+		c.tool(prov.StageNormalized, prov.Path{}, nil, "normalize.parallel",
+			"the normaliser's needs size limit (feature flag ci_check_limits_during_job_normalization) is not checked")
+	}
+	for i := range c.jobs {
+		j := &c.jobs[i]
+		c.validateStage(j)
+		if deps := get(j.value, "dependencies"); len(items(deps)) > 0 {
+			c.tool(prov.StageLogic, j.path.Key("dependencies"), spanOf(deps, j.cfg), "keyword.other",
+				j.name+": the dependencies are not checked against the jobs and stages (unsupported feature keyword.other)")
+		}
+		c.validateNeeds(j)
+		c.validateEnvironment(j)
+	}
+	c.checkCircularDependencies()
+
+	certain := res.Complete()
+	for i := range c.out {
+		c.out[i].Certain = certain
+		if c.out[i].Code == diag.TOOLUnsupported {
+			certain = false
+		}
+	}
+	return c.out
+}
+
+// validateStage is validate_job_stage!, with EE's reserved-stage check.
+func (c *checker) validateStage(j *job) {
+	st := get(j.value, "stage")
+	if !truthy(st) {
+		return
+	}
+	s, isStr := st.Str()
+	if !isStr || c.stageIndex(s) < 0 {
+		c.error(diag.LOGStageUndefined, j, "stage", st, "%s job: chosen stage %s does not exist; available stages are %s",
+			j.name, rubyToS(st), strings.Join(c.stages, ", "))
+		return
+	}
+	for _, r := range reservedStages {
+		if s == r {
+			c.error(diag.LOGStageReserved, j, "stage", st, "%s job: chosen stage `%s` is reserved for Pipeline Execution Policies", j.name, s)
+			return
+		}
+	}
+}
+
+// validateNeeds is validate_job_needs!: the job's needs, then each rule's.
+func (c *checker) validateNeeds(j *job) {
+	c.validateNeedsSpecification(j, get(j.value, "needs"), j.path.Key("needs"))
+	for i, r := range items(get(j.value, "rules")) {
+		c.validateNeedsSpecification(j, get(r, "needs"), j.path.Key("rules").Index(i).Key("needs"))
+	}
+}
+
+// validateNeedsSpecification checks the `job` needs of one list. Ruby
+// memoises by list identity for the jobs parallel expands, which the tool
+// reports as TOOL before stage 8.
+func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.Path) {
+	list := get(needs, "job")
+	if !truthy(list) {
+		return
+	}
+	var names []string
+	for _, n := range items(list) {
+		nameNode := get(n, "name")
+		name := rubyToS(nameNode)
+		optional := truthy(get(n, "optional"))
+		if !c.validateDependency(j, name, nameNode, at, optional) {
+			return
+		}
+		names = append(names, name)
+	}
+	count := map[string]int{}
+	var dups []string
+	for _, n := range names {
+		if count[n]++; count[n] == 2 {
+			dups = append(dups, n)
+		}
+	}
+	if len(dups) > 0 {
+		c.errorAt(diag.LOGNeedDuplicated, at, spanOf(list, j.cfg), "%s has the following needs duplicated: %s.", j.name, strings.Join(dups, ", "))
+	}
+}
+
+// validateDependency is validate_job_dependency! for a need. It returns false
+// where Ruby raises.
+func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, at prov.Path, optional bool) bool {
+	sp := spanOf(nameNode, j.cfg)
+	if c.byName[name] == nil {
+		if optional {
+			return true
+		}
+		c.errorAt(diag.LOGNeedUndefined, at, sp, "%s job: undefined need: %s", j.name, name)
+		return false
+	}
+	if utf8.RuneCountInString(name) > maxNeedNameLength {
+		c.errorAt(diag.LOGNeedNameTooLong, at, sp, "%s job: need `%s` name is too long (maximum is %d characters)", j.name, name, maxNeedNameLength)
+		return false
+	}
+	jobIndex, depIndex := c.jobStageIndex(j), c.jobStageIndex(c.byName[name])
+	if jobIndex < 0 {
+		// Integer <= nil raises ArgumentError in Ruby; only the extended view
+		// gets here, after this job's stage error.
+		return true
+	}
+	if depIndex >= 0 && depIndex <= jobIndex {
+		return true
+	}
+	c.errorAt(diag.LOGNeedStageOrder, at, sp, "%s job: need %s is not defined in current or prior stages", j.name, name)
+	return false
+}
+
+// validateEnvironment is validate_job_environment! and validate_on_stop_job!.
+func (c *checker) validateEnvironment(j *job) {
+	env := get(j.value, "environment")
+	if env == nil || env.Map() == nil {
+		return
+	}
+	onStopNode := get(env, "on_stop")
+	if !truthy(onStopNode) {
+		return
+	}
+	onStop := rubyToS(onStopNode)
+	at, sp := j.path.Key("environment").Key("on_stop"), spanOf(onStopNode, j.cfg)
+	target := c.byName[onStop]
+	if target == nil {
+		c.errorAt(diag.LOGOnStopUndefined, at, sp, "%s job: on_stop job %s is not defined", j.name, onStop)
+		return
+	}
+	targetEnv := get(target.value, "environment")
+	if !truthy(targetEnv) {
+		c.errorAt(diag.LOGOnStopNoEnvironment, at, sp, "%s job: on_stop job %s does not have environment defined", j.name, onStop)
+		return
+	}
+	if !tree.Equal(get(env, "name"), get(targetEnv, "name")) {
+		c.errorAt(diag.LOGOnStopEnvironmentName, at, sp, "%s job: on_stop job %s have different environment name", j.name, onStop)
+		return
+	}
+	if s, ok := str(get(targetEnv, "action")); ok && s == "stop" {
+		return
+	}
+	c.errorAt(diag.LOGOnStopAction, at, sp, "%s job: on_stop job %s needs to have action stop defined", j.name, onStop)
+}
+
+// stageIndex is @stages.index(stage), -1 for nil.
+func (c *checker) stageIndex(s string) int {
+	for i, x := range c.stages {
+		if x == s {
+			return i
+		}
+	}
+	return -1
+}
+
+// jobStageIndex is stage_index(name).
+func (c *checker) jobStageIndex(j *job) int {
+	s, ok := str(get(j.value, "stage"))
+	if !ok {
+		return -1
+	}
+	return c.stageIndex(s)
+}
+
+func (c *checker) error(code diag.Code, j *job, key string, v *tree.Node, format string, args ...any) {
+	c.errorAt(code, j.path.Key(key), spanOf(v, j.cfg), format, args...)
+}
+
+func (c *checker) errorAt(code diag.Code, at prov.Path, sp *prov.Span, format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	c.out = append(c.out, diag.New(code, at, sp).WithGitLab(msg).WithMessage(msg))
+}
+
+func (c *checker) tool(stage prov.Stage, at prov.Path, sp *prov.Span, feature, msg string) {
+	c.out = append(c.out, diag.Unsupported(feature, stage, at, sp).WithMessage(msg))
+}
+
+// valueOf is the entry's value, nil for no entry.
+func valueOf(e *entry.Node) *tree.Node {
+	if e == nil {
+		return nil
+	}
+	return e.Value()
+}
+
+func mapOf(e *entry.Node) *tree.Map {
+	if v := valueOf(e); v != nil {
+		return v.Map()
+	}
+	return nil
+}
+
+// get is hash[key] for a Symbol key: nil when n is not a Hash or has no key.
+func get(n *tree.Node, key string) *tree.Node {
+	if n == nil {
+		return nil
+	}
+	v, _ := n.Get(key)
+	return v
+}
+
+// str returns the content of a String node.
+func str(n *tree.Node) (string, bool) {
+	if n == nil {
+		return "", false
+	}
+	return n.Str()
+}
+
+// items returns the items of a Seq, nil for anything else.
+func items(n *tree.Node) []*tree.Node {
+	if n == nil || n.Kind() != tree.KindSeq {
+		return nil
+	}
+	return n.ItemSlice()
+}
+
+func isNil(n *tree.Node) bool { return n == nil || n.Kind() == tree.KindNull }
+
+// truthy is Ruby truthiness: anything but nil and false.
+func truthy(n *tree.Node) bool {
+	if isNil(n) {
+		return false
+	}
+	b, ok := n.Bool()
+	return !ok || b
+}
+
+// rubyToS is "#{v}" for a scalar.
+func rubyToS(n *tree.Node) string {
+	if isNil(n) {
+		return ""
+	}
+	if t, ok := n.Text(); ok {
+		return t
+	}
+	return n.String()
+}
+
+// spanOf returns the span of the first node that has one.
+func spanOf(nodes ...*tree.Node) *prov.Span {
+	for _, v := range nodes {
+		if v != nil && v.Span().IsValid() {
+			s := v.Span()
+			return &s
+		}
+	}
+	return nil
+}

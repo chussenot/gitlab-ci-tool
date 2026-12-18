@@ -136,6 +136,31 @@ const (
 	// KEYInheritConflict: a key is set both at the top level and in default:.
 	KEYInheritConflict Code = "KEY017"
 
+	// LOGStageUndefined: a job's stage is not one of the stages.
+	LOGStageUndefined Code = "LOG001"
+	// LOGStageReserved: a job's stage is a reserved policy stage (EE).
+	LOGStageReserved Code = "LOG002"
+	// LOGNeedUndefined: a job needs a job that does not exist.
+	LOGNeedUndefined Code = "LOG003"
+	// LOGNeedNameTooLong: a needed job's name is longer than 255 characters.
+	LOGNeedNameTooLong Code = "LOG004"
+	// LOGNeedStageOrder: a needed job is in a later stage, or in none.
+	LOGNeedStageOrder Code = "LOG005"
+	// LOGNeedDuplicated: a needs list names a job more than once.
+	LOGNeedDuplicated Code = "LOG006"
+	// LOGOnStopUndefined: an environment's on_stop job does not exist.
+	LOGOnStopUndefined Code = "LOG007"
+	// LOGOnStopNoEnvironment: the on_stop job has no environment.
+	LOGOnStopNoEnvironment Code = "LOG008"
+	// LOGOnStopEnvironmentName: the on_stop job's environment has another name.
+	LOGOnStopEnvironmentName Code = "LOG009"
+	// LOGOnStopAction: the on_stop job's environment does not have action stop.
+	LOGOnStopAction Code = "LOG010"
+	// LOGSelfNeed: a job needs itself.
+	LOGSelfNeed Code = "LOG011"
+	// LOGCycle: needs form a cycle of several jobs.
+	LOGCycle Code = "LOG012"
+
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
 	// TOOLInternal: a bug in the tool.
@@ -532,6 +557,92 @@ var registry = []Info{
 		Description: "A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings.",
 		GitLab:      "<key> is defined in top-level and `default:` entry",
 		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
+	},
+
+	// LOG: stage 8, logical validation. GitLab raises at the first error.
+	{
+		Code: LOGStageUndefined, Name: "LOGStageUndefined", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Undefined stage",
+		Description: "A job's stage, written or the implicit `test`, is not in `stages` (`.pre` and `.post` included). GitLab raises at the first logical error: the GitLab view holds only the first, the extended view every one.",
+		GitLab:      "<job> job: chosen stage <stage> does not exist; available stages are <stages>",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:92",
+	},
+	{
+		Code: LOGStageReserved, Name: "LOGStageReserved", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Reserved policy stage",
+		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies.",
+		GitLab:      "<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies",
+		Upstream:    "ee/lib/ee/gitlab/ci/yaml_processor.rb:28",
+	},
+	{
+		Code: LOGNeedUndefined, Name: "LOGNeedUndefined", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Undefined need",
+		Description: "A job (or one of its rules) needs a job that is not in the configuration; hidden jobs do not count. An `optional` need is skipped.",
+		GitLab:      "<job> job: undefined need: <name>",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:153",
+	},
+	{
+		Code: LOGNeedNameTooLong, Name: "LOGNeedNameTooLong", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Need name too long",
+		Description: "A needed job's name is longer than 255 characters (Ci::BuildNeed::MAX_JOB_NAME_LENGTH).",
+		GitLab:      "<job> job: need `<name>` name is too long (maximum is 255 characters)",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:158",
+	},
+	{
+		Code: LOGNeedStageOrder, Name: "LOGNeedStageOrder", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Need in a later stage",
+		Description: "A needed job's stage comes after the job's, or is not one of the stages.",
+		GitLab:      "<job> job: need <name> is not defined in current or prior stages",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:167",
+	},
+	{
+		Code: LOGNeedDuplicated, Name: "LOGNeedDuplicated", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Duplicated need",
+		Description: "A needs list names a job more than once; checked after every need of the list passed.",
+		GitLab:      "<job> has the following needs duplicated: <names>.",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:143",
+	},
+	{
+		Code: LOGOnStopUndefined, Name: "LOGOnStopUndefined", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Undefined on_stop job",
+		Description: "An environment's `on_stop` names a job that is not in the configuration.",
+		GitLab:      "<job> job: on_stop job <name> is not defined",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:187",
+	},
+	{
+		Code: LOGOnStopNoEnvironment, Name: "LOGOnStopNoEnvironment", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "on_stop job without environment",
+		Description: "The `on_stop` job has no `environment`.",
+		GitLab:      "<job> job: on_stop job <name> does not have environment defined",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:189",
+	},
+	{
+		Code: LOGOnStopEnvironmentName, Name: "LOGOnStopEnvironmentName", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "on_stop job of another environment",
+		Description: "The `on_stop` job's environment has a different name.",
+		GitLab:      "<job> job: on_stop job <name> have different environment name",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:192",
+	},
+	{
+		Code: LOGOnStopAction, Name: "LOGOnStopAction", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "on_stop job without action stop",
+		Description: "The `on_stop` job's environment does not have `action: stop`.",
+		GitLab:      "<job> job: on_stop job <name> needs to have action stop defined",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:197",
+	},
+	{
+		Code: LOGSelfNeed, Name: "LOGSelfNeed", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Job needs itself",
+		Description: "A job reached by Ruby's TSort over the job needs needs itself.",
+		GitLab:      "The pipeline has circular dependencies: self-dependency: <job>",
+		Upstream:    "lib/gitlab/ci/yaml_processor/dag.rb:27",
+	},
+	{
+		Code: LOGCycle, Name: "LOGCycle", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "Circular needs",
+		Description: "The job needs form a cycle: the first strongly connected component of several jobs TSort completes, names in Ruby inspect form.",
+		GitLab:      "The pipeline has circular dependencies: topological sort failed: [<names>]",
+		Upstream:    "lib/gitlab/ci/yaml_processor/dag.rb:21",
 	},
 
 	// TOOL: the tool itself.
