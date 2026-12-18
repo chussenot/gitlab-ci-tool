@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -103,6 +104,8 @@ var goldenCases = []goldenCase{
 	{"explain-reference-route", "reference-route", []string{"explain", "viaextends.script"}, 0},
 	{"explain-two-routes", "two-routes", []string{"explain", "job.image"}, 0},
 	{"explain-nested-reference", "nested-reference", []string{"explain", "job.script"}, 0},
+	{"explain-own-rewrite", "own-rewrite", []string{"explain", "a.retry.when"}, 0},
+	{"dump-own-rewrite", "own-rewrite", []string{"dump"}, 0},
 
 	// trace
 	{"trace-build", "threefile", []string{"trace", "--job", "build"}, 0},
@@ -111,6 +114,7 @@ var goldenCases = []goldenCase{
 	{"trace-reference-route", "reference-route", []string{"trace", "--job", "viaextends"}, 0},
 	{"trace-two-routes", "two-routes", []string{"trace", "--job", "job"}, 0},
 	{"trace-inherited", "inherited", []string{"trace", "--job", "a"}, 0},
+	{"trace-own-rewrite", "own-rewrite", []string{"trace", "--job", "a"}, 0},
 	{"trace-unknown-job", "threefile", []string{"trace", "--job", "nope"}, 3},
 	{"trace-no-job", "threefile", []string{"trace"}, 3},
 
@@ -195,5 +199,25 @@ func TestGolden(t *testing.T) {
 				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, transcript(got))
 			}
 		})
+	}
+}
+
+// TestExplainShowsOwnRewrite: explain reads the merged configuration dump
+// prints, so a job's own retry:when shows the entry's in-place rewrite and its
+// normalize derivation, as an inherited one does (gct-auo.17).
+func TestExplainShowsOwnRewrite(t *testing.T) {
+	dir := fixture("own-rewrite")
+	if got := runIn(t, dir, "dump"); !strings.Contains(got.stdout, "    when:\n    - always\n") {
+		t.Fatalf("dump does not wrap retry:when:\n%s", transcript(got))
+	}
+	got := runIn(t, dir, "explain", "a.retry.when")
+	if !strings.HasPrefix(got.stdout, `a.retry.when = ["always"]`) || !strings.Contains(got.stdout, "composed normalize") {
+		t.Errorf("explain a.retry.when, want [\"always\"] with a normalize derivation:\n%s", transcript(got))
+	}
+	got = runIn(t, dir, "trace", "--job", "a")
+	for _, want := range []string{`image = {name: "alpine"}`, `services[0] = {name: "pg"}`, "within      a.retry.when: normalize"} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("trace --job a lacks %q:\n%s", want, transcript(got))
+		}
 	}
 }

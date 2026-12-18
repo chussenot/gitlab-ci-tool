@@ -39,7 +39,9 @@ var sourceRank = map[string]int{SourceOwn: 0, SourceInclude: 1, SourceExtends: 2
 // GitLab implicit default, and from received (keyword.ReceivedVariables'
 // list of {key, value, ...}) each global variable the job receives and does
 // not set. Within a source, keys are sorted by name. Values the entry stage
-// reshapes from what the job wrote (its name) are not listed.
+// reshapes from what the job wrote (its name) are not listed, but a scalar
+// the job wrote that its entry turns into a map (image, a services item) is
+// shown in its composed form.
 func (t *JobTrace) AddComposed(job, received *tree.Node) {
 	have := map[string]bool{}
 	for _, gr := range t.Groups {
@@ -57,6 +59,19 @@ func (t *JobTrace) AddComposed(job, received *tree.Node) {
 		sources = append(sources, source)
 	}
 	if job != nil && job.Kind() == tree.KindMap {
+		// A scalar the job wrote that its entry reshapes (image: x as
+		// {name: x}, a services item) is shown as composed, with its normalize.
+		for gi := range t.Groups {
+			for ei, en := range t.Groups[gi].Entries {
+				if en.Kind == tree.KindMap.String() || en.Kind == tree.KindSeq.String() {
+					continue
+				}
+				if c, ok := tree.Lookup(job, en.Key); ok && c.Kind() == tree.KindMap && c.Derivation().Op() == prov.OpNormalize {
+					en.Kind, en.Value, en.Derived = c.Kind().String(), valueText(c), t.graph.describe(c.Derivation())
+					t.Groups[gi].Entries[ei] = en
+				}
+			}
+		}
 		for k, v := range job.Map().All() {
 			if name := tree.KeyString(k); !have[name] {
 				if src := addedSource(v.Derivation()); src == SourceDefault || src == SourceImplicit {

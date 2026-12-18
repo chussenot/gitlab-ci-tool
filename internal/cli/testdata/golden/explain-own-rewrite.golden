@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+a.retry.when = ["always"]
+  within      a.retry: normalize at .gitlab-ci.yml:5:10 {Entry::FullRetry}
+  written at  .gitlab-ci.yml:5:25
+  via         normalize at .gitlab-ci.yml:5:25 {Entry::FullRetry}
+derivation
+  composed normalize .gitlab-ci.yml:5:25-5:31 {Entry::FullRetry}
+    loaded parse .gitlab-ci.yml:5:25-5:31 {lexeme "always" style plain tag !!str}
+--- stderr ---

@@ -40,8 +40,8 @@ exit: 0
           {
             "path": "build.image",
             "key": "image",
-            "kind": "str",
-            "value": "\"golang:1.25\"",
+            "kind": "map",
+            "value": "{name: \"golang:1.25\"}",
             "enclosing": [],
             "origins": [
               {
@@ -77,6 +77,28 @@ exit: 0
             "steps": [
               {
                 "depth": 0,
+                "op": "normalize",
+                "stage": "composed",
+                "pos": {
+                  "doc": 0,
+                  "file": ".gitlab-ci.yml",
+                  "line": 4,
+                  "col": 10,
+                  "offset": 72,
+                  "end_line": 4,
+                  "end_col": 21,
+                  "end_offset": 83
+                },
+                "detail": "Entry::Image",
+                "cause": "",
+                "chain": [],
+                "target": "",
+                "tag": null,
+                "anchor": "",
+                "docs": []
+              },
+              {
+                "depth": 1,
                 "op": "override",
                 "stage": "extended",
                 "pos": {

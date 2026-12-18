@@ -87,6 +87,10 @@ $ gitlab-ci-tool check --format gitlab
   GitLab may report more errors than `errors` lists. On exit 2 it is always there, and
   `valid` is `false` although `errors` may be empty. Read the exit code, not only `valid`,
   to tell the two apart.
+- `errors` holds only the errors the tool is certain of. An error that comes after
+  something not checked, which GitLab may not report, is listed under `uncertain_errors`
+  instead, a key present only when it is not empty. An exit 2 can therefore come with
+  `errors` empty and `uncertain_errors` set.
 - Four fields of each `includes` item (`blob`, `raw`, `context_project`, `context_sha`) are
   always `null`: they name a GitLab instance and project, which the tool cannot know offline.
 
