@@ -105,6 +105,13 @@ Sources: fetching the content of a document. Stage: `included`.
 | `SRC004` | error | File could not be read | – |
 | `SRC005` | error | File is empty | `` Local file `<location>` is empty! `` |
 | `SRC006` | error | Path not in canonical form | `` Local file `<location>` does not exist! `` |
+| `SRC007` | error | External include not locked | – |
+| `SRC008` | error | Locked content missing or altered | – |
+| `SRC009` | warning | Lockfile is stale | – |
+| `SRC010` | error | Stale lockfile refused | – |
+| `SRC011` | info | Lock entry not used | – |
+| `SRC012` | error | Network disabled | – |
+| `SRC013` | error | External request not resolved | – |
 
 - **`SRC001`** (`diag.SRCNotFound`): No file exists at the location, relative to the repository root. Upstream: `lib/gitlab/ci/config/external/file/local.rb:48`.
 - **`SRC002`** (`diag.SRCEscapesRoot`): The location has `..` components. A git tree lookup does not resolve them, so GitLab finds no file; the tool never reads outside the root. Upstream: `lib/gitlab/ci/config/external/file/local.rb:48`.
@@ -112,6 +119,13 @@ Sources: fetching the content of a document. Stage: `included`.
 - **`SRC004`** (`diag.SRCRead`): The file exists but reading it failed (permissions, I/O error). GitLab has no counterpart; the analysis is incomplete from this point. *Incomplete*: later diagnostics are uncertain.
 - **`SRC005`** (`diag.SRCEmpty`): The file is empty or contains only whitespace. Upstream: `lib/gitlab/ci/config/external/file/local.rb:50`.
 - **`SRC006`** (`diag.SRCNotCanonical`): The location has `.` or empty components (`./a.yml`, `ci//a.yml`, a trailing `/`). GitLab strips leading slashes only and looks the rest up in the git tree as written, where such components do not resolve, so it finds no file even when the working tree has one. Upstream: `lib/gitlab/ci/config/external/file/local.rb:13-18`.
+- **`SRC007`** (`diag.SRCNotLocked`): A `project`, `remote` or `component` include has no entry in `.gitlab-ci-tool.lock`. The analysis never uses the network, so the include is not followed and the result is incomplete; `gitlab-ci-tool lock --allow-network` resolves it. *Incomplete*: later diagnostics are uncertain.
+- **`SRC008`** (`diag.SRCLockObject`): The store object of a lock entry (`.gitlab-ci-tool/store/sha256/<hex>`) is missing, or its bytes do not match the entry's `digest` and `size`. The bytes are never used: the include is not followed and the result is incomplete. *Incomplete*: later diagnostics are uncertain.
+- **`SRC009`** (`diag.SRCLockStale`): The lockfile was resolved for another pinned GitLab version or another `--context`, or a `template` entry's digest differs from the bundle's. The locked content is still used (templates always come from the bundle); `lock` re-resolves it.
+- **`SRC010`** (`diag.SRCLockStaleRefused`): With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete. *Incomplete*: later diagnostics are uncertain.
+- **`SRC011`** (`diag.SRCLockUnused`): No request of the analysis used this lock entry, typically because its include was removed. A warning under `--locked`; it never changes the exit code. `lock` prunes it.
+- **`SRC012`** (`diag.SRCNetworkDisabled`): `lock` needs the network to resolve a request that the lockfile does not hold, and `--allow-network` was not given. Nothing is fetched and the request stays unresolved. *Incomplete*: later diagnostics are uncertain.
+- **`SRC013`** (`diag.SRCFetch`): `lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a redirect to another host, a private address without `--allow-private-network`, or a token the server refused. Such failures are never locked; the request stays unresolved. *Incomplete*: later diagnostics are uncertain.
 
 ## `INC`
 

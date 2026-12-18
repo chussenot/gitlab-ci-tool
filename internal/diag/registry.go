@@ -47,6 +47,24 @@ const (
 	// SRCNotCanonical: the location has "." or empty path components, which
 	// a git tree lookup does not resolve.
 	SRCNotCanonical Code = "SRC006"
+	// SRCNotLocked: an external request has no entry in the lockfile.
+	SRCNotLocked Code = "SRC007"
+	// SRCLockObject: a lock entry's store object is missing or does not
+	// match the entry's digest.
+	SRCLockObject Code = "SRC008"
+	// SRCLockStale: the lockfile was resolved for another GitLab pin or
+	// context, or a template entry no longer matches the bundle.
+	SRCLockStale Code = "SRC009"
+	// SRCLockStaleRefused: --locked refuses a stale lockfile.
+	SRCLockStaleRefused Code = "SRC010"
+	// SRCLockUnused: a lock entry no request of the analysis used.
+	SRCLockUnused Code = "SRC011"
+	// SRCNetworkDisabled: lock needs the network for a request and
+	// --allow-network was not given.
+	SRCNetworkDisabled Code = "SRC012"
+	// SRCFetch: lock could not resolve a request: a transient failure or a
+	// fetch the http and gitlab sources refuse.
+	SRCFetch Code = "SRC013"
 
 	// INCInvalidEntry: an include entry is neither a hash nor a string.
 	INCInvalidEntry Code = "INC001"
@@ -339,6 +357,46 @@ var registry = []Info{
 		Description: "The location has `.` or empty components (`./a.yml`, `ci//a.yml`, a trailing `/`). GitLab strips leading slashes only and looks the rest up in the git tree as written, where such components do not resolve, so it finds no file even when the working tree has one.",
 		GitLab:      "Local file `<location>` does not exist!",
 		Upstream:    "lib/gitlab/ci/config/external/file/local.rb:13-18",
+	},
+	{
+		Code: SRCNotLocked, Name: "SRCNotLocked", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "External include not locked",
+		Description: "A `project`, `remote` or `component` include has no entry in `.gitlab-ci-tool.lock`. The analysis never uses the network, so the include is not followed and the result is incomplete; `gitlab-ci-tool lock --allow-network` resolves it.",
+		Incomplete:  true,
+	},
+	{
+		Code: SRCLockObject, Name: "SRCLockObject", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Locked content missing or altered",
+		Description: "The store object of a lock entry (`.gitlab-ci-tool/store/sha256/<hex>`) is missing, or its bytes do not match the entry's `digest` and `size`. The bytes are never used: the include is not followed and the result is incomplete.",
+		Incomplete:  true,
+	},
+	{
+		Code: SRCLockStale, Name: "SRCLockStale", Severity: SeverityWarning, Stage: prov.StageIncluded,
+		Title:       "Lockfile is stale",
+		Description: "The lockfile was resolved for another pinned GitLab version or another `--context`, or a `template` entry's digest differs from the bundle's. The locked content is still used (templates always come from the bundle); `lock` re-resolves it.",
+	},
+	{
+		Code: SRCLockStaleRefused, Name: "SRCLockStaleRefused", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Stale lockfile refused",
+		Description: "With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete.",
+		Incomplete:  true,
+	},
+	{
+		Code: SRCLockUnused, Name: "SRCLockUnused", Severity: SeverityInfo, Stage: prov.StageIncluded,
+		Title:       "Lock entry not used",
+		Description: "No request of the analysis used this lock entry, typically because its include was removed. A warning under `--locked`; it never changes the exit code. `lock` prunes it.",
+	},
+	{
+		Code: SRCNetworkDisabled, Name: "SRCNetworkDisabled", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Network disabled",
+		Description: "`lock` needs the network to resolve a request that the lockfile does not hold, and `--allow-network` was not given. Nothing is fetched and the request stays unresolved.",
+		Incomplete:  true,
+	},
+	{
+		Code: SRCFetch, Name: "SRCFetch", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "External request not resolved",
+		Description: "`lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a redirect to another host, a private address without `--allow-private-network`, or a token the server refused. Such failures are never locked; the request stays unresolved.",
+		Incomplete:  true,
 	},
 
 	// INC: stage 2. GitLab raises the first error of the first invalid file.

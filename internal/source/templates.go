@@ -68,9 +68,17 @@ var pathTraversal = regexp.MustCompile(`(?s)^(\.{1,2})$|^\.\.[/\\]|[/\\]\.\.$|[/
 // semantics for "+" and bad escapes are not checked against Gitlab::Utils;
 // verify when a fixture records a percent-encoded template name.
 func FindTemplate(name string) (content []byte, ok bool, err error) {
+	_, content, ok, err = LookupTemplate(name)
+	return content, ok, err
+}
+
+// LookupTemplate is FindTemplate that also returns the path of the file in
+// the bundle ("templates/Jobs/Build.gitlab-ci.yml"), which the lockfile
+// records.
+func LookupTemplate(name string) (path string, content []byte, ok bool, err error) {
 	for _, re := range templateExcluded {
 		if re.MatchString(name) {
-			return nil, false, nil
+			return "", nil, false, nil
 		}
 	}
 	file := name + TemplateSuffix
@@ -79,7 +87,7 @@ func FindTemplate(name string) (content []byte, ok bool, err error) {
 		decoded = d
 	}
 	if pathTraversal.MatchString(decoded) {
-		return nil, false, ErrTemplatePathTraversal
+		return "", nil, false, ErrTemplatePathTraversal
 	}
 	categories := templateCategories
 	if file == "SAST"+TemplateSuffix {
@@ -97,7 +105,7 @@ func FindTemplate(name string) (content []byte, ok bool, err error) {
 		if rerr != nil {
 			continue
 		}
-		return append([]byte(templateDescription+"\n"), b...), true, nil
+		return p, append([]byte(templateDescription+"\n"), b...), true, nil
 	}
-	return nil, false, nil
+	return "", nil, false, nil
 }

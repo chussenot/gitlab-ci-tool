@@ -96,3 +96,10 @@ INP014 INPNodeTooLarge
 LINT008 LINTUnsetVariables
 INP015 INPHeaderInclude
 INP016 INPDuplicateInputs
+SRC007 SRCNotLocked
+SRC008 SRCLockObject
+SRC009 SRCLockStale
+SRC010 SRCLockStaleRefused
+SRC011 SRCLockUnused
+SRC012 SRCNetworkDisabled
+SRC013 SRCFetch
