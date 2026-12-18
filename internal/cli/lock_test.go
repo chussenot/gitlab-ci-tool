@@ -267,13 +267,17 @@ func TestOnlyLockImportsOnline(t *testing.T) {
 	}
 }
 
-// TestLockTokenNotLeaked: whatever lock prints or writes holds no token.
+// TestLockTokenNotLeaked: whatever lock prints or writes holds no token, on
+// a project include whose request (sent with the token) fails.
 func TestLockTokenNotLeaked(t *testing.T) {
 	const sentinel = "glpat-SENTINEL-not-to-be-written"
 	t.Setenv("CI_TOOL_TEST_TOKEN", sentinel)
-	dir := writeCI(t, templateCI)
+	dir := writeCI(t, "include:\n  - project: g/p\n    file: a.yml\n"+templateCI[len("include:\n"):])
 	ct := &countingTransport{}
 	got := runEnv(t, dir, Env{Version: "test", Transport: ct}, "lock", "--allow-network", "--token-env", "CI_TOOL_TEST_TOKEN")
+	if ct.n.Load() == 0 || !strings.Contains(got.stderr, "SRC013") {
+		t.Errorf("lock sent no request, or did not report its failure:\n%s", transcript(got))
+	}
 	if strings.Contains(got.stdout+got.stderr, sentinel) {
 		t.Errorf("the token is in the output:\n%s", transcript(got))
 	}

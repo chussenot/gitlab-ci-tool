@@ -129,4 +129,4 @@ Where a location, project or ref shown in a GitLab message contains the value of
 
 #### Scenario: Masked token in a remote URL
 - **WHEN** a masked variable `TOKEN` is used in a remote location that is not locked as found
-- **THEN** every message naming the location shows the masked form, never the value (fixture `include/variables-masked`)
+- **THEN** every message naming the location shows the masked form, never the value, and the lockfile holds the masked form (golden `lock-variables-masked`: the compat format has no masked variables)

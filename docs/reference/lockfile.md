@@ -43,6 +43,11 @@ A lockfile that does not parse, lacks a required field, holds an unknown field, 
 | `assumptions` | Server checks assumed to pass offline: `["download_code"]` on `project-file`, `project-tree` and `component`, `[]` otherwise |
 | `resolved_at` | RFC 3339 UTC time of the resolution. Never compared |
 
+The value of a variable the `--context` file marks `masked` is never written: wherever it
+appears in `key`, `request`, `resolved` or `failure`, the file holds GitLab's masked form
+(`[MASKED]` followed by `x` up to the value's byte length), the form every diagnostic shows,
+and `check` finds the entry by it. Only `lock --allow-network` sends the real value.
+
 A failure is recorded only when GitLab reports it the same way on every attempt. Timeouts,
 connection errors, HTTP 5xx and refused fetches are never recorded (`SRC013`).
 
