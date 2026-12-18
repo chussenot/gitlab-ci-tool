@@ -145,6 +145,8 @@ func status(cases []caseResult) string {
 	switch {
 	case pass == 0 && len(kds) == 0 && waitNote == "":
 		return "Not implemented"
+	case pass == 0 && len(kds) == 0 && waiting == total:
+		return "Composition matches, validation pending (" + waitNote + ")"
 	case pass == 0 && len(kds) == 0:
 		return "Not implemented (" + waitNote + ")"
 	case pass == total && hasValid && hasInvalid:
