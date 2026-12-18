@@ -477,7 +477,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if !p.opts.Profile.FeatureFlag("ci_spec_include_own_context") {
 			hdrLvl = lvl
 		}
-		args := p.args(f.loc.get("inputs"), hdrLvl)
+		args := p.args(f.loc.get("inputs"), hdrLvl, lvl.vars)
 		args.Component = child.component
 		node, ds = al.LoadArgs(doc, args)
 	} else {
@@ -534,11 +534,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	return len(fetched.Bytes), true
 }
 
-// args is what a file is loaded with: the include's inputs and its
-// spec:include, resolved in lvl.
-func (p *processor) args(inputs *tree.Node, lvl *level) interp.Args {
+// args is what a file is loaded with: the include's inputs, its
+// spec:include, resolved in lvl, and its yaml_context's variables vs.
+func (p *processor) args(inputs *tree.Node, lvl *level, vs vars.Collection) interp.Args {
 	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
-		Pipeline: p.opts.Mode == ModePipeline}
+		Pipeline: p.opts.Mode == ModePipeline, Variables: vs, Unset: p.noteUnset}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of

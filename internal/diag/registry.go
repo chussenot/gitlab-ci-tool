@@ -149,8 +149,8 @@ const (
 	LINTIncludeCycle Code = "LINT006"
 	// LINTDuplicateInclude: the same file is included more than once.
 	LINTDuplicateInclude Code = "LINT007"
-	// LINTUnsetVariables: variables read by include locations or rules are
-	// not set in the evaluation context.
+	// LINTUnsetVariables: variables read by include locations, rules or
+	// expand_vars are not set in the evaluation context.
 	LINTUnsetVariables Code = "LINT008"
 	// LINTRemoteCache: a remote include's cache: has no effect offline.
 	LINTRemoteCache Code = "LINT009"
@@ -675,7 +675,7 @@ var registry = []Info{
 	{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
-		Description: "An include location, an `include:rules` expression or glob read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+		Description: "An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
 	},
 	{
 		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,

@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -8,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 func load(t *testing.T, text string) (*tree.Node, []diag.Diagnostic) {
@@ -69,13 +71,42 @@ func TestErrors(t *testing.T) {
 // TestNotChecked: what the tool cannot decide makes the file not checked.
 func TestNotChecked(t *testing.T) {
 	for in, feature := range map[string]string{
-		"spec:\n  inputs:\n    v:\n      default: $FOO\n---\njob:\n  script: $[[ inputs.v | expand_vars ]]\n":         "interp.functions",
 		"spec:\n  include: [a.yml]\n---\njob:\n  script: x\n":                                                         "spec.include",
 		"spec:\n  inputs:\n    v:\n      type: number\n      default: 0.12345678901234567\n---\nj: $[[ inputs.v ]]\n": "inputs.types",
 	} {
 		n, ds := load(t, in)
 		if n != nil || len(ds) == 0 || ds[len(ds)-1].Feature != feature || ds[len(ds)-1].Severity != diag.SeverityError {
 			t.Errorf("%q: got %v %v, want TOOL %s", in, n, ds, feature)
+		}
+	}
+}
+
+// TestExpandVars: expand_vars reads the context's variables: a set one is
+// replaced (a file variable by its content), an unset one kept and noted, a
+// masked one an error.
+func TestExpandVars(t *testing.T) {
+	vs := vars.Collection{{Key: "A", Value: "1"}, {Key: "F", Value: "c", File: true}, {Key: "M", Value: "secret", Masked: true}}
+	for def, want := range map[string]string{
+		"$A ${A}x %A% $F $NOPE": `{j: "1 1x 1 c $NOPE"}`,
+		"$M":                    "error in `expand_vars` function: variable expansion error: masked variables cannot be expanded",
+	} {
+		var reg source.Registry
+		text := "spec:\n  inputs:\n    v:\n      default: '" + def + "'\n---\nj: $[[ inputs.v | expand_vars ]]\n"
+		doc := reg.Register(source.NewDocument(source.KindRoot, &source.Fetched{Location: "a.yml", Bytes: []byte(text)}))
+		var unset []string
+		n, ds := Load(doc, Args{Variables: vs, Unset: func(name string) { unset = append(unset, name) }}, gitlabversion.Profile{})
+		got := ""
+		switch {
+		case n != nil:
+			got = n.String()
+		case len(ds) > 0:
+			got = ds[0].GitLab
+		}
+		if got != want {
+			t.Errorf("%q: got %s %v, want %s", def, got, ds, want)
+		}
+		if n != nil && fmt.Sprint(unset) != "[NOPE]" {
+			t.Errorf("%q: unset %v", def, unset)
 		}
 	}
 }

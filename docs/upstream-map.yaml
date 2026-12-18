@@ -95,7 +95,7 @@ entries:
       - path: lib/gitlab/ci/config/interpolation/access.rb
       - path: lib/gitlab/ci/config/interpolation/context.rb
   - go: internal/interp/functions.go
-    note: "the functions at the pin; expand_vars with a variable reference is reported unsupported (the project's variables are not known)"
+    note: "the functions at the pin; expand_vars reads the context's variables (the includer's, as yaml_context does)"
     upstream:
       - path: lib/gitlab/ci/config/interpolation/functions_stack.rb
       - path: lib/gitlab/ci/config/interpolation/functions/base.rb

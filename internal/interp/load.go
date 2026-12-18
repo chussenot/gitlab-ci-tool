@@ -11,7 +11,7 @@
 // errors are INP diagnostics, selected and joined as the interpolator does.
 // spec:include is resolved by the caller (Args.Header, internal/include).
 // What the tool cannot decide (spec:include without a caller, rule
-// conditions, the project's variables, some JSON coercions and regular
+// conditions, some JSON coercions and regular
 // expressions, the feature flags that change interpolation) is a TOOL
 // diagnostic at error severity: the file is not loaded and the analysis is
 // incomplete.
@@ -31,6 +31,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
@@ -58,6 +59,11 @@ type Args struct {
 	// Pipeline is set when the context has a pipeline (pipeline creation,
 	// not the CI Lint): ci_inputs_default_interpolation is read only then.
 	Pipeline bool
+	// Variables are the yaml_context's variables (the includer's context),
+	// which expand_vars reads; Unset, when set, is told each variable
+	// expand_vars reads that is not among them.
+	Variables vars.Collection
+	Unset     func(name string)
 }
 
 // HeaderResult is what External::Header::Processor#perform leaves.
@@ -192,7 +198,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, component: componentData(a.Component, h.component), ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:
