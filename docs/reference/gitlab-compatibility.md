@@ -72,7 +72,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `include.local` | `include: path`, `{local:}`, lists | Implemented | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
-| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
+| `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |

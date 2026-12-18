@@ -90,7 +90,7 @@ job:
 | `variables` | `{}` | The CI/CD variables include expansion sees |
 
 What lies outside the repository goes in an optional `external.yaml` member, read by the
-oracle only (it is not a repository file). Every key is optional:
+oracle and by the lockfile generator ([below](#the-lockfile-of-an-external-case)); it is not a repository file. Every key is optional:
 
 ```yaml
 remote:                          # URL => the response (status 200, body '' by default)
@@ -113,6 +113,30 @@ changes: [src/app.rb, README.md] # the paths the push changed (a branch update);
 A component address names this instance as `localhost/<project path>/<name>@<version>`.
 A URL, project, ref or revision the case does not declare is an error of the oracle, never
 a guess. These cases are not tier-2 material (`skip-case-environment`).
+
+### The lockfile of an external case
+
+`external.yaml` is the oracle's input: the Ruby needs the outside world itself. The tool
+sees that world through a lockfile ([ADR-0014](../explanation/decisions/0014-lockfile-format.md)),
+so a case that makes an external request also carries a `.gitlab-ci-tool.lock` member and
+one `.gitlab-ci-tool/store/sha256/<hex>` member per found entry, exactly as a repository
+would commit them. The replay reads them through `lock.Reader`, the path `check` uses; the
+oracle ignores them. They are never written by hand: generate them from `external.yaml`
+with the tool's own lock writer, with a fixed clock and tool name, so that regenerating is
+byte-stable:
+
+```sh
+go test ./internal/compat -run TestCaseLocks -update-locks
+```
+
+Run it after adding or changing an `external.yaml`, or when the engine starts making other
+requests for a case or the pinned GitLab changes. Without `-update-locks` the same test
+fails (it is in `mise run check`) when a committed lockfile differs from what its
+`external.yaml` generates. A case that makes no external request (only `changes:`) has no
+lock members. A case whose requests all meet an empty world (a project that does not exist)
+declares an `external.yaml` holding only a comment, so that the failure is locked too; the
+test fails for a case that makes external requests and has no `external.yaml`. A store object must end in a newline, because a txtar member without one can
+only be last: end the declared bodies with one (`|`, not `|-`).
 
 Do not put GitLab `doc/` or `ee/` content in a case ([rule for `ee/`](#what-may-be-read-and-committed-from-ee)). The one exception is
 `testdata/compat/templates/`: verbatim copies of GitLab's MIT-licensed
