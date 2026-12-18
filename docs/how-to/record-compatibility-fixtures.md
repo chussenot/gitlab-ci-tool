@@ -89,12 +89,30 @@ job:
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
 
-Do not put GitLab `doc/` or `ee/` content in a case. The one exception is
+Do not put GitLab `doc/` or `ee/` content in a case ([rule for `ee/`](#what-may-be-read-and-committed-from-ee)). The one exception is
 `testdata/compat/templates/`: verbatim copies of GitLab's MIT-licensed
 `lib/gitlab/ci/templates/**` files (`source: template:<path>`, notice in `NOTICE`), each
 the entry file of a `mode: lint` case. A hand-written case that uses
 `include: template:` records the template's content in `merged`, so it is a copy too:
 avoid it.
+
+### What may be read and committed from `ee/`
+
+GitLab's `ee/` directory is under the EE licence (decision gct-czm: excluded;
+[ADR-0008](../explanation/decisions/0008-oracle-strategy.md)). EE behaviour is learned
+from the oracle's output, not from `ee/` text.
+
+- **Run: allowed.** The oracle loads `ee/lib` and the EE module injection at runtime, from
+  the checkout outside this repository, so `secrets:`, `identity:` and the other EE entries
+  answer as GitLab EE does. Nothing from `ee/` is copied by this.
+- **Read: allowed, to choose inputs.** A contributor may read `ee/` to learn which inputs
+  are worth recording. What was read is never reproduced.
+- **Commit: nothing.** No line, message template, constant list, identifier list or comment
+  from `ee/` goes into Go code, a fixture input, a comment or a page. Error messages, key
+  lists and behaviour appear in the repository only as recorded `expected/` output of an
+  oracle run, and fixture inputs are written by hand (`source: hand-written`).
+- **Stubs** may read a literal from `ee/` at oracle boot (as they do for `ee/config/feature_flags`
+  and two policy services' constants), never embed one in `tools/oracle/`.
 
 ## 3. Record
 
