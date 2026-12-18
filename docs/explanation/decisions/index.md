@@ -23,3 +23,4 @@ and the consequences. The format and when an ADR is required are set by
 | [0009](0009-scope-config-processing-vs-pipeline-simulation.md) | Separate deterministic configuration processing from pipeline simulation |
 | [0010](0010-origins-and-routes.md) | A derivation separates where a value was written from the route it took |
 | [0011](0011-ruby-version-is-a-profile-setting.md) | The Ruby version is a profile setting, 3.3.14 by default |
+| [0012](0012-json-schema-validated-keys.md) | Proposed: check JSON-schema-validated keys with a small json_schemer port over the pinned schemas |

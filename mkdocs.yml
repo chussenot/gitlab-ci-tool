@@ -108,6 +108,7 @@ nav:
           - explanation/decisions/0009-scope-config-processing-vs-pipeline-simulation.md
           - explanation/decisions/0010-origins-and-routes.md
           - explanation/decisions/0011-ruby-version-is-a-profile-setting.md
+          - explanation/decisions/0012-json-schema-validated-keys.md
       - Phase 0 study:
           - explanation/research/index.md
           - Source map: explanation/research/source-map.md
