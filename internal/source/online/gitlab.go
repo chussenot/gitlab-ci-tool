@@ -28,10 +28,11 @@ import (
 const maxBytes = source.DefaultMaxBytes
 
 // gitLab reads GitLab's REST API (projects, commits, files, tree, releases)
-// and, for catalog versions, its GraphQL API, as the token's user. The
-// answers stand in for the database and Gitaly reads of the code at the pin;
-// their shapes are GitLab's public API, not recorded from the pin (see
-// docs/explanation/decisions/0013-component-version-resolution.md).
+// and, for catalog versions and bundled components, its GraphQL API, as the
+// token's user. The answers stand in for the database and Gitaly reads of
+// the code at the pin; their shapes were recorded from a live 19.7.0-ee
+// instance (docs/explanation/decisions/0013-component-version-resolution.md,
+// "What was observed").
 type gitLab struct {
 	fqdn, base, token string
 	// baseErr refuses every request when fqdn is not a plain host.
@@ -47,10 +48,15 @@ func (g *gitLab) header() http.Header {
 	return h
 }
 
+// errForbidden is a 403: the project is visible to the token's user, its
+// repository is not (a guest of a private project).
+var errForbidden = errors.New("the token's user cannot read the repository (HTTP 403)")
+
 // api GETs path under /api/v4 and decodes a 200 answer into out. It returns
-// false, nil for 403 and 404 (not found, or not visible to the token's
-// user, which GitLab cannot tell apart either), and an error for anything
-// that is not an answer GitLab would give the same way again.
+// false, nil for 400 and 404 (not found, or not visible to the token's
+// user, which the API does not tell apart), errForbidden for 403, and an
+// error for anything that is not an answer GitLab would give the same way
+// again.
 func (g *gitLab) api(ctx context.Context, path string, out any) (bool, error) {
 	if g.baseErr != nil {
 		return false, g.baseErr
@@ -75,8 +81,10 @@ func status(code int, err error) (bool, error) {
 		return false, err
 	case code == http.StatusOK:
 		return true, nil
-	case code == http.StatusNotFound || code == http.StatusForbidden || code == http.StatusBadRequest:
+	case code == http.StatusNotFound || code == http.StatusBadRequest:
 		return false, nil
+	case code == http.StatusForbidden:
+		return false, errForbidden
 	case code == http.StatusUnauthorized:
 		return false, errors.New("the server refused the token (HTTP 401)")
 	}
@@ -88,11 +96,15 @@ type project struct {
 	Path string `json:"path_with_namespace"`
 }
 
-// project looks a project up by full path; a moved project's answer is its
-// new path (the API redirects to the project's id).
+// project looks a project up by full path, nil when the token's user does
+// not see it; a moved project's answer is its new path (the API answers 301
+// to /api/v4/projects/<id> on the same host).
 func (g *gitLab) project(ctx context.Context, path string) (*project, error) {
 	var p project
 	if ok, err := g.api(ctx, "/projects/"+url.PathEscape(path), &p); !ok {
+		if errors.Is(err, errForbidden) {
+			return nil, nil
+		}
 		return nil, err
 	}
 	return &p, nil
@@ -150,7 +162,12 @@ func (g *gitLab) projectAt(ctx context.Context, path, ref string) (*project, str
 	}
 	sha := ""
 	if lockRefOK(ref) {
-		if sha, err = g.commit(ctx, p.ID, ref); err != nil {
+		sha, err = g.commit(ctx, p.ID, ref)
+		if errors.Is(err, errForbidden) {
+			// File::Project checks download_code before the ref.
+			return nil, "", failure(lock.ProjectNotFound), nil
+		}
+		if err != nil {
 			return nil, "", nil, err
 		}
 	}
@@ -214,18 +231,38 @@ const (
 	msgLatest       = "The ~latest version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead."
 	msgPartial      = "The partial semantic version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead."
 	msgNotFound     = "content not found"
+	msgDenied       = "project does not exist or you don't have sufficient permissions"
 )
 
 // shorthand is SHORTHAND_SEMVER_PATTERN; Ruby's ^ and $ match at lines.
 var shorthand = regexp.MustCompile(`(?m)^\d+(\.\d+)?$`)
 
 // component is InstancePath#fetch_content! and FetchService's errors, as the
-// code at the pin orders them (ADR-0013, option A): the project (following a
-// redirect), then the SHA from a catalog version, a release tag or any ref,
-// then templates/<name>.yml or templates/<name>/template.yml at that SHA.
-// Bundled components are not looked up: the API does not expose them to an
-// ordinary token.
+// code at the pin orders them (ADR-0013, option A): a bundled component
+// first, then the project (following a redirect), then the SHA from a
+// catalog version, a release tag or any ref, then templates/<name>.yml or
+// templates/<name>/template.yml at that SHA.
+//
+// GitLab finds the project and the SHA without a permission check and checks
+// download_code only then, so for a project the token's user cannot read
+// its answer depends on what that user cannot see: such a component, and a
+// bundled one, is an error (unresolved), never a guessed message.
 func (g *gitLab) component(ctx context.Context, address string) (*lock.Resolution, error) {
+	res, err := g.componentAt(ctx, address)
+	if errors.Is(err, errForbidden) {
+		return nil, unknowable(address)
+	}
+	return res, err
+}
+
+// unknowable is the error of a component in a project the token's user
+// cannot read, or that does not exist: the API answers both the same way.
+func unknowable(address string) error {
+	return fmt.Errorf("the project of %s does not exist or the token's user cannot read its repository; "+
+		"GitLab answers %q, %q or a non-catalog version message depending on which, so nothing is recorded", address, msgNotFound, msgDenied)
+}
+
+func (g *gitLab) componentAt(ctx context.Context, address string) (*lock.Resolution, error) {
 	prefix := g.fqdn + "/"
 	if !strings.Contains(address, "@") || !strings.HasPrefix(address, prefix) {
 		return componentError(msgNotSupported), nil
@@ -238,12 +275,15 @@ func (g *gitLab) component(ctx context.Context, address string) (*lock.Resolutio
 	}
 	path := instance[:i]
 	name := strings.TrimPrefix(strings.TrimPrefix(instance, path), "/")
+	if err := g.bundled(ctx, path); err != nil {
+		return nil, err
+	}
 	p, err := g.project(ctx, path)
 	if err != nil {
 		return nil, err
 	}
 	if p == nil {
-		return componentError(msgNotFound), nil
+		return nil, unknowable(address)
 	}
 	catalog, version, sha, err := g.catalogVersion(ctx, p.Path, ref)
 	if err != nil {
@@ -346,18 +386,18 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 					} `json:"versions"`
 				} `json:"ciCatalogResource"`
 			} `json:"data"`
-			Errors []struct {
-				Message string `json:"message"`
-			} `json:"errors"`
+			Errors []gqlError `json:"errors"`
 		}
-		if err := g.graphql(ctx, map[string]any{"fullPath": fullPath, "name": name, "after": after}, &out); err != nil {
+		if err := g.graphql(ctx, catalogQuery, map[string]any{"fullPath": fullPath, "name": name, "after": after}, &out); err != nil {
 			return false, "", "", err
+		}
+		if out.Data.Resource == nil && unavailable(out.Errors, "ciCatalogResource") {
+			// A project that is not a catalog resource: null, with an
+			// error on the field.
+			return false, "", "", nil
 		}
 		if len(out.Errors) > 0 {
 			return false, "", "", fmt.Errorf("GraphQL: %s", out.Errors[0].Message)
-		}
-		if out.Data.Resource == nil {
-			return false, "", "", nil
 		}
 		v := out.Data.Resource.Versions
 		nodes = append(nodes, v.Nodes...)
@@ -402,11 +442,57 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 	return true, best.Name, best.Commit.SHA, nil
 }
 
-func (g *gitLab) graphql(ctx context.Context, vars map[string]any, out any) error {
+type gqlError struct {
+	Message string `json:"message"`
+	Path    []any  `json:"path"`
+}
+
+// unavailable reports whether every error is on field, as GraphQL reports a
+// resource that does not exist or the token's user cannot see.
+func unavailable(errs []gqlError, field string) bool {
+	for _, e := range errs {
+		if len(e.Path) != 1 || e.Path[0] != field {
+			return false
+		}
+	}
+	return true
+}
+
+// bundleQuery is Ci::Catalog::BundledResource.find_bundled_resource. The
+// field answers null while the ci_catalog_bundled_components flag is off
+// (its default at the pin), when the table is empty unless bundles were
+// synced.
+const bundleQuery = `query($serverFqdn: String!, $fullPath: ID!) {
+  ciCatalogBundledResource(serverFqdn: $serverFqdn, fullPath: $fullPath) { fullPath }
+}`
+
+// bundled refuses a path that names a bundled resource of this instance:
+// GitLab reads it from the bundle before any project, which lock does not
+// reproduce.
+func (g *gitLab) bundled(ctx context.Context, path string) error {
+	var out struct {
+		Data struct {
+			Resource *struct{} `json:"ciCatalogBundledResource"`
+		} `json:"data"`
+		Errors []gqlError `json:"errors"`
+	}
+	if err := g.graphql(ctx, bundleQuery, map[string]any{"serverFqdn": g.fqdn, "fullPath": path}, &out); err != nil {
+		return err
+	}
+	switch {
+	case len(out.Errors) > 0:
+		return fmt.Errorf("GraphQL: %s", out.Errors[0].Message)
+	case out.Data.Resource != nil:
+		return fmt.Errorf("%s is a GitLab-maintained bundled component on this instance, which lock does not resolve", path)
+	}
+	return nil
+}
+
+func (g *gitLab) graphql(ctx context.Context, query string, vars map[string]any, out any) error {
 	if g.baseErr != nil {
 		return g.baseErr
 	}
-	body, err := json.Marshal(map[string]any{"query": catalogQuery, "variables": vars})
+	body, err := json.Marshal(map[string]any{"query": query, "variables": vars})
 	if err != nil {
 		return err
 	}
