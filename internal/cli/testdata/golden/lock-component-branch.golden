@@ -58,6 +58,6 @@ $ gitlab-ci-tool includes
 exit: 0
 --- stdout ---
 .gitlab-ci.yml
-  → component:gitlab.com/group/plain/build@main (no catalog version, step ref, group/plain@1111111111111111111111111111111111111111:templates/build.yml) (include[0], line 2)
+  → component:gitlab.com/group/plain/build@main (no catalog version, step ref, group/plain@1111111111111111111111111111111111111111:templates/build.yml) (include[0], line 2, assumes download_code)
 --- stderr ---
 .gitlab-ci.yml:2:5: info LINT010: gitlab.com/group/plain/build@main: the reference main floats: lock pinned it to 1111111111111111111111111111111111111111 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again

@@ -3,6 +3,7 @@ exit: 0
 --- stdout ---
 .gitlab-ci-tool.lock: 3 entries, written
 --- stderr ---
+.gitlab-ci.yml:5:5: info LINT010: gitlab.com/group/comp/build@1.2: the reference 1.2 floats: lock pinned it to 1.2.3 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
 --- .gitlab-ci-tool.lock ---
 {
   "lockfile_version": 1,
@@ -91,7 +92,7 @@ GitLab view
 
 Extended view
 -------------
-  nothing reported
+  .gitlab-ci.yml:5:5: info LINT010: gitlab.com/group/comp/build@1.2: the reference 1.2 floats: lock pinned it to 1.2.3 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
 
 The configuration is valid: every stage ran and nothing out of scope was met.
 --- stderr ---
@@ -103,6 +104,7 @@ exit: 0
     → Group/Lib@111111111111:common.yml (include[0], line 1, assumes download_code)
   → component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml) (include[1], line 5, assumes download_code)
 --- stderr ---
+.gitlab-ci.yml:5:5: info LINT010: gitlab.com/group/comp/build@1.2: the reference 1.2 floats: lock pinned it to 1.2.3 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
 $ gitlab-ci-tool includes --format json
 exit: 0
 --- stdout ---
@@ -206,6 +208,19 @@ exit: 0
       }
     ]
   },
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "code": "LINT010",
+      "severity": "info",
+      "stage": "included",
+      "message": "gitlab.com/group/comp/build@1.2: the reference 1.2 floats: lock pinned it to 1.2.3 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 5, "col": 5, "offset": 64}, "end": {"line": 6, "col": 1, "offset": 107}},
+      "related": []
+    }
+  ]
 }
 --- stderr ---
