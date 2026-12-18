@@ -117,7 +117,7 @@ func TestEntryErrorFirst(t *testing.T) {
 }
 
 // TestLaterSlice: a logical error after a TOOL is not certain; the
-// normaliser's limits and EE's identity check are TOOL.
+// normaliser's limits are TOOL.
 func TestLaterSlice(t *testing.T) {
 	res, ds := run(t, `{test: {script: [x], rules: [{if: '$var == null', needs: [unknown_job]}]}}`, gitlabversion.DefaultProfile())
 	if res.Complete() || len(ds) != 1 || ds[0].GitLab != "test job: undefined need: unknown_job" || ds[0].Certain {
@@ -159,13 +159,12 @@ func TestNormalized(t *testing.T) {
 	}
 }
 
-// TestIdentity: EE's identity check is TOOL until it can be recorded.
+// TestIdentity: `identity: google_cloud` is refused after the job's other
+// checks (testdata/compat/keywords/identity-and-stage-error.txtar).
 func TestIdentity(t *testing.T) {
 	_, ds := run(t, `{a: {script: [x], identity: google_cloud, stage: nope}}`, gitlabversion.DefaultProfile())
-	for _, d := range ds {
-		if d.Code.Mnemonic() == "LOG" && d.Certain {
-			t.Errorf("%s is certain after identity", d)
-		}
+	if len(ds) != 2 || !ds[0].Certain || !ds[1].Certain || ds[1].GitLab != "a job: The google_cloud_support feature is not available" {
+		t.Errorf("identity: %v", ds)
 	}
 }
 

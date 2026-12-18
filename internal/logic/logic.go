@@ -91,12 +91,6 @@ func Validate(res *entry.Result, jobs *tree.Node, shared map[*tree.Node]*tree.No
 	}
 	for i := range c.jobs {
 		j := &c.jobs[i]
-		if id, ok := j.value.Get("identity"); ok {
-			// EE's validate_job! checks identity where no recording shows yet
-			// (gct-t3a.1): this job's checks and every later one are uncertain.
-			c.tool(prov.StageLogic, j.path.Key("identity"), spanOf(id, j.cfg), "keyword.identity",
-				"the EE logical check of `identity` is not reproduced: the oracle cannot record it yet")
-		}
 		c.validateStage(j)
 		c.validateDependencies(j)
 		c.validateNeeds(j)
