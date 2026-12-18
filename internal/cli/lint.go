@@ -44,11 +44,12 @@ type lintInclude struct {
 func lintAnswer(s *session, code int) ([]byte, error) {
 	r := lintResult{Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
 	for _, d := range s.res.Diags.GitLabView() {
-		if d.IsError() && !d.Certain {
+		switch {
+		case d.IsError() && !d.Certain:
 			r.UncertainErrors = append(r.UncertainErrors, d.GitLab)
-		} else if d.IsError() {
+		case d.IsError():
 			r.Errors = append(r.Errors, d.GitLab)
-		} else if len(r.Warnings) < gitlabversion.DefaultProfile().MaxWarnings { // Lint takes MAX_LIMIT warnings
+		case len(r.Warnings) < gitlabversion.DefaultProfile().MaxWarnings: // Lint takes MAX_LIMIT warnings
 			r.Warnings = append(r.Warnings, d.GitLab)
 		}
 	}
