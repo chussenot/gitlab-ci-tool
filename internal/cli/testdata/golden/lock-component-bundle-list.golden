@@ -1,0 +1,78 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "component gitlab.com/components/listed/scan@~latest",
+      "type": "component",
+      "request": {
+        "address": "gitlab.com/components/listed/scan@~latest"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "components/listed",
+        "sha": "2222222222222222222222222222222222222222",
+        "path": "templates/scan.yml",
+        "name": "scan",
+        "version": "v1.1.0",
+        "reference": "~latest",
+        "step": "bundle"
+      },
+      "digest": "sha256:ed108caa113efadb0a4becc2d295d2d51dbdeb0a8c44db3ebc4255c498472487",
+      "size": 107,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml) (include[0], line 2, assumes download_code)
+--- stderr ---
+.gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
+$ gitlab-ci-tool explain scan.script
+exit: 0
+--- stdout ---
+scan.script = "echo scan v1.1.0"
+  written at  component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11
+  include     component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml) ← .gitlab-ci.yml (include[0])
+  inject    component data of lock entry component gitlab.com/components/listed/scan@~latest (lib/gitlab/ci/config/external/file/component.rb:154-162)
+  via         interpolate at component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11 {inputs [] functions []}
+derivation
+  loaded interpolate component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11-5:62 {inputs [] functions []}
+    loaded parse component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11-5:62 {lexeme "echo $[[ component.name ]] $[[ component.version ]]" style plain tag !!str}
+    #1 included inject {component data of lock entry component gitlab.com/components/listed/scan@~latest (lib/gitlab/ci/config/external/file/component.rb:154-162)}
+    -> #1
+--- stderr ---
+.gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again

@@ -703,7 +703,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 123-203
   - go: internal/source/online/bundle.go
-    note: "InstancePath#fetch_bundled_content through GraphQL (the versions) and the bundled components REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
+    note: "InstancePath#fetch_bundled_content through GraphQL or the bundled components REST list (the versions) and the REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
     upstream:
       - path: lib/gitlab/ci/components/instance_path.rb
       - path: app/models/ci/catalog/bundled_resource.rb

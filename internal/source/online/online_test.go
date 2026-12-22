@@ -273,7 +273,11 @@ type fakeGitLab struct {
 	// first; maintained answers hiddenBundle's query.
 	bundleVersions []string
 	maintained     string
-	tokens         []string
+	// bundleList are the rows of the REST bundle list, two a page; without
+	// it the instance does not serve the list.
+	bundleList []string
+	listReads  int
+	tokens     []string
 }
 
 func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -306,6 +310,10 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Fprint(w, f.graphql(body.Variables))
+		return
+	}
+	if r.URL.Path == bundleListPath && f.bundleList != nil {
+		f.bundleListPage(w, r)
 		return
 	}
 	key := r.Method + " " + r.URL.EscapedPath()

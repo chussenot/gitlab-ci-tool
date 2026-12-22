@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
@@ -121,17 +122,19 @@ const maintainedQuery = `query($fullPath: ID!) {
 }`
 
 // hiddenBundle resolves a component of a catalog resource whose bundle the
-// instance does not list. GitLab bundles the versions of GitLab-maintained
-// resources whatever the ci_catalog_bundled_components flag, which hides them
-// from GraphQL while it is off. So for such a resource, unless the flag is
-// known to be on, only the REST API can show a hit, for one exact version,
-// and nothing can show a miss. It returns nil, nil when there is no bundle.
+// instance does not list in GraphQL. GitLab bundles the versions of
+// GitLab-maintained resources whatever the ci_catalog_bundled_components
+// flag, which hides them from GraphQL while it is off. So for such a
+// resource, unless the flag is known to be on, only the REST API can show a
+// hit: for one exact version, or, for ~latest and a partial version, through
+// listedBundle. version is the catalog's match for ref, "" when none. It
+// returns nil, nil when there is no bundle.
 //
 // A resource of another level is taken as never bundled. That is wrong for one
 // that lost the GitLab-maintained level: it keeps its bundles, GitLab reads
 // them, and no API shows them, so the catalog's answer is locked instead. The
 // owner accepted this as a limit (ADR-0013, amendment of 2026-12-22).
-func (g *gitLab) hiddenBundle(ctx context.Context, project, path, name, ref string) (*lock.Resolution, error) {
+func (g *gitLab) hiddenBundle(ctx context.Context, p *project, path, name, ref, version string) (*lock.Resolution, error) {
 	latest := latestRef(ref)
 	if _, _, ok := parseSemver(ref); !ok && !latest {
 		return nil, nil
@@ -149,7 +152,7 @@ func (g *gitLab) hiddenBundle(ctx context.Context, project, path, name, ref stri
 		} `json:"data"`
 		Errors []gqlError `json:"errors"`
 	}
-	if err := g.graphql(ctx, maintainedQuery, map[string]any{"fullPath": project}, &out); err != nil {
+	if err := g.graphql(ctx, maintainedQuery, map[string]any{"fullPath": p.Path}, &out); err != nil {
 		return nil, err
 	}
 	if out.Data.Resource == nil {
@@ -162,13 +165,109 @@ func (g *gitLab) hiddenBundle(ctx context.Context, project, path, name, ref stri
 	if out.Data.Resource.Level != "GITLAB_MAINTAINED" || m != nil && len(m.Flags) == 1 && m.Flags[0].Enabled {
 		return nil, nil
 	}
-	if !latest {
-		if res, err := g.bundle(ctx, path, ref, name, ref); res != nil || err != nil {
-			return res, err
-		}
+	unknown := func(why string) (*lock.Resolution, error) {
+		return nil, fmt.Errorf("%s is a GitLab-maintained component, which GitLab reads from the instance's bundles when they hold the version; "+
+			"%s, so nothing is recorded", path, why)
 	}
-	return nil, fmt.Errorf("%s is a GitLab-maintained component, which GitLab reads from the instance's bundles when they hold the version; "+
-		"the instance does not say which they hold (its ci_catalog_bundled_components feature flag is off or not readable), so nothing is recorded", path)
+	if latest {
+		return g.listedBundle(ctx, p, path, name, ref, version, unknown)
+	}
+	if res, err := g.bundle(ctx, path, ref, name, ref); res != nil || err != nil {
+		return res, err
+	}
+	return unknown("the instance does not say which they hold (its ci_catalog_bundled_components feature flag is off or not readable)")
+}
+
+// listedBundle resolves ~latest or a partial version of a GitLab-maintained
+// component from the instance's REST bundle list (ADR-0013, amendment of
+// 2026-12-22). The list omits the bundles of a project that is not public or
+// that is addressed by an old path, though GitLab reads them, so the rule
+// does not apply there. When the catalog's match is higher than the list's,
+// or the list has none, the catalog's version was published before the
+// resource was GitLab-maintained, and has no bundle, or has one the list omits
+// (it has no digest): the instance does not say which, and unknown refuses.
+func (g *gitLab) listedBundle(ctx context.Context, p *project, path, name, ref, version string,
+	unknown func(string) (*lock.Resolution, error)) (*lock.Resolution, error) {
+	if !strings.EqualFold(p.Path, path) {
+		return unknown("the instance lists them only under the project's current path, " + p.Path)
+	}
+	if p.Visibility != "public" {
+		return unknown("the instance does not list those of a project that is not public")
+	}
+	list, err := g.bundles.read(ctx, g)
+	if err != nil {
+		return nil, err
+	}
+	best := bestVersion(list[strings.ToLower(path)], ref, true)
+	if best == nil {
+		return unknown("the instance lists no bundled version that matches " + ref)
+	}
+	b, _, _ := parseSemver(best.Name)
+	if c, _, ok := parseSemver(version); ok && slices.Compare(b[:], c[:]) < 0 {
+		return unknown(fmt.Sprintf("the highest bundled version the instance lists is %s, the catalog has %s, and the instance does not say which GitLab uses", best.Name, version))
+	}
+	res, err := g.bundle(ctx, path, best.Name, name, ref)
+	if res == nil && err == nil {
+		return unknown(fmt.Sprintf("the instance lists version %s but does not serve a component %s of it", best.Name, name))
+	}
+	return res, err
+}
+
+// maxBundleListPages bounds the pages of 100 rows read from the bundle list,
+// which has no filter by project: GitLab answers 300 list requests a minute
+// from one address (supported_rate_limits.rb), so a longer list would end in
+// an HTTP 429 anyway.
+const maxBundleListPages = 300
+
+// bundleList is the instance's bundle list, read once for all the components
+// of a run: the bundled versions by project path, in lower case.
+type bundleList struct {
+	done     bool
+	versions map[string][]catalogNode
+	err      error
+}
+
+func (l *bundleList) read(ctx context.Context, g *gitLab) (map[string][]catalogNode, error) {
+	if !l.done {
+		l.versions, l.err = g.listBundles(ctx)
+		l.done = true
+	}
+	return l.versions, l.err
+}
+
+// listBundles reads GET /ci/catalog/bundled_components to its last page. Its
+// rows are ordered by id, not by project or version, so no page can be left
+// out. It reads no feature flag.
+func (g *gitLab) listBundles(ctx context.Context) (map[string][]catalogNode, error) {
+	versions := map[string][]catalogNode{}
+	q := url.Values{"per_page": {"100"}}
+	for range maxBundleListPages {
+		var rows []struct {
+			FQDN   string `json:"server_fqdn"`
+			Path   string `json:"full_path"`
+			Semver string `json:"semver"`
+		}
+		next, ok, err := g.apiPage(ctx, "/ci/catalog/bundled_components?"+q.Encode(), &rows)
+		switch {
+		case errors.Is(err, errForbidden):
+			return nil, errors.New("the server refused to list its bundled components (HTTP 403)")
+		case err != nil:
+			return nil, fmt.Errorf("the list of the instance's bundled components: %w", err)
+		case !ok:
+			return nil, errors.New("the instance does not serve the list of its bundled components, from which GitLab may read this one")
+		}
+		for _, r := range rows {
+			if strings.EqualFold(r.FQDN, g.fqdn) {
+				k := strings.ToLower(r.Path)
+				versions[k] = append(versions[k], catalogNode{Name: r.Semver})
+			}
+		}
+		if next == "" {
+			return versions, nil
+		}
+		q.Set("cursor", next)
+	}
+	return nil, fmt.Errorf("the list of the instance's bundled components does not end within %d pages of 100", maxBundleListPages)
 }
 
 var fullSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
