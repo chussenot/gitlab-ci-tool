@@ -1,0 +1,119 @@
+# Spec Delta
+
+## Purpose
+
+Extends the `--context` file of slice 4 with the facts pipeline creation reads. The schema name
+does not change: every new field is optional, and a file without `pipeline` means what it meant.
+
+## ADDED Requirements
+
+### Requirement: The pipeline object says which pipeline is simulated
+`pipeline` (object, optional) SHALL hold `source` (string, required) and exactly one of `branch` (string), `tag` (string) or `merge_request` (object), and MAY hold `ref_protected` (boolean). `source` SHALL be one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `chat`, `webide` and `merge_request_event`; `merge_request` SHALL be present exactly when `source` is `merge_request_event`. Any other source of the pin SHALL be a usage error saying that such pipelines are not simulated.
+
+#### Scenario: Branch push
+- **WHEN** the context gives `"pipeline": {"source": "push", "branch": "main"}`
+- **THEN** a branch pipeline for `main` is simulated (golden `simulate-branch`)
+
+#### Scenario: Two refs
+- **WHEN** `pipeline` holds both `branch` and `tag`
+- **THEN** the tool names both fields and exits 3 (golden `context-two-refs`)
+
+#### Scenario: Child pipeline
+- **WHEN** `source` is `parent_pipeline`
+- **THEN** the tool says that pipelines of this source are not simulated and exits 3 (golden `context-source-not-simulated`)
+
+### Requirement: The merge_request object gives the merge request's facts
+`pipeline.merge_request` SHALL hold `iid` (integer), `source_branch` and `target_branch` (strings), all required, and MAY hold `event_type` (`detached` or `merged_result`), `title` (string), `draft` (boolean) and `labels` (array of strings). A fact not given SHALL be treated as not known, never as empty.
+
+#### Scenario: Labels not given
+- **WHEN** the merge request has no `labels` field and a rule reads `$CI_MERGE_REQUEST_LABELS`
+- **THEN** the decision is undecided and names `CI_MERGE_REQUEST_LABELS` (golden `simulate-undecided-labels`)
+
+#### Scenario: No labels
+- **WHEN** `labels` is `[]` and a rule has `if: $CI_MERGE_REQUEST_LABELS`
+- **THEN** the clause is false and the decision is made (fixture `rules/if-mr-no-labels`)
+
+### Requirement: The project object gives the default branch and the cluster
+`project` SHALL also accept `default_branch` (string), the value of `CI_DEFAULT_BRANCH`, and `kubernetes_active` (boolean), the fact `only:kubernetes` reads. Both are optional.
+
+#### Scenario: Default branch
+- **WHEN** `default_branch` and the pipeline's branch are both `main` and a rule has `if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH`
+- **THEN** the clause is true (fixture `rules/if-default-branch`)
+
+### Requirement: changed_paths is given, known not to exist, or not known
+With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHALL mean that GitLab has no diff, as for a new branch. An absent field SHALL mean "no diff" for a tag and for the sources `web`, `api`, `trigger` and `schedule`, created without a previous commit, and "not known" otherwise. An array for a pipeline that cannot have a diff SHALL be a usage error.
+
+#### Scenario: Changed files not given
+- **WHEN** a push to a branch is simulated, the context has no `changed_paths`, and a rule has `changes: [src/**/*]`
+- **THEN** the decision is undecided and names `changed_paths` (golden `simulate-undecided-changes`)
+
+#### Scenario: New branch
+- **WHEN** `changed_paths` is `null`
+- **THEN** `changes: [src/**/*]` is true (fixture `rules/changes-new-branch`)
+
+#### Scenario: Scheduled pipeline
+- **WHEN** the source is `schedule` and the context has no `changed_paths`
+- **THEN** `changes: [src/**/*]` is true (fixture `rules/changes-schedule`)
+
+#### Scenario: Changed files of a tag
+- **WHEN** `pipeline.tag` is set and `changed_paths` is an array
+- **THEN** the tool names `changed_paths` and exits 3 (golden `context-tag-with-diff`)
+
+### Requirement: diffs gives the changes against other refs
+`diffs` (object, optional) SHALL map a ref, as `compare_to` names it after expansion, to the array of files changed since the merge base with it, or to `null` when the ref does not resolve. A ref that is not listed SHALL be not known.
+
+#### Scenario: Unresolved ref
+- **WHEN** `diffs` is `{"gone": null}` and a job rule has `changes: {paths: [a], compare_to: gone}`
+- **THEN** the rule fails with `rules:changes:compare_to is not a valid ref` (fixture `simulate/parse-failure-alone`)
+
+### Requirement: Existing files default to the working tree
+`existing_files` (array of strings, optional) SHALL be the repository's files at the pipeline's commit, for `exists`. Without it, the files under the root SHALL be used, as for `include:rules`.
+
+#### Scenario: Files given
+- **WHEN** `existing_files` is `["Dockerfile"]`, the working tree has none, and a rule has `exists: [Dockerfile]`
+- **THEN** the clause is true (golden `simulate-existing-files`)
+
+### Requirement: A variable entry names its origin
+A `variables` entry MAY hold `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`. Without it the entry SHALL be `predefined` when its key is in the table of predefined names (`variables` spec) and `project` otherwise. `origin: predefined` with a key outside the table SHALL be a usage error. A `predefined` entry MAY have the `value` `null`: GitLab does not set the variable in this pipeline.
+
+#### Scenario: Saying that a variable is not set
+- **WHEN** the context gives `{"key": "CI_OPEN_MERGE_REQUESTS", "value": null}` and a rule has `if: $CI_OPEN_MERGE_REQUESTS`
+- **THEN** the clause is false and the decision is made (golden `simulate-null-predefined`)
+
+#### Scenario: Misspelt predefined name
+- **WHEN** an entry has `"key": "CI_COMIT_BRANCH", "origin": "predefined"`
+- **THEN** the tool names the key and exits 3 (golden `context-unknown-predefined`)
+
+### Requirement: A variable entry says when it applies
+An entry MAY hold `raw` (boolean, default false), `protected` (boolean, default false) and `environment_scope` (string, default `*`). `protected` SHALL be accepted for the origins `instance`, `group` and `project`, `environment_scope` for `group` and `project`; for another origin they SHALL be a usage error.
+
+#### Scenario: Scope on a pipeline variable
+- **WHEN** an entry has `"origin": "pipeline", "environment_scope": "prod"`
+- **THEN** the tool names the entry's key and `environment_scope`, and exits 3 (golden `context-scope-origin`)
+
+### Requirement: A predefined entry that contradicts the context is an error
+An entry for a predefined variable the tool derives from another field SHALL be accepted when both agree, and otherwise SHALL be a usage error naming the key and the field.
+
+#### Scenario: Contradiction
+- **WHEN** `pipeline.branch` is `main` and an entry sets `CI_COMMIT_BRANCH` to `dev`
+- **THEN** the tool names `CI_COMMIT_BRANCH` and `pipeline.branch` and exits 3 (golden `context-contradiction`)
+
+### Requirement: The same context serves every command
+With a `pipeline`, the derived variables SHALL also be seen by include locations, `include:rules` and `expand_vars`, in every command, so `simulate` composes the configuration `check` composes with the same file. In `--mode lint`, `pipeline` SHALL NOT change the result.
+
+#### Scenario: include:rules and job rules agree
+- **WHEN** the context simulates a tag and both an include and a job have `rules: [{if: $CI_COMMIT_TAG}]`
+- **THEN** the file is included and the job is created (fixture `simulate/include-and-job-rules`)
+
+## MODIFIED Requirements
+
+### Requirement: Facts not given are GitLab's defaults and are reported
+Without a context, the variable list and inputs SHALL be empty and changed paths unknown. A variable read by a location, a rule or `expand_vars` but not set SHALL be listed, once per run, in one `info` diagnostic of the extended view. The result SHALL stay complete: it is the result for the context given. When the context has a `pipeline`, a predefined variable whose value the context does not determine SHALL NOT be treated as unset: what reads it is undecided and the result is incomplete.
+
+#### Scenario: Unset variables listed
+- **WHEN** a configuration reads `$A` in a location and `$B` in an include rule, and no context is given
+- **THEN** one `info` diagnostic lists `A` and `B`, and `check` does not exit 2 because of them
+
+#### Scenario: Predefined variable not determined
+- **WHEN** the context has a `pipeline` for a branch and an include rule reads `$CI_COMMIT_MESSAGE`, which no entry gives
+- **THEN** the include is neither kept nor dropped, a diagnostic names `CI_COMMIT_MESSAGE`, and `check` exits 2 (golden `check-undecided-include`)
