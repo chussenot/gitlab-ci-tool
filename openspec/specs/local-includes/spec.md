@@ -132,11 +132,11 @@ Matches SHALL be included in bytewise path order, each keeping the include item'
 - **THEN** nothing is included and no error is reported (fixture `include/wildcard-no-match`)
 
 ### Requirement: Include features the tool does not reproduce are reported as unsupported
-These SHALL each produce a `TOOL` diagnostic naming the feature and make the result incomplete, the include skipped, not approximated: an expression construct `internal/expr` does not implement, `rules:changes:compare_to`, an edition-dependent template lookup without a recording, and a feature flag that is off at the pin when the profile turns it on.
+These SHALL each produce a `TOOL` diagnostic naming the feature and make the result incomplete, the include skipped, not approximated: an expression construct `internal/expr` does not implement, `rules:changes:compare_to` with a ref whose diff the context does not give, an edition-dependent template lookup without a recording, and a feature flag that is off at the pin when the profile turns it on.
 
 #### Scenario: compare_to in include rules
-- **WHEN** an include item has `rules: [{changes: {paths: [a], compare_to: main}}]`
-- **THEN** a `TOOL` diagnostic names `rules:changes:compare_to` and the result is incomplete
+- **WHEN** an include item has `rules: [{changes: {paths: [a], compare_to: main}}]` and no context is given
+- **THEN** a `TOOL` diagnostic says the include is neither kept nor dropped, and the result is incomplete
 
 ### Requirement: Every include form of the pin is processed
 `project`, `remote`, `template`, `component` and `artifact` includes, `include:rules`, `include:inputs`, local wildcards and `$VARIABLES` in locations SHALL be processed. An external include whose content is not in the lockfile SHALL be a `SRC` diagnostic and an incomplete result, never a `TOOL` and never a fetch.

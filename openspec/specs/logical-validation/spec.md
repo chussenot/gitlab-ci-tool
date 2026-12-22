@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Defines the logical validation (stage 8) of the core keywords, the way
+Defines the logical validation (stage 8), the way
 `YamlProcessor#run_logical_validations!` (`lib/gitlab/ci/yaml_processor.rb`, its EE
-override and `yaml_processor/dag.rb`) runs it at the pinned GitLab: when it runs, its five
-checks (stages, dependencies, needs, environment, DAG), their messages and their order, and what the
-tool does with the stage-8 checks that belong to later slices.
+override and `yaml_processor/dag.rb`) runs it at the pinned GitLab: when it runs, its
+checks (stages, dependencies, needs, `trigger:include`, environment, `pages:publish`, EE
+`identity`, DAG), their messages and their order.
 
 ## Requirements
 
 ### Requirement: Logical validation runs after a valid entry stage, in GitLab's order
-Stage 8 SHALL run only when stages 1 to 6 report no GitLab-view error, on `Config#jobs` (hidden jobs excluded, in configuration order) and `Config#stages`, the jobs unchanged by stage 7. For each job in turn it SHALL run the stage check, then the dependencies check, then the needs check, then the environment check; after every job, the DAG check.
+Stage 8 SHALL run only when stages 1 to 6 report no GitLab-view error, on the jobs stage 7 returns (hidden jobs excluded, in configuration order) and `Config#stages`. It SHALL check each job in turn, then the DAG, in the order "The checks run in GitLab's order per job" gives.
 
 #### Scenario: Entry error first
 - **WHEN** job `a` has `when: bogus` and `stage: nope`
@@ -152,18 +152,11 @@ The `job` needs of every job (not rule needs) SHALL be sorted as Ruby's `TSort` 
 - **WHEN** job `a` needs `b` and job `b` has `needs: [b]`
 - **THEN** the message is `The pipeline has circular dependencies: self-dependency: b`
 
-### Requirement: Stage-8 checks of later slices are not run
-The stage-8 checks of keywords outside the core set SHALL NOT be run or approximated: the `job` of a `trigger:include` entry, `pages:publish`, EE `identity`, needs and dependencies expanded by `parallel` (with the needs' name-length check) and the normaliser's errors. The keyword's stage-6 `TOOL` diagnostic SHALL stand for its check, so the result is incomplete. With `ci_check_limits_during_job_normalization` on in the profile, stage 7 SHALL report a `TOOL` diagnostic.
-
-#### Scenario: Dependency on a parallel job
-- **WHEN** job `a` has `parallel: 2` and job `b` has `dependencies: [a, ghost]`
-- **THEN** the `TOOL` diagnostic of `parallel` stands for the normaliser's renaming, `b job: undefined dependency: ghost` is reported as not certain, and `check` exits 2
-
 ### Requirement: A logical error is certain only when nothing was skipped
-A `LOG` diagnostic SHALL be certain only when stages 1 to 6 reported no `TOOL` diagnostic: a skipped check could have made GitLab stop at an entry error, or at a stage-8 check of a later slice that comes first. Otherwise it SHALL be reported as not certain.
+A `LOG` diagnostic SHALL be certain only when stages 1 to 6 reported no `TOOL` diagnostic: a skipped check could have made GitLab stop at an entry error, or at another check that comes first. Otherwise it SHALL be reported as not certain.
 
 #### Scenario: Rule expression skipped
-- **WHEN** job `test` has `rules: [{if: $var == null, needs: [unknown_job]}]`
+- **WHEN** job `test` has `rules: [{if: '$X =~ /\C/', needs: [unknown_job]}]`
 - **THEN** `test job: undefined need: unknown_job` is reported as not certain, and `check` exits 2
 
 ### Requirement: Logical validation reads the normalised jobs

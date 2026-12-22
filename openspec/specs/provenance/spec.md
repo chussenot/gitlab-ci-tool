@@ -21,21 +21,18 @@ A source position SHALL name a document, a 1-based line, a 1-based column counte
 - **THEN** the key `image` is at 4:3 and the value at 4:10
 
 ### Requirement: Documents and include edges record why a file is in the configuration
-Each loaded document SHALL record its kind (`root` or `local` in this slice), its location as GitLab names it, its display path and the sha256 of its bytes. Each include SHALL record the including document, the position of the include item and its index in the include list.
+Each loaded document SHALL record its kind (`root`, `local`, `project`, `remote`, `template` or `component`), its location as GitLab names it, its display path and the sha256 of its bytes. Each include SHALL record the including document, the position of the include item and its index in the include list.
 
 #### Scenario: Include chain of a value
 - **WHEN** a value is written in `templates/base.yml`, included by `templates/language.yml`, included by `.gitlab-ci.yml`
 - **THEN** walking the include edges from its document yields `templates/base.yml` ← `templates/language.yml` (include[0]) ← `.gitlab-ci.yml` (include[0])
 
 ### Requirement: Every value has exactly one derivation
-Every value node SHALL point to exactly one derivation with an operation, the stage that produced it, its syntactic position when it has one, the derivations of its inputs, the derivations it shadowed, and operation-specific detail. Derivations SHALL form a directed acyclic graph.
+Every value node SHALL point to exactly one derivation with the stage that produced it, its position when it has one, the derivations of its inputs and of what it shadowed, detail, and one of these operations: `parse`, `coerce`, `alias`, `yaml-merge`, `duplicate-key`, `interpolate`, `input-default`, `include-merge`, `override`, `extends`, `reference`, `flatten`, `inject`, `default`, `inherit-variables`, `normalize`, `matrix-expand`. Derivations SHALL form a directed acyclic graph.
 
 #### Scenario: Freshly parsed scalar
 - **WHEN** a scalar is read from a file
 - **THEN** its derivation is a `parse` with the scalar's position, lexeme, style and resolved tag, and no inputs
-
-### Requirement: The slice records ten operations
-The tool SHALL record `parse`, `coerce` (a plain scalar resolved to a non-string), `alias`, `yaml-merge`, `duplicate-key`, `include-merge`, `override`, `extends`, `reference` and `inject`. Other operations of the model (`default`, `normalize`, `interpolate`, …) SHALL NOT appear in this slice.
 
 #### Scenario: Coerced boolean
 - **WHEN** a value is written `on`

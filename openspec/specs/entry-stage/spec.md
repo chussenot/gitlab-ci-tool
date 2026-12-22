@@ -28,7 +28,7 @@ Each distinct entry condition SHALL have a registered `KEY` code; warnings SHALL
 - **THEN** the generated diagnostics reference lists it
 
 ### Requirement: dump prints the composed configuration
-`dump --stage composed` SHALL print the stage-6 result as YAML or JSON: `stages` (GitLab's `Config#stages`), `variables` (the top-level variables with their data), `workflow` (`rules`, `name`, `auto_cancel`) and `jobs` (GitLab's `Config#jobs`, hidden jobs excluded, in configuration order), each value with its derivation under `--provenance`. A part whose entry is invalid SHALL be null, as GitLab's reader returns. `dump --stage normalized` SHALL say the stage is not implemented and exit 3.
+`dump --stage composed` SHALL print the stage-6 result as YAML or JSON: `stages` (GitLab's `Config#stages`), `variables` (the top-level variables with their data), `workflow` (`rules`, `name`, `auto_cancel`) and `jobs` (GitLab's `Config#jobs`, hidden jobs excluded, in configuration order), each value with its derivation under `--provenance`. A part whose entry is invalid SHALL be null, as GitLab's reader returns.
 
 #### Scenario: Composed job
 - **WHEN** `dump --stage composed --format json` runs on `build: {script: [echo]}`
@@ -54,11 +54,11 @@ Each distinct entry condition SHALL have a registered `KEY` code; warnings SHALL
 - **THEN** it prints `a job: chosen stage test does not exist; available stages are .pre, build, .post` in the GitLab view and exits 1
 
 #### Scenario: Unimplemented keyword
-- **WHEN** `check` runs on a configuration whose only problem is a `release:` keyword
-- **THEN** a `TOOL` diagnostic names `release`, and the tool exits 2
+- **WHEN** `check` runs on a configuration whose only problem is a secret with the provider `gitlab_secrets_manager`
+- **THEN** a `TOOL` diagnostic names `gitlab_secrets_manager`, and the tool exits 2
 
 #### Scenario: Expression not checked
-- **WHEN** `check` runs on `{a: {script: [echo], rules: [{if: $X == "1"}]}}`
+- **WHEN** `check` runs on `{a: {script: [echo], rules: [{if: '$X =~ /\C/'}]}}`, a pattern RE2 may treat differently
 - **THEN** a `TOOL` diagnostic names the `rules:if` expression, the configuration is not reported as valid, and the tool exits 2
 
 ### Requirement: Exit codes of the other commands follow stage 6
@@ -76,7 +76,7 @@ When stage 6 reports no error, the GitLab-view `merged` SHALL hold the rewrites 
 - **THEN** `merged` holds `default.artifacts.reports.junit: [d.xml]`
 
 ### Requirement: merged is not rewritten when entries are invalid
-When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:assets` SHALL be a `TOOL` diagnostic until `release` is implemented.
+When stage 6 reports an error, `merged` SHALL be the stage-5 tree.
 
 #### Scenario: Invalid configuration
 - **WHEN** job `a` has `retry: {max: 1, when: always}` and `stage: 1`
@@ -91,11 +91,11 @@ When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:asse
 - **THEN** the templates using these keys are compared on `merged`, and no template is withheld for them
 
 ### Requirement: check --format gitlab prints the CI Lint answer
-`check --format gitlab` SHALL print one JSON object with the keys `valid`, `errors`, `warnings`, `merged_yaml` and `includes`, in the shape of GitLab's CI Lint API, taken from the GitLab view. It SHALL NOT print a `jobs` key. `valid` SHALL be true only when `check` exits 0. The format SHALL imply `--mode lint` unless `--mode` is given. The exit code SHALL be the one `check` gives in any other format.
+`check --format gitlab` SHALL print one JSON object with the keys `valid`, `errors`, `warnings`, `merged_yaml` and `includes`, in the shape of GitLab's CI Lint API, taken from the GitLab view. The `jobs` key SHALL follow the requirement "The CI Lint format prints the jobs key". `valid` SHALL be true only when `check` exits 0. The format SHALL imply `--mode lint` unless `--mode` is given. The exit code SHALL be the one `check` gives in any other format.
 
 #### Scenario: Valid configuration
 - **WHEN** `check --format gitlab` runs on `build: {script: [echo]}`
-- **THEN** it prints `valid: true`, empty `errors` and `warnings`, no `not_checked` and no `jobs` key, and exits 0
+- **THEN** it prints `valid: true`, empty `errors` and `warnings`, a `jobs` list holding `build` and no `not_checked`, and exits 0
 
 #### Scenario: Certain error
 - **WHEN** `check --format gitlab` runs on a job with `when: bogus`
@@ -105,22 +105,22 @@ When stage 6 reports an error, `merged` SHALL be the stage-5 tree. `release:asse
 Whenever the analysis is incomplete, on exit 2 or exit 1, the object of `check --format gitlab` SHALL carry a key `not_checked`, a non-empty list with one string per diagnostic that makes the analysis incomplete, in diagnostic order; `not_checked` SHALL be absent otherwise. When `check` exits 2, `valid` SHALL be false.
 
 #### Scenario: Incomplete analysis
-- **WHEN** `check --format gitlab` runs on a configuration whose only problem is a `release:` keyword
+- **WHEN** `check --format gitlab` runs on a configuration whose only problem is a job with `release: x`
 - **THEN** `valid` is false, `errors` is empty, `not_checked` has one entry naming `release`, and the tool exits 2
 
 #### Scenario: Certain error next to an unchecked keyword
-- **WHEN** `check --format gitlab` runs on a job with `when: bogus` and another job with a `release:` keyword
+- **WHEN** `check --format gitlab` runs on a job with `when: bogus` and another job with `release: x`
 - **THEN** `valid` is false, `errors` holds the `when` error, `not_checked` has one entry naming `release`, and the tool exits 1
 
 ### Requirement: The CI Lint errors hold only certain errors
 In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the tool is certain of. An error that is not certain (reported after something out of scope) SHALL be listed instead in a tool-specific key `uncertain_errors`, after `not_checked`, in the same order, present only when not empty. `valid`, `not_checked` and the exit codes SHALL be unchanged.
 
 #### Scenario: Error caused by a skipped template
-- **WHEN** `check --format gitlab` runs on a template whose jobs all come from an `include: template:` the tool skips
-- **THEN** `errors` does not hold `jobs config should contain at least one visible job`, `uncertain_errors` holds it, `not_checked` names the template, and the tool exits 2
+- **WHEN** `check --format gitlab` runs on a template whose jobs all come from a `remote:` include the lockfile does not hold
+- **THEN** `errors` does not hold `jobs config should contain at least one visible job`, `uncertain_errors` holds it, `not_checked` names the include, and the tool exits 2
 
 #### Scenario: Certain error next to a skipped check
-- **WHEN** one job has `when: bogus` and another has a `rules:if`
+- **WHEN** one job has `when: bogus` and another has `rules: [{changes: {regexp: x}}]`
 - **THEN** `errors` holds the `when` error, `uncertain_errors` is absent, and the tool exits 1
 
 ### Requirement: The CI Lint format prints the jobs key
@@ -135,7 +135,7 @@ In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the 
 - **THEN** `jobs` is `[]` and the tool exits 1
 
 #### Scenario: Incomplete analysis
-- **WHEN** a job has a `rules:if` and no error is found
+- **WHEN** a job has `rules: [{changes: {regexp: x}}]` and no error is found
 - **THEN** the answer has `not_checked` and no `jobs` key, and the tool exits 2
 
 #### Scenario: Recorded cases

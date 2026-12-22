@@ -75,14 +75,3 @@ When stage 6 reports no error, the GitLab-view `merged` SHALL hold `release:asse
 #### Scenario: Bad target audience
 - **WHEN** job `rspec` has `id_tokens: {id_token_1: {aud: a, target_audience: 1}}`
 - **THEN** the GitLab view holds `jobs:rspec:id_tokens:id_token_1 target audience should be a string`
-
-### Requirement: Job inputs are checked for structure, their typing is not
-A job's `inputs` SHALL be validated as GitLab's input entries are (an alphanumeric name, the keys `default description options regex type`, a required `default`, a known `type`, at most 50 options, at most 50 inputs) and composed with `type` defaulting to `string`. The checks GitLab makes by building the inputs (a default that does not match its type, its options or its regex) share the input typing of slice 4 and SHALL be a `TOOL` diagnostic when a job defines `inputs`.
-
-#### Scenario: Missing default
-- **WHEN** job `job` has `inputs: {env: {description: d}}`
-- **THEN** the GitLab view holds `jobs:job:inputs:env must have a default value`
-
-#### Scenario: Typed default not checked
-- **WHEN** job `job` has `inputs: {n: {type: number, default: 1}}`
-- **THEN** a `TOOL` diagnostic names the input typing, and `check` exits 2

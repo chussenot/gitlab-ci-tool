@@ -17,7 +17,7 @@ Each diagnostic SHALL carry a code, a severity (`error`, `warning`, `info`), the
 - **THEN** the diagnostic has an `EXT` code, severity `error`, GitLab's message ``job: unknown keys in `extends` (.missing)``, the span of `.missing`, and is in the GitLab view
 
 ### Requirement: Codes are stable stage mnemonics with three digits
-A code SHALL be a mnemonic (`YAML`, `SRC`, `INC`, `EXT`, `REF`, `LINT`, `TOOL` in this slice) followed by three digits. A code SHALL never be reused or renumbered; a retired code SHALL stay reserved. The reference page of codes SHALL be generated from the registry.
+A code SHALL be a mnemonic (`YAML`, `SRC`, `INP`, `INC`, `EXT`, `REF`, `KEY`, `NRM`, `LOG`, `LINT`, `TOOL`) followed by three digits. A code SHALL never be reused or renumbered; a retired code SHALL stay reserved. The reference page of codes SHALL be generated from the registry.
 
 #### Scenario: Duplicate code added
 - **WHEN** a change registers a code already in the registry

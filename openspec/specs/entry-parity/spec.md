@@ -33,20 +33,6 @@ Every core-keyword feature id SHALL have a valid and an invalid case, and a case
 - **WHEN** a mined case uses `release:`
 - **THEN** it is tagged for slice 3 and is not counted in the slice-2 results
 
-### Requirement: The runner compares O2 while later stages are missing
-The runner SHALL compare `warnings` and `composed` exactly, key order included. It SHALL compare `errors` exactly when the tool's entry stage reports an error, and `valid` and `errors` exactly when stage 8 ran with no `TOOL` diagnostic (`logical-validation` spec); otherwise they SHALL count as not implemented. `stages` and `jobs` (`Result#builds`, observation point O3) SHALL count as not implemented.
-
-#### Scenario: Entry error case
-- **WHEN** the recording's errors come from the entry stage and the tool reports the same messages in the same order
-- **THEN** the case passes
-
-### Requirement: A case can pass at O2
-A case whose compared fields all match SHALL be reported as passing when no field is left not implemented, and as passing at O2 when only the later-stage fields are; the slice-2 exit counts both. Any other case fails or is a listed known difference.
-
-#### Scenario: Valid case
-- **WHEN** the recording is valid, the case uses core keywords only, and the tool's `composed` and `warnings` match
-- **THEN** `valid` and `errors` are compared too, the case passes at O2, and the results file names `stages` and `jobs` as not implemented
-
 ### Requirement: Tier 1 is calibrated against tier 2
 A scripted run SHALL send every case of the corpus to a GitLab EE container at the pinned version through CI Lint and compare `valid`, `errors`, `warnings`, `merged_yaml` and `includes` with the tier-1 recording. Every difference SHALL be either fixed in the harness or explained in the oracle how-to.
 
@@ -58,11 +44,11 @@ A scripted run SHALL send every case of the corpus to a GitLab EE container at t
 A case SHALL declare, in `features:`, the feature id of every keyword or feature it uses that belongs to a slice after 2. A check SHALL fail when the tool's run of a case reports a `TOOL` diagnostic for a feature the case does not declare.
 
 #### Scenario: Slice-2 id on a slice-3 case
-- **WHEN** a case declares `keyword.core.image` and the tool reports the `image:docker` schema `TOOL` diagnostic on it
-- **THEN** the check fails until the case also declares the schema keys' feature id
+- **WHEN** a case declares `keyword.core.image` and the tool reports the `TOOL` diagnostic of a `release` that is not a hash on it
+- **THEN** the check fails until the case also declares `keyword.release`
 
 #### Scenario: Expression case
-- **WHEN** a case's only `TOOL` diagnostic is for a `rules:if` expression
+- **WHEN** a case's only `TOOL` diagnostic is for an expression construct the tool cannot decide
 - **THEN** it declares `expr`, and the matrix counts it under `expr` (slice 5), not against slice 3
 
 ### Requirement: Slice-3 keywords have their own feature ids

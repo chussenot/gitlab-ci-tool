@@ -5,7 +5,7 @@
 Defines `Job` and `Bridge` as GitLab's `Processable`, `Job` and `Bridge` entries do, and
 the core job-level keywords: the script family, `when`, `allow_failure`, `tags`,
 `timeout`, `retry`, `interruptible`, `needs` (structure), `rules` (structure) and
-`only`/`except`. Keywords of slice 3 are reported, not checked (entry-framework spec).
+`only`/`except`. The other job keywords have their own capabilities.
 
 ## Requirements
 
@@ -40,11 +40,15 @@ A `Job` SHALL allow the keys of `Job::ALLOWED_KEYS`, the EE keys and the process
 - **THEN** the message is `jobs:a start in should not exceed the limit`
 
 ### Requirement: Bridge is checked for structure
-A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys, and SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean. The content of `trigger` SHALL be a `TOOL` diagnostic: bridge and `trigger` cases (tagged `keyword.other`) count in slice 3, with `trigger` (decision gct-auo.4).
+A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys, and SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean. The content of `trigger` SHALL be checked as the `entry-trigger` capability says.
 
 #### Scenario: Bridge with job-only values
 - **WHEN** bridge `b` has `trigger: p`, `when: delayed` and `allow_failure: {exit_codes: 1}`
 - **THEN** the messages are `jobs:b when should be one of: on_success, on_failure, always, manual`, `jobs:b allow failure should be a boolean value`, then `jobs:b config should contain either a trigger or a needs:pipeline`
+
+#### Scenario: Unknown key in trigger
+- **WHEN** bridge `a` has `trigger: {project: g/p, foo: 1}`
+- **THEN** the message is `jobs:a:trigger config contains unknown keys: foo`
 
 ### Requirement: Bridge has a trigger or one bridge need
 After composition, a `Bridge` SHALL report `config should contain either a trigger or a needs:pipeline` unless it has a `trigger` or a bridge need, and `config should contain at most one bridge need` for more than one.
@@ -115,7 +119,7 @@ A `retry:when` value among the deprecated failure-reason aliases SHALL add the w
 - **THEN** the message is `jobs:a:interruptible config should be a boolean value`
 
 ### Requirement: needs is checked for structure
-`needs` SHALL be an array or a non-empty mapping. Each need SHALL be classified by GitLab's strategies in order (job name string; job mapping; cross-pipeline mapping; EE bridge need; EE cross-project need; otherwise `has an unsupported type`), with their keys and types checked. A need's `parallel` SHALL be a `TOOL` diagnostic (slice 3). Whether needed jobs exist SHALL NOT be checked here (stage 8).
+`needs` SHALL be an array or a non-empty mapping. Each need SHALL be classified by GitLab's strategies in order (job name string; job mapping; cross-pipeline mapping; EE bridge need; EE cross-project need; otherwise `has an unsupported type`), with their keys and types checked. A need's `parallel` SHALL be checked as the `entry-parallel` capability says. Whether needed jobs exist SHALL NOT be checked here (stage 8).
 
 #### Scenario: Empty mapping
 - **WHEN** job `a` has `needs: {}`
@@ -137,7 +141,7 @@ After composition, needs of a type the job does not allow (`job` and `cross_depe
 - **THEN** `a`'s composed needs are `{job: [{name: b, artifacts: true, optional: false}]}` and its scheduling type is `dag`
 
 ### Requirement: rules are checked for structure
-`rules` SHALL be a non-empty array of mappings (nested arrays up to 10 levels flattened). Each rule SHALL allow the keys `if`, `changes`, `exists`, `when`, `start_in`, `allow_failure`, `variables`, `needs` and `interruptible`, `when` among `on_success`, `on_failure`, `always`, `never`, `manual`, `delayed`, and `start_in` only with `when: delayed` (a duration of at most one week).
+`rules` SHALL be a non-empty array of mappings (nested arrays up to 10 levels flattened), with the keys `if`, `changes`, `exists`, `when`, `start_in`, `allow_failure`, `variables`, `needs` and `interruptible`; `when` SHALL be among `on_success`, `on_failure`, `always`, `never`, `manual`, `delayed`, and `start_in` allowed only with `when: delayed` (a duration of at most one week). A job with a `rules` key SHALL lose its implicit `only` and `except`.
 
 #### Scenario: Empty rules
 - **WHEN** job `a` has `rules: []`
@@ -147,15 +151,24 @@ After composition, needs of a type the job does not allow (`job` and `cross_depe
 - **WHEN** a rule of job `a` is `{start_in: 1h}`
 - **THEN** the message is `jobs:a:rules:rule config contains disallowed keys: start_in`
 
-### Requirement: Rule clauses are checked except their expressions and regexps
-`allow_failure` and `interruptible` SHALL be booleans, `changes` and `exists` SHALL take their array and mapping forms, `variables` scalar values only and `needs` the `job` type only. The syntax of `if` and the `regexp` of `changes` and `exists` SHALL be `TOOL` diagnostics. A job with a `rules` key SHALL lose its implicit `only` and `except`.
+#### Scenario: Clause shapes
+- **WHEN** a rule is written
+- **THEN** `allow_failure` and `interruptible` are booleans, `changes` and `exists` take their array and mapping forms, `variables` takes scalar values only and `needs` the `job` type only; anything else is an error of the GitLab view
+
+#### Scenario: Invalid expression
+- **WHEN** a rule of job `a` is `{if: '$X =='}`
+- **THEN** the message is `jobs:a:rules:rule if invalid expression syntax`
+
+#### Scenario: Regexp clause not checked
+- **WHEN** a rule of job `a` has a `regexp` in `changes` or in `exists`
+- **THEN** a `TOOL` diagnostic names the `regexp`, and the result is incomplete
 
 #### Scenario: Rules remove the implicit only
 - **WHEN** job `a` has a `rules` key, even `rules: null`
 - **THEN** its composed value has no `only`
 
 ### Requirement: only and except are checked for structure
-`only` and `except` SHALL accept an array of strings or `/regexp/` refs (RE2), or a non-empty mapping with `refs`, `kubernetes` (`active` only), `variables` and `changes`; any other shape SHALL give `<location> has to be either an array of conditions or a hash`, in original case. The syntax of each `variables` expression SHALL be a `TOOL` diagnostic. The value SHALL be the default merged deeply with the given policy.
+`only` and `except` SHALL accept an array of strings or `/regexp/` refs (RE2), or a non-empty mapping with `refs`, `kubernetes` (`active` only), `variables` and `changes`; any other shape SHALL give `<location> has to be either an array of conditions or a hash`, in original case. The syntax of each `variables` expression SHALL be checked. The value SHALL be the default merged deeply with the given policy.
 
 #### Scenario: Unknown kubernetes value
 - **WHEN** job `a` has `only: {kubernetes: bogus}`
@@ -164,6 +177,10 @@ After composition, needs of a type the job does not allow (`job` and `cross_depe
 #### Scenario: Changes keep the default refs
 - **WHEN** job `a` has `only: {changes: [a]}`
 - **THEN** its composed `only` is `{refs: [branches, tags], changes: [a]}`
+
+#### Scenario: Invalid variables expression
+- **WHEN** job `a` has `only: {variables: ['$X ==']}`
+- **THEN** the message is `jobs:a:only variables invalid expression syntax`
 
 ### Requirement: The job value has GitLab's keys in GitLab's order
 A job's composed value SHALL have the keys of `Processable#value` followed by those `Job#value` (or `Bridge#value`) adds, in the order the Ruby builds them, with null values removed.
