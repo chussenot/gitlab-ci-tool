@@ -113,6 +113,7 @@ nav:
           - explanation/decisions/0012-json-schema-validated-keys.md
           - explanation/decisions/0013-component-version-resolution.md
           - explanation/decisions/0014-lockfile-format.md
+          - explanation/decisions/0015-decision-records-can-be-undecided.md
       - Phase 0 study:
           - explanation/research/index.md
           - Source map: explanation/research/source-map.md
