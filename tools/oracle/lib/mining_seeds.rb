@@ -2,7 +2,8 @@
 
 # Hand-written floor for the mined set: one valid and one invalid configuration per core
 # feature id, so a feature keeps both kinds of case whatever the specs of a given pin hold.
-# Inputs only; the answer comes from the oracle like every other case.
+# Inputs only; the answer comes from the oracle like every other case. The cases say
+# `source: corpus:tools/oracle/lib/mining_seeds.rb` (Mining::SEED_SOURCE): edit them here.
 module MiningSeeds
   J = "job:\n  script: echo\n"
 

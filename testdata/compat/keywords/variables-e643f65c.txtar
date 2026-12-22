@@ -1,7 +1,7 @@
 variables must be a hash.
 area: keywords
 features: [keyword.core.variables, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

@@ -1,7 +1,7 @@
 A job in a declared stage is valid.
 area: keywords
 features: [keyword.core.stage, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

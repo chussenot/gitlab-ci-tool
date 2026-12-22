@@ -87,7 +87,55 @@ class MiniSpecTest < Minitest::Test
       write.call('hand', 'hand-written')
       kept = write.call('kept', 'spec-mined:spec/a_spec.rb:2')
 
-      assert_equal [gone], Mining.stale(dir, [kept])
+      seed = write.call('seed', Mining::SEED_SOURCE)
+
+      assert_equal [gone, seed], Mining.stale(dir, [kept]).sort
+    end
+  end
+
+  def test_an_existing_case_keeps_its_name_features_and_recordings
+    Dir.mktmpdir do |dir|
+      yaml = "job:\n  script: x\n  release: {}\n"
+      old = File.join(dir, "keyword-other-#{Mining.content_hash(yaml)}.txtar")
+      text = "Old.\narea: keywords\nfeatures: [keyword.release, expr]\nsource: spec-mined:spec/a_spec.rb:1\n" \
+             "-- case.yaml --\nmode: lint\n-- .gitlab-ci.yml --\n#{yaml}-- expected/x.json --\n{}\n"
+      File.binwrite(old, text)
+      mined = Mining::Candidate.new(yaml: yaml, features: ['keyword.release'], description: 'New.', source: 'spec-mined:spec/a_spec.rb:2')
+
+      assert_equal old, Mining.write(dir, mined)
+      assert_equal text.sub('Old.', 'New.').sub('rb:1', 'rb:2'), File.binread(old)
+
+      File.binwrite(old, text.sub(/spec-mined:.*/, 'hand-written'))
+      assert_equal File.join(dir, "keyword-release-#{Mining.content_hash(yaml)}.txtar"), Mining.write(dir, mined)
+    end
+  end
+
+  def test_seeds_that_share_a_configuration_each_get_a_case
+    Dir.mktmpdir do |dir|
+      seeds = Mining.seed_candidates
+      assert_equal seeds.size, seeds.map { |s| Mining.write(dir, s) }.uniq.size
+    end
+  end
+
+  CORPUS = File.expand_path('../../../testdata/compat/keywords', __dir__)
+
+  # The whole no-op check needs GitLab's specs: .github/workflows/oracle-recheck.yml. This
+  # is the part that does not: the seed cases, and the names the miner finds its cases by.
+  def test_the_committed_corpus_is_what_the_miner_expects
+    Dir.mktmpdir do |dir|
+      Mining.seed_candidates.each do |seed|
+        committed = File.join(CORPUS, "#{Mining.slug(seed)}.txtar")
+        FileUtils.cp(committed, dir)
+        assert_equal File.binread(committed), File.binread(Mining.write(dir, seed))
+      end
+      assert_empty Dir.children(dir) - Dir.children(CORPUS)
+    end
+    Dir.glob(File.join(CORPUS, '*.txtar')) do |path|
+      archive = Txtar.parse(File.binread(path))
+      next unless archive.comment.match?(Mining::GENERATED)
+
+      yaml = archive.files.assoc('.gitlab-ci.yml').last
+      assert path.end_with?("-#{Mining.content_hash(yaml)}.txtar"), "#{path}: not named after its content"
     end
   end
 end

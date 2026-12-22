@@ -1,7 +1,7 @@
 A cache must be a hash or an array.
 area: keywords
 features: [keyword.core.cache, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --
