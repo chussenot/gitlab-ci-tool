@@ -593,7 +593,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/rules/rule/exists.rb
   - go: internal/entry/keyword/policy.go
-    note: "the syntax of variables expressions is reported as TOOL"
+    note: "a variables expression internal/expr does not reproduce is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/policy.rb
   - go: internal/jsonschema/jsonschema.go
