@@ -348,7 +348,10 @@ configuration code answers:
   is no HTTP error, so nothing in `File::Remote` or `YamlProcessor` rescues it, and pipeline
   creation answers its catch-all `Undefined error (…)`, recorded in
   `include-forms/remote-url-too-long`. The CI Lint has no result there, so such a case
-  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way.
+  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way
+  (a space, a character outside ASCII, a stray `%`: `include-forms/remote-url-*`), unless
+  Addressable refuses it first (a port that is not a number, a space in the host): that is the
+  ordinary error `does not have a valid address!`.
 
 ### Stand-ins
 

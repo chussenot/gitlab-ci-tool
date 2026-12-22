@@ -69,6 +69,18 @@ func TestRemoteURLTooLong(t *testing.T) {
 	}
 }
 
+// TestRemoteURLNotParsed: a URL URI.parse refuses is not requested from the
+// lockfile either, in both forms of an include.
+func TestRemoteURLNotParsed(t *testing.T) {
+	for _, include := range []string{"https://example.com/my build.yml", "{remote: 'https://example.com/%zz.yml'}", "{remote: ' https://example.com/a.yml'}"} {
+		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\njob: {script: x}\n"})
+		all := res.Diags.All()
+		if len(all) != 1 || all[0].Code != diag.TOOLUnsupported || res.Complete {
+			t.Errorf("%s: complete %v\n%s", include, res.Complete, dumpDiags(res.Diags))
+		}
+	}
+}
+
 // TestExternalErrors: the messages the recordings do not cover.
 func TestExternalErrors(t *testing.T) {
 	ext := world(t, `

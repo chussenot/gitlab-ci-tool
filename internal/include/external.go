@@ -63,7 +63,7 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 	case f.kind == source.KindRemote && (!isString || !validURL(f.location)):
 		f.errs = append(f.errs, p.fileDiag(diag.INCRemoteAddress, f, lvl,
 			fmt.Sprintf("Remote file `%s` does not have a valid address!", f.shown),
-			fmt.Sprintf("%s is not an http or https URL", f.shown)))
+			fmt.Sprintf("%s is not a valid http or https URL", f.shown)))
 	}
 }
 
@@ -297,6 +297,12 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	if utf8.RuneCountInString(f.location) > maxURLLength {
 		f.status = EdgeUnsupported
 		p.unsupported("include.remote", f.loc, fmt.Sprintf("a remote URL of more than %d characters is not checked: GitLab raises \"URI is too long\", and pipeline creation fails with its catch-all error", maxURLLength))
+		return nil, false
+	}
+	if !uriParses(f.location) {
+		f.status = EdgeUnsupported
+		// The URL is not shown: it may hold a masked value literally (literalRefused).
+		p.unsupported("include.remote", f.loc, "a remote URL that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray % or bracket, ...) is not checked: GitLab's HTTP client raises, and pipeline creation fails with its catch-all error")
 		return nil, false
 	}
 	e, b, ok := p.lockGet(f, lvl, lock.Remote(f.location))

@@ -301,7 +301,11 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   template directory once URL-decoded, for example), on which the CI Lint returns no result
   (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
 - a `remote:` URL of more than 15,000 characters, on which GitLab raises and pipeline
-  creation fails with its catch-all error (`include.remote`);
+  creation fails with its catch-all error (`include.remote`). A `remote:` URL that Ruby's
+  `URI.parse` refuses ends the same way: a character outside ASCII, a space outside the query,
+  white space around the URL (the final newline of a block scalar included), a `%`
+  that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
+  unescaped `@` in the credentials, or a bracketed host that is no IP address;
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

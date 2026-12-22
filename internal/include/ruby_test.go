@@ -76,9 +76,36 @@ func TestValidURL(t *testing.T) {
 		"https://x/ci.yml": true, " http://x ": true, //nolint:gocritic // the padding is the point: validURL strips it "git://x": true, "ssh://x": true,
 		"HTTPS://x": false, "ftp://x": false, "ci.yml": false, "c:/x.yml": false,
 		"a/b:c": false, "": false, "https:x": true,
+		// Addressable refuses the port, the host, or a URL with nothing after the scheme.
+		"https://x:80a/c.yml": false, "https://x:%38/c.yml": true, "https://x:%ff/c.yml": false, "https://x:/c.yml": true,
+		"https://a b/c.yml": false, "https://a<b/c.yml": false, "https://[a%b]/c.yml": false, "https://[a b": false,
+		"https://?c.yml": false, "https:#c.yml": false, "git:?c.yml": true, "https:///c.yml": true,
+		// The credentials are dropped first, a port on another line than theirs is not.
+		"https://u:p@s?/#s@x/c.yml": true, "https://a:b\nc@/x.yml": false,
+		"\u00a0https://x/c.yml": false, "https://x\u00a0/c.yml": false,
 	} {
 		if got := validURL(in); got != want {
 			t.Errorf("validURL(%q) = %v", in, got)
+		}
+	}
+}
+
+// TestURIParses holds answers of uri 1.1.2, the same on both Rubies.
+func TestURIParses(t *testing.T) {
+	for in, want := range map[string]bool{
+		"https://x/c.yml": true, "https:c.yml": true, "https:/c.yml": true, "git:?c.yml": true, "https:///c.yml": true,
+		"https://u:p@x:80/a%20b.yml?a b[]{}|é.yml": false, "https://u:p@x:80/a%20b.yml?a b[]{}|.yml": true,
+		"https://x/a b.yml": false, " https://x/c.yml": false, "https://x/c.yml\n": false, "https://x/é.yml": false,
+		"https://x/%zz.yml": false, "https://x/%4z.yml": false, "https://x/[a].yml": false, "https://x/a|b.yml": false,
+		"https://u@v@x/c.yml": false, "https://x:%38/c.yml": false, "https://a:b:80/c.yml": false,
+		"https://x/#a/b?c.yml": true, "https://x/#a#b.yml": false, "https://x/#a b.yml": false,
+		// A bad escape in a query needs two characters that are no digit; an opaque URI has no query.
+		"https://x/?%zz.yml": false, "https://x/?%4z.yml": true, "https://x/?a%": true, "https://x/?%\nz4": true, "https:a?%zz.yml": true,
+		"https://[::1]/c.yml": true, "https://[1:2:3:4:5:6:1.2.3.4]/c.yml": true, "https://[v1.a:b]/c.yml": true,
+		"https://[1::2::3]/c.yml": false, "https://[12345::]/c.yml": false, "https://[::1.2.3.256]/c.yml": false, "https://[zz]/c.yml": false,
+	} {
+		if got := uriParses(in); got != want {
+			t.Errorf("uriParses(%q) = %v", in, got)
 		}
 	}
 }

@@ -146,7 +146,7 @@ func TestMaskedValueNeverPrinted(t *testing.T) {
 	}{
 		{"mixed-case", "S3cr3tV4lue99", true},
 		{"base64", "Ab+/Cd9/ZZtop==", true},
-		{"punctuation", "us3r@host:p.a~ss_w-rd", true},
+		{"punctuation", "us3r:host@p.a~ss_w-rd", true},
 		{"non-ascii", "pässwörd-Ünïcode", false},
 		{"percent", "pct%41Secret99", false},
 		{"short", "Q7", false},
@@ -248,6 +248,10 @@ func TestMaskedProvenance(t *testing.T) {
 			ci: "include:\n  - local: ci/$TOKEN/a.yml\n", files: map[string]string{"ci/seCretA": "not a directory\n"},
 			want: want{check: 1, contains: []string{"Local file `ci/[MASKED]xxxxxxx/a.yml` does not exist!"},
 				absent: []string{"is not a directory"}}},
+		// UrlSanitizer drops what precedes the last @: the value leaves a bad port.
+		{name: "5-remote-bad-port", vars: []string{"TOKEN", "us3r@host:p.a~ss_w-rd"},
+			ci:   "include:\n  - remote: https://example.com/$TOKEN/ci.yml\n",
+			want: want{check: 1, contains: []string{"Remote file `https://example.com/[MASKED]xxxxxxxxxxxxx/ci.yml` does not have a valid address!"}}},
 		{name: "5-remote-authority", vars: []string{"TOKEN", "secret-host.invalid"},
 			ci:   "include:\n  - remote: https://$TOKEN/ci.yml\n",
 			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}, absent: []string{"no such host"}}},

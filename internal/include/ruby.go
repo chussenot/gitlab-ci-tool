@@ -1,5 +1,4 @@
 // Upstream: gems/gitlab-utils/lib/gitlab/utils.rb:53-55
-// Upstream: lib/gitlab/url_sanitizer.rb:67-79
 // Upstream: lib/expand_variables.rb:6-6
 
 package include
@@ -324,25 +323,6 @@ func rubyString(n *tree.Node) (string, bool) {
 		return string(b), true
 	}
 	return "", false
-}
-
-// urlSchemes are UrlSanitizer::ALLOWED_SCHEMES.
-var urlSchemes = map[string]bool{"http": true, "https": true, "ssh": true, "git": true}
-
-// validURL is Gitlab::UrlSanitizer.valid?: a present string whose scheme, as
-// Addressable parses it after stripping white space, is http, https, ssh or
-// git. Addressable's scheme is the text before the first ":" when no "/", "?"
-// or "#" precedes it; it is case-sensitive here because ALLOWED_SCHEMES is.
-func validURL(s string) bool {
-	s = strings.TrimFunc(s, func(r rune) bool { return r == 0 || unicode.IsSpace(r) })
-	if s == "" {
-		return false
-	}
-	i := strings.IndexAny(s, ":/?#")
-	if i <= 0 || s[i] != ':' {
-		return false
-	}
-	return urlSchemes[s[:i]]
 }
 
 // rubyStringMemsize is ObjectSpace.memsize_of of the String GitLab builds
