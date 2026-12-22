@@ -144,11 +144,22 @@ A `component` entry's `resolved.step` SHALL be the step of ADR-0013's order that
 - **WHEN** `lock --allow-network` resolves `gitlab.com/components/scan/scan@2` and the instance bundles version `2.1.0`
 - **THEN** the entry's `resolved` holds `"step": "bundle"` and `"version": "2.1.0"`, and `check` composes it with no network (golden `lock-component-bundled`)
 
+### Requirement: A floating version is locked from the bundle list
+When GraphQL does not list the instance's bundles, `~latest` or a partial version of a GitLab-maintained component SHALL be resolved from the instance's REST bundle list (ADR-0013, amendment of 2026-12-22): when its project is public and addressed by its current path, and the list's highest match, prereleases excluded, is not lower than the catalog's, `lock` SHALL record that bundle, step `bundle`. The list SHALL be read to its last page, at most 300 pages of 100.
+
+#### Scenario: Floating version in the bundle list
+- **WHEN** the bundle list holds `v1.1.0` and `2.0.0-rc.1` of a public GitLab-maintained resource whose highest catalog version is `v1.1.0`, and `lock` resolves its component at `~latest`
+- **THEN** the entry holds `"step": "bundle"`, `"version": "v1.1.0"` and the bundle's SHA (golden `lock-component-bundle-list`)
+
 ### Requirement: A bundle the instance does not show is not guessed
-When the instance does not list its bundles, a GitLab-maintained component at `~latest`, a partial version, or an exact version the instance does not serve SHALL be not resolved (`SRC013`), never resolved from the project.
+When GraphQL does not list the instance's bundles, a GitLab-maintained component at a floating version that the bundle list does not settle, or at an exact version the instance does not serve, SHALL be not resolved (`SRC013`), never resolved from the project.
+
+#### Scenario: Catalog version higher than the listed bundles
+- **WHEN** the highest listed bundle that matches is `v1.2.0` and the catalog has `2.0.0`
+- **THEN** no entry is written and `lock` exits 2 with `SRC013`
 
 #### Scenario: Bundles not listed
-- **WHEN** the instance lists no bundle for a GitLab-maintained component at `~latest` and its bundled components flag is not known to be on
+- **WHEN** neither GraphQL nor the bundle list shows a bundle for a GitLab-maintained component at `~latest` and the instance's bundled components flag is not known to be on
 - **THEN** no entry is written, `SRC013` says why, and `lock` exits 2 (golden `lock-component-bundle-unknown`)
 
 ### Requirement: A template entry records the bundled template for drift

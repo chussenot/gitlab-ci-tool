@@ -96,10 +96,10 @@ The token then crosses the network unencrypted, so `lock` refuses to call a serv
 address is not loopback, private or link-local (`SRC013`).
 
 GitLab may read a GitLab-maintained component (`gitlab.com/components/…`) from a bundle its
-instance holds, not from the project. When the instance does not say which versions it
-bundles, `lock` leaves `~latest` and partial versions of such a component unresolved
-(`SRC013`): write an exact version (`@1.2.3`), which it can look up. The cases are in
-[Command line](../reference/cli.md#lock).
+instance holds, not from the project. `lock` finds `~latest` and partial versions of such a
+component in the instance's public bundle list. When the list does not settle which version
+GitLab reads, `lock` leaves the component unresolved (`SRC013`): write an exact version
+(`@1.2.3`), which it can look up. The cases are in [Command line](../reference/cli.md#lock).
 
 ## Check in CI
 
