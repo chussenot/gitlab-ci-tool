@@ -1,7 +1,9 @@
 package compat
 
 import (
+	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -182,4 +184,60 @@ func kindOf(p *evalctx.Pipeline) string {
 		return "push-branch"
 	}
 	return p.Source
+}
+
+// Each simulation feature has a pair of cases: the same repository in two
+// contexts for which GitLab answers differently. A feature that never passes
+// whole ("never complete" in the catalogue) is one no recording can show.
+func TestSimulationFeaturesHaveTwoContexts(t *testing.T) {
+	const root = "../../testdata/compat"
+	pin, err := ParsePin(mustRead(t, "../../gitlab-pin.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(mustRead(t, "../../tools/compatgen/features.txt"), "## Pipeline-creation simulation")
+	if !ok {
+		t.Fatal("features.txt: no simulation group")
+	}
+	section, _, _ = strings.Cut(section, "\n## ")
+	files, err := filepath.Glob(filepath.Join(root, "*", "*.txtar"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byRepository := map[string][]*Case{}
+	for _, file := range files {
+		if data, err := os.ReadFile(file); err != nil || !strings.Contains(string(data), "mode: "+ModeDryRun+"\n") {
+			continue
+		}
+		c, err := LoadCase(root, file, pin)
+		if err != nil || c.Expected == nil {
+			t.Fatalf("%s: not loaded or not recorded: %v", file, err)
+		}
+		var key strings.Builder
+		for _, f := range c.Files {
+			key.WriteString(f.Name + "\x00" + string(f.Data) + "\x00")
+		}
+		byRepository[key.String()] = append(byRepository[key.String()], c)
+	}
+	covered := map[string]bool{}
+	for _, cases := range byRepository {
+		for _, a := range cases {
+			for _, b := range cases {
+				if a.ContextFile == b.ContextFile || reflect.DeepEqual(a.Expected.Pipeline, b.Expected.Pipeline) {
+					continue
+				}
+				for _, id := range a.Features {
+					if slices.Contains(b.Features, id) {
+						covered[id] = true
+					}
+				}
+			}
+		}
+	}
+	for _, line := range strings.Split(section, "\n") {
+		id, _, ok := strings.Cut(line, " | ")
+		if ok && !strings.Contains(line, "| never complete: ") && !covered[id] {
+			t.Errorf("%s: no two cases of one repository in two contexts with different answers", id)
+		}
+	}
 }
