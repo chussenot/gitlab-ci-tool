@@ -88,6 +88,30 @@ func TestSources(t *testing.T) {
 	}
 }
 
+func TestOriginRank(t *testing.T) {
+	// The file lists the origins highest first.
+	c, err := Parse([]byte(head + `"variables": [{"key": "CI_COMMIT_TITLE", "value": "s", "origin": "schedule"},
+		{"key": "CI_COMMIT_TITLE", "value": "pl", "origin": "pipeline"}, {"key": "CI_COMMIT_TITLE", "value": "pr", "origin": "project"},
+		{"key": "CI_COMMIT_TITLE", "value": "g", "origin": "group"}, {"key": "CI_COMMIT_TITLE", "value": "i", "origin": "instance"},
+		{"key": "CI_COMMIT_TITLE", "value": "pd"}, {"key": "B", "value": "pl", "origin": "pipeline"},
+		{"key": "B", "value": "pr1"}, {"key": "B", "value": "pr2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, v := range c.IncludeVariables() {
+		order = append(order, v.Value)
+	}
+	if got, want := strings.Join(order, " "), "pd i g pr pr1 pr2 pl pl s"; got != want {
+		t.Errorf("order %q, want %q", got, want)
+	}
+	for name, want := range map[string]string{"CI_COMMIT_TITLE": "s", "B": "pl"} {
+		if got, _ := c.Variable(name).Get(); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestChangedPathsStates(t *testing.T) {
 	for pipeline, want := range map[string]State{
 		``: Absent,

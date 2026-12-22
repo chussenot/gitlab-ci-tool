@@ -225,6 +225,12 @@ func Parse(data []byte) (Context, error) {
 			return Context{}, err
 		}
 	}
+	// config_variables concats the predefined variables, then instance, group,
+	// project, pipeline and schedule ones, and the last of a key wins: origins
+	// is in that order. File order holds within one origin.
+	slices.SortStableFunc(c.Variables, func(a, b Variable) int {
+		return slices.Index(origins, a.Origin) - slices.Index(origins, b.Origin)
+	})
 	if t := bytes.TrimSpace(f.Inputs); len(t) > 0 && !bytes.Equal(t, []byte("null")) {
 		if t[0] != '{' {
 			return Context{}, errors.New(`field "inputs": want an object`)

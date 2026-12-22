@@ -201,8 +201,9 @@ An entry has a `key` and a `value`, and may have:
 - `raw`, `masked`, `file`.
 
 A predefined entry for a variable derived above must agree with it, or the file is a usage
-error naming the key and the field. Entries are still read in file order, a later one winning,
-whatever their origin.
+error naming the key and the field. Of the entries of one key, the highest origin wins:
+`predefined`, then `instance`, `group`, `project`, `pipeline`, `schedule`; the file's order
+decides only between entries of one origin, the later winning.
 
 `server_fqdn` is the instance's host, with its port when not the protocol's standard one and
 its relative URL root. When the file gives it, it is also the value of the predefined
