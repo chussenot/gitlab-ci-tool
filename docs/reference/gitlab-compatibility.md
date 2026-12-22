@@ -81,7 +81,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
-| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (23 of 37 cases pass) | slice 4 |
+| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (38 of 54 cases pass) | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Implemented | slice 4 |
 | `include.artifact` | `artifact:` + `job:` (child pipelines) | Implemented | slice 4 (recorded artifact only) |
 

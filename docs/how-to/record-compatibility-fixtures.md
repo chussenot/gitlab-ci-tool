@@ -39,7 +39,7 @@ checkout, refuses a checkout at another commit, and runs `bundle install` into
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
-GitLab's version (63 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
+GitLab's version (68 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
 `gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
 Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the omnibus
 image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
@@ -361,7 +361,8 @@ configuration code answers:
   cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way
   (a space, a character outside ASCII, a stray `%`: `include-forms/remote-url-*`), unless
   Addressable refuses it first (a port that is not a number, a space in the host): that is the
-  ordinary error `does not have a valid address!`.
+  ordinary error `does not have a valid address!`. So does `https:x.yml`, which has no path to
+  request: HTTParty raises an `ArgumentError`.
 
 ### Stand-ins
 
@@ -382,7 +383,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body), after `URI.parse` of the URL, as HTTParty does. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |

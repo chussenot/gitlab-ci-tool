@@ -367,9 +367,17 @@ module OracleStubs
       end
     end)
 
-    # Gitlab::HTTP (lib/gitlab/http.rb over the gitlab-http gem): the remote server.
+    # Gitlab::HTTP (lib/gitlab/http.rb over the gitlab-http gem): the remote server. HTTParty
+    # and the gem's UrlBlocker are the real ones (OracleFake::RemoteRequest runs them), the
+    # blocker configured for the instance url as config/initializers/7_gitlab_http.rb does.
+    %w[httparty net/http ipaddress].each { |lib| require lib }
+    require File.join(@gitlab_dir, 'gems/gitlab-http/lib/gitlab/http_v2/configuration.rb')
+    require File.join(@gitlab_dir, 'gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb')
+    http_config = Gitlab::HTTP_V2::Configuration.new
+    http_config.allowed_internal_uris = [URI(INSTANCE_URL)]
+    Gitlab::HTTP_V2.define_singleton_method(:configuration) { http_config }
     Gitlab.const_set(:HTTP, Module.new do
-      const_set(:Error, Class.new(StandardError))
+      const_set(:Error, HTTParty::Error)
       const_set(:BlockedUrlError, Class.new(StandardError))
       const_set(:ResponseSizeTooLarge, Class.new(StandardError))
       const_set(:HTTP_TIMEOUT_ERRORS, [].freeze)
