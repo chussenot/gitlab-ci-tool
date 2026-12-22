@@ -209,6 +209,9 @@ fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`)
   of more than 15,000 characters before it connects, nothing rescues the error, and pipeline
   creation answers its catch-all error with a correlation id that differs on every run. The
   answer cannot be reproduced byte for byte, so the tool reports the include as not checked.
+  The other URLs that client cannot parse (a space, a character outside ASCII, a stray `%`)
+  take the same route and are reported the same way (bead `gct-k5b`,
+  `include-forms/remote-url-*`).
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

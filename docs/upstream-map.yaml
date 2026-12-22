@@ -178,7 +178,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
   - go: internal/include/external.go
-    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String and a URL over 15,000 characters give TOOL001"
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String, a URL over 15,000 characters and a URL URI.parse refuses give TOOL001"
     upstream:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 93-99
@@ -267,14 +267,17 @@ entries:
       - path: lib/gitlab/ci/pipeline/chain/config/process.rb
         lines: 33-40
   - go: internal/include/ruby.go
-    note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
+    note: Ruby helpers: remove_leading_slashes, VARIABLES_REGEXP.
     upstream:
       - path: gems/gitlab-utils/lib/gitlab/utils.rb
         lines: 53-55
-      - path: lib/gitlab/url_sanitizer.rb
-        lines: 67-79
       - path: lib/expand_variables.rb
         lines: 6-6
+  - go: internal/include/url.go
+    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies."
+    upstream:
+      - path: lib/gitlab/url_sanitizer.rb
+        lines: 60-79
   - go: internal/include/wildcard.go
     note: Wildcard local include matching (RE2 pattern from the glob), as Gitaly applies it to the commit's tree in byte order.
     upstream:
