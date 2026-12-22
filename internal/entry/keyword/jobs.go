@@ -43,7 +43,8 @@ var Jobs = &entry.Def{
 			for name, value := range cfg.Map().All() {
 				switch findJobType(name, value) {
 				case nil:
-					v.Add("base", tree.KeyStringRuby(name, v.Node().Profile().RubyAtLeast("3.4"))+" config should implement the script:, run:, or trigger: keyword")
+					s := tree.TextOf(name, v.Node().Profile().RubyAtLeast("3.4"))
+					v.AddBase(s.WithText(s.String() + " config should implement the script:, run:, or trigger: keyword"))
 				case Hidden:
 				default:
 					visible = true

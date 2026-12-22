@@ -38,7 +38,7 @@ func AllowedKeys(keys ...string) Check {
 		if len(unknown) == 0 {
 			return
 		}
-		if s, ok := p.join(attr, unknown, v); ok {
+		if s, ok := p.join(attr, unknown); ok {
 			p.add(diag.KEYUnknownKeys, attr, "contains unknown keys: "+s, v)
 		}
 	})
@@ -119,9 +119,7 @@ func MutuallyExclusiveKeys(keys ...string) Check {
 func AllowedValues(values ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
 		if !contains(values, p.toS(v)) {
-			if s, ok := p.writable(attr, tree.TextOf(v, p.ruby34()), true, v); ok {
-				p.add(diag.KEYUnknownValue, attr, "unknown value: "+s, v)
-			}
+			p.add(diag.KEYUnknownValue, attr, "unknown value: "+p.toS(v), v)
 		}
 	})
 }
@@ -142,7 +140,7 @@ func AllowedArrayValues(values ...string) Check {
 		if len(unknown) == 0 {
 			return
 		}
-		if s, ok := p.join(attr, unknown, v); ok {
+		if s, ok := p.join(attr, unknown); ok {
 			p.add(diag.KEYUnknownValue, attr, "contains unknown values: "+s, v)
 		}
 	})
@@ -244,7 +242,7 @@ func Regexp() Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
 		switch valid, certain := validRegexp(v); {
 		case !certain:
-			p.n.skip(p.ctx, attr, v, re2Skip)
+			p.n.skip(p.ctx, attr, re2Skip)
 		case !valid:
 			p.add(diag.KEYFormat, attr, "must be a regular expression with re2 syntax", v)
 		}
@@ -268,7 +266,7 @@ func ArrayOfStringsOrRegexps() Check {
 		case !ok:
 			p.add(diag.KEYType, attr, "should be an array of strings or regular expressions using re2 syntax", v)
 		case undecided:
-			p.n.skip(p.ctx, attr, v, re2Skip)
+			p.n.skip(p.ctx, attr, re2Skip)
 		}
 	})
 }
@@ -383,7 +381,7 @@ func validExpression(p *pass, attr string, v *tree.Node) bool {
 	valid, err := expr.Valid(s)
 	var unsupported *expr.UnsupportedError
 	if errors.As(err, &unsupported) {
-		p.n.skip(p.ctx, attr, v, Skip("expr", "CI expression construct "+unsupported.Construct))
+		p.n.skip(p.ctx, attr, Skip("expr", "CI expression construct "+unsupported.Construct))
 		return true
 	}
 	return valid

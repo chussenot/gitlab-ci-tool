@@ -204,7 +204,7 @@ type Check struct {
 	message    string
 	skip       string // feature id of a check the tool does not implement
 	what       string // what the skipped check checks, for the TOOL message
-	crash      bool   // GitLab raises here (Crash)
+	crash      string // the Ruby error GitLab raises here (Crash), "" for none
 }
 
 // AllowNil is the validator option `allow_nil: true`.
@@ -226,4 +226,6 @@ func Skip(feature, what string) Check { return Check{skip: feature, what: what} 
 
 // Crash is a check on which GitLab raises Encoding::CompatibilityError,
 // because what joins a non-ASCII !!binary string and other non-ASCII text.
-func Crash(what string) Check { return Check{skip: "yaml.tags", what: what, crash: true} }
+func Crash(what string) Check {
+	return Check{skip: "yaml.tags", what: what, crash: "Encoding::CompatibilityError"}
+}
