@@ -200,7 +200,11 @@ func compatJSON(n *tree.Node, ruby34 bool) any {
 	case tree.KindMap:
 		out := map[string]any{}
 		for k, v := range n.Map().All() {
-			out[tree.KeyStringRuby(k, ruby34)] = compatJSON(v, ruby34)
+			key := tree.KeyStringRuby(k, ruby34)
+			if k.Kind() == tree.KindSym && k.IsBinary() {
+				key = "$bytes:" + base64.StdEncoding.EncodeToString([]byte(key))
+			}
+			out[key] = compatJSON(v, ruby34)
 		}
 		return out
 	}

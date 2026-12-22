@@ -185,9 +185,8 @@ func transformToArray(job, vars *tree.Node) *tree.Node {
 	var items []*tree.Node
 	if vars != nil && vars.Kind() == tree.KindMap {
 		for k, data := range vars.Map().All() {
-			name, _ := k.Text()
 			v := newHash(derived(data))
-			v.b.Set(tree.NewSym("key", v.meta), tree.NewStr(name, derived(k)))
+			v.b.Set(tree.NewSym("key", v.meta), tree.ToStr(k, derived(k)))
 			if data.Kind() == tree.KindMap {
 				for dk, dv := range data.Map().All() {
 					if s, ok := dk.Sym(); !ok || s != "key" {

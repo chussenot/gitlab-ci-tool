@@ -28,6 +28,22 @@ func Inspect(n *Node, ruby34 bool) (s string, ok bool) {
 	return sb.String(), ok
 }
 
+// inspectSym is Symbol#inspect.
+func inspectSym(v *Node) string {
+	if v.bin {
+		return ":" + rstr.Binary([]byte(v.s))
+	}
+	return rstr.Symbol(v.s)
+}
+
+// inspectSymKey is how Ruby 3.4's Hash#inspect writes a Symbol key.
+func inspectSymKey(v *Node) string {
+	if v.bin {
+		return rstr.Binary([]byte(v.s)) + ":"
+	}
+	return rstr.HashKey(v.s)
+}
+
 func inspectRuby(sb *strings.Builder, n *Node, ruby34 bool) bool {
 	if n == nil {
 		sb.WriteString("nil")
@@ -45,7 +61,7 @@ func inspectRuby(sb *strings.Builder, n *Node, ruby34 bool) bool {
 	case KindBytes:
 		sb.WriteString(rstr.Binary([]byte(v.s)))
 	case KindSym:
-		sb.WriteString(rstr.Symbol(v.s))
+		sb.WriteString(inspectSym(v))
 	case KindSeq:
 		ok := true
 		sb.WriteByte('[')
@@ -66,7 +82,7 @@ func inspectRuby(sb *strings.Builder, n *Node, ruby34 bool) bool {
 			}
 			switch k := e.key.val(); {
 			case ruby34 && k.kind == KindSym:
-				sb.WriteString(rstr.HashKey(k.s))
+				sb.WriteString(inspectSymKey(k))
 				sb.WriteByte(' ')
 			case ruby34:
 				ok = inspectRuby(sb, e.key, ruby34) && ok

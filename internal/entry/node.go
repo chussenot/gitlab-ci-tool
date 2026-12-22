@@ -65,7 +65,7 @@ func slotID(key *tree.Node, i int) string {
 	if key == nil {
 		return fmt.Sprintf("#%d", i)
 	}
-	if s, ok := key.Sym(); ok {
+	if s, ok := key.Sym(); ok && !key.IsBinary() {
 		return symID(s)
 	}
 	return "k:" + string(tree.KeyOf(key))

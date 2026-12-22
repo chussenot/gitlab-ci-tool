@@ -770,8 +770,7 @@ func Retarget(v *tree.Node, m tree.Meta) *tree.Node {
 		s, _ := v.Str()
 		return tree.NewStr(s, m)
 	case tree.KindSym:
-		s, _ := v.Sym()
-		return tree.NewSym(s, m)
+		return tree.ToSym(v, m)
 	case tree.KindBytes:
 		b, _ := v.Bytes()
 		return tree.NewBytes(b, m)

@@ -60,7 +60,8 @@ Lines and columns are 1-based, columns count code points, offsets are 0-based by
 
 Without `--provenance`, `data` is the configuration after `--stage`, with maps as JSON
 objects in document order; keys are strings, as in `merged_yaml` (the typed form is in
-[provenance](#3-dump---provenance)). Before the `referenced` stage, a
+[provenance](#3-dump---provenance)). A non-ASCII `!!binary` key is written `$bytes:<base64>`,
+since another key can have the same text. Before the `referenced` stage, a
 `!reference` appears as `{"$reference": <payload>}` and a `$[[ ]]` string as its source
 text.
 

@@ -235,7 +235,7 @@ func lowerStageKey(k *tree.Node) *node {
 	switch k.Kind() {
 	case tree.KindSym:
 		s, _ := k.Sym()
-		return stageString(s, false)
+		return stageString(s, k.IsBinary())
 	case tree.KindStr:
 		s, _ := k.Str()
 		nd := stageString(s, false)

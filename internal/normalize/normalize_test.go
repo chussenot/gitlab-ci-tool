@@ -246,6 +246,9 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 			k := tree.NewSym(mb.Key, m)
 			if strKeys {
 				k = tree.NewStr(mb.Key, m)
+				if raw, ok := compat.BinaryKey(mb.Key); ok {
+					k = tree.NewBytes(raw, m)
+				}
 			}
 			b.Set(k, toTree(mb.Value, mb.Key == "job_variables" || mb.Key == "matrix"))
 		}

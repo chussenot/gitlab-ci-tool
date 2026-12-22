@@ -138,7 +138,7 @@ func (m *Map) indexOfText(k Kind, name string) int {
 		return find(m.entries, m.index, textID(k, name))
 	}
 	for i, e := range m.entries {
-		if kk := e.key.val(); kk.kind == k && kk.s == name {
+		if kk := e.key.val(); kk.kind == k && kk.s == name && !kk.bin {
 			return i
 		}
 	}

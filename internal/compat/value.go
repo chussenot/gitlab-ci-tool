@@ -157,6 +157,17 @@ func decodeValue(dec *json.Decoder) (Value, error) {
 	return Value{}, fmt.Errorf("json: unexpected token %v", tok)
 }
 
+// BinaryKey returns the bytes of a non-ASCII binary object key, written
+// "$bytes:<base64>" (docs/reference/fixture-format.md), and whether key is one.
+func BinaryKey(key string) ([]byte, bool) {
+	s, ok := strings.CutPrefix(key, "$bytes:")
+	if !ok {
+		return nil, false
+	}
+	b, err := base64.StdEncoding.DecodeString(s)
+	return b, err == nil
+}
+
 // untag turns a one-key object with a reserved key into its tagged kind.
 func untag(obj Value) (Value, error) {
 	if len(obj.Members) != 1 {
