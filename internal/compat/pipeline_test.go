@@ -215,7 +215,7 @@ func TestSimulationFeaturesHaveTwoContexts(t *testing.T) {
 		}
 		var key strings.Builder
 		for _, f := range c.Files {
-			key.WriteString(f.Name + "\x00" + string(f.Data) + "\x00")
+			key.WriteString(f.Name + "\x00" + f.Data + "\x00")
 		}
 		byRepository[key.String()] = append(byRepository[key.String()], c)
 	}
