@@ -202,7 +202,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, indifferent: in.Indifferent, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:

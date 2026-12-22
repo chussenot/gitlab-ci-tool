@@ -37,9 +37,11 @@ func TestNewWithoutParams(t *testing.T) {
 	// Rules of a spec:include file, which no header checked: where GitLab
 	// raises a NoMethodError or TypeError, nothing is decided.
 	for name, rules := range map[string]*tree.Node{
-		"not an array":    tree.NewStr("x", m),
-		"not a hash":      tree.NewSeq([]*tree.Node{tree.NewStr("x", m)}, m),
-		"if not a string": tree.NewSeq([]*tree.Node{hash(sym("if"), tree.NewInt(1, m))}, m),
+		"not an array":         tree.NewStr("x", m),
+		"not a hash":           tree.NewSeq([]*tree.Node{tree.NewStr("x", m)}, m),
+		"if not a string":      tree.NewSeq([]*tree.Node{hash(sym("if"), tree.NewInt(1, m))}, m),
+		"options not an array": tree.NewSeq([]*tree.Node{hash(sym("options"), tree.NewStr("abc", m), sym("default"), tree.NewStr("x", m))}, m),
+		"options a hash":       tree.NewSeq([]*tree.Node{hash(sym("options"), hash(sym("a"), tree.NewInt(1, m)), sym("default"), tree.NewStr("x", m))}, m),
 	} {
 		if in, err := New(hash(sym("n"), hash(sym("rules"), rules)), nil, false); err == nil {
 			t.Errorf("%s: want *Unsure, got errors %+v", name, in.Errors())

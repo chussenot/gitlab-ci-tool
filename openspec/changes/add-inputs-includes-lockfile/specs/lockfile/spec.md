@@ -224,7 +224,7 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **THEN** no entry is written for the URL, a `SRC` error reports the failure and `lock` exits 2
 
 ### Requirement: lock prunes and writes only on change
-`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and store unchanged but for masked keys, or writing what was resolved when there is none; 3 on a usage or internal error.
+`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and store unchanged but for entries no request can match, or writing what was resolved when there is none; 3 on a usage or internal error.
 
 #### Scenario: Unused entry pruned
 - **WHEN** an include is removed from the configuration and `lock --offline` runs
@@ -234,12 +234,16 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **WHEN** `lock` runs on an entry with a YAML syntax error
 - **THEN** it prints the error, writes nothing and exits 1
 
-### Requirement: lock drops entries with a masked key
-An entry whose key holds `[MASKED]`, which no request can match, SHALL be dropped and named in the output even when the run is incomplete or a request stays unresolved, every other entry being kept.
+### Requirement: lock drops entries with a masked key or value
+An entry whose key holds `[MASKED]`, or that holds the value of a variable the context marks `masked`, SHALL be dropped, no request being able to match it, and named in the output even when the run is incomplete or a request stays unresolved, every other entry being kept.
 
 #### Scenario: Entry with a masked key
 - **WHEN** the lockfile holds `template [MASKED]xx.gitlab-ci.yml` from an earlier build and `lock` runs with a request it cannot resolve
 - **THEN** that entry and its store object are removed, the other entries are kept, and `lock` exits 2
+
+#### Scenario: Entry holding a value masked since
+- **WHEN** the lockfile holds `template Jobs/Build.gitlab-ci.yml`, the context then marks a variable of value `Jobs/Build` as `masked`, and `lock` runs with a request it cannot resolve
+- **THEN** that entry and its store object are removed and named with the value masked, the other entries are kept, and `lock` exits 2
 
 ### Requirement: The http source is restricted
 The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any address the IANA special-purpose registries do not list as globally reachable, NAT64 and 6to4 included, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.

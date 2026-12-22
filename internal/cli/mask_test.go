@@ -482,7 +482,8 @@ func TestLockDropsMaskedKeys(t *testing.T) {
 
 // TestLockDropsPinHoldingNewMaskedValue: an entry the previous lockfile
 // holds for a location a masked value now appears in is not written again,
-// scrubbed or not.
+// scrubbed or not, and goes with its store object, alone and by name, when
+// another request stays unresolved.
 func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
 	t.Setenv("GITLAB_TOKEN", "")
 	dir := writeCI(t, "include:\n  - remote: https://example.com/ci.yml\njob:\n  script: echo\n")
@@ -496,4 +497,30 @@ func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
 		t.Errorf("want exit 2 and no entry: %+v, %v\n%s", f, err, transcript(got))
 	}
 	noLeak(t, dir, map[string]result{"lock": got}, nil, "example.com")
+
+	const good = "include:\n  - remote: https://example.com/ci.yml\n  - template: Jobs/Build.gitlab-ci.yml\njob:\n  script: echo\n"
+	for _, format := range []string{"text", "json"} {
+		dir := writeCI(t, good)
+		writeMaskedContext(t, dir, "NS", "acme-group")
+		if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+			t.Fatalf("lock:\n%s", transcript(got))
+		}
+		writeMaskedContext(t, dir, "NS", "Jobs/Build")
+		writeFiles(t, dir, map[string]string{".gitlab-ci.yml": strings.Replace(good, "job:", "  - remote: https://example.com/other.yml\njob:", 1)})
+		got := runIn(t, dir, "lock", "--context", "ctx.json", "--format", format)
+		f, err := lock.Read(dir)
+		if got.code != 2 || err != nil || len(f.Entries) != 1 || f.Entries[0].Key != "remote https://example.com/ci.yml" {
+			t.Errorf("want exit 2 and the remote pin only: %+v, %v\n%s", f, err, transcript(got))
+		} else if objs := storeObjects(t, dir); len(objs) != 1 || "sha256:"+objs[0] != f.Entries[0].Digest {
+			t.Errorf("store: %v", objs)
+		}
+		want := "dropped an entry no request can match: template [MASKED]"
+		if format == "json" {
+			want = "\"dropped\": [\n      \"template [MASKED]"
+		}
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("want %q:\n%s", want, transcript(got))
+		}
+		noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+	}
 }
