@@ -3,20 +3,41 @@
 ## Purpose
 
 Defines observation point O4: what GitLab's own pipeline creation is recorded for, and what
-`simulate` is compared on. How GitLab is driven is decided by the oracle spike (`gct-djd`,
-design open point 1); these requirements hold for either route.
+`simulate` is compared on. How GitLab is driven is the amendment of 2026-12-22 to
+[ADR-0008](../../../../../docs/explanation/decisions/0008-oracle-strategy.md) (design D12).
 
 ## ADDED Requirements
 
 ### Requirement: An O4 case is a repository, a context and a recorded pipeline
-A simulation case SHALL hold the configuration, the context as a `--context` file, and a recorded result written only by the recorder. A context the oracle cannot put GitLab in SHALL NOT be recorded nor imitated: its scenario is covered by a golden and named as such.
+A simulation case SHALL hold `mode: dry_run`, the configuration, the context as a `--context` file `context.json`, and a recorded result written only by the recorder. A context the oracle cannot put GitLab in SHALL NOT be recorded nor imitated: its scenario is covered by a golden and named as such.
 
 #### Scenario: Case replayed
 - **WHEN** the Go test suite runs on a case with a recorded pipeline
 - **THEN** it simulates the case's own context, without the network, and compares the results
 
+### Requirement: GitLab's creation chain records and its service calibrates
+Recordings SHALL come from GitLab's own pipeline creation chain, `Build` to `StopDryRun`, run outside Rails. In the tier-2 job, every recorded case the container can be put in SHALL also be asked of `Ci::CreatePipelineService` with `dry_run` on a real GitLab, and a difference SHALL fail the run.
+
+#### Scenario: Wrong stand-in
+- **WHEN** a stand-in of the recorder leaves unset a variable that the real GitLab sets, and a recorded case shows it
+- **THEN** the tier-2 job fails and names the case
+
+### Requirement: The recorded contexts cover each kind of pipeline
+Cases SHALL be recorded for pushes to a branch and of a tag, for the sources `web`, `api`, `trigger`, `schedule`, `pipeline` and `webide`, and for detached merge requests. In each kind of context, one case SHALL show which predefined variables are unset, empty or set.
+
+#### Scenario: Kind without the predefined-variables case
+- **WHEN** a kind of context has no case showing the predefined variables
+- **THEN** the coverage test fails
+
+### Requirement: What no recording can show stays Partial
+The matrix SHALL keep as `Partial`, never `Implemented`, the features holding: a job rule that reads `CI_PIPELINE_IID`; a rule that reads another runtime fact of the `variables` spec; merged results pipelines and the `environment_scope` of group variables, which need a licensed GitLab to calibrate them.
+
+#### Scenario: Merged results
+- **WHEN** no licensed instance has calibrated a merged results pipeline
+- **THEN** its feature is `Partial` in the matrix, even if every recorded case passes
+
 ### Requirement: The outcome, the job set, when and allow_failure are compared
-The runner SHALL compare exactly: the pipeline's outcome; GitLab's error messages, in order; the names of the created jobs, in order, with their stage; and each job's `when` and `allow_failure`. A field the oracle does not expose SHALL be left out of the recording and counted as not compared.
+The runner SHALL compare exactly: the pipeline's outcome; GitLab's error messages, in order; the names of the created jobs, in order, with their stage; and each job's `when`, `allow_failure` and `failure_reason`. The recording SHALL list jobs only for a created pipeline. A field the oracle does not expose SHALL be left out of the recording and counted as not compared.
 
 #### Scenario: Extra job
 - **WHEN** the tool creates a job the recording does not have

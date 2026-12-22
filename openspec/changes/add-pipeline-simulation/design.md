@@ -104,6 +104,11 @@ no stage and rewrites no value: the plan is a separate structure whose values po
 derivations of the configuration. The code is split as the beads are: `expr` and `vars`
 (L1) know nothing of rules, `rules` (L1) returns decisions, `simulate` (L4) seeds.
 
+The spike observed on GitLab what the requirements read from the Ruby: a job whose rule cannot
+be parsed is created already failed when it is alone in its stage, and gives `config_error`
+beside another job; a `rules:needs` naming a dropped job gives no error (cases 13 and 14 of the
+[results](../../../tools/oracle/spike-o4/results.md)).
+
 ### D8. `regexp` clauses: a checked subset
 
 `changes:regexp` and `exists:regexp` run on Ruby's engine, which the standard library does not
@@ -122,9 +127,11 @@ wrong).
 
 ### D9. O4 compares what GitLab shows
 
-Compared: outcome, error messages, created jobs in order with stage, `when`, `allow_failure`.
-Not compared: the reasons (GitLab gives none), variable values, `needs`, and anything after
-creation. The reasons are checked indirectly, because each feature is recorded in contexts
+Compared: outcome, error messages, created jobs in order with stage, `when`, `allow_failure`
+and `failure_reason`. The outcome is a value (`created`, or GitLab's failure reason), so
+`filtered_by_workflow_rules` and `filtered_by_rules` are told apart without the message;
+`failure_reason` tells a job that GitLab creates already failed. Not compared: the reasons
+(GitLab gives none), variable values, `needs`, `start_in`, and anything after creation. The reasons are checked indirectly, because each feature is recorded in contexts
 that lead to different answers.
 
 ### D10. The `Decision` record says what it could not: ADR-0015
@@ -154,6 +161,35 @@ D4 still ends a decision at the first undecided clause.
 | `only:changes` display limits on very large diffs | depend on how the server stores the diff | documented |
 | Feature flags that are off at the pin | as in every slice | `TOOL` when turned on |
 
+### D12. O4 is recorded outside Rails and calibrated on a real GitLab
+
+Decided by the amendment of 2026-12-22 to
+[ADR-0008](../../../docs/explanation/decisions/0008-oracle-strategy.md), accepted by the owner:
+GitLab's own creation chain (the nine steps `Build` to `StopDryRun`), on the tier-1 boot with
+small stand-ins for the models, records the fixtures. `Ci::CreatePipelineService` with `dry_run`
+in the tier-2 container calibrates every recorded case the container can be put in. On the
+spike's 41 contexts both created the same jobs; three predefined variables differed (below).
+
+Both routes ran: `push` of a branch or a tag, `web`, `api`, `trigger`, `schedule`, `pipeline`,
+`webide` and detached merge requests; `changed_paths`, `diffs` with an unresolved ref,
+`existing_files`; `project`, `group`, `pipeline` and `schedule` variables. A case that shows which
+of 126 predefined variables are unset, empty or set is recorded in each kind of context, because
+only it caught a wrong stand-in.
+
+What no recording can show stays `Partial` (`simulation-parity`). `CI_PIPELINE_IID` is empty in
+every dry run and set in a created pipeline, so both routes answer a job rule that tests it
+wrongly; three other variables depend on the instance or on a background job (`variables`).
+*Rejected:* the CI Lint API as calibration. It can be asked 25 of the 41 contexts, no merge
+request, schedule or trigger among them, and always simulates a push without a previous commit.
+
+### D13. A case is `mode: dry_run` with `context.json`
+
+`case.yaml` says `mode: dry_run`. The context is a member `context.json`, a `--context` file that
+is not a repository file, so the tool and the recorder read the same bytes. In this mode
+`variables` of `case.yaml` and `changes` and `compare_to` of `external.yaml` are refused, since
+the context has them. The recording adds `pipeline`: `outcome`, `errors` and `jobs`, each job with
+`name`, `stage`, `when`, `allow_failure` and `failure_reason`.
+
 ## Risks / Trade-offs
 
 - [The table of predefined names has an error: a name wrongly "null for certain" gives a wrong
@@ -178,28 +214,12 @@ files and lockfiles stay valid. `simulate` was an error before.
 
 ## Open Questions
 
-Waiting for the oracle spike (`gct-djd`); none is answered here:
+The oracle spike and the owner answered the six questions first listed here: 1 and 2 (which
+oracle, which contexts) in D12, 3 (which fields) in D9, 4 (the fixture layout) in D13, 5
+(ADR-0015) in D10, 6 (parse failures, `rules:needs`) in D7. Still open:
 
-1. **Which oracle.** A `CreatePipelineService` dry run in the tier-2 GitLab, or the tier-1 Ruby
-   extended to the seed chain. The choice is an amendment to
-   [ADR-0008](../../../docs/explanation/decisions/0008-oracle-strategy.md).
-2. **Which contexts can be recorded.** A dry run through CI Lint is a push on a branch: no merge
-   request, schedule or tag, and no previous commit. The `only-except`, `variables` and
-   `changes` fixtures need more; those the chosen oracle cannot create become goldens.
-3. **Which fields it exposes.** Whether a recording can tell `filtered_by_workflow_rules` from
-   `filtered_by_rules` by more than the message, list the jobs GitLab keeps as failed after a
-   parse error, and give `start_in`.
-4. **The fixture layout.** `gct-djd` asks for `mode: dry_run` in `case.yaml`, while
-   [testing.md](../../../docs/explanation/testing.md) and the
-   [fixture format](../../../docs/reference/fixture-format.md) say that `dry_run` is not a mode.
-   The requirements here only say that a case holds its context file and one recorded
-   pipeline.
-
-For the owner:
-
-5. **ADR-0015** (D10).
-
-To settle by a recording, not by a decision:
-
-6. The job a parse failure leaves alone in its stage, and a `rules:needs` naming a dropped job:
-   the requirements state what the Ruby reads; neither has been observed on an instance.
+- **`start_in`.** The spike did not check whether a recording can give it, so it is not compared.
+- **Contexts neither route tried**: `origin: instance`, `protected`, `environment_scope`, a
+  `ref_protected` other than GitLab's default, a `default_branch` other than `main`,
+  `kubernetes_active` and `event_type: merged_result`. A scenario whose context the recorder
+  cannot create becomes a golden (task 3.3).

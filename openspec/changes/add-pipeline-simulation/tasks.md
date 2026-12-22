@@ -17,7 +17,7 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 2. Choose and build the O4 oracle (gct-djd)
 
-- [ ] 2.1 Compare the two routes on the same cases (branch, tag, merge request, schedule; `rules`, `workflow:rules`, a missing need) and record the choice and its limits as an amendment to ADR-0008; verify design open questions 1 to 3 are answered in this change
+- [x] 2.1 Compare the two routes on the same cases (branch, tag, merge request, schedule; `rules`, `workflow:rules`, a missing need) and record the choice and its limits as an amendment to ADR-0008; verify design open questions 1 to 3 are answered in this change
 - [ ] 2.2 Settle the fixture layout (open question 4) in the fixture format and testing pages, and write the recorder; verify a recorded case lists the outcome, the created jobs and their `when`, and that recording twice changes nothing
 - [ ] 2.3 Settle open question 6 by recording both cases; verify the two scenarios of the `simulation` spec match, or correct them
 
