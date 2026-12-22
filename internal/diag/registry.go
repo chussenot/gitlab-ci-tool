@@ -366,7 +366,7 @@ var registry = []Info{
 	{
 		Code: YAMLBinaryJoin, Name: "YAMLBinaryJoin", Severity: SeverityError, Stage: prov.StageLoaded,
 		Title:       "GitLab crashes on a non-ASCII `!!binary` string joined with other text",
-		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both or a job name of `parallel:matrix`. Ruby raises `Encoding::CompatibilityError`, which nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
+		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both or a job name of `parallel:matrix`. Ruby raises `Encoding::CompatibilityError`, which nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "yaml.tags",
@@ -602,7 +602,7 @@ var registry = []Info{
 	{
 		Code: INCTemplatePath, Name: "INCTemplatePath", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Template name fails the path check",
-		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
+		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.template`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "include.template",
@@ -638,7 +638,7 @@ var registry = []Info{
 	{
 		Code: INCRemoteURI, Name: "INCRemoteURI", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "GitLab crashes on the URL of a remote include",
-		Description: "This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.remote`).",
+		Description: "This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "include.remote",

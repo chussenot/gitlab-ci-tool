@@ -125,7 +125,7 @@ const correlationID = "00000000000000000000000000"
 // path and span: what makes GitLab raise rubyError, which nothing rescues.
 func Crash(c Code, stage prov.Stage, path prov.Path, span *prov.Span, rubyError, what string) Diagnostic {
 	return New(c, path, span).WithStage(stage).WithGitLab("Undefined error ("+correlationID+")").
-		WithMessagef("%s: GitLab itself crashes here (%s): pipeline creation answers only its catch-all error, and the CI Lint returns no result", what, rubyError)
+		WithMessagef("%s: GitLab itself crashes here (%s): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500", what, rubyError)
 }
 
 // Internal returns a TOOLInternal diagnostic for err, met by stage. Its

@@ -229,8 +229,13 @@ GitLab crashes on as a certain error, as it already did for a template name that
 the path check (`INC022`). In `pipeline` mode the error is GitLab's catch-all message with the
 id written as zeros, and the extended view names the Ruby error: `INC027` for these 16 URLs,
 `YAML011` for the ten configurations that join a non-ASCII `!!binary` string with other
-non-ASCII text. In `lint` mode both stay not checked (exit 2), because the CI Lint returns no
-result there.
+non-ASCII text. In `lint` mode both stay not checked (exit 2), because the CI Lint API answers
+HTTP 500. Observed on the tier-2 instance on 2026-12-22 for three binary joins (an unknown key,
+a `parallel:matrix` value, a need) and two URLs (a space, no slash after `https:`): each is a
+500 without `dry_run`, and the catch-all error with `dry_run=true`, which simulates pipeline
+creation. One recorded crash stays not checked in `pipeline` mode too,
+`keywords/binary-tags-before-inherit-conflict`: `default:` holds both such a join and an
+image conflict, and the tool does not know which of the two GitLab raises first.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

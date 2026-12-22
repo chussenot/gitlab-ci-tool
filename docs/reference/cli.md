@@ -87,6 +87,12 @@ $ gitlab-ci-tool check --format gitlab
 {"valid":false,"errors":["jobs:a when should be one of: on_success, on_failure, always, manual, delayed"],"warnings":[],"merged_yaml":"---\na:\n  script:\n  - echo\n  when: bogus\n","includes":[],"jobs":[]}
 ```
 
+On a configuration GitLab crashes on, `--mode pipeline` prints
+`Undefined error (00000000000000000000000000)` in `errors`, and `check`, `diff` and
+`includes` print the same text. The zeros are the tool's: GitLab writes there the correlation
+id of the request, different each time, so compare the text up to the parenthesis. The
+diagnostic's own message, which `--format gitlab` does not print, says that GitLab crashes.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -390,7 +396,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
 - in `lint` mode, a configuration on which GitLab crashes because it joins a non-ASCII
   `!!binary` string and other non-ASCII text in one string, such as an error message naming
-  both (`yaml.tags`): the CI Lint returns no result; in `pipeline` mode it is GitLab's
+  both (`yaml.tags`): the CI Lint API answers HTTP 500 (with `dry_run`, it simulates pipeline
+  creation and answers as in `pipeline` mode); in `pipeline` mode it is GitLab's
   catch-all error (`YAML011`), unless the tool cannot tell whether GitLab gets that far.
   Everywhere else such a string is compared as Ruby compares it: it is never equal to the
   text with the same bytes, so `needs: [!!binary "w6k="]` does not name the job `é`;
@@ -405,9 +412,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   template directory once URL-decoded, for example), on which the CI Lint returns no result
   (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
 - in `lint` mode, a `remote:` URL on which GitLab's HTTP client crashes, so that the CI Lint
-  returns no result (`include.remote`); in `pipeline` mode it is GitLab's catch-all error
-  (`INC027`). Such a URL has more than 15,000 characters, or Ruby's `URI.parse` refuses it: a character outside ASCII, a space outside the query,
-  white space around the URL (the final newline of a block scalar included), a `%`
+  API answers HTTP 500 (`include.remote`); in `pipeline` mode it is GitLab's catch-all error
+  (`INC027`). Such a URL has more than 15,000 characters, or Ruby's `URI.parse` refuses it:
+  a character outside ASCII, a space outside the query, white space around the URL (the final newline of a block scalar included), a `%`
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
   unescaped `@` in the credentials, or a bracketed host that is no IP address. Or it has no
   slash after `http:` or `https:`;
