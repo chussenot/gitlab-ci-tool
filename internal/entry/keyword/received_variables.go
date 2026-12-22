@@ -27,18 +27,19 @@ func ReceivedVariables(root, job *entry.Node) *tree.Node {
 	if own == nil || globals == nil {
 		return nil
 	}
+	text := func(n *tree.Node) tree.RubyString { return tree.TextOf(n, false) }
 	setting := inheritVariablesValue(job.Child("inherit"))
-	allowed := func(string) (bool, *tree.Node) { return true, setting }
+	allowed := func(tree.RubyString) (bool, *tree.Node) { return true, setting }
 	switch {
 	case setting == nil:
 		// Hash#fetch(:root_variables_inheritance, true): absent when nil.
 	case isKind(setting, tree.KindBool):
 		b, _ := setting.Bool()
-		allowed = func(string) (bool, *tree.Node) { return b, setting }
+		allowed = func(tree.RubyString) (bool, *tree.Node) { return b, setting }
 	case isKind(setting, tree.KindSeq):
-		allowed = func(key string) (bool, *tree.Node) {
+		allowed = func(key tree.RubyString) (bool, *tree.Node) {
 			for _, it := range setting.Items() {
-				if strEq(it, key) {
+				if isStr(it) && text(it) == key {
 					return true, it
 				}
 			}
@@ -48,15 +49,15 @@ func ReceivedVariables(root, job *entry.Node) *tree.Node {
 		return nil
 	}
 	var items []*tree.Node
-	seen := map[string]bool{}
-	gotGlobal := map[string]*tree.Node{}
+	seen := map[tree.RubyString]bool{}
+	gotGlobal := map[tree.RubyString]*tree.Node{}
 	for k, data := range globals.Map().All() {
-		if ok, _ := allowed(tree.KeyString(k)); ok {
-			gotGlobal[tree.KeyString(k)] = data
+		if ok, _ := allowed(text(k)); ok {
+			gotGlobal[text(k)] = data
 		}
 	}
 	add := func(k, data *tree.Node, d *prov.Derivation) {
-		key := tree.KeyString(k)
+		key := text(k)
 		if seen[key] {
 			return // uniq { |var| var[:key] }: the first wins
 		}
@@ -68,7 +69,7 @@ func ReceivedVariables(root, job *entry.Node) *tree.Node {
 		}
 		items = append(items, b.Node(tree.Meta{Span: data.Span(), Deriv: d}))
 	}
-	inherited := func(key string, global *tree.Node, shadowed ...*prov.Derivation) *prov.Derivation {
+	inherited := func(key tree.RubyString, global *tree.Node, shadowed ...*prov.Derivation) *prov.Derivation {
 		_, via := allowed(key)
 		var span prov.Span
 		if via != nil {
@@ -76,18 +77,18 @@ func ReceivedVariables(root, job *entry.Node) *tree.Node {
 		}
 		return prov.New(prov.Spec{Op: prov.OpInheritVariables, Stage: prov.StageComposed,
 			Inputs: []*prov.Derivation{global.Derivation()}, Shadowed: shadowed,
-			Detail: prov.InheritVariablesDetail{Variable: key, Inherit: span}})
+			Detail: prov.InheritVariablesDetail{Variable: key.String(), Inherit: span}})
 	}
 	for k, data := range own.Map().All() {
 		d := data.Derivation()
-		if g, ok := gotGlobal[tree.KeyString(k)]; ok {
-			d = inherited(tree.KeyString(k), data, g.Derivation())
+		if g, ok := gotGlobal[text(k)]; ok {
+			d = inherited(text(k), data, g.Derivation())
 		}
 		add(k, data, d)
 	}
 	for k, data := range globals.Map().All() {
-		if _, ok := gotGlobal[tree.KeyString(k)]; ok {
-			add(k, data, inherited(tree.KeyString(k), data))
+		if _, ok := gotGlobal[text(k)]; ok {
+			add(k, data, inherited(text(k), data))
 		}
 	}
 	return tree.NewSeq(items, m)

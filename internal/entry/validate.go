@@ -22,6 +22,7 @@ type message struct {
 	certain bool
 	path    prov.Path
 	span    *prov.Span
+	binary  bool // with its location, it is a non-ASCII binary String
 }
 
 // warning is one add_warning, located when added.
@@ -37,6 +38,7 @@ type pass struct {
 	message    string // the check's message: option
 	allowNil   bool
 	allowBlank bool
+	binary     bool // a text joined for the message is a non-ASCII binary String
 	tainted    bool // a custom validation read a value the tool skipped
 }
 
@@ -54,14 +56,42 @@ func (p *pass) msg(def string) string {
 	return def
 }
 
+// join is items.join(', ') for a message about the attribute's value v. Where
+// Ruby raises (tree.Join) it returns false, and the check is not made.
+func (p *pass) join(attr string, items []*tree.Node, v *tree.Node) (string, bool) {
+	s, ok := join(items, ", ", p.ruby34())
+	return p.writable(attr, s, ok, v)
+}
+
+// writable is the text s of a message on attr, ok unless GitLab raises when it
+// writes s (already known when ok is false) after the location.
+func (p *pass) writable(attr string, s tree.RubyString, ok bool, v *tree.Node) (string, bool) {
+	if ok {
+		_, ok = tree.Join(append(p.n.keyTexts(), s), "")
+	}
+	if !ok {
+		p.n.skip(p.ctx, attr, v, raisesSkip)
+	}
+	p.binary = p.binary || s.IsBinary()
+	return s.String(), ok
+}
+
+// raisesSkip is the check whose error message GitLab raises on.
+var raisesSkip = Skip("yaml.tags", "a text joining a non-ASCII !!binary string and other non-ASCII text (GitLab raises on it)")
+
 // add is errors.add(attr, text) on the node being validated.
 func (p *pass) add(code diag.Code, attr, text string, value *tree.Node) {
 	n := p.n
+	location, ok := tree.Join(n.keyTexts(), ":")
+	if !ok {
+		n.skip(p.ctx, attr, n.config, raisesSkip)
+		return
+	}
 	path := n.path
 	if attr != "config" && attr != "base" && n.attrInConfig(attr) {
 		path = path.Key(attr)
 	}
-	n.msgs = append(n.msgs, message{attr: attr, text: text, code: code, certain: true, path: path, span: spanOf(value, n.config)})
+	n.msgs = append(n.msgs, message{attr: attr, text: text, code: code, certain: true, path: path, span: spanOf(value, n.config), binary: p.binary || location.IsBinary()})
 }
 
 func (n *Node) attrInConfig(attr string) bool {
@@ -213,6 +243,12 @@ func (v *V) Check(attr string, c Check) {
 	v.p.n.runValidation(Validation{attrs: []string{attr}, checks: []Check{c}}, v.p.ctx)
 }
 
+// Join is items.join(', ') while validating attr. Where Ruby raises, it
+// reports the check as not made and returns false.
+func (v *V) Join(attr string, items []*tree.Node) (string, bool) {
+	return v.p.join(attr, items, v.Config())
+}
+
 // Add is errors.add(attr, msg): attr "base" adds the message without an
 // attribute, "config" prefixes it with "config".
 func (v *V) Add(attr, msg string) {
@@ -228,7 +264,12 @@ func (n *Node) format(m message) string {
 	if m.attr != "base" {
 		full = humanize(m.attr) + " " + m.text
 	}
-	s := downcase(n.Location() + " " + full)
+	s := n.Location() + " " + full
+	if m.binary {
+		s = asciiDowncase(s)
+	} else {
+		s = downcase(s)
+	}
 	return implementRE.ReplaceAllStringFunc(s, func(x string) string {
 		name := implementRE.FindStringSubmatch(x)[1]
 		return "jobs " + strings.ReplaceAll(name, " ", "_") + " config should implement"

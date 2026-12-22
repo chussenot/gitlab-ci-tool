@@ -3,6 +3,7 @@
 package keyword
 
 import (
+	"errors"
 	"math/big"
 	"strings"
 
@@ -111,7 +112,12 @@ func jobInputsBuilt(v *entry.V) {
 	default:
 		in, err := inputs.New(iv, nil, v.Node().Profile().RubyAtLeast("3.4"))
 		if err != nil {
-			v.Check("inputs", entry.Skip("inputs.types", err.Error()))
+			feature := "inputs.types"
+			var u *inputs.Unsure
+			if errors.As(err, &u) {
+				feature = u.Feature
+			}
+			v.Check("inputs", entry.Skip(feature, err.Error()))
 			return
 		}
 		for _, f := range in.Errors() {
@@ -136,18 +142,21 @@ func jobDependenciesInNeeds(v *entry.V) {
 		v.Add("needs", "corresponding to dependencies must be from the same pipeline")
 		return
 	}
-	var missing []string
+	var missing []*tree.Node
 	for _, d := range seqOf(deps) {
 		found := false
 		for _, j := range seqOf(jobs) {
 			found = found || tree.Equal(get(j, "name"), d)
 		}
 		if !found {
-			missing = append(missing, toS(d))
+			missing = append(missing, d)
 		}
 	}
-	if len(missing) > 0 {
-		v.Add("dependencies", "the "+strings.Join(missing, ", ")+" should be part of needs")
+	if len(missing) == 0 {
+		return
+	}
+	if s, ok := v.Join("dependencies", missing); ok {
+		v.Add("dependencies", "the "+s+" should be part of needs")
 	}
 }
 

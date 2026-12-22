@@ -19,10 +19,11 @@ module OracleRunner
   # Exceptions GitLab's own code lets escape YamlProcessor, which pipeline creation turns
   # into "Undefined error (<correlation id>)". Only these: anything else escaping is an
   # oracle gap and must fail the case. The template finder's check of `template:`
-  # raises the first; the HTTP client the others, on an include:remote URL that URI.parse
-  # refuses or that has no path to request.
+  # raises the first; the HTTP client the next two, on an include:remote URL that URI.parse
+  # refuses or that has no path to request; joining a non-ASCII `!!binary` String and other
+  # non-ASCII text the last.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
-    OracleFake::RemoteRequest::RequestError].freeze
+    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 

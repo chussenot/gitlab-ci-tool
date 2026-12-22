@@ -51,11 +51,11 @@ func (u *Unsure) Error() string { return u.What }
 
 // input is one Ci::Inputs::BaseInput.
 type input struct {
-	name  *tree.Node // the key under spec:inputs
-	label string     // name.to_s
-	typ   string     // array, boolean, number or string
-	spec  *tree.Node // the input's Hash, with String keys (indifferent)
-	match *tree.Node // RulesEvaluator#matching_rule, nil for none
+	name  *tree.Node      // the key under spec:inputs
+	label tree.RubyString // name.to_s
+	typ   string          // array, boolean, number or string
+	spec  *tree.Node      // the input's Hash, with String keys (indifferent)
+	match *tree.Node      // RulesEvaluator#matching_rule, nil for none
 	errs  []Failure
 }
 
@@ -78,7 +78,7 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 	memo := map[*tree.Node]*tree.Node{}
 	if specs != nil {
 		for name, spec := range specs.Map().All() {
-			label := toS(name, ruby34)
+			label := tree.TextOf(name, ruby34)
 			typ := inputType(spec)
 			if typ == "" {
 				in.errs = append(in.errs, Failure{Code: diag.INPInputSpec,
@@ -100,17 +100,26 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 		}
 	}
 	if params != nil {
-		var unknown []string
+		var unknown []tree.RubyString
 		for k := range params.Map().Keys() {
 			if !slicesContainsKey(in.all, k) {
-				unknown = append(unknown, toS(k, ruby34))
+				unknown = append(unknown, tree.TextOf(k, ruby34))
 			}
 		}
 		if len(unknown) > 0 {
-			in.paramsE = append(in.paramsE, Failure{Code: diag.INPUnknownInputs, Text: "unknown input arguments: " + strings.Join(unknown, ", "), Span: spanOf(params)})
+			names, ok := tree.Join(unknown, ", ")
+			if !ok {
+				return nil, raises(params)
+			}
+			in.paramsE = append(in.paramsE, Failure{Code: diag.INPUnknownInputs, Text: "unknown input arguments: " + names.String(), Span: spanOf(params)})
 		}
 	}
 	return in, nil
+}
+
+// raises is the point where GitLab raises on a message about the value at.
+func raises(at *tree.Node) *Unsure {
+	return &Unsure{Feature: "yaml.tags", What: "an error that joins a non-ASCII !!binary string and other non-ASCII text (GitLab raises on it)", Span: spanOf(at)}
 }
 
 // indifferent is BaseInput#initialize's spec.with_indifferent_access: each
@@ -140,13 +149,8 @@ func (in *Inputs) indifferent(n *tree.Node, memo map[*tree.Node]*tree.Node) *tre
 	case n.Kind() == tree.KindMap:
 		b := tree.NewMapBuilder(n.Len())
 		for k, v := range n.Map().All() {
-			if s, ok := k.Sym(); ok {
-				m := tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()}
-				if k.Tag() == "!!binary" && strings.ContainsFunc(s, func(r rune) bool { return r >= 0x80 }) {
-					k = tree.NewBytes([]byte(s), m) // Symbol#name keeps the encoding
-				} else {
-					k = tree.NewStr(s, m)
-				}
+			if k.Kind() == tree.KindSym { // Symbol#name keeps the encoding
+				k = tree.ToStr(k, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
 			}
 			b.Set(k, in.indifferent(v, memo))
 		}
@@ -209,11 +213,11 @@ func (in *Inputs) Values(m tree.Meta) (*tree.Node, error) {
 // their defaults read (inputNames, Template.input_names) form no cycle, which
 // GitLab reports as an error.
 func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
-	byName := map[string]*input{}
+	byName := map[tree.RubyString]*input{}
 	for _, it := range in.all {
 		byName[it.label] = it
 	}
-	deps := map[string][]string{}
+	deps := map[tree.RubyString][]tree.RubyString{}
 	for _, it := range in.all {
 		values := []*tree.Node{}
 		if d, ok := it.get("default"); ok {
@@ -232,15 +236,15 @@ func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
 		}
 		for _, v := range values {
 			for _, name := range inputNames(v) {
-				if byName[name] != nil {
+				if name := tree.Text(name); byName[name] != nil {
 					deps[it.label] = append(deps[it.label], name)
 				}
 			}
 		}
 	}
-	state := map[string]int{} // 1 on the path, 2 done
-	var cyclic func(n string) bool
-	cyclic = func(n string) bool {
+	state := map[tree.RubyString]int{} // 1 on the path, 2 done
+	var cyclic func(n tree.RubyString) bool
+	cyclic = func(n tree.RubyString) bool {
 		switch state[n] {
 		case 1:
 			return true
@@ -277,9 +281,8 @@ func inputType(spec *tree.Node) string {
 	if !ok {
 		return "string"
 	}
-	s, isStr := t.Str()
 	for _, name := range Types {
-		if isStr && s == name {
+		if isStr(t) && tree.TextOf(t, false) == tree.Text(name) {
 			return name
 		}
 	}
@@ -331,12 +334,12 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 		if !truthy(cond) {
 			return r, nil
 		}
-		src, ok := cond.Str()
-		if !ok {
-			return nil, &Unsure{Feature: "expr", What: "an input rule's `if` that is not a string", Span: spanOf(cond)}
+		text := tree.TextOf(cond, in.ruby34)
+		if !isStr(cond) || text.IsBinary() {
+			return nil, &Unsure{Feature: "expr", What: "an input rule's `if` that is not a text string", Span: spanOf(cond)}
 		}
 		var unsure error // the first read the evaluator has no value for
-		matched, err := expr.Truthful(src, expr.Env{
+		matched, err := expr.Truthful(text.String(), expr.Env{
 			Variables: func(name string) (string, bool) {
 				if name == "inputs" && unsure == nil {
 					// The evaluator's variables are {inputs: {...}}: every other one is null.
@@ -350,9 +353,8 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 				case err != nil:
 				case isNil(v):
 					return expr.Value{}, true
-				case isKind(v, tree.KindStr):
-					s, _ := v.Str()
-					return expr.StringValue(s), true
+				case isStr(v) && !tree.TextOf(v, in.ruby34).IsBinary():
+					return expr.StringValue(tree.KeyString(v)), true
 				case isKind(v, tree.KindBool):
 					b, _ := v.Bool()
 					return expr.BoolValue(b), true
@@ -361,7 +363,7 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 						s, _ := inspect.ToS(v, in.ruby34)
 						return expr.NumberValue(n, s), true
 					}
-					err = &Unsure{Feature: "expr", What: fmt.Sprintf("an input rule's `if` reading input `%s`, whose value is not a string, a number, a boolean or null,", name), Span: spanOf(cond)}
+					err = &Unsure{Feature: "expr", What: fmt.Sprintf("an input rule's `if` reading input `%s`, whose value is not a text string, a number, a boolean or null,", name), Span: spanOf(cond)}
 				}
 				if unsure == nil {
 					unsure = err
@@ -387,7 +389,7 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 // else the value given under that name, uncoerced; nil for neither.
 func (in *Inputs) currentInput(i int, name string) (*tree.Node, error) {
 	for _, it := range in.all[:i] {
-		if n, ok := it.name.Text(); ok && n == name {
+		if it.label == tree.Text(name) {
 			return it.actualValue(in.param(it), in.ruby34)
 		}
 	}
@@ -432,7 +434,7 @@ func (it *input) error(code diag.Code, msg string, at *tree.Node) {
 	if sp == nil {
 		sp = spanOf(it.name)
 	}
-	it.errs = append(it.errs, Failure{Code: code, Text: fmt.Sprintf("`%s` input: %s", it.label, msg), Span: sp})
+	it.errs = append(it.errs, Failure{Code: code, Text: fmt.Sprintf("`%s` input: %s", it.label.String(), msg), Span: sp})
 }
 
 // emptyWithRules is `param = nil if param.is_a?(String) && param.empty? && rules`.
@@ -440,7 +442,7 @@ func (it *input) emptyWithRules(p *tree.Node) *tree.Node {
 	if p == nil {
 		return nil
 	}
-	if s, ok := p.Str(); ok && s == "" && it.rules() != nil {
+	if isStr(p) && tree.KeyString(p) == "" && it.rules() != nil {
 		return nil
 	}
 	return p
@@ -475,7 +477,7 @@ func (it *input) actualValue(param *tree.Node, ruby34 bool) (*tree.Node, error) 
 	}
 	d := it.resolvedDefault()
 	deriv := func(from *tree.Node) *prov.Derivation {
-		sp := prov.Spec{Op: prov.OpInputDefault, Stage: prov.StageLoaded, Detail: prov.InputDefaultDetail{Input: it.label}}
+		sp := prov.Spec{Op: prov.OpInputDefault, Stage: prov.StageLoaded, Detail: prov.InputDefaultDetail{Input: it.label.String()}}
 		sp.Inputs = []*prov.Derivation{from.Derivation()}
 		if s := from.Span(); s.IsValid() {
 			sp.Pos = &s
@@ -503,12 +505,9 @@ func (it *input) actualValue(param *tree.Node, ruby34 bool) (*tree.Node, error) 
 
 // coerced is coerced_value of a non-nil value.
 func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
-	if isKind(v, tree.KindBytes) {
-		return nil, &Unsure{Feature: "inputs.types", What: "a binary String input value", Span: spanOf(v)}
-	}
 	if it.typ == "string" {
 		switch v.Kind() {
-		case tree.KindStr:
+		case tree.KindStr, tree.KindBytes:
 			return v, nil
 		case tree.KindRef:
 			return nil, &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
@@ -518,6 +517,9 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 			return nil, &Unsure{Feature: "inputs.types", What: "the to_s of a value holding a !reference", Span: spanOf(v)}
 		}
 		return tree.NewStr(s, tree.Meta{Span: v.Span(), Deriv: v.Derivation()}), nil
+	}
+	if isKind(v, tree.KindBytes) {
+		return nil, &Unsure{Feature: "inputs.types", What: "GitLab's JSON coercion of a binary String input value", Span: spanOf(v)}
 	}
 	c, err := coerceJSON(v)
 	if err != nil {
@@ -573,15 +575,17 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 	opts := allowed.ItemSlice()
 	switch it.typ {
 	case "string":
-		s, _ := v.Str()
+		s := tree.TextOf(v, ruby34)
 		for _, o := range opts {
-			os, ok := inspect.ToS(o, ruby34)
-			if !ok {
+			if _, ok := inspect.ToS(o, ruby34); !ok {
 				return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference option", Span: spanOf(o)}
 			}
-			if os == s {
+			if tree.TextOf(o, ruby34) == s {
 				return nil
 			}
+		}
+		if _, ok := tree.Join([]tree.RubyString{it.label, s}, ""); !ok {
+			return raises(v)
 		}
 		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of allowed options", s), raw)
 	case "number":
@@ -600,11 +604,15 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 		if len(invalid) == 0 {
 			return nil
 		}
-		s, ok := rubyJoin(invalid, ", ", ruby34)
+		texts, ok := joined(invalid, ruby34)
 		if !ok {
 			return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
-		it.error(diag.INPInputOptions, s+" cannot be used because it is not in the list of allowed options", raw)
+		s, ok := tree.Join(texts, ", ")
+		if _, okLabel := tree.Join([]tree.RubyString{it.label, s}, ""); !ok || !okLabel {
+			return raises(v)
+		}
+		it.error(diag.INPInputOptions, s.String()+" cannot be used because it is not in the list of allowed options", raw)
 	}
 	return nil
 }
@@ -619,11 +627,11 @@ func (it *input) validateRegex(v, raw *tree.Node, which string) error {
 		it.error(diag.INPInputRegex, "RegEx validation can only be used with string inputs", raw)
 		return nil
 	}
-	s, _ := v.Str()
-	pattern, ok := re.Str()
-	if !ok {
-		return &Unsure{Feature: "inputs.types", What: "a regex that is not a String", Span: spanOf(re)}
+	text := tree.TextOf(re, false)
+	if !isStr(re) || text.IsBinary() || tree.TextOf(v, false).IsBinary() {
+		return &Unsure{Feature: "inputs.types", What: "a regex or its value that is not a text String", Span: spanOf(re)}
 	}
+	s, pattern := tree.KeyString(v), text.String()
 	valid, certain := untrusted.Verdict(pattern)
 	if !certain || strings.Contains(pattern, `\C`) {
 		return &Unsure{Feature: "inputs.types", What: "the RE2 regular expression " + inspect.String(pattern), Span: spanOf(re)}
@@ -680,33 +688,33 @@ func number(n *tree.Node) (*big.Float, bool) {
 	return nil, false
 }
 
-// rubyJoin is Array#join: each item's to_s, a nested Array joined in place.
-func rubyJoin(items []*tree.Node, sep string, ruby34 bool) (string, bool) {
-	parts := make([]string, 0, len(items))
+// joined are the Strings Array#join joins: each item's to_s, a nested Array's
+// items in place. ok is false for one that cannot be reproduced.
+func joined(items []*tree.Node, ruby34 bool) (texts []tree.RubyString, ok bool) {
 	for _, it := range items {
-		var s string
-		var ok bool
-		if isKind(it, tree.KindSeq) {
-			s, ok = rubyJoin(it.ItemSlice(), sep, ruby34)
-		} else {
-			s, ok = inspect.ToS(it, ruby34)
+		switch {
+		case !isKind(it, tree.KindSeq):
+			if _, ok := inspect.ToS(it, ruby34); !ok {
+				return nil, false
+			}
+			texts = append(texts, tree.TextOf(it, ruby34))
+		case it.Len() == 0:
+			texts = append(texts, tree.Text(""))
+		default:
+			sub, ok := joined(it.ItemSlice(), ruby34)
+			if !ok {
+				return nil, false
+			}
+			texts = append(texts, sub...)
 		}
-		if !ok {
-			return "", false
-		}
-		parts = append(parts, s)
 	}
-	return strings.Join(parts, sep), true
-}
-
-// toS is to_s of a name; a Reference has no reproducible one, but an input
-// name never is one.
-func toS(n *tree.Node, ruby34 bool) string {
-	s, _ := inspect.ToS(n, ruby34)
-	return s
+	return texts, true
 }
 
 func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
+
+// isStr is is_a?(String).
+func isStr(n *tree.Node) bool { return isKind(n, tree.KindStr) || isKind(n, tree.KindBytes) }
 
 func isNil(n *tree.Node) bool { return n == nil || n.Kind() == tree.KindNull }
 

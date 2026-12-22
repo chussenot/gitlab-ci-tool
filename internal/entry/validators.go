@@ -29,14 +29,17 @@ func each(fn func(p *pass, attr string, v *tree.Node)) Check { return Check{each
 // strings, that are not listed.
 func AllowedKeys(keys ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		var unknown []string
+		var unknown []*tree.Node
 		for _, k := range keysOf(v) {
-			if s := p.toS(k); !contains(keys, s) {
-				unknown = append(unknown, s)
+			if !contains(keys, p.toS(k)) {
+				unknown = append(unknown, k)
 			}
 		}
-		if len(unknown) > 0 {
-			p.add(diag.KEYUnknownKeys, attr, "contains unknown keys: "+strings.Join(unknown, ", "), v)
+		if len(unknown) == 0 {
+			return
+		}
+		if s, ok := p.join(attr, unknown, v); ok {
+			p.add(diag.KEYUnknownKeys, attr, "contains unknown keys: "+s, v)
 		}
 	})
 }
@@ -116,7 +119,9 @@ func MutuallyExclusiveKeys(keys ...string) Check {
 func AllowedValues(values ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
 		if !contains(values, p.toS(v)) {
-			p.add(diag.KEYUnknownValue, attr, "unknown value: "+p.toS(v), v)
+			if s, ok := p.writable(attr, tree.TextOf(v, p.ruby34()), true, v); ok {
+				p.add(diag.KEYUnknownValue, attr, "unknown value: "+s, v)
+			}
 		}
 	})
 }
@@ -134,8 +139,11 @@ func AllowedArrayValues(values ...string) Check {
 				unknown = append(unknown, it)
 			}
 		}
-		if len(unknown) > 0 {
-			p.add(diag.KEYUnknownValue, attr, "contains unknown values: "+join(unknown, ", ", p.ruby34()), v)
+		if len(unknown) == 0 {
+			return
+		}
+		if s, ok := p.join(attr, unknown, v); ok {
+			p.add(diag.KEYUnknownValue, attr, "contains unknown values: "+s, v)
 		}
 	})
 }
@@ -387,18 +395,18 @@ func PortNamePresentAndUnique() Check {
 		if !isKind(v, tree.KindSeq) || v.Len() <= 1 {
 			return
 		}
-		var names []string
+		var names []tree.RubyString
 		for _, it := range v.ItemSlice() {
 			if isKind(it, tree.KindMap) {
 				if name, ok := it.Get("name"); ok && !isNil(name) && !isFalse(name) {
-					names = append(names, downcase(p.toS(name)))
+					names = append(names, downcaseText(tree.TextOf(name, p.ruby34())))
 				}
 			}
 		}
 		if v.Len() != len(names) {
 			p.add(diag.KEYInvalid, attr, "when there is more than one port, a unique name should be added", v)
 		}
-		if v.Len() != len(uniqStrings(names)) {
+		if v.Len() != len(uniqTexts(names)) {
 			p.add(diag.KEYInvalid, attr, "each port name must be different", v)
 		}
 	})
@@ -707,9 +715,9 @@ func nestedArray(v *tree.Node, maxLevel int, ok func(*tree.Node) bool) bool {
 	return rec(v, maxLevel)
 }
 
-func uniqStrings(list []string) []string {
-	seen := map[string]bool{}
-	var out []string
+func uniqTexts(list []tree.RubyString) []tree.RubyString {
+	seen := map[tree.RubyString]bool{}
+	var out []tree.RubyString
 	for _, s := range list {
 		if !seen[s] {
 			seen[s] = true

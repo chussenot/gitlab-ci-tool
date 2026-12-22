@@ -448,8 +448,11 @@ Two parts of the repository stand-in decide results, so they follow production c
   `rules:changes:compare_to` with a valid ref, and a remote server that redirects.
 - **Pipeline creation's catch-all.** An exception GitLab's own code lets escape
   `YamlProcessor` becomes, in pipeline mode, the error `Undefined error (<correlation id>)`
-  of `Chain::Config::Process`, with a fixed id of zeros. Only the template finder's
-  `PathTraversalAttackError` is treated this way; any other exception fails the case.
+  of `Chain::Config::Process`, with a fixed id of zeros. The exceptions treated this way
+  are listed in `ESCAPING_ERRORS` (`tools/oracle/lib/runner.rb`), such as the template
+  finder's `PathTraversalAttackError` and the `Encoding::CompatibilityError` of a message that
+  joins a non-ASCII `!!binary` string and other non-ASCII text; any other exception fails the
+  case.
 - **Not reachable** without the network or the database: `include:template` content
   beyond what the checkout holds, `rules:exists` against a real tree, dry runs. Those are
   tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).

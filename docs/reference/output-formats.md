@@ -115,7 +115,8 @@ derivation (a positive integer), followed by one member that holds the value:
 A scalar is encoded as in the oracle's JSON ([fixture format](fixture-format.md)): JSON
 `null`, `true`, a number or a string, and the tagged objects `{"$sym": "x"}`,
 `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` and `{"$bigint": "<digits>"}`.
-Keys keep their type: `{"$sym": "image"}` and `"image"` differ. An alias is followed: its
+Keys keep their type: `{"$sym": "image"}` and `"image"` differ. A non-ASCII `!!binary` key is
+`{"$bytes": "<base64>"}`, or `{"$sym": "$bytes:<base64>"}` once GitLab has made it a Symbol. An alias is followed: its
 node is the anchored value, and its `$prov` is the alias's own derivation.
 
 ### 3.2 Derivation

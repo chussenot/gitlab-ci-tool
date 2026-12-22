@@ -496,10 +496,22 @@ func (n *Node) Location() string {
 	return strings.Join(append(parts, name), ":")
 }
 
+// keyTexts are the keys Location joins.
+func (n *Node) keyTexts() []tree.RubyString {
+	var out []tree.RubyString
+	for a := n; a != nil; a = a.parent {
+		if !isNil(a.key) {
+			out = append(out, tree.TextOf(a.key, false))
+		}
+	}
+	return out
+}
+
 // keyPart is a key as Array#join writes it: a nested Array is joined too.
 func keyPart(k *tree.Node, ruby34 bool) string {
 	if isKind(k, tree.KindSeq) {
-		return join(k.ItemSlice(), ":", ruby34)
+		s, _ := join(k.ItemSlice(), ":", ruby34)
+		return s.String()
 	}
 	return toSRuby(k, ruby34)
 }

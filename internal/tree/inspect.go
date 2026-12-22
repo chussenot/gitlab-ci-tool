@@ -101,3 +101,28 @@ func inspectRuby(sb *strings.Builder, n *Node, ruby34 bool) bool {
 	}
 	return true
 }
+
+// ReferenceObject is Reference#as_json, the object's instance variables: @data
+// as Base#init_with fills it from Psych's Coder (seq, scalar or map by the
+// form written, the others at the Coder's defaults, style always its BLOCK).
+func ReferenceObject(n *Node) *Node {
+	m := Meta{Deriv: n.Derivation()}
+	seq, scalar, mp := NewSeq(nil, m), NewNull(m), NewMap(nil, m)
+	p, _ := n.RefPayload()
+	switch p.Kind() {
+	case KindSeq:
+		seq = p
+	case KindMap:
+		mp = p
+	default:
+		scalar = p
+	}
+	hash := func(kv ...any) *Node {
+		b := NewMapBuilder(len(kv) / 2)
+		for i := 0; i < len(kv); i += 2 {
+			b.Set(NewStr(kv[i].(string), m), kv[i+1].(*Node))
+		}
+		return b.Node(m)
+	}
+	return hash("data", hash("tag", NewStr("!reference", m), "style", NewInt(1, m), "seq", seq, "scalar", scalar, "map", mp))
+}

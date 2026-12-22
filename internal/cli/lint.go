@@ -5,6 +5,8 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -79,8 +81,11 @@ func lintJobs(s *session) ([]lintJob, error) {
 		if n == nil || n.Kind() == tree.KindNull {
 			return json.RawMessage(nilAs)
 		}
-		// shortcut: a Symbol value would print as {"$sym":…} where to_json prints a String; none reaches these keys in the corpus (TestLintEqualsRecordings), convert here if one does.
-		b, e := render.MergedJSON(n, s.prof)
+		b := []byte("null")
+		n, e := apiValue(n)
+		if e == nil {
+			b, e = render.MergedJSON(n, s.prof)
+		}
 		if e != nil && err == nil {
 			err = failf("cannot render jobs: %v", e)
 		}
@@ -104,6 +109,50 @@ func lintJobs(s *session) ([]lintJob, error) {
 		}
 	}
 	return jobs, err
+}
+
+// apiValue is n as the API's to_json prints it: Symbols, binary Strings and
+// Hash keys are strings, and a !reference is its instance variables. A binary
+// String that is not valid UTF-8 is an error, as in GitLab.
+func apiValue(n *tree.Node) (*tree.Node, error) {
+	n = n.Resolve()
+	m := tree.Meta{Deriv: n.Derivation()}
+	switch n.Kind() {
+	case tree.KindSym, tree.KindBytes:
+		s, _ := n.Text()
+		if !utf8.ValidString(s) {
+			return nil, fmt.Errorf("%w: a !!binary string that is not valid UTF-8 has no JSON form", render.ErrUnrepresentable)
+		}
+		return tree.NewStr(s, m), nil
+	case tree.KindRef:
+		return apiValue(tree.ReferenceObject(n))
+	case tree.KindSeq:
+		items := n.ItemSlice()
+		for i, it := range items {
+			var err error
+			if items[i], err = apiValue(it); err != nil {
+				return nil, err
+			}
+		}
+		return tree.NewSeq(items, m), nil
+	case tree.KindMap:
+		b := tree.NewMapBuilder(n.Len())
+		for k, v := range n.Map().All() {
+			key, err := k, error(nil)
+			if k.Kind() == tree.KindSym || k.Kind() == tree.KindBytes {
+				key, err = apiValue(k)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if v, err = apiValue(v); err != nil {
+				return nil, err
+			}
+			b.Set(key, v)
+		}
+		return b.Node(m), nil
+	}
+	return n, nil
 }
 
 // lintAnswer builds the CI Lint answer of a check run that exits code, and
@@ -162,7 +211,11 @@ func lintConfig(s *session) (*string, *[]lintInclude, error) {
 	for _, in := range s.res.Graph.Includes() {
 		extra := []byte("{}")
 		if in.Extra != nil {
-			b, err := render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), s.prof)
+			var b []byte
+			n, err := apiValue(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}))
+			if err == nil {
+				b, err = render.MergedJSON(n, s.prof)
+			}
 			if err != nil {
 				errs, b = errors.Join(errs, err), []byte("null")
 			}

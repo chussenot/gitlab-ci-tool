@@ -399,6 +399,28 @@ func checkProvenanceJSON(t *testing.T, data []byte) {
 	}
 }
 
+// TestProvenanceJSONBinaryKeys: a binary key is not printed as the text key
+// with the same bytes, and need not be valid UTF-8.
+func TestProvenanceJSONBinaryKeys(t *testing.T) {
+	b := tree.NewMapBuilder(4)
+	for _, k := range []*tree.Node{
+		tree.NewStr("é", syn()), tree.NewBytes([]byte("é"), syn()),
+		tree.ToSym(tree.NewBytes([]byte("\xff"), syn()), syn()), tree.NewBytes([]byte("a"), syn()),
+	} {
+		b.Set(k, tree.NewNull(syn()))
+	}
+	data, err := render.ProvenanceJSON(b.Node(syn()), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkProvenanceJSON(t, data)
+	for _, want := range []string{`"value": "é"}`, `"value": {"$bytes": "w6k="}}`, `"value": {"$sym": "$bytes:/w=="}}`, `"value": "a"}`} {
+		if strings.Count(string(data), want) != 1 {
+			t.Errorf("want %s once in\n%s", want, data)
+		}
+	}
+}
+
 func TestProvenanceJSONShared(t *testing.T) {
 	// The same derivation under two values is emitted once.
 	shared := tree.NewStr("x", parsed(0, 1, 1))

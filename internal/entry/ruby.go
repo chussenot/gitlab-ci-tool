@@ -68,16 +68,24 @@ func toSRuby(n *tree.Node, ruby34 bool) string {
 
 // join is Ruby's Array#join(sep): nested arrays are joined recursively with
 // the same separator, nil is "", everything else is to_s.
-func join(items []*tree.Node, sep string, ruby34 bool) string {
-	parts := make([]string, 0, len(items))
-	for _, it := range items {
-		if isKind(it, tree.KindSeq) {
-			parts = append(parts, join(it.ItemSlice(), sep, ruby34))
-			continue
+// ok is false where Ruby raises (tree.Join).
+func join(items []*tree.Node, sep string, ruby34 bool) (joined tree.RubyString, ok bool) {
+	var parts []tree.RubyString
+	var flatten func(items []*tree.Node)
+	flatten = func(items []*tree.Node) {
+		for _, it := range items {
+			switch {
+			case isKind(it, tree.KindSeq) && it.Len() > 0:
+				flatten(it.ItemSlice())
+			case isKind(it, tree.KindSeq):
+				parts = append(parts, tree.Text(""))
+			default:
+				parts = append(parts, tree.TextOf(it, ruby34))
+			}
 		}
-		parts = append(parts, toSRuby(it, ruby34))
 	}
-	return strings.Join(parts, sep)
+	flatten(items)
+	return tree.Join(parts, sep)
 }
 
 // keysOf is `value.try(:keys).to_a`: the keys of a Hash, none otherwise.
@@ -126,6 +134,25 @@ func downcase(s string) string {
 		i += size
 	}
 	return b.String()
+}
+
+// downcaseText is String#downcase, which maps only the ASCII letters of a
+// binary String.
+func downcaseText(s tree.RubyString) tree.RubyString {
+	if !s.IsBinary() {
+		return s.WithText(downcase(s.String()))
+	}
+	return s.WithText(asciiDowncase(s.String()))
+}
+
+func asciiDowncase(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b)
 }
 
 // humanize is ActiveSupport's humanize as ActiveModel's full_message uses it

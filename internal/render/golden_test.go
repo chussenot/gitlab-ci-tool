@@ -113,6 +113,11 @@ func recordedCases(t testing.TB) []recorded {
 		if m.Kind != compat.Object || y.Kind != compat.String {
 			continue
 		}
+		if strings.Contains(y.Str, "- !binary") || strings.Contains(y.Str, ": !binary") {
+			// merged writes a binary value that is valid UTF-8 as its text;
+			// internal/cli compares these from their source.
+			continue
+		}
 		rel, _ := filepath.Rel("../../testdata/compat", f)
 		out = append(out, recorded{rel, m, y.Str, []byte(body)})
 	}
