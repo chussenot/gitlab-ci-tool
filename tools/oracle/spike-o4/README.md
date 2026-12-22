@@ -1,36 +1,24 @@
 ---
 title: "Spike gct-djd: two routes to the O4 oracle"
-description: "Two prototypes that say which jobs a pipeline would create, one outside Rails and one on a real GitLab, and how to run and compare them."
+description: "What stays of the spike that compared two ways to learn which jobs a pipeline would have: its results, and the prototype that asks a real GitLab."
 audience: contributors
 ---
 
 # Spike gct-djd: two routes to the O4 oracle
 
-Prototypes only. Nothing here is used by `mise run check` or by the recorder. What the
-comparison says, and the choice it proposes, is the amendment at the end of
-[ADR-0008](../../../docs/explanation/decisions/0008-oracle-strategy.md).
+The spike compared two ways to learn which jobs GitLab creates, on the same 41 contexts. The
+choice is the amendment at the end of
+[ADR-0008](../../../docs/explanation/decisions/0008-oracle-strategy.md). Route A, GitLab's
+pipeline creation chain outside Rails, is now the recorder's `mode: dry_run`
+([`lib/dry_run.rb`](../lib/dry_run.rb)), so its prototype is gone. Nothing here is used by
+`mise run check` or by the recorder.
 
-| File | What it is |
+| File | Why it stays |
 |---|---|
-| `cases.yaml` | 14 configurations in 41 contexts, read by both routes; its header explains the keys |
-| `route_a.rb` | Route A: GitLab's pipeline creation chain outside Rails, on the tier-1 oracle's boot and stubs |
-| `route_b.rb` | Route B: the same contexts as real state in a GitLab 19.7.0-ee container |
-| `compare.rb` | Puts both answers side by side; exits 1 on a difference it has no explanation for |
-| `results.md` | Its output for the run of 2026-12-22 |
-
-## Route A
-
-Needs what the recorder needs ([setup](../../../docs/how-to/record-compatibility-fixtures.md#1-set-up)):
-a Ruby of the pin on `PATH`, the gems, and the checkout.
-
-```sh
-export GITLAB_DIR=$HOME/src/gitlab
-ruby tools/oracle/spike-o4/route_a.rb > a.json          # all; about 3 seconds
-ruby tools/oracle/spike-o4/route_a.rb --trace 08-needs  # one case, long backtraces
-```
-
-It reads two files outside the sparse checkout with `git show`, each once:
-`db/structure.sql` (which the recorder already reads) and `app/helpers/git_helper.rb`.
+| `results.md` | Both answers of the run of 2026-12-22, which ADR-0008 cites |
+| `route_b.rb` | Route B: the contexts as real state in a GitLab 19.7.0-ee container. The calibration of the recordings (bead gct-b43.1) starts from it |
+| `cases.yaml` | The 14 configurations in 41 contexts `route_b.rb` reads; its header explains the keys |
+| `compare.rb` | The differences between the routes that have an explanation, each with its reason. It compares two result files; route A's is no longer produced here |
 
 ## Route B
 
@@ -41,7 +29,6 @@ notes what it created in `STATE_DIR`; a second run with the same `STATE_DIR` reu
 ```sh
 export GITLAB_TOKEN_FILE=... STATE_DIR=$(mktemp -d)
 ruby tools/oracle/spike-o4/route_b.rb > b.json          # all; minutes
-ruby tools/oracle/spike-o4/compare.rb a.json b.json > tools/oracle/spike-o4/results.md
 ```
 
 It asks three ways: `lint` (the public API), `service` (GitLab's pipeline creation service

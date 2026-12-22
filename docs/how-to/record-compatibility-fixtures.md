@@ -93,7 +93,7 @@ job:
 | Key | Default | Effect in the oracle |
 |---|---|---|
 | `entry` | `.gitlab-ci.yml` | The project's CI config path |
-| `mode` | `pipeline` | `pipeline`: GitLab's pipeline creation, the `include: [{local: <entry>}]` wrapper built by `Gitlab::Ci::ProjectConfig`. `lint`: the raw entry file, as the CI Lint REST API and web page do (`Gitlab::Ci::Lint#legacy_validate`, static) |
+| `mode` | `pipeline` | `pipeline`: GitLab's pipeline creation, the `include: [{local: <entry>}]` wrapper built by `Gitlab::Ci::ProjectConfig`. `lint`: the raw entry file, as the CI Lint REST API and web page do (`Gitlab::Ci::Lint#legacy_validate`, static). `dry_run`: which jobs a pipeline would have ([below](#add-a-dry_run-case)) |
 | `settings` | `{}` | Application settings overriding the defaults, e.g. `{ci_max_includes: 3}` |
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
@@ -155,6 +155,54 @@ Do not put GitLab `doc/` or `ee/` content in a case ([rule for `ee/`](#what-may-
 the entry file of a `mode: lint` case. A hand-written case that uses
 `include: template:` records the template's content in `merged`, so it is a copy too:
 avoid it.
+
+### Add a dry_run case
+
+A `mode: dry_run` case records which jobs GitLab creates. It has a `context.json` member, the
+[`--context` file](../reference/cli.md#context-file) that says which pipeline, and no
+`variables:` in `case.yaml`:
+
+```
+A push that changed src/a.go: `changes` holds for its glob, and not for another.
+area: rules
+features: [simulate, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["src/a.go"]}
+-- .gitlab-ci.yml --
+go: {script: x, rules: [{changes: ["src/*.go"]}]}
+docs: {script: x, rules: [{changes: ["docs/*"]}]}
+-- src/a.go --
+package a
+```
+
+Declare the feature `simulate`, and those the case is about. Record it like any other case, and
+read the `pipeline` it recorded: every job the case is about should be told apart by being
+created or not, or by its `when`. A variable's value is not recorded, so test it in a rule.
+
+The recorder puts GitLab in the context, field by field, or refuses the case and names the field
+(`tools/oracle/lib/context.rb`). It never ignores one:
+
+| Field | In the recorder |
+|---|---|
+| `server_fqdn`, `project.full_path`, `project.sha` | Refused unless `localhost`, `gitlab-ci-tool/compat` and `0123456789abcdef0123456789abcdef01234567`: leave them out |
+| `project.default_branch`, `project.kubernetes_active` | Honoured; `main` and false when absent. With an active cluster, a job that has an `environment` is an error: what the cluster adds to it is not modelled |
+| `pipeline.source`, `branch`, `tag` | Honoured |
+| `pipeline.ref_protected` | Honoured; when absent, the default branch is protected and nothing else is |
+| `pipeline.merge_request` | Honoured, in one project. `event_type: merged_result` is refused: it needs a licence. `draft` must agree with `title` |
+| `changed_paths` | Honoured for a branch push and a merge request; `null` is a new branch. A list is refused elsewhere, because GitLab has no diff there. Reading what the case does not give is an error |
+| `diffs` | Honoured, `null` included; the same for a ref that is read and not given |
+| `existing_files` | Refused unless it is the case's repository files: leave it out |
+| `inputs` | Honoured |
+| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs or belongs to a job |
+
+The cases `variables/predefined-names-<kind>` show, for each kind of pipeline, which predefined
+variables are set, empty or absent, one job per name. A test requires each kind and each name of
+the tool's table, so a new name there is added to the nine cases and recorded.
 
 ### What may be read and committed from `ee/`
 
@@ -268,6 +316,7 @@ the cases each applied to. Anything else is unexplained.
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
+| `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. Not compared yet |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml`, and `external.yaml`, are not applied to the instance: not compared |
 | `skip-undefined-error` | The recording is pipeline creation's catch-all error (`Undefined error (…)`); the CI Lint API answers HTTP 500 there: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
@@ -428,7 +477,8 @@ Two parts of the repository stand-in decide results, so they follow production c
 
 - **Predefined variables.** A real pipeline sees `CI_PROJECT_PATH`, `CI_COMMIT_REF_NAME`
   and the rest; the oracle sees only the case's `variables`. A case that expands a
-  predefined variable in an include path must declare it.
+  predefined variable in an include path must declare it. Mode `dry_run` has GitLab's own
+  predefined variables, of an instance at `http://localhost` with no Pages.
 - **Licence and policies.** The instance is EE with no licence and no security
   policies, so licensed EE keywords and policy-injected jobs behave as on the Free tier.
 - **Feature flags** are `default_enabled`, as on a fresh self-managed instance; gitlab.com
@@ -457,7 +507,7 @@ Two parts of the repository stand-in decide results, so they follow production c
   joins a non-ASCII `!!binary` string and other non-ASCII text; any other exception fails the
   case.
 - **Not reachable** without the network or the database: `include:template` content
-  beyond what the checkout holds, `rules:exists` against a real tree, dry runs. Those are
+  beyond what the checkout holds, `rules:exists` against a real tree. Those are
   tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
 
 ### Result fields

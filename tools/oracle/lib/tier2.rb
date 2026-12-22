@@ -54,6 +54,7 @@ module Tier2
   def skip_rule(kase)
     text = kase.files.values.map { |v| v.dup.force_encoding('UTF-8') }.join("\n")
     return 'skip-invalid-utf8' unless text.valid_encoding? # JSON carries UTF-8 only
+    return 'skip-dry-run' if kase.mode == 'dry_run' # the CI Lint API has no such answer
     return 'skip-case-environment' unless kase.feature_flags.empty? && kase.variables.empty? && kase.external.nil?
     # Pipeline creation's catch-all error; the CI Lint API answers HTTP 500 instead.
     return 'skip-undefined-error' if kase.recording&.fetch('errors', nil)&.any? { |e| e.start_with?('Undefined error (') }
