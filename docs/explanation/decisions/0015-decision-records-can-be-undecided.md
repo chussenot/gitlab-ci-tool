@@ -13,9 +13,11 @@ audience: contributors
 ## Context
 
 Rule evaluation produces a `Decision`, not a value: the subject, the outcome, the rule that
-matched, a trace of each clause and the variables it read. Slice 4 uses it for
-`include:rules`. Slice 5 simulates a pipeline against an explicit context file and must say
-why each job is created or not. The record as defined cannot say four things:
+matched, a trace of each clause and the variables it read. The type is defined
+(`internal/prov/decision.go`) and nothing builds or reads one yet: `include:rules` (slice 4)
+returns the matching rule's index, its `when`, and an error for a clause it does not
+evaluate. Slice 5 simulates a pipeline against an explicit context file and must say why
+each job is created or not. The record as defined cannot say four things:
 
 1. **"The context does not say."** The tool never guesses, so a rule that reads a fact missing
    from the context has no result. `Outcome` has no such value, and `ClauseTrace.Result` is a
@@ -51,14 +53,23 @@ Proposed: add to the record, and change nothing that exists.
 No operation is added to the derivation graph, no stage changes, and the value tree does not
 change.
 
+The slice review (2026-12-22) recommends alternative 2 below for the two pairs of booleans
+(`Result` with `Undecided`, `Defined` with `Unknown`). The other additions are the same in
+both forms. The owner chooses.
+
 ## Alternatives considered
 
 1. **A separate record type for simulation.** `internal/prov` stays as it is, but
    `include:rules`, which also gains the undecided state, would need both types, and the
    output two shapes for one question. Rejected.
-2. **Replace `Result bool` by a three-valued type.** Cleaner to read, but it changes a field
-   that code already uses. The additive form costs one rule: test `Undecided` first. This is the
-   closest alternative; the owner may prefer it while the record has few users.
+2. **Replace `Result bool` by a three-valued type** (true, false, undecided), and
+   `Defined bool` likewise (defined, not defined, unknown). The record then cannot hold a
+   result that must not be read. It changes two fields, which no code builds or reads today,
+   so it costs nothing now and more with every user added later. The additive form costs one
+   rule that nothing enforces: read `Undecided` before `Result`, and `Unknown` before
+   `Defined`. A reader that forgets it takes an undecided clause for one that did not match,
+   and reports a job as certainly created or certainly absent: the silent wrong answer this
+   tool exists to prevent. Recommended by the slice review.
 3. **Give context variables derivations** (a new terminal operation `context`, and `override`
    in the simulate stage). Then `explain` could follow a variable like a value. It adds an
    operation without a position and extends the graph beyond the engine's result, for a
