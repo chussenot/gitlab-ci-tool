@@ -284,12 +284,19 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (*tree.Node, *tree.Node) {
 	s, _ := rubyString(n)
 	e, refs := vars.Expand(s, lvl.vars)
+	// A second expansion of text a masked value went into reads pieces of the
+	// value as names: recording them would print them. A name the display
+	// reads too is no such piece.
+	var display string
+	var safe []vars.Ref
+	if shown != nil {
+		display, _ = rubyString(shown)
+		display, safe = vars.Expand(display, lvl.vars.Shown())
+	}
 	masked := false
 	for _, r := range refs {
 		if !r.Set {
-			// A second expansion of text a masked value went into reads
-			// pieces of the value as names: recording them would print them.
-			if shown != nil {
+			if shown != nil && !slices.Contains(safe, r) {
 				continue
 			}
 			p.noteUnset(r.Name)
@@ -299,13 +306,11 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 			masked = true
 		}
 	}
+	if masked && shown == nil {
+		display, _ = vars.Expand(s, lvl.vars.Shown())
+	}
 	if masked || shown != nil {
-		d := s
-		if shown != nil {
-			d, _ = rubyString(shown)
-		}
-		d, _ = vars.Expand(d, lvl.vars.Shown())
-		shown = tree.NewStr(d, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
+		shown = tree.NewStr(display, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
 	}
 	if e == s {
 		return n, shown

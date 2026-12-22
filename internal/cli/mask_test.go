@@ -321,3 +321,27 @@ func TestMaskedProvenance(t *testing.T) {
 		})
 	}
 }
+
+// TestUnsetBesideMasked: LINT008 names the unset variables of a string
+// include that holds a masked one too, whether the first or the second
+// expansion reads them, and never a name a piece of the value went into.
+func TestUnsetBesideMasked(t *testing.T) {
+	const secret = "sEcRetVal9-Zq7tail"
+	for _, tc := range []struct{ name, include, want string }{
+		{"written", "$UNSET_X/$$TOKEN.yml", ": UNSET_X\n"},
+		{"second-pass", "$A/$TOKEN.yml", ": UNSET_Y\n"},
+		{"second-pass-joined-to-the-value", "$B$TOKEN.yml", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, "include: [\""+tc.include+"\"]\njob:\n  script: echo\n")
+			writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1", "variables": [
+				{"key": "TOKEN", "value": "` + secret + `", "masked": true},
+				{"key": "A", "value": "$UNSET_Y"}, {"key": "B", "value": "$UN"}]}`})
+			got := runIn(t, dir, "check", "--context", "ctx.json")
+			if has := strings.Contains(got.stderr+got.stdout, "LINT008"); has != (tc.want != "") || !strings.Contains(got.stderr+got.stdout, tc.want) {
+				t.Errorf("want LINT008 ending in %q:\n%s", tc.want, transcript(got))
+			}
+			noLeak(t, dir, map[string]result{"check": got}, nil, secret, "sEcRetVal9", "Zq7tail")
+		})
+	}
+}
