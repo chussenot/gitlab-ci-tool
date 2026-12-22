@@ -45,7 +45,7 @@ If rules drop every location of a non-empty include list, the file's content SHA
 
 #### Scenario: All filtered at the top level
 - **WHEN** the entry's only include is dropped by its rules
-- **THEN** the merged result still has the `include` key and the root `include` entry is validated (no recorded case)
+- **THEN** the merged result still has the `include` key and the root `include` entry is validated (fixture `include-forms/rules-all-filtered`)
 
 ### Requirement: if is evaluated with the include context's variables
 A rule's `if` SHALL be evaluated by the CI expression language, with Ruby truthiness and RE2 regular expressions, against the raw variables of the current include context: the context file's variables at the top level and in `local`, `project` and `component` subtrees, none in `remote` and `template` subtrees. An unset variable SHALL be null; a parse error SHALL stop processing with `include:<message>`.
@@ -77,19 +77,19 @@ An expression construct `internal/expr` does not implement SHALL give a `TOOL` d
 - **THEN** the file is included (fixture `include-forms/rules-exists-present`)
 
 #### Scenario: Extended glob
-- **WHEN** a rule has `exists: ['**/*.{yml,yaml}']` and the tree holds `ci/a.yaml`
-- **THEN** the rule matches (no recorded case)
+- **WHEN** a rule has `exists: ['**/*.{rb,yaml}']` and the tree holds `ci/a.yaml`
+- **THEN** the rule matches (fixture `include-forms/rules-exists-braces`)
 
 #### Scenario: Inside a remote file
 - **WHEN** a locked remote file includes with `rules: [{exists: [Dockerfile]}]`
-- **THEN** the rule does not match (no recorded case)
+- **THEN** the rule does not match (fixture `include-forms/rules-exists-in-remote`)
 
 ### Requirement: exists can read another project's locked tree
 `exists: {project:, ref:}` SHALL read the locked `project-tree` entry of that project and ref; a tree not in the lock SHALL be a `SRC` diagnostic and an incomplete result, and a recorded failure SHALL give GitLab's `rules:exists:project` or `rules:exists:ref` message.
 
 #### Scenario: Tree not locked
 - **WHEN** a rule has `exists: {paths: [a.yml], project: group/lib}` and no tree of `group/lib` is locked
-- **THEN** a `SRC` diagnostic names the tree and `check` exits 2 (no recorded case)
+- **THEN** a `SRC` diagnostic names the tree and `check` exits 2 (no recorded case: the lockfile is the tool's own, the oracle has none)
 
 ### Requirement: changes is true without diff information
 `changes` SHALL be true when the context gives no changed paths, and otherwise SHALL match its globs against the context's changed paths with the same `File.fnmatch?` flags. `changes:compare_to` SHALL give a `TOOL` and make the result incomplete.

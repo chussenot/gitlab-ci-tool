@@ -31,7 +31,7 @@ In `pipeline` mode the `inputs` of the `--context` file SHALL be the inputs of t
 
 #### Scenario: Root header with a context input
 - **WHEN** `.gitlab-ci.yml` declares a required input `env` and the context gives `inputs: {env: prod}`
-- **THEN** the configuration interpolates `prod` in `pipeline` mode (no recorded case)
+- **THEN** the configuration interpolates `prod` in `pipeline` mode (no recorded case: a case cannot give pipeline inputs; `TestContextInputs` in `internal/engine`)
 
 #### Scenario: Lint mode gets no inputs
 - **WHEN** the same configuration is checked with `--mode lint`
@@ -46,7 +46,7 @@ In `pipeline` mode the `inputs` of the `--context` file SHALL be the inputs of t
 
 #### Scenario: Accepted keys that no matcher takes
 - **WHEN** `spec:include` holds `[{file: a.yml}]`
-- **THEN** the GitLab view holds an error ending in ``does not have a valid subkey for header include. Valid subkeys are: `local`, `remote`, `project` `` (no recorded case)
+- **THEN** the GitLab view holds an error ending in ``does not have a valid subkey for header include. Valid subkeys are: `local`, `remote`, `project` `` (fixture `header/spec-include-file-key`)
 
 ### Requirement: A header include file holds only inputs
 An included header file SHALL be loaded but not include-expanded, and SHALL hold only the key `inputs`; other keys SHALL fail with ``Header include file `x` contains unknown keys: `` followed by Ruby's `Array#inspect` of the keys. Header include files SHALL count toward `ci_max_includes` and appear in the include graph and in `includes` metadata.
@@ -71,11 +71,11 @@ With `ci_spec_include_own_context` on (the pin's default), the locations of `spe
 
 #### Scenario: Local header include in a remote file
 - **WHEN** a locked remote file declares `spec: {include: [{local: inputs.yml}]}`
-- **THEN** the GitLab view holds an error ending in ``Local file `inputs.yml` does not have project!`` (no recorded case)
+- **THEN** the GitLab view holds an error ending in ``Local file `inputs.yml` does not have project!`` (fixture `header/spec-include-local-in-remote`)
 
 ### Requirement: Components cannot use spec:include
 A component whose header has `spec:include` SHALL fail with ``Component `<address>` cannot use `spec:include`. This keyword is not supported in components``.
 
 #### Scenario: Component with spec:include
 - **WHEN** a locked component's header holds `spec:include`
-- **THEN** the GitLab view holds that error (no recorded case)
+- **THEN** the GitLab view holds that error (no committed case: GitLab gives that error, the tool reports the form as not checked)

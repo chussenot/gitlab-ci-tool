@@ -1,0 +1,617 @@
+501 declared inputs: the limit is behind a flag that is off.
+area: inputs
+features: [header.spec]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    i0: {default: a}
+    i1: {default: a}
+    i2: {default: a}
+    i3: {default: a}
+    i4: {default: a}
+    i5: {default: a}
+    i6: {default: a}
+    i7: {default: a}
+    i8: {default: a}
+    i9: {default: a}
+    i10: {default: a}
+    i11: {default: a}
+    i12: {default: a}
+    i13: {default: a}
+    i14: {default: a}
+    i15: {default: a}
+    i16: {default: a}
+    i17: {default: a}
+    i18: {default: a}
+    i19: {default: a}
+    i20: {default: a}
+    i21: {default: a}
+    i22: {default: a}
+    i23: {default: a}
+    i24: {default: a}
+    i25: {default: a}
+    i26: {default: a}
+    i27: {default: a}
+    i28: {default: a}
+    i29: {default: a}
+    i30: {default: a}
+    i31: {default: a}
+    i32: {default: a}
+    i33: {default: a}
+    i34: {default: a}
+    i35: {default: a}
+    i36: {default: a}
+    i37: {default: a}
+    i38: {default: a}
+    i39: {default: a}
+    i40: {default: a}
+    i41: {default: a}
+    i42: {default: a}
+    i43: {default: a}
+    i44: {default: a}
+    i45: {default: a}
+    i46: {default: a}
+    i47: {default: a}
+    i48: {default: a}
+    i49: {default: a}
+    i50: {default: a}
+    i51: {default: a}
+    i52: {default: a}
+    i53: {default: a}
+    i54: {default: a}
+    i55: {default: a}
+    i56: {default: a}
+    i57: {default: a}
+    i58: {default: a}
+    i59: {default: a}
+    i60: {default: a}
+    i61: {default: a}
+    i62: {default: a}
+    i63: {default: a}
+    i64: {default: a}
+    i65: {default: a}
+    i66: {default: a}
+    i67: {default: a}
+    i68: {default: a}
+    i69: {default: a}
+    i70: {default: a}
+    i71: {default: a}
+    i72: {default: a}
+    i73: {default: a}
+    i74: {default: a}
+    i75: {default: a}
+    i76: {default: a}
+    i77: {default: a}
+    i78: {default: a}
+    i79: {default: a}
+    i80: {default: a}
+    i81: {default: a}
+    i82: {default: a}
+    i83: {default: a}
+    i84: {default: a}
+    i85: {default: a}
+    i86: {default: a}
+    i87: {default: a}
+    i88: {default: a}
+    i89: {default: a}
+    i90: {default: a}
+    i91: {default: a}
+    i92: {default: a}
+    i93: {default: a}
+    i94: {default: a}
+    i95: {default: a}
+    i96: {default: a}
+    i97: {default: a}
+    i98: {default: a}
+    i99: {default: a}
+    i100: {default: a}
+    i101: {default: a}
+    i102: {default: a}
+    i103: {default: a}
+    i104: {default: a}
+    i105: {default: a}
+    i106: {default: a}
+    i107: {default: a}
+    i108: {default: a}
+    i109: {default: a}
+    i110: {default: a}
+    i111: {default: a}
+    i112: {default: a}
+    i113: {default: a}
+    i114: {default: a}
+    i115: {default: a}
+    i116: {default: a}
+    i117: {default: a}
+    i118: {default: a}
+    i119: {default: a}
+    i120: {default: a}
+    i121: {default: a}
+    i122: {default: a}
+    i123: {default: a}
+    i124: {default: a}
+    i125: {default: a}
+    i126: {default: a}
+    i127: {default: a}
+    i128: {default: a}
+    i129: {default: a}
+    i130: {default: a}
+    i131: {default: a}
+    i132: {default: a}
+    i133: {default: a}
+    i134: {default: a}
+    i135: {default: a}
+    i136: {default: a}
+    i137: {default: a}
+    i138: {default: a}
+    i139: {default: a}
+    i140: {default: a}
+    i141: {default: a}
+    i142: {default: a}
+    i143: {default: a}
+    i144: {default: a}
+    i145: {default: a}
+    i146: {default: a}
+    i147: {default: a}
+    i148: {default: a}
+    i149: {default: a}
+    i150: {default: a}
+    i151: {default: a}
+    i152: {default: a}
+    i153: {default: a}
+    i154: {default: a}
+    i155: {default: a}
+    i156: {default: a}
+    i157: {default: a}
+    i158: {default: a}
+    i159: {default: a}
+    i160: {default: a}
+    i161: {default: a}
+    i162: {default: a}
+    i163: {default: a}
+    i164: {default: a}
+    i165: {default: a}
+    i166: {default: a}
+    i167: {default: a}
+    i168: {default: a}
+    i169: {default: a}
+    i170: {default: a}
+    i171: {default: a}
+    i172: {default: a}
+    i173: {default: a}
+    i174: {default: a}
+    i175: {default: a}
+    i176: {default: a}
+    i177: {default: a}
+    i178: {default: a}
+    i179: {default: a}
+    i180: {default: a}
+    i181: {default: a}
+    i182: {default: a}
+    i183: {default: a}
+    i184: {default: a}
+    i185: {default: a}
+    i186: {default: a}
+    i187: {default: a}
+    i188: {default: a}
+    i189: {default: a}
+    i190: {default: a}
+    i191: {default: a}
+    i192: {default: a}
+    i193: {default: a}
+    i194: {default: a}
+    i195: {default: a}
+    i196: {default: a}
+    i197: {default: a}
+    i198: {default: a}
+    i199: {default: a}
+    i200: {default: a}
+    i201: {default: a}
+    i202: {default: a}
+    i203: {default: a}
+    i204: {default: a}
+    i205: {default: a}
+    i206: {default: a}
+    i207: {default: a}
+    i208: {default: a}
+    i209: {default: a}
+    i210: {default: a}
+    i211: {default: a}
+    i212: {default: a}
+    i213: {default: a}
+    i214: {default: a}
+    i215: {default: a}
+    i216: {default: a}
+    i217: {default: a}
+    i218: {default: a}
+    i219: {default: a}
+    i220: {default: a}
+    i221: {default: a}
+    i222: {default: a}
+    i223: {default: a}
+    i224: {default: a}
+    i225: {default: a}
+    i226: {default: a}
+    i227: {default: a}
+    i228: {default: a}
+    i229: {default: a}
+    i230: {default: a}
+    i231: {default: a}
+    i232: {default: a}
+    i233: {default: a}
+    i234: {default: a}
+    i235: {default: a}
+    i236: {default: a}
+    i237: {default: a}
+    i238: {default: a}
+    i239: {default: a}
+    i240: {default: a}
+    i241: {default: a}
+    i242: {default: a}
+    i243: {default: a}
+    i244: {default: a}
+    i245: {default: a}
+    i246: {default: a}
+    i247: {default: a}
+    i248: {default: a}
+    i249: {default: a}
+    i250: {default: a}
+    i251: {default: a}
+    i252: {default: a}
+    i253: {default: a}
+    i254: {default: a}
+    i255: {default: a}
+    i256: {default: a}
+    i257: {default: a}
+    i258: {default: a}
+    i259: {default: a}
+    i260: {default: a}
+    i261: {default: a}
+    i262: {default: a}
+    i263: {default: a}
+    i264: {default: a}
+    i265: {default: a}
+    i266: {default: a}
+    i267: {default: a}
+    i268: {default: a}
+    i269: {default: a}
+    i270: {default: a}
+    i271: {default: a}
+    i272: {default: a}
+    i273: {default: a}
+    i274: {default: a}
+    i275: {default: a}
+    i276: {default: a}
+    i277: {default: a}
+    i278: {default: a}
+    i279: {default: a}
+    i280: {default: a}
+    i281: {default: a}
+    i282: {default: a}
+    i283: {default: a}
+    i284: {default: a}
+    i285: {default: a}
+    i286: {default: a}
+    i287: {default: a}
+    i288: {default: a}
+    i289: {default: a}
+    i290: {default: a}
+    i291: {default: a}
+    i292: {default: a}
+    i293: {default: a}
+    i294: {default: a}
+    i295: {default: a}
+    i296: {default: a}
+    i297: {default: a}
+    i298: {default: a}
+    i299: {default: a}
+    i300: {default: a}
+    i301: {default: a}
+    i302: {default: a}
+    i303: {default: a}
+    i304: {default: a}
+    i305: {default: a}
+    i306: {default: a}
+    i307: {default: a}
+    i308: {default: a}
+    i309: {default: a}
+    i310: {default: a}
+    i311: {default: a}
+    i312: {default: a}
+    i313: {default: a}
+    i314: {default: a}
+    i315: {default: a}
+    i316: {default: a}
+    i317: {default: a}
+    i318: {default: a}
+    i319: {default: a}
+    i320: {default: a}
+    i321: {default: a}
+    i322: {default: a}
+    i323: {default: a}
+    i324: {default: a}
+    i325: {default: a}
+    i326: {default: a}
+    i327: {default: a}
+    i328: {default: a}
+    i329: {default: a}
+    i330: {default: a}
+    i331: {default: a}
+    i332: {default: a}
+    i333: {default: a}
+    i334: {default: a}
+    i335: {default: a}
+    i336: {default: a}
+    i337: {default: a}
+    i338: {default: a}
+    i339: {default: a}
+    i340: {default: a}
+    i341: {default: a}
+    i342: {default: a}
+    i343: {default: a}
+    i344: {default: a}
+    i345: {default: a}
+    i346: {default: a}
+    i347: {default: a}
+    i348: {default: a}
+    i349: {default: a}
+    i350: {default: a}
+    i351: {default: a}
+    i352: {default: a}
+    i353: {default: a}
+    i354: {default: a}
+    i355: {default: a}
+    i356: {default: a}
+    i357: {default: a}
+    i358: {default: a}
+    i359: {default: a}
+    i360: {default: a}
+    i361: {default: a}
+    i362: {default: a}
+    i363: {default: a}
+    i364: {default: a}
+    i365: {default: a}
+    i366: {default: a}
+    i367: {default: a}
+    i368: {default: a}
+    i369: {default: a}
+    i370: {default: a}
+    i371: {default: a}
+    i372: {default: a}
+    i373: {default: a}
+    i374: {default: a}
+    i375: {default: a}
+    i376: {default: a}
+    i377: {default: a}
+    i378: {default: a}
+    i379: {default: a}
+    i380: {default: a}
+    i381: {default: a}
+    i382: {default: a}
+    i383: {default: a}
+    i384: {default: a}
+    i385: {default: a}
+    i386: {default: a}
+    i387: {default: a}
+    i388: {default: a}
+    i389: {default: a}
+    i390: {default: a}
+    i391: {default: a}
+    i392: {default: a}
+    i393: {default: a}
+    i394: {default: a}
+    i395: {default: a}
+    i396: {default: a}
+    i397: {default: a}
+    i398: {default: a}
+    i399: {default: a}
+    i400: {default: a}
+    i401: {default: a}
+    i402: {default: a}
+    i403: {default: a}
+    i404: {default: a}
+    i405: {default: a}
+    i406: {default: a}
+    i407: {default: a}
+    i408: {default: a}
+    i409: {default: a}
+    i410: {default: a}
+    i411: {default: a}
+    i412: {default: a}
+    i413: {default: a}
+    i414: {default: a}
+    i415: {default: a}
+    i416: {default: a}
+    i417: {default: a}
+    i418: {default: a}
+    i419: {default: a}
+    i420: {default: a}
+    i421: {default: a}
+    i422: {default: a}
+    i423: {default: a}
+    i424: {default: a}
+    i425: {default: a}
+    i426: {default: a}
+    i427: {default: a}
+    i428: {default: a}
+    i429: {default: a}
+    i430: {default: a}
+    i431: {default: a}
+    i432: {default: a}
+    i433: {default: a}
+    i434: {default: a}
+    i435: {default: a}
+    i436: {default: a}
+    i437: {default: a}
+    i438: {default: a}
+    i439: {default: a}
+    i440: {default: a}
+    i441: {default: a}
+    i442: {default: a}
+    i443: {default: a}
+    i444: {default: a}
+    i445: {default: a}
+    i446: {default: a}
+    i447: {default: a}
+    i448: {default: a}
+    i449: {default: a}
+    i450: {default: a}
+    i451: {default: a}
+    i452: {default: a}
+    i453: {default: a}
+    i454: {default: a}
+    i455: {default: a}
+    i456: {default: a}
+    i457: {default: a}
+    i458: {default: a}
+    i459: {default: a}
+    i460: {default: a}
+    i461: {default: a}
+    i462: {default: a}
+    i463: {default: a}
+    i464: {default: a}
+    i465: {default: a}
+    i466: {default: a}
+    i467: {default: a}
+    i468: {default: a}
+    i469: {default: a}
+    i470: {default: a}
+    i471: {default: a}
+    i472: {default: a}
+    i473: {default: a}
+    i474: {default: a}
+    i475: {default: a}
+    i476: {default: a}
+    i477: {default: a}
+    i478: {default: a}
+    i479: {default: a}
+    i480: {default: a}
+    i481: {default: a}
+    i482: {default: a}
+    i483: {default: a}
+    i484: {default: a}
+    i485: {default: a}
+    i486: {default: a}
+    i487: {default: a}
+    i488: {default: a}
+    i489: {default: a}
+    i490: {default: a}
+    i491: {default: a}
+    i492: {default: a}
+    i493: {default: a}
+    i494: {default: a}
+    i495: {default: a}
+    i496: {default: a}
+    i497: {default: a}
+    i498: {default: a}
+    i499: {default: a}
+    i500: {default: a}
+---
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_limit_spec_inputs_count": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:29:12Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

@@ -36,7 +36,7 @@ The header root SHALL allow only `spec`; `spec` SHALL allow `inputs`, `include`,
 
 #### Scenario: Description too long
 - **WHEN** `spec:description` is 257 characters long
-- **THEN** the GitLab view holds the recorded length error for `header:spec` (no recorded case)
+- **THEN** the GitLab view holds the recorded length error for `header:spec` (fixture `header/spec-description-too-long`)
 
 ### Requirement: Input declarations have GitLab's keys and limits
 Each input SHALL allow only the keys `default`, `description`, `options`, `regex`, `type` and `rules`, SHALL have an alphanumeric name, and SHALL declare at most 50 `options`, none of them null; `rules` SHALL be exclusive with `options` and with `default`. Violations SHALL give the entry framework's messages.
@@ -47,7 +47,7 @@ Each input SHALL allow only the keys `default`, `description`, `options`, `regex
 
 #### Scenario: Null option
 - **WHEN** an input declares `options: [a, null]`
-- **THEN** the GitLab view holds an error ending in `options array cannot contain null values` (no recorded case)
+- **THEN** the GitLab view holds an error ending in `options array cannot contain null values` (fixture `inputs/options-null`)
 
 #### Scenario: Rules with default
 - **WHEN** an input declares both `rules:` and `default:`
@@ -62,7 +62,7 @@ An input's `type` SHALL be `string` (the default), `number`, `boolean` or `array
 
 #### Scenario: Null type
 - **WHEN** an input `x` declares `type: null`
-- **THEN** the GitLab view holds an error ending in ``unknown input specification for `x` (valid types: array, boolean, number, string)`` (no recorded case)
+- **THEN** the GitLab view holds an error ending in ``unknown input specification for `x` (valid types: array, boolean, number, string)`` (fixture `inputs/type-null`)
 
 #### Scenario: Options on a boolean
 - **WHEN** an input `x` declares `type: boolean, options: [true]`
@@ -77,7 +77,7 @@ The 500-input limit and the input rules validator SHALL apply only when `ci_limi
 
 #### Scenario: 501 inputs
 - **WHEN** a header declares 501 inputs with the default profile
-- **THEN** no error is reported for the count (no recorded case)
+- **THEN** no error is reported for the count (fixture `inputs/count-over-500`)
 
 ### Requirement: An input's value is given, defaulted or required
 An input's value SHALL be the value given for it, else its `default`; an input with neither SHALL fail with GitLab's required-value message. A value written in YAML SHALL keep its YAML 1.1 type (`1.10` is the number `1.1`, `on` is `true`).
@@ -88,7 +88,7 @@ An input's value SHALL be the value given for it, else its `default`; an input w
 
 #### Scenario: YAML 1.1 typing
 - **WHEN** a `string` input is given `version: 1.10` in `include:inputs`
-- **THEN** the interpolated value is `1.1` (no recorded case)
+- **THEN** the interpolated value is `1.1` (fixture `inputs/include-yaml-typing`)
 
 ### Requirement: An input's value is coerced and checked against its type
 A value SHALL be coerced as `Ci::Inputs` does (a string input by `to_s`; other types by parsing `to_s` as JSON, keeping the value when the parse fails) and checked against the type, failing with `` `<name>` input: provided value is not a number `` (and `a boolean`, `an array`), or `default value` when the default is wrong.
@@ -180,7 +180,7 @@ A block SHALL be a match of `\$\[\[\s*(\S.*?\S)\s*\]\]` under RE2 semantics: it 
 
 #### Scenario: Newline inside the data
 - **WHEN** a value is `"$[[ inputs.\na ]]"`
-- **THEN** it is not a block and stays literal (no recorded case)
+- **THEN** it is not a block and stays literal (fixture `interp/block-newline`)
 
 #### Scenario: Matrix block
 - **WHEN** a header file holds `needs: [{job: build, parallel: {matrix: [{OS: $[[ matrix.OS ]]}]}}]`
@@ -195,7 +195,7 @@ A string that is exactly one block SHALL be replaced by the value with its type 
 
 #### Scenario: Array spliced
 - **WHEN** `script: [a, $[[ inputs.list ]], b]` and `list` is `[x, y]`
-- **THEN** `script` is `[a, x, y, b]` (no recorded case)
+- **THEN** `script` is `[a, x, y, b]` (fixture `interp/array-spliced`)
 
 ### Requirement: A block inside a string renders the value with Ruby's to_s
 A string holding more than one block or other text SHALL get each value rendered with Ruby's `to_s` at the profile's Ruby version: `""` for null, `["x", "y"]` for an array, `{"k"=>1}` for a hash under Ruby 3.3 and `{"k" => 1}` under 3.4. Inserted values SHALL be inserted literally and SHALL NOT be interpolated again.
@@ -225,7 +225,7 @@ An access SHALL be `inputs.<name>` or `component.<key>`, followed by at most fou
 
 #### Scenario: Single segment
 - **WHEN** the content holds `$[[ inputs ]]`
-- **THEN** the GitLab view holds `invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]` (no recorded case)
+- **THEN** the GitLab view holds `invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]` (fixture `interp/block-single-segment`)
 
 ### Requirement: Blocks chain at most three of the pin's five functions
 After the access, a block MAY chain at most three functions separated by `|` (`too many functions in interpolation block`), taken only from `truncate`, `expand_vars`, `posix_escape`, `split` and `default`. Any other function, `slugify` included, SHALL fail with ``no function matching `<expr>`: check that the function name, arguments, and types are correct``; an error inside one with ``error in `<name>` function: <message>``.
@@ -251,28 +251,28 @@ After the access, a block MAY chain at most three functions separated by `|` (`t
 
 #### Scenario: Masked variable
 - **WHEN** the context marks `TOKEN` masked and the content holds `$[[ inputs.x | expand_vars ]]` with `x` = `$TOKEN`
-- **THEN** the GitLab view holds an error ending in `masked variables cannot be expanded` (no recorded case)
+- **THEN** the GitLab view holds an error ending in `masked variables cannot be expanded` (no recorded case: a case cannot mark a variable masked; `TestExpandVars` in `internal/interp`)
 
 ### Requirement: Component data is limited by spec:component
 `$[[ component.<key> ]]` SHALL read only the keys listed in `spec:component`, from the component the file was resolved as (its lock entry: `name`, `sha`, `version`, `reference`); any other key SHALL be an unknown interpolation.
 
 #### Scenario: Key not listed
 - **WHEN** a component's header lists `[name]` and its content holds `$[[ component.sha ]]`
-- **THEN** the GitLab view holds ``unknown interpolation provided: `sha` in `component.sha` `` (no recorded case)
+- **THEN** the GitLab view holds ``unknown interpolation provided: `sha` in `component.sha` `` (fixture `interp/component-key-not-listed`)
 
 ### Requirement: Interpolation limits are GitLab's
 More than 10 000 blocks in a file SHALL fail with `too many interpolation blocks`; more than 500 000 visited nodes with `config too large`; a string node over 1 MiB with `config node too large`. The interpolated-size limit (10 × `max_yaml_size_bytes`, shared across files) SHALL NOT fail while `ci_limit_interpolated_config_size` is off.
 
 #### Scenario: Too many blocks
-- **WHEN** a header file holds 10 001 blocks
-- **THEN** the GitLab view holds `too many interpolation blocks` (no recorded case)
+- **WHEN** a header file holds 10 001 different blocks
+- **THEN** the GitLab view holds `too many interpolation blocks` (fixture `interp/limit-too-many-blocks`)
 
 ### Requirement: Interpolation errors are selected and joined as GitLab does
 Checks SHALL run in the order header, inputs, context, template, stopping at the first group that fails; the GitLab view SHALL hold the first three errors of that group joined by `, `, as one error of the file; the extended view SHALL hold each error with its position. Each error SHALL be an `INP` diagnostic.
 
 #### Scenario: Four invalid blocks
 - **WHEN** a header file holds four blocks reading undeclared inputs
-- **THEN** the GitLab view holds one error made of the first three messages joined by `, ` and the extended view holds four (no recorded case)
+- **THEN** the GitLab view holds only the first block's message, as GitLab's template stops at the first block that fails, and the extended view holds that one error (fixture `interp/errors-first-three`)
 
 ### Requirement: Interpolated values carry their two origins
 An interpolated value SHALL have an `interpolate` derivation whose inputs are the template site, then the derivation of each input value used in order (`parse` at the include site, `input-default` at the header, or the context file for pipeline inputs); functions applied SHALL be in its detail; a spliced item SHALL keep its element's origin. Every derivation SHALL pass `Derivation().Check()`.

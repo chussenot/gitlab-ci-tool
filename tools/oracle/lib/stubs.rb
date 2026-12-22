@@ -176,6 +176,9 @@ module OracleStubs
     end
     Gitlab.const_set(:AppLogger, null_logger)
     Gitlab.const_set(:AppJsonLogger, null_logger)
+    # A log field name gitlab-labkit defines, read while a no-op log line is built.
+    Object.const_set(:Labkit, Module.new) unless defined?(::Labkit)
+    ::Labkit.const_set(:Fields, Module.new { const_set(:CLASS_NAME, 'class_name') }) unless defined?(::Labkit::Fields)
 
     # Prometheus metrics (lib/gitlab/metrics.rb needs gitlab-labkit): no-ops, except the
     # monotonic clock the pipeline logger and include deadlines read.

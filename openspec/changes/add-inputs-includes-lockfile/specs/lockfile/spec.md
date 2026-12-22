@@ -224,11 +224,18 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **THEN** no entry is written for the URL, a `SRC` error reports the failure and `lock` exits 2
 
 ### Requirement: lock prunes and writes only on change
-`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, leaving an existing lockfile and store unchanged but for entries no request can match; 2 when a request stays unresolved, likewise, or writing what was resolved when there is no lockfile, and when `--locked` meets a stale lockfile, writing nothing; 3 on a usage or internal error.
+`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed.
 
 #### Scenario: Unused entry pruned
 - **WHEN** an include is removed from the configuration and `lock --offline` runs
 - **THEN** its entry and store object are removed and `lock` exits 0
+
+### Requirement: lock's exit code tells how far it got
+`lock` SHALL exit 0 when every request is locked; 1 when a certain GitLab error stops include expansion, leaving an existing lockfile and store unchanged but for entries no request can match; 2 when a request stays unresolved, likewise, or writing what was resolved when there is no lockfile, and when `--locked` meets a stale lockfile; 3 on a usage or internal error.
+
+#### Scenario: Stale lockfile under --locked
+- **WHEN** `lock --locked` runs and the lockfile is stale
+- **THEN** it writes nothing and exits 2
 
 #### Scenario: Syntax error in the entry
 - **WHEN** `lock` runs on an entry with a YAML syntax error and the lockfile holds no entry with a masked key or value
