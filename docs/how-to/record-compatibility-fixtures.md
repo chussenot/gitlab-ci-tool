@@ -352,7 +352,8 @@ recorded through `oracle record`. A case that records a logical-validation error
 with that keyword's own id (`keyword.release`, `keyword.trigger`, …): neither counts against the slice 2 keyword ids. Cases with `include:` are
 skipped (the include forms have their own cases), and a small hand-written seed table
 ([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
-one valid and one invalid case. The run fails when a core id lacks either.
+one valid and one invalid case; those cases say `source: corpus:tools/oracle/lib/mining_seeds.rb`.
+The run fails when a core id lacks either.
 
 ```sh
 GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; updates testdata/compat/keywords/
@@ -360,7 +361,22 @@ mise run compat-matrix                                    # replay, regenerate t
 ```
 
 A run rewrites the cases it generates and deletes a case it did not generate only when
-its `source:` line starts with `spec-mined:`, so hand-written cases stay.
+its `source:` line starts with `spec-mined:` or names the seed table, so hand-written cases
+stay.
+
+The miner chooses a case's file name and `features:` ids only when it creates the case.
+Afterwards it finds the case by the content hash that ends the file name, and keeps the
+name, the `features:` line and the recordings; it rewrites the description, the `source:`
+line and the input. So the `features:` line of a mined case is yours to correct (add the id
+the replay asks for, such as `expr`), and a change to the miner's own tagging rules, or a
+logical error that appears at a new pin, does not re-tag the cases that exist. The prefix of
+the name says what the miner thought first: many cases are called `keyword-other-*`, after an
+id that has since been split per keyword.
+
+At the pin, `mine --no-record` therefore changes nothing. The weekly
+`.github/workflows/oracle-recheck.yml` checks that, because it needs GitLab's specs; the
+part that does not (the seed cases, the content hash in the names) is in
+`tools/oracle/test/minispec_test.rb`, which `oracle-test` runs on pull requests.
 
 At a new pin, `mine` runs against the new checkout and re-records everything; review the
 diff like any re-record. Spec files that move or vanish are reported, never fatal. A

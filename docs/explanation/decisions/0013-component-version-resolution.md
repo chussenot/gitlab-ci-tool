@@ -435,6 +435,18 @@ deleted, whose bundle has no digest and which is higher than B, is missed. Built
 pin (`lib/gitlab/application_rate_limiter/labkit_adapter/supported_rate_limits.rb`); a longer
 list resolves nothing.
 
+The rule was then run against the tier-2 instance, in the states the experiment left
+(2026-12-22, read-only: `lock --allow-network` through a relay that let only GET requests
+and GraphQL queries pass, and CI Lint for GitLab's answer). On the GitLab-maintained
+resources `lock` recorded a bundle for 16 requests, each time with the version, commit and
+content GitLab used. It refused 15 (exit 2): GitLab refuses 3 of them (`content not found`)
+and resolves 12, which are the cases the rule leaves out (the old path of a renamed project,
+a private project, a project scheduled for deletion, a version with no listed bundle). No
+request was locked to something GitLab does not use. Three states could not be asked
+without changing the instance, and rest on the recorded-shape tests alone: a catalog version
+higher than the bundled one, a resource with no bundle at all, and a list longer than one
+page.
+
 **2. A resource that was GitLab-maintained and no longer is, is a documented limit.** It
 keeps its bundles when it is set back to unverified, removed from the catalog, renamed, made
 private or deleted, GitLab still reads them, and no API shows them while
@@ -445,3 +457,23 @@ be detected, and the alternative, refusing every floating component version on a
 whose flag is off, would make `lock` unusable for them on gitlab.com. The owner accepts the
 wrong result as a limit; the [CLI reference](../../reference/cli.md#lock) states the
 assumption.
+
+The run of 2026-12-22 against the tier-2 instance showed what the limit looks like in the
+two states the instance holds:
+
+| State | Request | `lock` and `check` | GitLab |
+|---|---|---|---|
+| Set back to unverified, bundle `1.1.0`, catalog `1.1.0` and `2.0.0` | `~latest` | Locked at `2.0.0`, the catalog's; valid | Reads the bundle, `1.1.0` |
+| Same | `1`, `2`, `1.1.0`, `2.0.0` | The same version and commit as GitLab | |
+| Removed from the catalog, bundle `1.1.0` | `~latest`, `1` | Locked as GitLab's error for a project that is not a catalog resource; `check` reports the configuration invalid | Reads the bundle, `1.1.0` |
+| Same | `1.1.0` | The same commit and content, with an empty `component.version` | `component.version` is `1.1.0` |
+
+The last row is a face of the limit the experiment had not shown: even an exact version
+differs, in the value `$[[ component.version ]]` reads.
+
+**Found by the same run, outside both decisions.** A resource that never was
+GitLab-maintained had published the same version with and without a `v` (`5.0.0` and
+`v5.0.0`, `4.0.0` and `v4.0.0`). For `~latest` and for `4`, `lock` and GitLab chose
+differently. The catalog's order of such a tie has no tie-break (see "What the code does"),
+`lock` records the first version the catalog lists and exits 0, so the lock can hold a
+version GitLab does not use. Bead `gct-66d` makes `lock` refuse the tie.

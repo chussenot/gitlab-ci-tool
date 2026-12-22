@@ -1,7 +1,7 @@
 Stages as a list of names is valid.
 area: keywords
 features: [keyword.core.stages, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --
