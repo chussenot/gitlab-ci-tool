@@ -155,6 +155,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC020` | error | Component not resolved | `Component '<address>' - <reason>` |
 | `INC021` | error | Artifact include outside a child pipeline | `Including configs from artifacts is only allowed when triggering child pipelines` |
 | `INC022` | error | Template name fails the path check | `Undefined error (<correlation id>)` |
+| `INC023` | error | Remote include over ssh or git | `` Remote file `<location>` could not be fetched after 3 attempts because of HTTP error! `` |
+| `INC024` | error | Remote include URL is blocked | `Remote file could not be fetched because URL is blocked: <reason>!` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -170,7 +172,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC012`** (`diag.INCProjectRef`): The lock entry of a `project:` include records that `ref:` (`HEAD` when absent) names no commit of the project. Upstream: `lib/gitlab/ci/config/external/file/project.rb:57`.
 - **`INC013`** (`diag.INCProjectFile`): The lock entry of a `project:` include records that the file is absent at the ref. Upstream: `lib/gitlab/ci/config/external/file/project.rb:63`.
 - **`INC014`** (`diag.INCProjectFileEmpty`): The file of a `project:` include is empty or holds only whitespace. Upstream: `lib/gitlab/ci/config/external/file/project.rb:65`.
-- **`INC015`** (`diag.INCRemoteAddress`): The location of a `remote:` include is not an `http` or `https` URL that GitLab's URL sanitizer accepts. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:58`.
+- **`INC015`** (`diag.INCRemoteAddress`): The location of a `remote:` include is not a URL that GitLab's URL sanitizer accepts: one with the scheme `http`, `https`, `ssh` or `git`, in lower case. The last two then fail with `INC023`. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:58`.
 - **`INC016`** (`diag.INCRemoteHTTP`): The lock entry of a `remote:` include records a 4xx status. GitLab does not retry a 4xx, so the message names one attempt. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:183`.
 - **`INC017`** (`diag.INCRemoteEmpty`): The lock entry of a `remote:` include records an empty response body. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:140`.
 - **`INC018`** (`diag.INCRemoteIntegrity`): The SHA-256 of the locked body of a `remote:` include differs from its `integrity:`. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:245`.
@@ -178,6 +180,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC020`** (`diag.INCComponent`): The lock entry of a `component:` include records GitLab's failure: an address of another instance, a `~latest` or partial version of a project that is not a catalog resource, or no template at the resolved version (`content not found`). Upstream: `lib/gitlab/ci/config/external/file/component.rb:61`.
 - **`INC021`** (`diag.INCArtifact`): `artifact:` includes resolve only in a child pipeline triggered with `trigger:include`, which the tool does not analyse. Upstream: `lib/gitlab/ci/config/external/file/artifact.rb:51`.
 - **`INC022`** (`diag.INCTemplatePath`): A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
+- **`INC023`** (`diag.INCRemoteScheme`): GitLab's address check accepts the schemes `ssh` and `git`, but its HTTP client requests `http` and `https` URLs only. It refuses the URL three times, without a connection. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:162`.
+- **`INC024`** (`diag.INCRemoteBlocked`): GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:166`.
 
 ## `EXT`
 

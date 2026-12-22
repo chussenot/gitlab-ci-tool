@@ -178,7 +178,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
   - go: internal/include/external.go
-    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String, a URL over 15,000 characters and a URL URI.parse refuses give TOOL001"
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String, a URL over 15,000 characters and a URL on which the HTTP client raises give TOOL001"
     upstream:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 93-99
@@ -274,10 +274,21 @@ entries:
       - path: lib/expand_variables.rb
         lines: 6-6
   - go: internal/include/url.go
-    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies."
+    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies; then HTTParty's scheme check and UrlBlocker's checks up to the DNS lookup. What it refuses after the lookup or by an instance setting (localhost, private networks) is not reproduced."
     upstream:
       - path: lib/gitlab/url_sanitizer.rb
         lines: 60-79
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 232-242
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 392-426
+  - go: internal/source/metadata.go
+    note: "UrlBlocker's cloud metadata host name and addresses, refused before the DNS lookup."
+    upstream:
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 20-33
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 473-492
   - go: internal/include/wildcard.go
     note: Wildcard local include matching (RE2 pattern from the glob), as Gitaly applies it to the commit's tree in byte order.
     upstream:

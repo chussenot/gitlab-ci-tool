@@ -1,6 +1,7 @@
 // Upstream: lib/gitlab/ci/config/external/file/base.rb:93-99
 // Upstream: lib/gitlab/ci/config/external/file/project.rb
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
+// Upstream: lib/gitlab/ci/config/external/file/remote.rb:160-166
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
 // Upstream: lib/gitlab/patch/uri.rb:7-11
 // Upstream: lib/gitlab/ci/config/external/file/component.rb
@@ -299,11 +300,22 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.unsupported("include.remote", f.loc, fmt.Sprintf("a remote URL of more than %d characters is not checked: GitLab raises \"URI is too long\", and pipeline creation fails with its catch-all error", maxURLLength))
 		return nil, false
 	}
-	if !uriParses(f.location) {
+	refuse := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
+		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab))
+		return nil, false
+	}
+	switch u := readRemoteURL(f.location); {
+	case u.raises:
 		f.status = EdgeUnsupported
 		// The URL is not shown: it may hold a masked value literally (literalRefused).
-		p.unsupported("include.remote", f.loc, "a remote URL that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray % or bracket, ...) is not checked: GitLab's HTTP client raises, and pipeline creation fails with its catch-all error")
+		p.unsupported("include.remote", f.loc, "a remote URL that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray % or bracket, ...), or has no slash after http: or https:, is not checked: GitLab's HTTP client raises, and pipeline creation fails with its catch-all error")
 		return nil, false
+	case u.scheme:
+		// shortcut: GitLab waits 3 seconds over the attempts, so some ten such includes reach its
+		// time limit on fetching, another error; model it if a configuration ever has them.
+		return refuse(diag.INCRemoteScheme, fmt.Sprintf("Remote file `%s` could not be fetched after 3 attempts because of HTTP error!", f.shown))
+	case u.blocked != "":
+		return refuse(diag.INCRemoteBlocked, "Remote file could not be fetched because URL is blocked: "+u.blocked+"!")
 	}
 	e, b, ok := p.lockGet(f, lvl, lock.Remote(f.location))
 	if !ok {

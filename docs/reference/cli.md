@@ -309,7 +309,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `URI.parse` refuses ends the same way: a character outside ASCII, a space outside the query,
   white space around the URL (the final newline of a block scalar included), a `%`
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
-  unescaped `@` in the credentials, or a bracketed host that is no IP address;
+  unescaped `@` in the credentials, or a bracketed host that is no IP address. So does one
+  with no slash after `http:` or `https:`;
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

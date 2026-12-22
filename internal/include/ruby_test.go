@@ -93,19 +93,44 @@ func TestValidURL(t *testing.T) {
 // TestURIParses holds answers of uri 1.1.2, the same on both Rubies.
 func TestURIParses(t *testing.T) {
 	for in, want := range map[string]bool{
-		"https://x/c.yml": true, "https:c.yml": true, "https:/c.yml": true, "git:?c.yml": true, "https:///c.yml": true,
+		"https://x/c.yml": true, "ssh:c.yml": true, "https:/c.yml": true, "git:?c.yml": true, "https:///c.yml": true,
 		"https://u:p@x:80/a%20b.yml?a b[]{}|é.yml": false, "https://u:p@x:80/a%20b.yml?a b[]{}|.yml": true,
 		"https://x/a b.yml": false, " https://x/c.yml": false, "https://x/c.yml\n": false, "https://x/é.yml": false,
 		"https://x/%zz.yml": false, "https://x/%4z.yml": false, "https://x/[a].yml": false, "https://x/a|b.yml": false,
 		"https://u@v@x/c.yml": false, "https://x:%38/c.yml": false, "https://a:b:80/c.yml": false,
 		"https://x/#a/b?c.yml": true, "https://x/#a#b.yml": false, "https://x/#a b.yml": false,
 		// A bad escape in a query needs two characters that are no digit; an opaque URI has no query.
-		"https://x/?%zz.yml": false, "https://x/?%4z.yml": true, "https://x/?a%": true, "https://x/?%\nz4": true, "https:a?%zz.yml": true,
+		"https://x/?%zz.yml": false, "https://x/?%4z.yml": true, "https://x/?a%": true, "https://x/?%\nz4": true, "ssh:a?%zz.yml": true,
 		"https://[::1]/c.yml": true, "https://[1:2:3:4:5:6:1.2.3.4]/c.yml": true, "https://[v1.a:b]/c.yml": true,
 		"https://[1::2::3]/c.yml": false, "https://[12345::]/c.yml": false, "https://[::1.2.3.256]/c.yml": false, "https://[zz]/c.yml": false,
 	} {
-		if got := uriParses(in); got != want {
-			t.Errorf("uriParses(%q) = %v", in, got)
+		if got := !readRemoteURL(in).raises; got != want {
+			t.Errorf("readRemoteURL(%q) parses: %v", in, got)
+		}
+	}
+}
+
+// TestReadRemoteURL holds the answers of HTTParty 0.24.3 and of GitLab's
+// UrlBlocker up to the DNS lookup, the same on both Rubies.
+func TestReadRemoteURL(t *testing.T) {
+	const port, host, meta = "Port is invalid", "Hostname or IP address invalid", "Requests to cloud metadata endpoints are not allowed"
+	raises, scheme := remoteURL{raises: true}, remoteURL{scheme: true}
+	for in, want := range map[string]remoteURL{
+		"ssh://x:99999/c.yml": scheme, "ssh:///c.yml": scheme, "git:?c.yml": scheme, "git:": scheme, "git://": scheme,
+		"ssh:c.yml?%zz": scheme, "ssh://169.254.169.254/x.yml": scheme, "ssh://x/c.yml?%zz": raises, "git:?a%zz.yml": raises,
+		"http:c.yml": raises, "https:c.yml?a": raises,
+		"https:/c.yml": {blocked: host}, "https:///c.yml": {blocked: host}, "https://:80/c.yml": {blocked: host}, "https://@/c.yml": {blocked: host},
+		"https://%41x/c.yml": {blocked: host}, "https://-x/c.yml": {blocked: host}, "https://a%41/c.yml": {}, "https://x?c.yml": {},
+		"https://:65536/c.yml": {blocked: port}, "https://x:065536/c.yml": {blocked: port}, "https://u:p@x:99999999999999999999999/c.yml": {blocked: port},
+		"https://x:65535/c.yml": {}, "https://x:000065535/c.yml": {}, "https://x:/c.yml": {}, "https://x:0/c.yml": {},
+		"https://[::1]/c.yml": {}, "https://[v1.a:b]/c.yml": {}, "https://localhost/c.yml": {},
+		"https://Metadata.Google.Internal/c.yml": {blocked: meta}, "https://metadata.google.internal./c.yml": {}, "https://metadata%2Egoogle.internal/c.yml": {},
+		"https://100.100.100.200/c.yml": {blocked: meta}, "https://192.0.0.192:80/c.yml": {blocked: meta}, "https://169.254.169.253/c.yml": {}, "https://0169.254.169.254/c.yml": {},
+		"https://[FD00:0EC2:0::0254]/c.yml": {blocked: meta}, "https://[::ffff:169.254.169.254]/c.yml": {blocked: meta},
+		"https://[::a9fe:a9fe]/c.yml": {blocked: meta}, "https://[64:ff9b::a9fe:a9fe]/c.yml": {},
+	} {
+		if got := readRemoteURL(in); got != want {
+			t.Errorf("readRemoteURL(%q) = %+v, want %+v", in, got, want)
 		}
 	}
 }

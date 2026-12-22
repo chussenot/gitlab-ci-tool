@@ -117,6 +117,11 @@ const (
 	// INCTemplatePath: a template name fails GitLab's path check, which
 	// raises past the configuration code.
 	INCTemplatePath Code = "INC022"
+	// INCRemoteScheme: GitLab's HTTP client does not support the scheme of a
+	// remote include's URL.
+	INCRemoteScheme Code = "INC023"
+	// INCRemoteBlocked: GitLab's URL blocker refuses a remote include's URL.
+	INCRemoteBlocked Code = "INC024"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -530,7 +535,7 @@ var registry = []Info{
 	{
 		Code: INCRemoteAddress, Name: "INCRemoteAddress", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Remote include is not a valid URL",
-		Description: "The location of a `remote:` include is not an `http` or `https` URL that GitLab's URL sanitizer accepts.",
+		Description: "The location of a `remote:` include is not a URL that GitLab's URL sanitizer accepts: one with the scheme `http`, `https`, `ssh` or `git`, in lower case. The last two then fail with `INC023`.",
 		GitLab:      "Remote file `<location>` does not have a valid address!",
 		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:58",
 	},
@@ -582,6 +587,20 @@ var registry = []Info{
 		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+	},
+	{
+		Code: INCRemoteScheme, Name: "INCRemoteScheme", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include over ssh or git",
+		Description: "GitLab's address check accepts the schemes `ssh` and `git`, but its HTTP client requests `http` and `https` URLs only. It refuses the URL three times, without a connection.",
+		GitLab:      "Remote file `<location>` could not be fetched after 3 attempts because of HTTP error!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:162",
+	},
+	{
+		Code: INCRemoteBlocked, Name: "INCRemoteBlocked", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include URL is blocked",
+		Description: "GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported.",
+		GitLab:      "Remote file could not be fetched because URL is blocked: <reason>!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:166",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

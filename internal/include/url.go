@@ -1,4 +1,6 @@
 // Upstream: lib/gitlab/url_sanitizer.rb:60-79
+// Upstream: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb:232-242
+// Upstream: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb:392-426
 
 package include
 
@@ -9,11 +11,14 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
 )
 
-// The two readings GitLab makes of an include:remote URL: its address check
-// (UrlSanitizer.valid?, on Addressable 2.9.0), whose refusal is an ordinary
-// error, then HTTParty's URI.parse (uri 1.1.2), whose refusal nothing rescues.
+// The readings GitLab makes of an include:remote URL before it connects: its
+// address check (UrlSanitizer.valid?, on Addressable 2.9.0), whose refusal is an
+// ordinary error; HTTParty's URI.parse (uri 1.1.2), whose refusal nothing
+// rescues; then HTTParty's scheme check and GitLab's UrlBlocker (readRemoteURL).
 
 var (
 	urlSchemes  = []string{"http", "https", "ssh", "git"} // UrlSanitizer::ALLOWED_SCHEMES
@@ -71,8 +76,8 @@ func validURL(s string) bool {
 }
 
 // rfc3986URI is URI::RFC3986_Parser::RFC3986_URI: every part but the query is
-// limited to its RFC 3986 characters. Its groups are the opaque part (a path
-// with no leading slash) and the query.
+// limited to its RFC 3986 characters. Its groups are the scheme, the host, the
+// port, the opaque part (a path with no leading slash) and the query.
 var rfc3986URI = func() *regexp.Regexp {
 	const (
 		pct   = `%[0-9A-Fa-f]{2}`
@@ -90,10 +95,10 @@ var rfc3986URI = func() *regexp.Regexp {
 			`|(?:(?:` + h16 + `:){0,4}` + h16 + `)?::` + ls32 +
 			`|(?:(?:` + h16 + `:){0,5}` + h16 + `)?::` + h16 +
 			`|(?:(?:` + h16 + `:){0,6}` + h16 + `)?::)`
-		host = `(?:\[(?:` + ipv6 + `|v[0-9A-Fa-f]+\.[` + chars + `:]+)\]|(?:` + pct + `|[` + chars + `])*)`
+		host = `(\[(?:` + ipv6 + `|v[0-9A-Fa-f]+\.[` + chars + `:]+)\]|(?:` + pct + `|[` + chars + `])*)`
 	)
-	return regexp.MustCompile(`^[A-Za-z][+\-.0-9A-Za-z]*:` +
-		`(?://(?:(?:` + pct + `|[` + chars + `:])*@)?` + host + `(?::[0-9]*)?(?:/` + seg + `*)?` +
+	return regexp.MustCompile(`^([A-Za-z][+\-.0-9A-Za-z]*):` +
+		`(?://(?:(?:` + pct + `|[` + chars + `:])*@)?` + host + `(?::([0-9]*))?(?:/` + seg + `*)?` +
 		`|/(?:(?:` + pct + `|[` + chars + `:@])` + seg + `*)?` +
 		`|((?:` + pct + `|[` + chars + `:@])` + seg + `*)?)` +
 		`(?:\?([^#]*))?` +
@@ -107,12 +112,47 @@ var (
 	querySpace     = strings.NewReplacer("\t", "", "\r", "", "\n", "")
 )
 
-// uriParses reports whether URI.parse reads s, a URL validURL accepts: ASCII
-// only, and an RFC 3986 URI as it is, neither stripped nor escaped.
-func uriParses(s string) bool {
+// remoteURL is what GitLab's HTTP client makes of a URL before it looks its
+// host up: at most one field is set, and none for a URL it would request.
+type remoteURL struct {
+	raises  bool   // it raises an error nothing rescues
+	scheme  bool   // HTTParty::UnsupportedURIScheme
+	blocked string // the reason of UrlBlocker::BlockedUrlError
+}
+
+// readRemoteURL reads s, a URL validURL accepts, neither stripped nor escaped.
+// The addresses UrlBlocker refuses after the DNS lookup or by an instance
+// setting (localhost, a private network) are not told apart from the others.
+func readRemoteURL(s string) remoteURL {
 	if strings.ContainsFunc(s, func(r rune) bool { return r >= utf8.RuneSelf }) {
-		return false
+		return remoteURL{raises: true}
 	}
 	m := rfc3986URI.FindStringSubmatch(s)
-	return m != nil && (m[1] != "" || !badQueryEscape.MatchString(querySpace.Replace(m[2])))
+	if m == nil {
+		return remoteURL{raises: true}
+	}
+	scheme, host, port, opaque, query := m[1], m[2], m[3], m[4], m[5]
+	switch {
+	case opaque == "" && badQueryEscape.MatchString(querySpace.Replace(query)):
+		return remoteURL{raises: true}
+	case scheme != "http" && scheme != "https":
+		return remoteURL{scheme: true}
+	case opaque != "": // Net::HTTP::Get has no path to request
+		return remoteURL{raises: true}
+	}
+	if port != "" {
+		if n, err := strconv.Atoi(port); err != nil || n > 65535 {
+			return remoteURL{blocked: "Port is invalid"}
+		}
+	}
+	bare := strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if bare == host && !hostStart.MatchString(host) {
+		return remoteURL{blocked: "Hostname or IP address invalid"}
+	}
+	if source.CloudMetadataHost(bare) {
+		return remoteURL{blocked: "Requests to cloud metadata endpoints are not allowed"}
+	}
+	return remoteURL{}
 }
+
+var hostStart = regexp.MustCompile(`^[0-9A-Za-z]`)

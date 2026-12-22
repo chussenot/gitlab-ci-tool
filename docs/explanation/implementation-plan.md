@@ -211,7 +211,8 @@ fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`)
   answer cannot be reproduced byte for byte, so the tool reports the include as not checked.
   The other URLs that client cannot parse (a space, a character outside ASCII, a stray `%`)
   take the same route and are reported the same way (bead `gct-k5b`,
-  `include-forms/remote-url-*`).
+  `include-forms/remote-url-*`), as are `http:` and `https:` with no slash after them (bead
+  `gct-tzt`).
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

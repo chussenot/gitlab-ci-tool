@@ -129,6 +129,31 @@ func lockNet() *fakeNet {
 	}
 }
 
+// roundTrip is a transport made of a function.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+// TestLockRefusedURL: a remote URL GitLab refuses before it connects is not
+// requested, even with --allow-network.
+func TestLockRefusedURL(t *testing.T) {
+	for url, exit := range map[string]int{
+		"ssh://example.com/x.yml": 1, "git://example.com/x.yml": 1, "ftp://example.com/x.yml": 1, "HTTPS://example.com/x.yml": 1,
+		"https:///x.yml": 1, "https://example.com:65536/x.yml": 1, "https://169.254.169.254/x.yml": 1,
+		"https:x.yml": 2, "ssh://example.com/a b.yml": 2,
+	} {
+		dir := writeCI(t, "include:\n  - remote: "+url+"\njob:\n  script: echo\n")
+		env := Env{Version: "test", Now: time.Now, Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+			t.Errorf("%s: requested %s", url, req.URL)
+			return nil, io.ErrUnexpectedEOF
+		})}
+		runEnv(t, dir, env, "lock", "--allow-network")
+		if got := runEnv(t, dir, env, "check"); got.code != exit {
+			t.Errorf("%s: check exits %d, want %d\n%s", url, got.code, exit, transcript(got))
+		}
+	}
+}
+
 // TestLockGoldens are the lockfile spec's lock-* goldens: lock in a
 // temporary directory, the lockfile it writes, then check and includes
 // reading it, with every request answered in memory.
