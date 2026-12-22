@@ -189,7 +189,7 @@ The recorder puts GitLab in the context, field by field, or refuses the case and
 
 | Field | In the recorder |
 |---|---|
-| `server_fqdn`, `project.full_path`, `project.sha` | Refused unless `localhost`, `gitlab-ci-tool/compat` and `0123456789abcdef0123456789abcdef01234567`: leave them out |
+| `server_fqdn`, `project.full_path`, `project.sha` | Refused unless `localhost`, `gitlab-ci-tool/compat` and `0123456789abcdef0123456789abcdef01234567`. Give them when a rule reads a variable that follows from them: the recorder knows them, the tool does not |
 | `project.default_branch`, `project.kubernetes_active` | Honoured; `main` and false when absent. With an active cluster, a job that has an `environment` is an error: what the cluster adds to it is not modelled |
 | `pipeline.source`, `branch`, `tag` | Honoured |
 | `pipeline.ref_protected` | Honoured; when absent, the default branch is protected and nothing else is |
@@ -201,8 +201,11 @@ The recorder puts GitLab in the context, field by field, or refuses the case and
 | `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs or belongs to a job |
 
 The cases `variables/predefined-names-<kind>` show, for each kind of pipeline, which predefined
-variables are set, empty or absent, one job per name. A test requires each kind and each name of
-the tool's table, so a new name there is added to the nine cases and recorded.
+variables are set, empty or absent, one job per name. `TestPredefinedVariablesInEachContextKind`
+(`internal/compat`) requires each kind, exactly the names of the tool's table
+(`internal/evalctx/predefined.go`) with `CI_PIPELINE_ID` and `CI_PIPELINE_URL`, and the same
+answer from the tool wherever the context decides it. So a name added to the table is added to
+the nine cases, and recorded.
 
 ### What may be read and committed from `ee/`
 

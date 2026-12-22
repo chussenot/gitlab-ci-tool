@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 const (
@@ -112,12 +113,21 @@ func TestDryRunCaseIsNotImplemented(t *testing.T) {
 // variables are unset, empty or set: variables/predefined-names-<kind>.
 var contextKinds = []string{"push-branch", "push-tag", "web", "api", "trigger", "schedule", "pipeline", "webide", "merge-request"}
 
-func TestEachContextKindShowsThePredefinedVariables(t *testing.T) {
+// Each of these cases has one job per name of evalctx.Table, and of the two
+// GitLab sets once the pipeline is saved. What the tool is certain of there,
+// derived or given, is what GitLab answered: set, empty or unset. The values
+// are not recorded, so they are not compared.
+func TestPredefinedVariablesInEachContextKind(t *testing.T) {
 	const root = "../../testdata/compat"
 	pin, err := ParsePin(mustRead(t, "../../gitlab-pin.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	names := []string{"CI_PIPELINE_ID", "CI_PIPELINE_URL"}
+	for _, r := range evalctx.Table {
+		names = append(names, r.Name)
+	}
+	slices.Sort(names)
 	for _, kind := range contextKinds {
 		c, err := LoadCase(root, filepath.Join(root, "variables", "predefined-names-"+kind+".txtar"), pin)
 		if err != nil {
@@ -129,19 +139,36 @@ func TestEachContextKindShowsThePredefinedVariables(t *testing.T) {
 			t.Errorf("%s: the case is of another kind, or not recorded (%v)", kind, err)
 			continue
 		}
-		created := map[string]string{}
-		for _, j := range c.Expected.Pipeline.Jobs {
-			created[j.Name] = j.When
-		}
+		var probed []string
 		for _, j := range c.Expected.Jobs.Items {
 			name, _ := j.Get("name")
-			if !evalctx.IsPredefined(name.Str) && name.Str != "CI_PIPELINE_ID" && name.Str != "CI_PIPELINE_URL" {
-				t.Errorf("%s: %s is not a predefined name", kind, name.Str)
+			probed = append(probed, name.Str)
+		}
+		if slices.Sort(probed); !slices.Equal(probed, names) {
+			t.Errorf("%s: the jobs are not the names of the table: %s", kind, diffStrings("names", names, probed))
+		}
+		recorded := map[string]string{}
+		for _, j := range c.Expected.Pipeline.Jobs {
+			recorded[j.Name] = map[string]string{"always": "set", "manual": "empty"}[j.When]
+		}
+		var unknown []string
+		for _, r := range evalctx.Table {
+			v, ok := vars.Builder{Context: ectx}.Job(vars.Job{Name: r.Name, Stage: "test", When: "on_success"}, nil).Get(r.Name)
+			got := "set"
+			switch {
+			case !ok:
+				got = ""
+			case v.Need != "":
+				unknown = append(unknown, r.Name)
+				continue
+			case v.Value == "":
+				got = "empty"
+			}
+			if got != recorded[r.Name] {
+				t.Errorf("%s: %s is %q in GitLab, and the tool is certain of %q (value %q)", kind, r.Name, recorded[r.Name], got, v.Value)
 			}
 		}
-		if created["CI_COMMIT_SHA"] != "always" || created["CI_PIPELINE_ID"] != "" || created["CI_PIPELINE_IID"] != "manual" {
-			t.Errorf("%s: the probe does not tell set, unset and empty: %v", kind, created)
-		}
+		t.Logf("%s: %d names compared; the context does not decide %v", kind, len(evalctx.Table)-len(unknown), unknown)
 	}
 }
 

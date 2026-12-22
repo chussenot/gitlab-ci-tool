@@ -6,7 +6,9 @@ source: hand-written
 mode: dry_run
 -- context.json --
 {"schema": "gitlab-ci-tool/context/v1",
- "pipeline": {"source": "push", "tag": "v1.0"},
+ "server_fqdn": "localhost",
+ "project": {"full_path": "gitlab-ci-tool/compat", "sha": "0123456789abcdef0123456789abcdef01234567", "default_branch": "main", "kubernetes_active": false},
+ "pipeline": {"source": "push", "tag": "v1.0", "ref_protected": false},
  "variables": [
    {"key": "CI_PIPELINE_IID", "value": "", "origin": "predefined"},
    {"key": "CI_PAGES_DOMAIN", "value": null, "origin": "predefined"},
