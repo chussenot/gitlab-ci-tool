@@ -82,6 +82,12 @@ func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, b
 	return m.Str, true
 }
 
+// hasDiff reports whether ctx gives changed paths.
+func hasDiff(ctx evalctx.Context) bool {
+	_, state := ctx.ChangedPaths.Get()
+	return state == evalctx.Given
+}
+
 // writeContext writes ctx as a --context file and returns its path.
 func writeContext(t *testing.T, ctx evalctx.Context) string {
 	t.Helper()
@@ -93,7 +99,8 @@ func writeContext(t *testing.T, ctx evalctx.Context) string {
 		Schema       string     `json:"schema"`
 		Variables    []variable `json:"variables"`
 		ChangedPaths []string   `json:"changed_paths"`
-	}{Schema: evalctx.Schema, ChangedPaths: ctx.ChangedPaths}
+	}{Schema: evalctx.Schema}
+	f.ChangedPaths, _ = ctx.ChangedPaths.Get()
 	for _, v := range ctx.Variables {
 		f.Variables = append(f.Variables, variable{v.Name, v.Value})
 	}
@@ -173,7 +180,7 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 			}
 			args := []string{"dump", "-C", dir, "--mode", c.Mode, "-f", c.Entry}
 			ctxDigest := ""
-			if ectx, _ := c.Context(); len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+			if ectx, _ := c.Context(); len(ectx.Variables) > 0 || hasDiff(ectx) {
 				p := writeContext(t, ectx)
 				args = append(args, "--context", p)
 				ctxDigest, _ = lock.ContextDigest([]byte(readFile(t, p)))

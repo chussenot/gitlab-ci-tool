@@ -1,0 +1,11 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "variables": [
+  {
+   "key": "URL",
+   "value": "x",
+   "origin": "pipeline",
+   "environment_scope": "prod"
+  }
+ ]
+}

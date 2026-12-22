@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context contradiction.json: field "variables[0]": CI_COMMIT_BRANCH contradicts the field "pipeline.branch"
+Run 'gitlab-ci-tool help' for the usage.

@@ -105,7 +105,7 @@ func reasonFor(diags []diag.Diagnostic, e include.Edge) string {
 func (v *includeView) name(id prov.DocID) string { return v.s.names(id) }
 
 func (v *includeView) edgeText(e include.Edge) string {
-	if e.Status == include.EdgeSkipped { // not in the resolved list: its entry's path
+	if e.Index < 0 { // not in the resolved list: its entry's path
 		return fmt.Sprintf("%s, line %d", e.Path.Dotted(), e.Entry.Start.Line)
 	}
 	text := fmt.Sprintf("include[%d], line %d", e.Index, e.Entry.Start.Line)

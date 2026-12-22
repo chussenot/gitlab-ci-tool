@@ -5,10 +5,10 @@
 // that GitLab consults while composing a configuration. It is layer L0.
 //
 // The facts come from the `--context` file (Parse), never from the
-// environment: the configuration variables (GitLab's config_variables, what
-// include locations and include:rules read), the pipeline inputs, the project
-// and the push's changed paths. The context grows in slice 5; fields are
-// added, not reshaped.
+// environment: the variables, the pipeline inputs, the project, the simulated
+// pipeline and its diffs. A fact is given, absent or unknown (Fact); Variable
+// and IncludeVariables answer for what include locations and include:rules
+// read (GitLab's config_variables).
 package evalctx
 
 import (
@@ -17,6 +17,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 )
@@ -36,6 +38,32 @@ type Variable struct {
 	Masked bool
 	// File marks a file variable; Value is then the file's content.
 	File bool
+	// Origin is where GitLab would have it from (the context file's origin).
+	Origin string
+	// Raw: references in the value are not expanded.
+	Raw bool
+	// Protected: the variable exists only on a protected ref.
+	Protected bool
+	// Scope is the environment scope; "" and "*" are every environment.
+	Scope string
+}
+
+// Pipeline says which pipeline is simulated. Exactly one of Branch, Tag and
+// MergeRequest is set.
+type Pipeline struct {
+	Source       string
+	Branch, Tag  string
+	MergeRequest *MergeRequest
+	RefProtected Fact[bool]
+}
+
+// MergeRequest is the merge request of a merge request pipeline.
+type MergeRequest struct {
+	IID                        int
+	SourceBranch, TargetBranch string
+	EventType, Title           Fact[string]
+	Draft                      Fact[bool]
+	Labels                     Fact[[]string]
 }
 
 // Context is the input environment of one composition run.
@@ -58,14 +86,29 @@ type Context struct {
 	// ServerFQDN is the instance's host (with a non-default port and relative
 	// URL root); DefaultServerFQDN when the context gives none.
 	ServerFQDN string
-	// ChangedPaths are the pipeline's changed files. Nil means GitLab has no
-	// diff information; an empty, non-nil slice means nothing changed.
-	ChangedPaths []string
+	// ChangedPaths are the pipeline's changed files: Absent means GitLab has
+	// no diff, an empty Given list that nothing changed.
+	ChangedPaths Fact[[]string]
+	// Diffs are the changes against other refs, for changes:compare_to; a
+	// ref not listed is unknown (Diff).
+	Diffs map[string]Fact[[]string]
+	// ExistingFiles are the repository's files at the pipeline's commit; nil
+	// when not given, the working tree's then.
+	ExistingFiles []string
+	// Pipeline is the simulated pipeline; nil when the file has none.
+	Pipeline *Pipeline
+	// DefaultBranch and KubernetesActive are the project's.
+	DefaultBranch    Fact[string]
+	KubernetesActive Fact[bool]
+	// nulls are the predefined names an entry says are not set.
+	nulls map[string]bool
+	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
+	fqdnGiven bool
 }
 
 // New returns a Context with the default profile and no project data.
 func New() Context {
-	return Context{Profile: gitlabversion.DefaultProfile(), ServerFQDN: DefaultServerFQDN}
+	return Context{Profile: gitlabversion.DefaultProfile(), ServerFQDN: DefaultServerFQDN, ChangedPaths: None[[]string]()}
 }
 
 // maskable is Ci::Maskable::REGEX (app/models/concerns/ci/maskable.rb), what
@@ -74,27 +117,68 @@ func New() Context {
 // masked in every form it takes in an output.
 var maskable = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
 
-// file is the JSON form of a context file (evaluation-context spec).
+// file is the JSON form of a context file (evaluation-context spec). The tags
+// make it round-trip: a field left out stays out, a null stays null.
 type file struct {
-	Schema    *string `json:"schema"`
-	Variables []struct {
-		Key    *string `json:"key"`
-		Value  *string `json:"value"`
-		Masked bool    `json:"masked"`
-		File   bool    `json:"file"`
-	} `json:"variables"`
-	Inputs  json.RawMessage `json:"inputs"`
-	Project *struct {
-		FullPath string `json:"full_path"`
-		SHA      string `json:"sha"`
-	} `json:"project"`
-	ServerFQDN   *string   `json:"server_fqdn"`
-	ChangedPaths *[]string `json:"changed_paths"`
+	Schema       *string              `json:"schema,omitempty"`
+	ServerFQDN   *string              `json:"server_fqdn,omitempty"`
+	Project      *fileProject         `json:"project,omitempty"`
+	Pipeline     *filePipeline        `json:"pipeline,omitempty"`
+	ChangedPaths json.RawMessage      `json:"changed_paths,omitempty"`
+	Diffs        map[string]*[]string `json:"diffs,omitempty"`
+	Files        *[]string            `json:"existing_files,omitempty"`
+	Inputs       json.RawMessage      `json:"inputs,omitempty"`
+	Variables    []fileVariable       `json:"variables,omitempty"`
 }
 
+type fileProject struct {
+	FullPath         string  `json:"full_path,omitempty"`
+	SHA              string  `json:"sha,omitempty"`
+	DefaultBranch    *string `json:"default_branch,omitempty"`
+	KubernetesActive *bool   `json:"kubernetes_active,omitempty"`
+}
+
+type filePipeline struct {
+	Source       *string           `json:"source,omitempty"`
+	RefProtected *bool             `json:"ref_protected,omitempty"`
+	Branch       *string           `json:"branch,omitempty"`
+	Tag          *string           `json:"tag,omitempty"`
+	MergeRequest *fileMergeRequest `json:"merge_request,omitempty"`
+}
+
+type fileMergeRequest struct {
+	IID          *int      `json:"iid,omitempty"`
+	SourceBranch *string   `json:"source_branch,omitempty"`
+	TargetBranch *string   `json:"target_branch,omitempty"`
+	EventType    *string   `json:"event_type,omitempty"`
+	Title        *string   `json:"title,omitempty"`
+	Draft        *bool     `json:"draft,omitempty"`
+	Labels       *[]string `json:"labels,omitempty"`
+}
+
+type fileVariable struct {
+	Key *string `json:"key,omitempty"`
+	// Value is raw: a null value differs from a missing one.
+	Value     json.RawMessage `json:"value,omitempty"`
+	Origin    *string         `json:"origin,omitempty"`
+	Protected *bool           `json:"protected,omitempty"`
+	Scope     *string         `json:"environment_scope,omitempty"`
+	Raw       bool            `json:"raw,omitempty"`
+	Masked    bool            `json:"masked,omitempty"`
+	File      bool            `json:"file,omitempty"`
+}
+
+// sources are the pipeline sources that are simulated; diffless are those
+// created without a previous commit.
+var (
+	sources  = []string{"push", "web", "trigger", "schedule", "api", "pipeline", "webide", "merge_request_event"}
+	diffless = []string{"web", "api", "trigger", "schedule"}
+	origins  = []string{"predefined", "instance", "group", "project", "pipeline", "schedule"}
+)
+
 // Parse reads a context file into a Context with the default profile. A file
-// that is not one JSON object, has another schema, or holds a field the spec
-// does not define is an error naming the field.
+// that is not one JSON object, has another schema, holds a field the spec does
+// not define or contradicts itself is an error naming the field.
 func Parse(data []byte) (Context, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
@@ -113,16 +197,33 @@ func Parse(data []byte) (Context, error) {
 	// first, so that a variable of the file wins. The default server name is a
 	// guess, not a fact of the file: it sets nothing.
 	if f.ServerFQDN != nil && *f.ServerFQDN != "" {
-		c.Variables = append(c.Variables, Variable{Name: "CI_SERVER_FQDN", Value: *f.ServerFQDN})
+		c.fqdnGiven = true
+		c.Variables = append(c.Variables, Variable{Name: "CI_SERVER_FQDN", Value: *f.ServerFQDN, Origin: "predefined"})
+	}
+	if f.ServerFQDN != nil {
+		c.ServerFQDN = *f.ServerFQDN
+	}
+	if p := f.Project; p != nil {
+		c.Project, c.SHA = p.FullPath, p.SHA
+		c.DefaultBranch, c.KubernetesActive = optional(p.DefaultBranch), optional(p.KubernetesActive)
+	}
+	if f.Pipeline != nil {
+		p, err := parsePipeline(f.Pipeline)
+		if err != nil {
+			return Context{}, err
+		}
+		c.Pipeline = p
+	}
+	if err := c.parseDiffs(f); err != nil {
+		return Context{}, err
+	}
+	if f.Files != nil {
+		c.ExistingFiles = *f.Files
 	}
 	for i, v := range f.Variables {
-		if v.Key == nil || v.Value == nil {
-			return Context{}, fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		if err := c.parseVariable(i, v); err != nil {
+			return Context{}, err
 		}
-		if v.Masked && !maskable.MatchString(*v.Value) {
-			return Context{}, fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, *v.Key)
-		}
-		c.Variables = append(c.Variables, Variable{Name: *v.Key, Value: *v.Value, Masked: v.Masked, File: v.File})
 	}
 	if t := bytes.TrimSpace(f.Inputs); len(t) > 0 && !bytes.Equal(t, []byte("null")) {
 		if t[0] != '{' {
@@ -130,14 +231,155 @@ func Parse(data []byte) (Context, error) {
 		}
 		c.Inputs = f.Inputs
 	}
-	if f.Project != nil {
-		c.Project, c.SHA = f.Project.FullPath, f.Project.SHA
-	}
-	if f.ServerFQDN != nil {
-		c.ServerFQDN = *f.ServerFQDN
-	}
-	if f.ChangedPaths != nil && *f.ChangedPaths != nil {
-		c.ChangedPaths = *f.ChangedPaths
-	}
 	return c, nil
+}
+
+// optional is the fact of a field that is given or not said.
+func optional[T any](v *T) Fact[T] {
+	if v == nil {
+		return Fact[T]{}
+	}
+	return Value(*v)
+}
+
+func parsePipeline(f *filePipeline) (*Pipeline, error) {
+	if f.Source == nil {
+		return nil, errors.New(`field "pipeline.source": want a string`)
+	}
+	if !slices.Contains(sources, *f.Source) {
+		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", *f.Source, strings.Join(sources, ", "))
+	}
+	p := &Pipeline{Source: *f.Source, RefProtected: optional(f.RefProtected)}
+	var refs []string
+	for _, r := range []struct {
+		name string
+		set  bool
+	}{{"pipeline.branch", f.Branch != nil}, {"pipeline.tag", f.Tag != nil}, {"pipeline.merge_request", f.MergeRequest != nil}} {
+		if r.set {
+			refs = append(refs, r.name)
+		}
+	}
+	if len(refs) != 1 {
+		got := "none"
+		if len(refs) > 1 {
+			got = strings.Join(refs, " and ")
+		}
+		return nil, fmt.Errorf("field \"pipeline\": want exactly one of pipeline.branch, pipeline.tag and pipeline.merge_request, got %s", got)
+	}
+	if (f.MergeRequest != nil) != (p.Source == "merge_request_event") {
+		return nil, errors.New(`field "pipeline.merge_request": it is given exactly when pipeline.source is "merge_request_event"`)
+	}
+	switch {
+	case f.Branch != nil:
+		p.Branch = *f.Branch
+	case f.Tag != nil:
+		p.Tag = *f.Tag
+	default:
+		m := f.MergeRequest
+		if m.IID == nil || m.SourceBranch == nil || *m.SourceBranch == "" || m.TargetBranch == nil || *m.TargetBranch == "" {
+			return nil, errors.New(`field "pipeline.merge_request": want iid, source_branch and target_branch`)
+		}
+		if m.EventType != nil && *m.EventType != "detached" && *m.EventType != "merged_result" {
+			return nil, errors.New(`field "pipeline.merge_request.event_type": want "detached" or "merged_result"`)
+		}
+		p.MergeRequest = &MergeRequest{IID: *m.IID, SourceBranch: *m.SourceBranch, TargetBranch: *m.TargetBranch,
+			EventType: optional(m.EventType), Title: optional(m.Title), Draft: optional(m.Draft), Labels: optional(m.Labels)}
+		return p, nil
+	}
+	if p.Branch == "" && p.Tag == "" {
+		return nil, fmt.Errorf("field %q: want a non-empty string", refs[0])
+	}
+	return p, nil
+}
+
+// parseDiffs reads changed_paths and diffs: with a pipeline, an absent
+// changed_paths is "no diff" only where GitLab creates the pipeline without a
+// previous commit.
+func (c *Context) parseDiffs(f file) error {
+	diffless := c.Pipeline != nil && (c.Pipeline.Tag != "" || slices.Contains(diffless, c.Pipeline.Source))
+	if len(f.ChangedPaths) == 0 {
+		if c.Pipeline != nil && !diffless {
+			c.ChangedPaths = Fact[[]string]{}
+		}
+	} else {
+		var paths *[]string
+		if err := json.Unmarshal(f.ChangedPaths, &paths); err != nil {
+			return errors.New(`field "changed_paths": want an array of strings or null`)
+		}
+		if paths != nil {
+			if diffless {
+				return fmt.Errorf("field \"changed_paths\": a pipeline of source %q for this ref has no diff; leave it out or give null", c.Pipeline.Source)
+			}
+			c.ChangedPaths = Value(*paths)
+		}
+	}
+	for ref, paths := range f.Diffs {
+		if c.Diffs == nil {
+			c.Diffs = map[string]Fact[[]string]{}
+		}
+		if paths == nil {
+			c.Diffs[ref] = None[[]string]()
+		} else {
+			c.Diffs[ref] = Value(*paths)
+		}
+	}
+	return nil
+}
+
+func (c *Context) parseVariable(i int, v fileVariable) error {
+	var value *string
+	if v.Key == nil || len(v.Value) == 0 || json.Unmarshal(v.Value, &value) != nil {
+		return fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+	}
+	key := *v.Key
+	at := fmt.Sprintf("field \"variables[%d]\": %s", i, key)
+	origin := "project"
+	if IsPredefined(key) {
+		origin = "predefined"
+	}
+	if v.Origin != nil {
+		if origin = *v.Origin; !slices.Contains(origins, origin) {
+			return fmt.Errorf("%s: origin: want one of %s", at, strings.Join(origins, ", "))
+		}
+		if origin == "predefined" && !IsPredefined(key) {
+			return fmt.Errorf("%s: origin predefined: it is not a predefined variable", at)
+		}
+	}
+	if v.Protected != nil && origin != "instance" && origin != "group" && origin != "project" {
+		return fmt.Errorf("%s: protected is not accepted for the origin %s", at, origin)
+	}
+	if v.Scope != nil && origin != "group" && origin != "project" {
+		return fmt.Errorf("%s: environment_scope is not accepted for the origin %s", at, origin)
+	}
+	if value == nil && origin != "predefined" {
+		return fmt.Errorf("%s: only a predefined variable may have the value null", at)
+	}
+	if origin == "predefined" {
+		if want, from := c.derived(key); want.state != Unknown {
+			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {
+				return fmt.Errorf("%s contradicts the field %q", at, from)
+			}
+		}
+	}
+	if value == nil {
+		// Within one origin the later entry wins.
+		c.Variables = slices.DeleteFunc(c.Variables, func(x Variable) bool { return x.Name == key && x.Origin == "predefined" })
+		if c.nulls == nil {
+			c.nulls = map[string]bool{}
+		}
+		c.nulls[key] = true
+		return nil
+	}
+	if v.Masked && !maskable.MatchString(*value) {
+		return fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, key)
+	}
+	out := Variable{Name: key, Value: *value, Masked: v.Masked, File: v.File, Origin: origin, Raw: v.Raw}
+	if v.Protected != nil {
+		out.Protected = *v.Protected
+	}
+	if v.Scope != nil {
+		out.Scope = *v.Scope
+	}
+	c.Variables = append(c.Variables, out)
+	return nil
 }

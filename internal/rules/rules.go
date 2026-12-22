@@ -9,8 +9,10 @@
 // `when`, whether an include is kept. It takes the rules as composed by the
 // entry Entry::Include::Rules (internal/entry/keyword), already validated.
 //
-// What it does not reproduce is an *UnsupportedError, never a guess: an
-// expression construct internal/expr does not port, `changes:compare_to`,
+// A clause that reads a fact the context does not give is an *UndecidedError,
+// and a compare_to that names no commit GitLab's *ParseError. What it does not
+// reproduce is an *UnsupportedError, never a guess: an expression construct
+// internal/expr does not port,
 // `regexp:` (Onigmo patterns), `exists:project`, a glob that reads a variable
 // whose value refers to other variables (GitLab sorts and expands those
 // first), a repository it cannot list, and a NUL byte or invalid UTF-8 in a
@@ -25,6 +27,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/expr"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/fnmatch"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -43,9 +46,15 @@ type Context struct {
 	// Files lists the files of the context's project at its SHA
 	// (ls_files); nil when the context has no project.
 	Files func() ([]string, error)
-	// ChangedPaths are the pipeline's changed paths; nil when GitLab has no
-	// diff information.
-	ChangedPaths []string
+	// ChangedPaths are the pipeline's changed paths; Absent when GitLab has
+	// no diff information. The zero value is Unknown.
+	ChangedPaths evalctx.Fact[[]string]
+	// Diff is the changes against a compare_to ref, Absent when the ref does
+	// not resolve; nil when compare_to is not evaluated.
+	Diff func(ref string) evalctx.Fact[[]string]
+	// Undetermined, when set, reports a variable not in Variables whose value
+	// is unknown rather than null.
+	Undetermined func(name string) bool
 	// Unset, when set, is called for each variable read but not set.
 	Unset func(name string)
 }
@@ -61,6 +70,24 @@ type UnsupportedError struct {
 }
 
 func (e *UnsupportedError) Error() string { return e.What + " is not evaluated" }
+
+// UndecidedError is a clause reading a fact the context does not give: the
+// decision is neither a match nor a miss.
+type UndecidedError struct {
+	// Fact names it: a variable, changed_paths or diffs["ref"].
+	Fact string
+	At   *tree.Node
+}
+
+func (e *UndecidedError) Error() string { return e.Fact + " is not given" }
+
+// ParseError is Clause::ParseError: GitLab's error for the rule.
+type ParseError struct {
+	Message string
+	At      *tree.Node
+}
+
+func (e *ParseError) Error() string { return e.Message }
 
 // Match is External::Rules#evaluate on the composed rules: the index of the
 // first rule whose clauses all hold and that rule's `when` ("" when it has
@@ -123,7 +150,19 @@ func (ctx Context) lookup(name string) (string, bool) {
 // ifClause is Clause::If.
 func ifClause(v *tree.Node, ctx Context) (bool, error) {
 	src, _ := v.Text()
-	ok, err := expr.Truthful(src, expr.Env{Variables: ctx.lookup})
+	var missing string
+	ok, err := expr.Truthful(src, expr.Env{Variables: func(name string) (string, bool) {
+		if _, set := ctx.Variables.Lookup(name); !set && ctx.Undetermined != nil && ctx.Undetermined(name) {
+			if missing == "" {
+				missing = name
+			}
+			return "", false
+		}
+		return ctx.lookup(name)
+	}})
+	if missing != "" { // whatever came of reading it as null
+		return false, &UndecidedError{Fact: missing, At: v}
+	}
 	var u *expr.UnsupportedError
 	if errors.As(err, &u) {
 		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}
@@ -168,6 +207,9 @@ func (ctx Context) expandGlob(glob string, at *tree.Node) (out, shown string, er
 	shown, _ = vars.ExpandExisting(glob, ctx.Variables.Shown())
 	for _, r := range refs {
 		if !r.Set {
+			if ctx.Undetermined != nil && ctx.Undetermined(r.Name) {
+				return "", "", &UndecidedError{Fact: r.Name, At: at}
+			}
 			if ctx.Unset != nil {
 				ctx.Unset(r.Name)
 			}
@@ -183,13 +225,30 @@ func (ctx Context) expandGlob(glob string, at *tree.Node) (out, shown string, er
 
 // changesClause is Clause::Changes.
 func changesClause(v *tree.Node, ctx Context) (bool, error) {
-	if _, ok := v.Get("compare_to"); ok {
-		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:compare_to", At: v}
+	// find_compare_to_sha comes before the paths are looked at.
+	changed, state := ctx.ChangedPaths.Get()
+	fact := "changed_paths"
+	if to := get(v, "compare_to"); to != nil {
+		if ctx.Diff == nil {
+			return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:compare_to", At: v}
+		}
+		src, _ := to.Text()
+		ref, shown, err := ctx.expandGlob(src, v)
+		if err != nil {
+			return false, err
+		}
+		changed, state = ctx.Diff(ref).Get()
+		fact = fmt.Sprintf("diffs[%q]", shown)
+		if state == evalctx.Absent {
+			return false, &ParseError{Message: "rules:changes:compare_to is not a valid ref", At: v}
+		}
 	}
-	if ctx.ChangedPaths == nil {
+	switch {
+	case state == evalctx.Unknown:
+		return false, &UndecidedError{Fact: fact, At: v}
+	case state == evalctx.Absent:
 		return true, nil
-	}
-	if len(ctx.ChangedPaths) == 0 {
+	case len(changed) == 0:
 		return false, nil
 	}
 	if _, ok := v.Get("regexp"); ok {
@@ -209,10 +268,10 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 	if len(globs) == 0 {
 		return false, nil
 	}
-	if len(ctx.ChangedPaths)*len(globs) > maxComparisons {
+	if len(changed)*len(globs) > maxComparisons {
 		return true, nil
 	}
-	for _, p := range ctx.ChangedPaths {
+	for _, p := range changed {
 		for _, g := range globs {
 			if ok, err := ctx.match(g, shown[g], p, v); ok || err != nil {
 				return ok, err

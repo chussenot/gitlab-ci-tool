@@ -195,7 +195,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 		}
 		if ectx, err := c.Context(); err != nil {
 			t.Fatalf("%s: %v", file, err)
-		} else if len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+		} else if len(ectx.Variables) > 0 || hasDiff(ectx) {
 			args = append(args, "--context", writeContext(t, ectx))
 		}
 		var data struct{ Complete bool }

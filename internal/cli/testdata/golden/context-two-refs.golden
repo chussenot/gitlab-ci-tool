@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context two-refs.json: field "pipeline": want exactly one of pipeline.branch, pipeline.tag and pipeline.merge_request, got pipeline.branch and pipeline.tag
+Run 'gitlab-ci-tool help' for the usage.

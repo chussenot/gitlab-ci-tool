@@ -104,6 +104,17 @@ var goldenCases = []goldenCase{
 	{"includes-expanded-location", "include-rules", []string{"includes", "--context", "ctx.json", "--format", "json"}, 0},
 	{"includes-no-context", "include-rules", []string{"includes"}, 1},
 	{"context-unknown-field", "include-rules", []string{"check", "--context", "bad-ctx.json"}, 3},
+	{"context-two-refs", "context-simulate", []string{"check", "--context", "two-refs.json"}, 3},
+	{"context-source-not-simulated", "context-simulate", []string{"check", "--context", "source.json"}, 3},
+	{"context-tag-with-diff", "context-simulate", []string{"check", "--context", "tag-diff.json"}, 3},
+	{"context-unknown-predefined", "context-simulate", []string{"check", "--context", "unknown-predefined.json"}, 3},
+	{"context-contradiction", "context-simulate", []string{"check", "--context", "contradiction.json"}, 3},
+	{"context-scope-origin", "context-simulate", []string{"check", "--context", "scope-origin.json"}, 3},
+	{"check-undecided-include", "context-simulate", []string{"check", "--context", "undecided.json"}, 2},
+	{"includes-compare-to", "context-simulate", []string{"includes", "--context", "compare-to.json", "-f", "compare.yml"}, 0},
+	{"check-compare-to-not-given", "context-simulate", []string{"check", "--context", "undecided.json", "-f", "compare.yml"}, 2},
+	{"check-compare-to-invalid", "context-simulate", []string{"check", "--context", "gone.json", "-f", "compare.yml"}, 1},
+	{"includes-derived-and-files", "context-simulate", []string{"includes", "--context", "files.json", "-f", "shape.yml"}, 2},
 	{"context-missing-file", "include-rules", []string{"check", "--context", "nope.json"}, 3},
 
 	// explain

@@ -244,7 +244,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/project.rb
         lines: 14-27
   - go: internal/rules/rules.go
-    note: "include:rules evaluation: if, changes and exists; changes:compare_to, regexp globs, exists:project and globs reading variables that refer to others give TOOL"
+    note: "include:rules evaluation: if, changes and exists; changes:compare_to read from the context's diffs; regexp globs, exists:project and globs reading variables that refer to others give TOOL"
     upstream:
       - path: lib/gitlab/ci/config/external/rules.rb
       - path: lib/gitlab/ci/build/rules/rule.rb
@@ -340,12 +340,29 @@ entries:
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
   - go: internal/evalctx/evalctx.go
-    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); CI_SERVER_FQDN is server_fqdn, the other predefined variables are not derived; the rest of the context file is the tool's own"
+    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
     upstream:
       - path: app/models/concerns/ci/maskable.rb
         lines: 7-14
       - path: app/models/project.rb
         lines: 2894-2911
+  - go: internal/evalctx/predefined.go
+    note: the names of the predefined variables, without values; runner variables and EE names are not listed
+    upstream:
+      - path: app/models/project.rb
+      - path: app/models/merge_request.rb
+      - path: app/models/project_auto_devops.rb
+      - path: app/models/ci/external_pull_request.rb
+      - path: app/models/clusters/platforms/kubernetes.rb
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: lib/gitlab/ci/variables/builder/release.rb
+  - go: internal/evalctx/lookup.go
+    note: "which variables config_variables holds, and the few derived from the context's pipeline; the rest are not known"
+    upstream:
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: app/models/merge_request.rb
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:

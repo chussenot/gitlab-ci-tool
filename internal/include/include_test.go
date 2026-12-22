@@ -312,7 +312,7 @@ func TestUnsupported(t *testing.T) {
 		include string
 		feature string
 	}{
-		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "rules.changes"},
+		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "include.rules"},
 		{"{local: a.yml, rules: [{exists: {paths: [a.yml], project: g/p}}]}", "include.rules"},
 		{"{local: a.yml, inputs: {x: 1}}", "include.inputs"},
 	}
