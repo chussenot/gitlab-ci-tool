@@ -127,14 +127,16 @@ Not compared: the reasons (GitLab gives none), variable values, `needs`, and any
 creation. The reasons are checked indirectly, because each feature is recorded in contexts
 that lead to different answers.
 
-### D10. The `Decision` record needs additions: proposed ADR-0015
+### D10. The `Decision` record says what it could not: ADR-0015
 
-Today `Decision` has no way to say "undecided", a clause's result is a bare boolean, and a
-variable read has one source but not those it shadowed (a criterion of `gct-lup`). The model is
-binding, so
-[ADR-0015](../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md) is
-proposed and the `provenance` delta depends on it. Everything else in this change holds
-whatever the owner decides; `gct-lup`, `gct-q5k` and `gct-dqc` cannot finish before.
+`Decision` had no way to say "undecided", a clause's result was a bare boolean, and a
+variable read had one source but not those it shadowed (a criterion of `gct-lup`). The model is
+binding, so the additions are
+[ADR-0015](../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md),
+which the owner accepted on 2026-12-22 with the clause result and the variable state made
+three-valued instead of a flag beside a boolean. The types are in `internal/prov/decision.go`
+and the `provenance` delta states them as requirements. This is about what a record holds:
+D4 still ends a decision at the first undecided clause.
 
 ### D11. What is left out, and why
 

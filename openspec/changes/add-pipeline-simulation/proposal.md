@@ -37,8 +37,9 @@ met only through recorded cases.
   `needs`, the needs limit, optional needs dropped, empty pipelines, with GitLab's messages.
 - **`include:rules`** gains `changes:compare_to` and the regexp subset, from the same code.
 - **O4**: recorded pipeline creations compared with the simulated ones.
-- **Proposed [ADR-0015](../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md)**:
-  the additions to the `Decision` record this needs. The owner decides it.
+- **[ADR-0015](../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md)**
+  (accepted by the owner on 2026-12-22): the additions to the `Decision` record this needs,
+  with three-valued clause results and variable states.
 
 Left out, with the reasons in [design.md](design.md) D11: child and multi-project pipelines,
 EE policies, `exists:project` in job rules, Ruby regular expressions outside a checked
@@ -63,14 +64,14 @@ subset, limits and permissions, and anything after creation.
 - `include-rules`: `compare_to` and `regexp` are evaluated as far as the context allows.
 - `cli`: `simulate` stops being not implemented; `explain` gains `--why-not`.
 - `diagnostics`: the `RUL` family, and the code for a fact the context does not give.
-- `provenance`: what a decision record holds (depends on ADR-0015).
+- `provenance`: what a decision record holds (ADR-0015).
 
 ## Impact
 
 - New package `internal/simulate` (L4, already in `internal/archtest`). `internal/rules` gains
   the job, policy and workflow evaluators; `internal/vars` origins, scopes and sorted
   expansion; `internal/expr` a trace; `internal/evalctx` the new fields; `internal/prov` the
-  `Decision` additions if ADR-0015 is accepted.
+  `Decision` additions of ADR-0015.
 - `internal/cli`: `simulate`, `explain --why-not`. `internal/diag`: the first `RUL` codes.
 - `internal/compat` and `tools/oracle`: the O4 field and its recorder (`gct-djd`).
 - `docs/upstream-map.yaml`: one line per ported file.

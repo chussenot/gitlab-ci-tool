@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0015: A decision record can be undecided, gives its reasons, and names shadowed variables
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner: with three-valued results)
 - Date: 2026-12-22
 - Extends: [ADR-0003](0003-provenance-carrying-value-tree.md), [provenance.md §5](../provenance.md#5-decision-records)
 
@@ -35,41 +35,43 @@ The provenance model is binding, so these additions need a decision.
 
 ## Decision
 
-Proposed: add to the record, and change nothing that exists.
+Accepted by the owner on 2026-12-22, in the form the slice review recommended: the record
+gains fields, and the two booleans that could not say "not known" become three-valued.
 
 - `Decision.Outcome` gains `undecided` and `failed`. Both leave `Matched` nil, and the last
   clause traced is the one that caused them.
 - `Decision.Default` (boolean) says that nothing was written to decide: no `rules`, no
   `workflow:rules`, or the default `only`.
-- `ClauseTrace.Undecided` (boolean) says that the clause has no result; `Result` is then false
-  and must not be read.
+- `ClauseTrace.Result` is `true`, `false` or `undecided`. It was a boolean; an undecided
+  clause now has no result that could be read by mistake.
 - `ClauseTrace.Reason` (string) explains a result that the variables and files do not: no diff,
   empty diff, comparison limit, the missing fact, or GitLab's error message.
-- `VarRead.Unknown` (boolean) says that the variable is one GitLab sets and the context does not
-  give, as opposed to `Defined: false`, which is certain.
+- `VarRead.State` is `defined`, `undefined` or `unknown`. It replaces the boolean `Defined`:
+  `unknown` is a variable GitLab sets and the context does not give, `undefined` is certain.
 - `VarRead.Shadowed` lists the definitions that lost, highest precedence first, each with its
   source label, and its derivation when it is written in the configuration.
 
-No operation is added to the derivation graph, no stage changes, and the value tree does not
-change.
+Both three-valued types have "not known" as their zero value, so a result nobody set reads
+as undecided, never as false.
 
-The slice review (2026-12-22) recommends alternative 2 below for the two pairs of booleans
-(`Result` with `Undecided`, `Defined` with `Unknown`). The other additions are the same in
-both forms. The owner chooses.
+No operation is added to the derivation graph, no stage changes, and the value tree does not
+change. Three-valued describes what a record can hold, not how rules are evaluated: the
+first clause that reads a missing fact still ends the decision (design D4 of the OpenSpec
+change `add-pipeline-simulation`).
 
 ## Alternatives considered
 
 1. **A separate record type for simulation.** `internal/prov` stays as it is, but
    `include:rules`, which also gains the undecided state, would need both types, and the
    output two shapes for one question. Rejected.
-2. **Replace `Result bool` by a three-valued type** (true, false, undecided), and
-   `Defined bool` likewise (defined, not defined, unknown). The record then cannot hold a
-   result that must not be read. It changes two fields, which no code builds or reads today,
-   so it costs nothing now and more with every user added later. The additive form costs one
-   rule that nothing enforces: read `Undecided` before `Result`, and `Unknown` before
-   `Defined`. A reader that forgets it takes an undecided clause for one that did not match,
-   and reports a job as certainly created or certainly absent: the silent wrong answer this
-   tool exists to prevent. Recommended by the slice review.
+2. **A flag beside each boolean** (`ClauseTrace.Undecided` next to `Result`, `VarRead.Unknown`
+   next to `Defined`), the form first proposed: it adds fields and changes none. It costs one
+   rule that nothing enforces: read the flag before the boolean. A reader that forgets it
+   takes an undecided clause for one that did not match, and reports a job as certainly
+   created or certainly absent: the silent wrong answer this tool exists to prevent. The two
+   booleans had no reader or writer yet, so changing their type cost nothing at the time and
+   would have cost more with every user added later. Rejected by the owner, on the slice
+   review's recommendation.
 3. **Give context variables derivations** (a new terminal operation `context`, and `override`
    in the simulate stage). Then `explain` could follow a variable like a value. It adds an
    operation without a position and extends the graph beyond the engine's result, for a
@@ -80,9 +82,10 @@ both forms. The owner chooses.
 ## Consequences
 
 - `simulate`, `explain --why-not` and the include graph show one kind of record.
-- Whoever reads a clause's `Result` must read `Undecided` first; a test over every simulated
-  fixture checks that an undecided clause is always the last.
-- [provenance.md §5](../provenance.md#5-decision-records) is updated when the code lands.
-- If this is refused, the `provenance` delta of the OpenSpec change `add-pipeline-simulation`
-  changes, and so do the beads that write these fields (`gct-lup`, `gct-q5k`, `gct-dqc`). The
-  rest of the change does not depend on it.
+- A clause's result cannot be used as a boolean, so a reader meets the undecided state
+  where it reads the result. A test over every simulated fixture checks that an undecided
+  clause is always the last.
+- `internal/prov/decision.go` and [provenance.md §5](../provenance.md#5-decision-records)
+  hold the record as decided here, and the `provenance` delta of the OpenSpec change
+  `add-pipeline-simulation` states it as requirements. The beads that write these fields
+  (`gct-lup`, `gct-8pl`, `gct-q5k`, `gct-dqc`) build on them.

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-States what a decision record holds. It depends on
-[ADR-0015](../../../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md),
-which is proposed: if the owner decides otherwise, this delta changes with it.
+States what a decision record holds, as
+[ADR-0015](../../../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md)
+decides it (accepted on 2026-12-22, with three-valued results).
 
 ## ADDED Requirements
 
@@ -28,3 +28,14 @@ A job with neither `rules` nor policies, a job under the default `only`, and a p
 #### Scenario: No rules
 - **WHEN** a job has no `rules`, `only` or `except` and `workflow` has `rules`
 - **THEN** its record is `when:on_success`, with no clause, marked as the default
+
+### Requirement: A clause result and a variable state can be not known
+A clause's trace SHALL give its result as `true`, `false` or `undecided`, and a variable read SHALL give its state as `defined`, `undefined` or `unknown`, where `unknown` is a variable GitLab sets that the context does not give. A result or a state that nothing set SHALL read as not known, never as `false` or `undefined`.
+
+#### Scenario: Missing predefined variable
+- **WHEN** an `if` reads `$CI_COMMIT_MESSAGE`, and the context has a `pipeline` but not that variable
+- **THEN** the clause's result is `undecided` and the variable's state is `unknown`
+
+#### Scenario: Variable that does not exist
+- **WHEN** an `if` reads `$DEPLOY`, which nothing defines
+- **THEN** the variable's state is `undefined` and the clause's result is `true` or `false`

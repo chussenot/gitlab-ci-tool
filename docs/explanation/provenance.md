@@ -193,7 +193,8 @@ produce values, it produces decisions. Each evaluation emits a `Decision`:
 ```go
 type Decision struct {
     Subject  Path          // workflow, jobs.build, include[2]
-    Outcome  string        // included / excluded / when:manual …
+    Outcome  string        // included / excluded / when:manual … / undecided / failed
+    Default  bool          // nothing was written to decide: no rules, or the default only
     Matched  *int          // index of the matching rule, nil when none matched
     Clauses  []ClauseTrace // per-clause result: if (with variable values read), changes (files matched), exists (files matched)
     Context  ContextRef    // which evaluation context values were read, and where they came from
@@ -205,6 +206,15 @@ type Decision struct {
 "why was this job excluded?" is answerable as "rule 2 (`.gitlab-ci.yml:41`) matched:
 `$CI_PIPELINE_SOURCE == "merge_request_event"` was false because `CI_PIPELINE_SOURCE=push`
 (from `--context push.json`)".
+
+A decision is `undecided` when a clause reads a fact the context does not give, and `failed`
+when GitLab raises an error while it evaluates the rules; in both, no rule matched and the
+last clause traced is the cause. So a clause's result is `true`, `false` or `undecided`, and
+a variable read is `defined`, `undefined` or `unknown` (one GitLab sets and the context does
+not give). Neither is a boolean: "not known" cannot be read as "no". A clause gives a reason
+when its result does not follow from the variables and files it lists (no diff, an empty
+diff, the comparison limit), and a variable read lists the definitions it shadowed, highest
+precedence first ([ADR-0015](decisions/0015-decision-records-can-be-undecided.md)).
 
 ## 6. Values GitLab adds that are not in the repository
 

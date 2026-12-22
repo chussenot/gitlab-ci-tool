@@ -4,8 +4,8 @@ Each numbered group is one bead, a child of the Slice 5 epic (`gct-b43`); the be
 the heading. Groups are in dependency order. `tasks.md` is right about scope, beads about
 status ([agent-workflow.md](../../../docs/explanation/agent-workflow.md)). Every ported Ruby
 file gets an `// Upstream:` header and a line in `docs/upstream-map.yaml`; nothing from `doc/`
-or `ee/` is copied. The groups that write `Decision` fields (5, 6, 7) wait for the owner's
-answer on ADR-0015.
+or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
+`Decision` fields (5, 6, 7) use the types of `internal/prov/decision.go`.
 
 ## 1. Specify the slice (gct-4na)
 
@@ -13,6 +13,7 @@ answer on ADR-0015.
 - [x] 1.2 Specify the context file field by field; verify every field of design D2's example has a requirement in `evaluation-context`
 - [x] 1.3 Draft ADR-0015 as `proposed`, in the index and the navigation; verify `mise run check-docs`
 - [x] 1.4 Map every task group to a bead of `gct-b43`; verify no group lacks a bead id
+- [x] 1.5 Apply ADR-0015 as accepted (three-valued clause result and variable state) to `internal/prov/decision.go`, provenance.md §5 and the `provenance` delta; verify `go test ./internal/prov`
 
 ## 2. Choose and build the O4 oracle (gct-djd)
 
