@@ -8,12 +8,8 @@ level, `default:`, job).
 
 ## ADDED Requirements
 
-### Requirement: image is a name or a mapping, ports refused outside the Web IDE
-`image` SHALL be a string or a mapping with the keys `name`, `entrypoint`, `pull_policy`, `docker`, `kubernetes` and `ports`. `ports` SHALL give `config contains disallowed keys: ports`, except under the metadata `with_image_ports` (set only by GitLab's Web IDE configuration, never when composing a CI file), where it SHALL be accepted. `name` SHALL be a non-blank string, `entrypoint` an array of strings, and `pull_policy` a string or array among `always`, `never`, `if-not-present`. `docker` and `kubernetes` (a JSON schema) SHALL be `TOOL` diagnostics.
-
-#### Scenario: Ports
-- **WHEN** job `a` has `image: {name: alpine, ports: [80]}`
-- **THEN** the message is `jobs:a:image config contains disallowed keys: ports`
+### Requirement: image is a name or a mapping
+`image` SHALL be a string or a mapping with the keys `name`, `entrypoint`, `pull_policy`, `docker`, `kubernetes` and `ports`. `name` SHALL be a non-blank string, `entrypoint` an array of strings, and `pull_policy` a string or array among `always`, `never`, `if-not-present`. `docker` and `kubernetes` (a JSON schema) SHALL be `TOOL` diagnostics.
 
 #### Scenario: Mapping without a name
 - **WHEN** job `a` has `image: {entrypoint: x}`
@@ -22,6 +18,13 @@ level, `default:`, job).
 #### Scenario: Unknown pull policy
 - **WHEN** job `a` has `image: {name: i, pull_policy: [bogus]}`
 - **THEN** the message is `jobs:a:image:pull_policy config contains unknown values: bogus`
+
+### Requirement: image ports are refused outside the Web IDE
+The `ports` key of `image` SHALL give `config contains disallowed keys: ports`, except under the metadata `with_image_ports` (set only by GitLab's Web IDE configuration, never when composing a CI file), where it SHALL be accepted.
+
+#### Scenario: Ports
+- **WHEN** job `a` has `image: {name: alpine, ports: [80]}`
+- **THEN** the message is `jobs:a:image config contains disallowed keys: ports`
 
 ### Requirement: image values are mappings
 The value of `image` SHALL be `{name}` for a string, with a `normalize` derivation, and `{name, entrypoint, executor_opts, ports, pull_policy}` without nulls for a mapping, `executor_opts` being the non-null `docker` and `kubernetes` keys (absent when neither is set), `ports` the value of the `ports` entry and `pull_policy` an array.
@@ -50,11 +53,7 @@ The value of `image` SHALL be `{name}` for a string, with a `normalize` derivati
 - **THEN** its composed services are `[{name: s}, {name: t, command: [c]}]`
 
 ### Requirement: cache is a mapping or up to the setting's number of mappings
-`cache` SHALL be a mapping or an array of mappings, at most `ci_max_caches_per_job` of them. The checks of the whole value (`config can only be a hash or an array`, `config no more than <limit> caches can be created`) SHALL be located at `jobs:a:caches`, and those of each cache at `jobs:a:cache`. Each cache SHALL allow `key`, `untracked`, `paths`, `when`, `policy`, `unprotect` and `fallback_keys` (at most 5); `policy` SHALL match GitLab's unanchored pattern; `when` SHALL be among `on_success`, `on_failure`, `always`.
-
-#### Scenario: Unanchored policy
-- **WHEN** job `a` has `cache: {paths: [p], policy: nopushx}`
-- **THEN** no error is reported, and the composed policy is `nopushx`
+`cache` SHALL be a mapping or an array of mappings, at most `ci_max_caches_per_job` of them. The checks of the whole value (`config can only be a hash or an array`, `config no more than <limit> caches can be created`) SHALL be located at `jobs:a:caches`, and those of each cache at `jobs:a:cache`.
 
 #### Scenario: Not a mapping or an array
 - **WHEN** job `a` has `cache: x`
@@ -63,6 +62,13 @@ The value of `image` SHALL be `{name}` for a string, with a `normalize` derivati
 #### Scenario: Non-mapping item
 - **WHEN** job `a` has `cache: [x]`
 - **THEN** `jobs:a:cache config should be a hash` is reported twice
+
+### Requirement: Each cache allows GitLab's keys and values
+Each cache SHALL allow `key`, `untracked`, `paths`, `when`, `policy`, `unprotect` and `fallback_keys` (at most 5); `policy` SHALL match GitLab's unanchored pattern; `when` SHALL be among `on_success`, `on_failure`, `always`.
+
+#### Scenario: Unanchored policy
+- **WHEN** job `a` has `cache: {paths: [p], policy: nopushx}`
+- **THEN** no error is reported, and the composed policy is `nopushx`
 
 ### Requirement: cache keys are names or file lists
 `key` SHALL be a string without `/` and not `.` or `..` after URL-unescaping, or a mapping with exactly one of `files` and `files_commits` (1 to 2 items, or 10 and 2 with the flag `increase_ci_cache_key_files_limit`) and an optional `prefix`.

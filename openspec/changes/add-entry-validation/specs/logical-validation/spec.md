@@ -36,8 +36,8 @@ The GitLab view SHALL hold only the first logical error, as GitLab raises at the
 - **WHEN** a job has `rules: [{when: always}]`, no `workflow:rules`, and another job needs an undefined job
 - **THEN** the GitLab view holds the undefined-need error and the `rules:when` warning
 
-### Requirement: A job's stage exists and is not reserved
-A job's stage SHALL be one of `Config#stages` (`.pre` and `.post` included), else `<job> job: chosen stage <stage> does not exist; available stages are <stages joined by ", ">`. Then, as the EE recordings `testdata/compat/logic/ee-reserved-stage-pre.txtar` and `ee-reserved-stage-post.txtar` show, a stage that is one of the reserved policy stages `.pipeline-policy-pre` and `.pipeline-policy-post` SHALL give ``<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies``. The implicit `stage: test` SHALL be checked like a written one.
+### Requirement: A job's stage exists
+A job's stage SHALL be one of `Config#stages` (`.pre` and `.post` included), else `<job> job: chosen stage <stage> does not exist; available stages are <stages joined by ", ">`. The implicit `stage: test` SHALL be checked like a written one.
 
 #### Scenario: Undefined stage
 - **WHEN** `stages: [build, test]` and job `rspec` has `stage: acceptance`
@@ -46,6 +46,9 @@ A job's stage SHALL be one of `Config#stages` (`.pre` and `.post` included), els
 #### Scenario: Implicit stage
 - **WHEN** `stages: [build]` and job `a` has no `stage`
 - **THEN** the message is `a job: chosen stage test does not exist; available stages are .pre, build, .post`
+
+### Requirement: A job's stage is not reserved
+After the check that it exists, a stage that is one of the reserved policy stages `.pipeline-policy-pre` and `.pipeline-policy-post` SHALL give ``<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies``, as the EE recordings `testdata/compat/logic/ee-reserved-stage-pre.txtar` and `ee-reserved-stage-post.txtar` show.
 
 #### Scenario: Reserved stage
 - **WHEN** `stages: [.pipeline-policy-pre, build]` and job `a` has `stage: .pipeline-policy-pre`
@@ -79,15 +82,11 @@ The `job` needs of a job, then those of each of its `rules`, SHALL be checked in
 - **THEN** stage 8 reports nothing for it
 
 ### Requirement: A job's dependencies exist in the same or an earlier stage
-The names of a job's `dependencies` SHALL be checked in order, after the job's stage and before its needs, as `validate_job_dependency!` checks a need with the type `dependency`. A name that is not in `Config#jobs` SHALL give `<job> job: undefined dependency: <name>`. A job whose stage is not in `Config#stages` or comes after the job's SHALL give `<job> job: dependency <name> is not defined in current or prior stages`. A dependency's name length SHALL NOT be checked, and an empty list SHALL be valid.
+A name of a job's `dependencies` that is not in `Config#jobs` SHALL give `<job> job: undefined dependency: <name>`. A job whose stage is not in `Config#stages` or comes after the job's SHALL give `<job> job: dependency <name> is not defined in current or prior stages`. A dependency's name length SHALL NOT be checked, and an empty list SHALL be valid.
 
 #### Scenario: Valid dependencies
 - **WHEN** job `build` has stage `build`, job `test` has `dependencies: [build, test]` and job `deploy` has `dependencies: []`
 - **THEN** stage 8 reports nothing and GitLab's `valid` is true
-
-#### Scenario: Undefined dependency
-- **WHEN** job `a` has `dependencies: [ghost, ghost2]` and there is no job `ghost` or `ghost2`
-- **THEN** the message is `a job: undefined dependency: ghost`, and the extended view does not report `ghost2`, as GitLab raised at `ghost`
 
 #### Scenario: Hidden job dependency
 - **WHEN** job `a` has `dependencies: [.h]` and `.h` is a hidden job
@@ -96,6 +95,13 @@ The names of a job's `dependencies` SHALL be checked in order, after the job's s
 #### Scenario: Dependency in a later stage
 - **WHEN** job `a` (stage `build`) has `dependencies: [b]` and job `b` has stage `test`
 - **THEN** the message is `a job: dependency b is not defined in current or prior stages`
+
+### Requirement: Dependencies are checked in order, between the stage and the needs
+The names of a job's `dependencies` SHALL be checked in order, after the job's stage and before its needs, as `validate_job_dependency!` checks a need with the type `dependency`.
+
+#### Scenario: Undefined dependency
+- **WHEN** job `a` has `dependencies: [ghost, ghost2]` and there is no job `ghost` or `ghost2`
+- **THEN** the message is `a job: undefined dependency: ghost`, and the extended view does not report `ghost2`, as GitLab raised at `ghost`
 
 #### Scenario: Stage before dependencies, dependencies before needs
 - **WHEN** job `a` has `needs: [b]` and `dependencies: [b]`, and `b` is in a later stage

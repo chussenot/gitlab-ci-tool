@@ -19,10 +19,10 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 3. Record fixtures for interpolation and the remaining include forms (gct-x6m)
 
-- [ ] 3.1 Add valid and invalid cases for every scenario of the `interpolation` and `include-inputs` specs, under the fixture ids they name; verify each `header.*`, `inputs.*`, `interp.*` and `spec.include` feature id has both
-  - Open: each feature id has valid and invalid cases, but under other names than the spec's fixture ids.
-- [ ] 3.2 Add cases for every scenario of `include-rules`, `external-includes` and the wildcard requirement of `local-includes`, external-include cases carrying their lockfile and store objects in the txtar and the oracle stubbing its sources from them; verify each `include.*` feature id has valid and invalid cases
-  - Open: each feature id has valid and invalid cases, and those that make a request carry their lockfile, but no recorded case has a template with a local include (no bundled template has one).
+- [x] 3.1 Add valid and invalid cases for every scenario of the `interpolation` and `include-inputs` specs, under the fixture ids they name; verify each `header.*`, `inputs.*`, `interp.*` and `spec.include` feature id has both
+  - Done in gct-agk: each scenario cites the recorded case, or says why none can be recorded (a masked variable, pipeline inputs).
+- [x] 3.2 Add cases for every scenario of `include-rules`, `external-includes` and the wildcard requirement of `local-includes`, external-include cases carrying their lockfile and store objects in the txtar and the oracle stubbing its sources from them; verify each `include.*` feature id has valid and invalid cases
+  - Done in gct-agk and gct-9pe: the cases that make a request carry their lockfile. Two scenarios say why no case can be recorded: a template with a local include (no bundled template has one) and a tree missing from the lockfile (the oracle has none).
 
 ## 4. Port Ruby to_s / inspect (gct-jjk)
 

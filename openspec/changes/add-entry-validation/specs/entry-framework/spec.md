@@ -42,15 +42,21 @@ A child SHALL be created from its value when the value is not null. When the key
 - **THEN** the job's stage value is `test` and `stage` counts as not defined by the job
 
 ### Requirement: Messages are located, humanised and lowercased as GitLab does
-A validator message SHALL be `"<location> <Attribute> <message>"`, with no attribute for base errors, where the attribute is ActiveModel's `humanize` of the attribute name (underscores become spaces, then leading spaces, so also leading underscores, are stripped); the whole string SHALL then be lowercased with Ruby's Unicode `downcase`, and `jobs <name> config should implement` SHALL have the spaces of a name made only of `[a-z\s]` replaced by underscores. Messages GitLab builds outside the validator SHALL keep their case and their own location rule.
+A validator message SHALL be `"<location> <Attribute> <message>"`, with no attribute for base errors, where the attribute is ActiveModel's `humanize` of the attribute name (underscores become spaces, then leading spaces, so also leading underscores, are stripped); the whole string SHALL then be lowercased with Ruby's Unicode `downcase`.
 
 #### Scenario: Job name and attribute lowercased
 - **WHEN** job `RSpec` has `allow_failure: 1`
 - **THEN** the message is `jobs:rspec allow failure should be a hash or a boolean value`
 
+### Requirement: An unclassifiable job's name is written with underscores
+In the lowercased message `jobs <name> config should implement …`, the spaces of a name made only of `[a-z\s]` SHALL be replaced by underscores.
+
 #### Scenario: Unclassifiable job with spaces in its name
 - **WHEN** job `My Job` has only `stage: build` and another job is valid
 - **THEN** the message is `jobs my_job config should implement the script:, run:, or trigger: keyword`
+
+### Requirement: Messages built outside the validator keep their case
+Messages GitLab builds outside the validator SHALL keep their case and their own location rule.
 
 #### Scenario: Message outside the validator
 - **WHEN** job `RSpec` has `only: 1`
@@ -68,7 +74,7 @@ A node's location SHALL be the keys of its ancestors and its own key joined by `
 - **THEN** the message is `jobs:a:caches config no more than 4 caches can be created`
 
 ### Requirement: Errors are listed in GitLab's order and never de-duplicated
-A node's errors SHALL be its own messages, in the order of its validator declarations (the mapping check every configurable node has first, then the validations of included modules, then the class's own, then EE's; validations are declared per class, so a class does not run the declarations of its superclass), followed by each child's errors in child creation order: declaration order for declared children, configuration order for user-named children and array items, and `jobs` last at the root. No message SHALL be removed for being a duplicate.
+A node's errors SHALL be its own messages, followed by each child's errors in child creation order: declaration order for declared children, configuration order for user-named children and array items, and `jobs` last at the root. No message SHALL be removed for being a duplicate.
 
 #### Scenario: Duplicated type check
 - **WHEN** the configuration has `workflow: []`
@@ -77,6 +83,13 @@ A node's errors SHALL be its own messages, in the order of its validator declara
 #### Scenario: Declaration order, not YAML order
 - **WHEN** a job writes `timeout: 1` before `stage: 1`
 - **THEN** the stage error is listed before the timeout errors
+
+### Requirement: A node's own errors follow its validator declarations
+A node's own messages SHALL be in the order of its validator declarations: the mapping check every configurable node has first, then the validations of included modules, then the class's own, then EE's. Validations are declared per class, so a class SHALL NOT run the declarations of its superclass.
+
+#### Scenario: Several errors of one node
+- **WHEN** job `a` has `image: {entrypoint: x}`
+- **THEN** the messages are, in this order, `jobs:a:image name should be a string`, `jobs:a:image name can't be blank`, `jobs:a:image entrypoint should be an array of strings`
 
 ### Requirement: Unknown keys are reported by the enclosing entry
 A key that an entry does not allow SHALL be reported once by that entry as `<location> config contains unknown keys: k1, k2`, keys in configuration order, and SHALL make the entry invalid at `:new`. Root-level keys SHALL be classified as jobs instead (entry-root spec). The allowed keys SHALL be those of the pinned EE edition.

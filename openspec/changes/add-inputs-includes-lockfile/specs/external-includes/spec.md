@@ -68,15 +68,25 @@ A lock entry recording `project-not-found`, `ref-not-found`, `file-not-found` or
 - **THEN** the GitLab view holds ``Project `group/lib` reference `nope` does not exist!`` and `check` exits 1 (fixture `include-forms/project-ref-missing`)
 
 ### Requirement: remote includes read locked bytes
-A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status (a 4xx; 408, 425, 429 and 5xx are never recorded) SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``. A URL GitLab refuses before it looks the host up SHALL need no lock entry, and `lock` SHALL NOT request it: the schemes `ssh` and `git` give ``Remote file `x` could not be fetched after 3 attempts because of HTTP error!``; a port over 65535, an empty host or one that does not start with a letter or a digit, and a cloud metadata address give ``Remote file could not be fetched because URL is blocked: <reason>!``. A URL on which GitLab's HTTP client raises SHALL be reported as not checked (`TOOL001`, `include.remote`).
+A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status (a 4xx; 408, 425, 429 and 5xx are never recorded) SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
+
+#### Scenario: HTTP 404 recorded
+- **WHEN** the lock records `http-status` 404 for the URL
+- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` could not be fetched after 1 attempt because of HTTP code `404` error!`` (fixture `include-forms/remote-http-404`)
+
+### Requirement: A remote URL GitLab refuses by itself needs no lock entry
+A URL GitLab refuses before it looks the host up SHALL need no lock entry, and `lock` SHALL NOT request it. The schemes `ssh` and `git` SHALL give ``Remote file `x` could not be fetched after 3 attempts because of HTTP error!``. A port over 65535, an empty host or one that does not start with a letter or a digit, and a cloud metadata address SHALL give ``Remote file could not be fetched because URL is blocked: <reason>!``.
 
 #### Scenario: ssh URL
 - **WHEN** a `remote:` include names `ssh://example.com/x.yml`
 - **THEN** the GitLab view holds ``Remote file `ssh://example.com/x.yml` could not be fetched after 3 attempts because of HTTP error!``, `check` exits 1 and `lock --allow-network` makes no request (fixture `include-forms/remote-url-ssh`)
 
-#### Scenario: HTTP 404 recorded
-- **WHEN** the lock records `http-status` 404 for the URL
-- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` could not be fetched after 1 attempt because of HTTP code `404` error!`` (fixture `include-forms/remote-http-404`)
+### Requirement: A remote URL GitLab's HTTP client raises on is not checked
+A `remote:` URL on which GitLab's HTTP client raises SHALL be reported as not checked (`TOOL001`, `include.remote`).
+
+#### Scenario: Space in the path
+- **WHEN** a `remote:` include names `https://example.com/my build.yml`
+- **THEN** a `TOOL001` diagnostic says the URL is not checked, the GitLab view is empty and `check` exits 2 (fixture `include-forms/remote-url-space`)
 
 ### Requirement: integrity is checked on the locked bytes and cache has no effect
 `integrity: sha256-<base64>` SHALL be compared with the SHA-256 of the locked bytes of the remote file, a mismatch failing with ``Remote file `x` failed integrity check!``. `cache:` SHALL have no effect offline and SHALL be reported as an `info` diagnostic of the extended view.

@@ -40,11 +40,18 @@ A `Job` SHALL allow the keys of `Job::ALLOWED_KEYS`, the EE keys and the process
 - **THEN** the message is `jobs:a start in should not exceed the limit`
 
 ### Requirement: Bridge is checked for structure
-A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys; SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean; and after composition SHALL report `config should contain either a trigger or a needs:pipeline` unless it has a `trigger` or a bridge need, and `config should contain at most one bridge need` for more than one. The content of `trigger` SHALL be a `TOOL` diagnostic: bridge and `trigger` cases (tagged `keyword.other`) count in slice 3, with `trigger` (decision gct-auo.4).
+A `Bridge` SHALL allow only `trigger`, `parallel` and the processable keys, and SHALL accept `when` among `on_success`, `on_failure`, `always`, `manual` and `allow_failure` only as a boolean. The content of `trigger` SHALL be a `TOOL` diagnostic: bridge and `trigger` cases (tagged `keyword.other`) count in slice 3, with `trigger` (decision gct-auo.4).
 
 #### Scenario: Bridge with job-only values
 - **WHEN** bridge `b` has `trigger: p`, `when: delayed` and `allow_failure: {exit_codes: 1}`
 - **THEN** the messages are `jobs:b when should be one of: on_success, on_failure, always, manual`, `jobs:b allow failure should be a boolean value`, then `jobs:b config should contain either a trigger or a needs:pipeline`
+
+### Requirement: Bridge has a trigger or one bridge need
+After composition, a `Bridge` SHALL report `config should contain either a trigger or a needs:pipeline` unless it has a `trigger` or a bridge need, and `config should contain at most one bridge need` for more than one.
+
+#### Scenario: Two bridge needs
+- **WHEN** bridge `b` has `needs: [{pipeline: g/p}, {pipeline: g/q}]`
+- **THEN** the GitLab view holds `jobs:b config should contain at most one bridge need`
 
 ### Requirement: The script family is a string or nested string arrays, flattened
 `script`, `before_script` and `after_script` SHALL accept a string or arrays of strings nested up to 10 levels (`config should be a string or a nested array of strings up to 10 levels deep`); the value SHALL be the flattened array, an empty array kept, with a `normalize` derivation when it differs from the source.

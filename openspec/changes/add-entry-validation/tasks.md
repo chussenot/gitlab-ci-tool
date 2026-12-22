@@ -9,13 +9,14 @@ stages 7 and 8 are involved (entry-parity spec). Every ported Ruby file gets an
 
 ## 1. Specify the slice (gct-yay)
 
-- [ ] 1.1 Write proposal, design and the eight capability specs of this change; verify `openspec validate add-entry-validation --strict` passes
+- [x] 1.1 Write proposal, design and the eight capability specs of this change; verify `openspec validate add-entry-validation --strict` passes
 - [x] 1.2 Check every keyword of the slice-2 row of implementation-plan.md §4 against the specs; verify each has a requirement and each out-of-scope check a `TOOL` scenario
 
 ## 2. Mine entry specs into fixtures (gct-7ke)
 
 - [x] 2.1 Add the `composed` field (`Config#stages`, `Config#jobs` when `Config` is valid) to the oracle protocol and the fixture format; verify a case with a logical error records `composed` and null `jobs`
-- [ ] 2.2 Run `spec/lib/gitlab/ci/config/entry/**`, `spec/lib/gitlab/config/**` and `yaml_processor_spec.rb` under the tier-1 bootstrap with a recorder prepended to `YamlProcessor#execute` and `Config#initialize`; de-duplicate and write cases with feature ids and `source:` lines; verify the committed script gives the same cases on a second run
+- [x] 2.2 Run `spec/lib/gitlab/ci/config/entry/**`, `spec/lib/gitlab/config/**` and `yaml_processor_spec.rb` under the tier-1 bootstrap with a recorder prepended to `YamlProcessor#execute` and `Config#initialize`; de-duplicate and write cases with feature ids and `source:` lines; verify the committed script gives the same cases on a second run
+  - Checked in gct-x5u: `tools/oracle/mine --no-record` writes the same candidates twice. It does not run `spec/lib/gitlab/config/**`: with `--spec` on that directory it captures no entry input and no configuration, so nothing is missing.
 - [x] 2.3 Tag cases needing slice-3 keywords; verify every core-keyword feature id has a valid and an invalid case
 
 ## 3. Port ChronicDuration (gct-6vc)
