@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0010: A derivation separates where a value was written from the route it took
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-18
 
 ## Context

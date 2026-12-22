@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0006: Diagnostics distinguish "what GitLab reports" from "what we can tell you"
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context

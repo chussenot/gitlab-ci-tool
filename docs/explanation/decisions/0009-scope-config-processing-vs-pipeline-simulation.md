@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0009: Separate deterministic configuration processing from context-dependent pipeline simulation
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner; amended 2026-12-22)
 - Date: 2026-12-17
 
 ## Context

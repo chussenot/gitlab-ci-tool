@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0002: Reimplement GitLab's semantics in Go, stage by stage, with an explicit upstream map
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context

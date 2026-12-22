@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0003: A single immutable, provenance-carrying value tree is the core data model
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context

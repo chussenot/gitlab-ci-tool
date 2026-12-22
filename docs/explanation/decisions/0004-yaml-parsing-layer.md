@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0004: YAML layer = vendored libyaml port + our own Psych-compatible constructor
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
