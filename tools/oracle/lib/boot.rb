@@ -60,6 +60,17 @@ module OracleBoot
     # config/application.rb puts config/locales on the I18n load path: en.yml
     # renames the storage units (64 KiB, not 64 KB) and other default messages.
     I18n.load_path << File.join(gitlab_dir, 'config/locales/en.yml')
+    # GitLab's own I18n backend (GettextI18nRails::Backend, which this file installs) marks
+    # what a translation returns as UTF-8. errors.full_messages is one, so a message that
+    # holds a non-ASCII `!!binary` string becomes text there, and Validator#messages lowers,
+    # joins or refuses it as text (read in a real 19.7.0-ee with gitlab-rails runner, bead gct-hol).
+    require 'gettext_i18n_rails'
+    # config/initializers_before_autoloader/001_fast_gettext.rb, with a repository that finds
+    # nothing in place of locale/ (not in the checkout): GitLab ships no translations for :en.
+    FastGettext.add_text_domain('gitlab', type: :base)
+    FastGettext.default_text_domain = 'gitlab'
+    require File.join(gitlab_dir, 'lib/gitlab/i18n.rb')
+    Gitlab::I18n.send(:setup_default_locale, :en)
     # Oj in rails mode, and ActiveSupport's to_json through it (Gitlab::Json::RailsEncoder):
     # the Matcher prints an include location with to_json, and floats differ.
     load_initializer('config/initializers_before_autoloader/oj.rb')
