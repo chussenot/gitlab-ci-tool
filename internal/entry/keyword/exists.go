@@ -64,7 +64,7 @@ var ComplexExists = &entry.Def{
 		entry.Validates("project", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("ref", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("regexp", entry.Type(entry.ClassString), entry.Length(entry.LengthOpts{Max: regexpMaxLength})).AllowNil(),
-		entry.Validates("regexp", regexpSkip).If(regexpChecked),
+		entry.Validate(regexpValid),
 	},
 	Value: func(n *entry.Node) *tree.Node {
 		if n.Has("paths") {
