@@ -38,11 +38,15 @@ In `pipeline` mode the `inputs` of the `--context` file SHALL be the inputs of t
 - **THEN** the GitLab view holds `` `env` input: required value has not been provided `` (fixture `inputs/string-no-default-required`)
 
 ### Requirement: spec:include matches only local, remote and project
-`spec:include` SHALL accept only `local`, `file`, `remote`, `project`, `ref`, `integrity` and `cache`, and its locations SHALL go through the same normaliser, rules filter, location expander and variable expander as `include:`, then a matcher of `local`, `remote` and `project` only, with GitLab's header-include subkey message. Errors SHALL be reported as interpolation errors of the declaring file.
+`spec:include` SHALL accept only `local`, `file`, `remote`, `project`, `ref`, `integrity` and `cache`, and its locations SHALL go through the same normaliser, rules filter, location expander and variable expander as `include:`, then a matcher of `local`, `remote` and `project` only. Another key SHALL fail in the header entry, before the matcher. Errors SHALL be reported as interpolation errors of the declaring file.
 
 #### Scenario: Template subkey refused
-- **WHEN** `spec:include` holds `{template: Jobs/Build.gitlab-ci.yml}`
-- **THEN** the GitLab view holds an error naming the valid subkeys `` `local`, `remote`, `project` `` for header include (no recorded case: `header/spec-include-template` records `header:spec:include:include config contains unknown keys: template` instead)
+- **WHEN** `spec:include` holds `[{template: Bash.gitlab-ci.yml}]`
+- **THEN** the GitLab view holds an error ending in `header:spec:include:include config contains unknown keys: template` (fixture `header/spec-include-template`)
+
+#### Scenario: Accepted keys that no matcher takes
+- **WHEN** `spec:include` holds `[{file: a.yml}]`
+- **THEN** the GitLab view holds an error ending in ``does not have a valid subkey for header include. Valid subkeys are: `local`, `remote`, `project` `` (no recorded case)
 
 ### Requirement: A header include file holds only inputs
 An included header file SHALL be loaded but not include-expanded, and SHALL hold only the key `inputs`; other keys SHALL fail with ``Header include file `x` contains unknown keys: `` followed by Ruby's `Array#inspect` of the keys. Header include files SHALL count toward `ci_max_includes` and appear in the include graph and in `includes` metadata.

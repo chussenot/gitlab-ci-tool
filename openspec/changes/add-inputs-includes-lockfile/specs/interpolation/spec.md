@@ -54,11 +54,15 @@ Each input SHALL allow only the keys `default`, `description`, `options`, `regex
 - **THEN** the GitLab view holds the recorded mutually-exclusive-keys error (fixture `inputs/rules-default`)
 
 ### Requirement: Input types and their options are checked
-An input's `type` SHALL be `string` (the default), `number`, `boolean` or `array`; another type SHALL fail with GitLab's unknown-specification message. `options` on a boolean input and `regex` on a non-string input SHALL fail with GitLab's messages.
+An input's `type` SHALL be `string` (the default), `number`, `boolean` or `array`; another type SHALL fail in the header entry with `header:spec:inputs:<name> input type unknown value: <type>`. `options` on a boolean input and `regex` on a non-string input SHALL fail with GitLab's messages.
 
 #### Scenario: Unknown type
-- **WHEN** an input `x` declares `type: integer`
-- **THEN** the GitLab view holds ``unknown input specification for `x` (valid types: array, boolean, number, string)`` (no recorded case: `inputs/unknown-type` records `header:spec:inputs:x input type unknown value: object` instead)
+- **WHEN** an input `x` declares `type: object`
+- **THEN** the GitLab view holds an error ending in `header:spec:inputs:x input type unknown value: object` (fixture `inputs/unknown-type`)
+
+#### Scenario: Null type
+- **WHEN** an input `x` declares `type: null`
+- **THEN** the GitLab view holds an error ending in ``unknown input specification for `x` (valid types: array, boolean, number, string)`` (no recorded case)
 
 #### Scenario: Options on a boolean
 - **WHEN** an input `x` declares `type: boolean, options: [true]`
