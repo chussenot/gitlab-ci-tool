@@ -186,7 +186,12 @@ reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendmen
 branch or an unreleased tag) with the advisory `LINT010`
 ([ADR-0013](decisions/0013-component-version-resolution.md)). `lock`
 records a component read from the bundles of an instance, and reports it as not resolved when
-the instance does not say what it bundles (`gct-f1m.4`).
+the instance does not say what it bundles (`gct-f1m.4`). Two owner decisions of 2026-12-22
+amend this ([ADR-0013](decisions/0013-component-version-resolution.md), amendment). `lock`
+will resolve a floating version of a GitLab-maintained component from the instance's public
+bundle list (bead `gct-dzo`, not built yet). And a resource that was GitLab-maintained and no
+longer is can be locked at another version than GitLab uses, because no API shows its
+bundles: an accepted, documented limit.
 
 Slice 4 closed with four cases that stayed not checked as documented limits, not as later
 work (owner decisions, 2026-12-22, with beads `gct-f1m.13`, `gct-f1m.2` and `gct-wfs`). Two
@@ -198,9 +203,9 @@ and had no diff against it. This page said that deciding them needed a set of re
 evaluation model, a data-model change and an ADR. The context file decides them with less:
 `diffs` gives, for a ref as `compare_to` names it, the files changed since the merge base
 with it, or `null` when the ref does not resolve; a ref it does not list is not known, and
-the include is then left undecided (exit 2). That choice is written down as a proposed
-amendment to [ADR-0009](decisions/0009-scope-config-processing-vs-pipeline-simulation.md)
-for the owner to accept or reject (bead `gct-8ny`). Two limits remain:
+the include is then left undecided (exit 2). That choice is an amendment to
+[ADR-0009](decisions/0009-scope-config-processing-vs-pipeline-simulation.md), which the
+owner accepted on 2026-12-22 (bead `gct-8ny`). Two limits remain:
 
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
@@ -219,8 +224,11 @@ for the owner to accept or reject (bead `gct-8ny`). Two limits remain:
   recorded by `gct-k5b`: the CI Lint API answers HTTP 500 for each, a URL of exactly 15,000
   characters is fetched, and the seven `remote-url-*` cases with a definite error get the
   recorded message. The two cases `gct-tzt` added were compared the same way by its worker.
-  Whether the tool should report these as a certain error, as it does for a template name
-  that fails the path check (`INC022`), is an open owner decision (bead `gct-gs2`).
+  The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
+  GitLab crashes on as a certain error, as it already does for a template name that fails
+  the path check (`INC022`). That covers these 16 URLs and the ten configurations that join
+  a non-ASCII `!!binary` string with other non-ASCII text. Until it is built (bead `gct-q2z`)
+  they stay not checked, and this limit stands.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

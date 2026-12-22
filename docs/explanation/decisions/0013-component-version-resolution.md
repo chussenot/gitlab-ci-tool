@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0013: Resolve component versions as GitLab's code does at the pin, and lock the result
 
-- Status: accepted (2026-12-18, owner: option A)
+- Status: accepted (2026-12-18, owner: option A; amended 2026-12-22)
 - Date: 2026-12-18
 - Bead: gct-3i4 (slice 4). The owner decides; this record carries the evidence and a
   recommendation.
@@ -225,7 +225,7 @@ The probes as first planned:
 
 ### Bundle and catalog on the publishing instance (2026-12-22, gct-84x)
 
-*Experiment; `lock` is unchanged. Changing it needs the owner's decision.*
+*Experiment; `lock` is unchanged. The owner decided on it on 2026-12-22: see the [amendment](#amendment-2026-12-22-floating-versions-from-the-bundle-list-and-one-accepted-limit-accepted-owner).*
 
 Question: on the instance that publishes a GitLab-maintained resource, can `lock` resolve
 `~latest` and partial versions through the catalog when `ci_catalog_bundled_components` is
@@ -414,3 +414,30 @@ The `gitlab` source implements the three-step lookup and records the step that m
 research/includes.md §6.2 and §11 point here. The tier-2 probes were run on 2026-12-18 and
 are recorded under "What was observed"; they are kept as recorded-shape tests rather than
 compatibility cases, which cannot express them.
+
+## Amendment 2026-12-22: floating versions from the bundle list, and one accepted limit (accepted, owner)
+
+Two owner decisions on what the experiment of 2026-12-22 found (beads `gct-3vr`, `gct-6k6`).
+
+**1. `lock` resolves a floating version of a GitLab-maintained component from the public
+bundle list.** The rule is the four steps recommended above. It applies only to a
+`GITLAB_MAINTAINED` resource whose project is public, addressed by the project's current
+path. B is the highest version in `GET /ci/catalog/bundled_components` that matches the
+request, prereleases excluded, and C the catalog's, selected the same way. When B exists and
+is equal to or higher than C, `lock` records the bundle's content and SHA. Otherwise the
+component stays not resolved (exit 2), and resolution through the catalog alone stays
+refused. For these components this replaces the refusal that applied whenever the instance
+did not say what it bundles. The residual risk is accepted: a version whose release was
+deleted, whose bundle has no digest and which is higher than B, is missed. Not built yet:
+bead `gct-dzo`, with the observed states of the tables above as recorded-shape tests.
+
+**2. A resource that was GitLab-maintained and no longer is, is a documented limit.** It
+keeps its bundles when it is set back to unverified, removed from the catalog, renamed, made
+private or deleted, GitLab still reads them, and no API shows them while
+`ci_catalog_bundled_components` is off. `lock` takes a resource that is not GitLab-maintained
+as never bundled, so for such a resource it records what the catalog says and exits 0, which
+can be another version than GitLab uses (the wrong lock described above). The state cannot
+be detected, and the alternative, refusing every floating component version on an instance
+whose flag is off, would make `lock` unusable for them on gitlab.com. The owner accepts the
+wrong result as a limit; the [CLI reference](../../reference/cli.md#lock) states the
+assumption.

@@ -126,6 +126,11 @@ const maintainedQuery = `query($fullPath: ID!) {
 // from GraphQL while it is off. So for such a resource, unless the flag is
 // known to be on, only the REST API can show a hit, for one exact version,
 // and nothing can show a miss. It returns nil, nil when there is no bundle.
+//
+// A resource of another level is taken as never bundled. That is wrong for one
+// that lost the GitLab-maintained level: it keeps its bundles, GitLab reads
+// them, and no API shows them, so the catalog's answer is locked instead. The
+// owner accepted this as a limit (ADR-0013, amendment of 2026-12-22).
 func (g *gitLab) hiddenBundle(ctx context.Context, project, path, name, ref string) (*lock.Resolution, error) {
 	latest := latestRef(ref)
 	if _, _, ok := parseSemver(ref); !ok && !latest {

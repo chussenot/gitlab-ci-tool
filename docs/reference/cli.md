@@ -285,8 +285,12 @@ the instance bundles:
 | The instance lists the version but does not serve its content, or serves a bundle in another format or with another digest | The content is unknown |
 | The bundled component includes other files (`include: local`) and the token's user cannot read the same files in the project at the bundle's commit | The lockfile pins those files as files of the project |
 
-A component that is not GitLab-maintained is taken as never bundled. A project that lost
-that level keeps its bundles, which `lock` misses if the instance does not list them.
+A component that is not GitLab-maintained is taken as never bundled. That assumption is
+wrong for a project that lost that level: it keeps its bundles, GitLab still reads them, and
+no API shows them while the instance does not list its bundles. `lock` then records what the
+catalog says and exits 0, which can be another version than GitLab uses. It is an accepted
+limit ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md), amendment
+of 2026-12-22).
 
 ## diff
 

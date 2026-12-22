@@ -47,19 +47,19 @@ included or excluded", which belongs to pipeline *creation*.
   context the user controls, or that the tool records from a real pipeline.
 - The evaluation context schema is a public, versioned contract.
 
-## Amendment 2026-12-22: what the context file holds, and what a missing fact means (proposed, bead gct-8ny)
+## Amendment 2026-12-22: what the context file holds, and what a missing fact means (accepted, owner)
 
 Slice 4 closed with two cases it could not decide, both about `changes:compare_to`, and the
 [implementation plan](../implementation-plan.md) said that deciding them needed "a set of
 refs in the evaluation model, which is a data-model change and an ADR". The slice 5 design
 (`openspec/changes/add-pipeline-simulation/design.md`, D2, D3 and D5) decides them without a
 set of refs, and says that no ADR is needed because the schema keeps its version. The
-implementation (bead `gct-0uw`) is on the pull request branch ahead of this decision. This
-amendment writes down what was decided, so that the owner accepts or rejects it before the
-format is released. The format itself is in the
+implementation (bead `gct-0uw`) landed on the pull request branch ahead of this decision.
+This amendment wrote down what it had decided, and the owner accepted it on 2026-12-22 (bead
+`gct-8ny`), before the format is released. The format itself is in the
 [CLI reference](../../reference/cli.md#context-file).
 
-Proposed:
+Decision:
 
 - **The schema stays `gitlab-ci-tool/context/v1`.** Every addition is optional, and a file
   written for slice 4 keeps its meaning: without a `pipeline`, a variable nothing sets is
@@ -94,7 +94,5 @@ Proposed:
 
 - The two slice 4 limits are compared with GitLab's recordings and pass.
 - A released context format is a public contract: a field can be added later, not changed.
-  If the owner rejects the shape of a field, the rework is in `internal/evalctx` and the
-  reference page, before the next release.
 - Until `simulate` exists, only include locations, `include:rules` and `expand_vars` read
   these facts.

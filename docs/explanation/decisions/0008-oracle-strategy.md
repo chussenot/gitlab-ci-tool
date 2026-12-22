@@ -99,9 +99,12 @@ How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository
   ([ADR-0007](0007-pin-upstream-gitlab-version.md)): update it with the tag.
 - Scheduled and manual workflows run from the repository's default branch only.
 
-## Amendment 2026-12-22: O4 is recorded outside Rails and calibrated on a real GitLab (proposed, bead gct-djd)
+## Amendment 2026-12-22: O4 is recorded outside Rails and calibrated on a real GitLab (accepted, owner)
 
-**Proposed; the owner decides.** Nothing below is built except the two prototypes in
+**Accepted by the owner on 2026-12-22** (bead `gct-ojw`): the decision below, calibration
+through `gitlab-rails runner` although it is an internal interface of GitLab, the shape of a
+recorded case, and what stays Partial. The recorder is bead `gct-djd`; until it lands,
+nothing below is built except the two prototypes in
 [`tools/oracle/spike-o4`](../../../tools/oracle/spike-o4/README.md).
 
 O4 is what a pipeline would create: the outcome, the jobs, each job's `when`
@@ -143,7 +146,7 @@ The [side-by-side table](../../../tools/oracle/spike-o4/results.md) has every an
   set in a created one (`lib/gitlab/ci/pipeline/chain/seed.rb:26`), so a rule that tests it is
   answered wrongly by A, `lint` and `service` alike.
 
-### Proposed decision
+### Decision
 
 1. **Route A records O4**, into the committed fixtures, with the recorder and the Rubies tier 1
    has.
@@ -202,7 +205,8 @@ tried" says what it would take.
 - a rule that reads `CI_PIPELINE_IID`, or a predefined variable no context decides (the three
   above): the tool should call them not determined;
 - merged results pipelines and Premium-only variable scopes, until a licensed instance
-  calibrates them: route A alone would answer, uncalibrated;
+  calibrates them: route A alone would answer, uncalibrated. The owner accepted that they
+  stay Partial unless such an instance is provided;
 - `chat`, until the context names the command;
 - what the nine steps leave out: `[skip ci]`, permissions, rate and size limits, external
   validation, EE policies. A real GitLab may refuse a pipeline that O4 says is created.
