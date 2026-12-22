@@ -133,6 +133,10 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
 from the table, or, outside `source` and `cli`, imports `os`, `os/exec`, `net` or `net/*` in a
 non-test file. A new package is added to the table in the same commit that creates it.
 
+The same package checks that every file of `.github/workflows/` is valid YAML with `jobs`: GitHub
+never runs a workflow it cannot parse, and says so only on its own pages. It does not check
+the workflow syntax itself.
+
 ## Repository layout
 
 | Path | Contains |
