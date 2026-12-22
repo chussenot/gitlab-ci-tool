@@ -47,6 +47,11 @@ module Mining
   ROOT_DEFAULTS = %w[image services before_script after_script cache].freeze
   RESERVED_ROOT = %w[default include inherit stages variables workflow spec].freeze
 
+  # `source:` of a case of the seed table, and of any case `mine` generates: it rewrites
+  # those and deletes the stale ones. Every other case of the directory is somebody's own.
+  SEED_SOURCE = 'corpus:tools/oracle/lib/mining_seeds.rb'
+  GENERATED = /^source: (spec-mined:|#{Regexp.escape(SEED_SOURCE)}$)/
+
   Candidate = Struct.new(:yaml, :features, :description, :source, :target, keyword_init: true)
 
   # ---- recording ------------------------------------------------------------------
@@ -298,10 +303,11 @@ module Mining
     "spec-mined:#{rel}:#{example.line}"
   end
 
-  # Every candidate of the recorded store, de-duplicated by content (first wins).
+  # The seed cases, then every candidate of the recorded store, de-duplicated by content
+  # (first wins; two seeds may share a configuration).
   def self.candidates
-    seen = {}
-    out = []
+    out = seed_candidates
+    seen = out.to_h { |c| [c.yaml, true] }
     add = lambda do |yaml, features, example, target|
       next if yaml.nil? || yaml.lines.any? { |l| l.match?(/\A-- .+ --\s*\z/) }
 
@@ -343,14 +349,13 @@ module Mining
       end
       add.call(content.end_with?("\n") || content.empty? ? content : "#{content}\n", verdict.features, example, 'YamlProcessor')
     end
-    seed_candidates.each { |c| out << c }
     [out, skipped]
   end
 
   def self.seed_candidates
     MiningSeeds::ALL.map do |ids, description, yaml|
       features = ids.map { |i| %w[inherit default.inheritance].include?(i) ? i : "#{CORE_PREFIX}.#{i}" } + [CORE_PREFIX]
-      Candidate.new(yaml: yaml, features: features, description: description, source: 'hand-written', target: 'seed')
+      Candidate.new(yaml: yaml, features: features, description: description, source: SEED_SOURCE, target: 'seed')
     end
   end
 
@@ -368,7 +373,7 @@ module Mining
     LOGIC.filter_map { |re, id| id if errors.any? { |e| e.match?(re) } }
   end
 
-  # Re-tags the recorded archives whose errors are logical ones; returns {path => ids}.
+  # Re-tags the newly recorded archives whose errors are logical ones; returns {path => ids}.
   def self.retag!(paths)
     moved = {}
     paths.each do |path|
@@ -407,17 +412,47 @@ module Mining
     end
   end
 
-  # The cases of dir that a run which wrote `keep` deletes: mined ones it did not
+  # The cases of dir that a run which wrote `keep` deletes: generated ones it did not
   # regenerate. The directory also holds hand-written cases, which are never stale.
   def self.stale(dir, keep)
     (Dir.glob(File.join(dir, '*.txtar')) - keep).select do |path|
-      Txtar.parse(File.binread(path)).comment.match?(/^source: spec-mined:/)
+      Txtar.parse(File.binread(path)).comment.match?(GENERATED)
     end
   end
 
+  # Writes a candidate into dir and returns its path. A configuration that already has a
+  # case keeps that case's file name, `features:` line and recordings: the ids are curated
+  # once the case exists (`expr`, `normalize.*`: what the engine was blocked on), and
+  # `oracle record` leaves recorded_at alone when GitLab's answer did not change.
+  def self.write(dir, candidate)
+    path = path_in(dir, candidate)
+    text = archive(candidate)
+    if File.exist?(path)
+      old = Txtar.parse(File.binread(path))
+      fresh = Txtar.parse(text)
+      comment = fresh.comment.sub(/^features: .*$/) { old.comment[/^features: .*$/] }
+      expected = old.files.select { |n, _| n.start_with?('expected/') }
+      text = Txtar.format(Txtar::Archive.new(comment, expected.reduce(fresh.files) { |fs, m| Txtar.append(fs, m) }))
+    end
+    File.binwrite(path, text)
+    path
+  end
+
+  # The file of a candidate: the generated case with the same content hash, whatever
+  # feature id its name was made from, else a new name.
+  def self.path_in(dir, candidate)
+    path = File.join(dir, "#{slug(candidate)}.txtar")
+    return path if File.exist?(path)
+
+    same = Dir.glob(File.join(dir, "*-#{content_hash(candidate.yaml)}.txtar")).sort
+    same.find { |p| Txtar.parse(File.binread(p)).comment.match?(GENERATED) } || path
+  end
+
+  def self.content_hash(yaml) = Digest::SHA256.hexdigest(yaml)[0, 8]
+
   def self.slug(candidate)
     primary = candidate.features.find { |f| f.start_with?("#{CORE_PREFIX}.") }&.delete_prefix("#{CORE_PREFIX}.") || candidate.features.first
-    "#{primary.tr('.', '-')}-#{Digest::SHA256.hexdigest(candidate.yaml)[0, 8]}"
+    "#{primary.tr('.', '-')}-#{content_hash(candidate.yaml)}"
   end
 
   def self.archive(candidate)

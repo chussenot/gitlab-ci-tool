@@ -1,7 +1,7 @@
 needs must be an array.
 area: keywords
 features: [keyword.core.needs, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

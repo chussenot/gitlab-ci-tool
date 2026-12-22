@@ -1,7 +1,7 @@
 tags must be an array of strings.
 area: keywords
 features: [keyword.core.tags, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

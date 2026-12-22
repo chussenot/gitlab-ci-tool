@@ -1,7 +1,7 @@
 A configuration with no job is an error.
 area: keywords
 features: [keyword.core.root, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --
