@@ -82,14 +82,14 @@ A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote fil
 - **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` failed integrity check!`` and `check` exits 1 (fixture `include/remote-integrity-mismatch`)
 
 ### Requirement: component includes need a project context
-A `component:` location SHALL be a string; outside a project context (inside a remote or template file) it SHALL fail with `Unable to use components outside of a project context`. A bundled component SHALL be a `TOOL`.
+A `component:` location SHALL be a string; outside a project context (inside a remote or template file) it SHALL fail with `Unable to use components outside of a project context`.
 
 #### Scenario: Component inside a remote file
 - **WHEN** a locked remote file includes a component
 - **THEN** the GitLab view holds `Unable to use components outside of a project context` (fixture `include/remote-component`)
 
 ### Requirement: component includes read the locked resolution
-A component address SHALL be resolved only by `lock`, following the code at the pin (catalog version, then release tag, then any ref; see bead `gct-3i4`). `check` SHALL read the entry's project, SHA, template path, version and reference; a recorded failure SHALL give the message GitLab gave, as recorded. Nested `local:` includes SHALL resolve in the component's project at its SHA.
+A component address SHALL be resolved only by `lock`, following the code at the pin (bundled component, then catalog version, then release tag, then any ref; see bead `gct-3i4`). `check` SHALL read the entry's project, SHA, template path, version and reference; a recorded failure SHALL give the message GitLab gave, as recorded. Nested `local:` includes SHALL resolve in the component's project at its SHA.
 
 #### Scenario: Component from the lock
 - **WHEN** the entry includes `{component: $CI_SERVER_FQDN/group/comp/build@1.2}` and the lock resolves it to version `1.2.3` at a SHA

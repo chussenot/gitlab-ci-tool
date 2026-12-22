@@ -153,7 +153,8 @@ func TestLockExitCodes(t *testing.T) {
 		want string
 	}{
 		{"empty token-env", templateCI, []string{"lock", "--token-env", ""}, 3, "--token-env"},
-		{"json", templateCI, []string{"lock", "--format", "json"}, 3, `--format "json"`},
+		{"dot", templateCI, []string{"lock", "--format", "dot"}, 3, `--format "dot"`},
+		{"syntax error, json", "build: [\n", []string{"lock", "--format", "json"}, 1, `"summary": "not written: the configuration has an error"`},
 		{"syntax error", "build: [\n", []string{"lock"}, 1, "not written"},
 		{"remote include", "include: https://example.com/ci.yml\nbuild:\n  script: echo\n", []string{"lock"}, 2, "0 entries"},
 	} {

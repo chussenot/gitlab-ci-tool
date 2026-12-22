@@ -74,13 +74,17 @@ anyone.
 | `remote` | URL | `url` | `url` | The response body | `http-status` (`failure.status`: the 4xx code, not 408, 425 or 429), `empty-response` |
 | `project-file` | `<project>@<ref>:<file>` | `project` (downcased), `ref` (as written, `HEAD` when absent), `file` (leading slashes removed) | `project`, `sha`, `file` | The file's bytes | `project-not-found`, `ref-not-found`, `file-not-found`, `file-empty` |
 | `project-tree` | `<project>@<ref>` | `project`, `ref` | `project`, `sha` | The tree's blob paths, sorted bytewise, one per line | `project-not-found`, `ref-not-found` |
-| `component` | The expanded address | `address` | `project`, `sha`, `path`, `name`, `version` (empty unless a catalog release), `reference` (the text after `@`), `step` | The template file | `component-error` (`failure.message`: GitLab's text after ``Component '<address>' - ``) |
+| `component` | The expanded address | `address` | `project`, `sha`, `path`, `name`, `version` (empty unless a catalog release or a bundled version), `reference` (the text after `@`), `step` | The template file | `component-error` (`failure.message`: GitLab's text after ``Component '<address>' - ``) |
 | `template` | Template name | `name` | `name`, `path` (in the bundle), `gitlab_version` | The bundled file | None: a template not in the bundle is not locked |
 
 A `project-tree` entry is written when a file of another project includes a wildcard path.
 A component's `step` is the step of [ADR-0013](../explanation/decisions/0013-component-version-resolution.md)
-that gave its SHA: `catalog` (a published catalog version), `release` (a release whose tag is
-the reference) or `ref` (a branch, tag or SHA). Templates are read from the bundle whether or
+that gave its SHA: `bundle` (a GitLab-maintained component bundled with the instance),
+`catalog` (a published catalog version), `release` (a release whose tag is the reference) or
+`ref` (a branch, tag or SHA). With `bundle`, `project` is the path as the address writes it,
+`version` is the bundled version, and GitLab makes no `download_code` check although
+`assumptions` lists it; the files the component includes are `project-file` entries at its
+SHA. Templates are read from the bundle whether or
 not they are locked; their entry only detects drift.
 
 Example, a remote include:

@@ -1,0 +1,135 @@
+$ gitlab-ci-tool lock --allow-network --format json
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "lock",
+  "data": {
+    "exit_code": 2,
+    "lockfile": ".gitlab-ci-tool.lock",
+    "written": true,
+    "summary": "1 entries, written",
+    "added": [
+      "remote https://example.com/ci.yml"
+    ],
+    "updated": [],
+    "kept": [],
+    "pruned": [],
+    "dropped": [],
+    "unresolved": [
+      {
+        "key": "remote https://example.com/busy.yml",
+        "code": "SRC013",
+        "reason": "could not be resolved, nothing was locked: HTTP 429"
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "SRC013",
+      "severity": "error",
+      "stage": "included",
+      "message": "remote https://example.com/busy.yml: could not be resolved, nothing was locked: HTTP 429 (include chain: .gitlab-ci.yml → https://example.com/busy.yml)",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 52}, "end": {"line": 4, "col": 1, "offset": 89}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci.yml"
+      },
+      "digest": "sha256:fe6ff0aac85b90a7b4206f13788bae9416afe146b72ce182b8e93f41d1c61f3e",
+      "size": 120,
+      "assumptions": [],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:3:5: error SRC007: remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → https://example.com/ci.yml (include[0], line 2)
+  → remote: https://example.com/busy.yml (include[1], line 3) not followed: remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)
+--- stderr ---
+.gitlab-ci.yml:3:5: error SRC007: remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)
+$ gitlab-ci-tool lock --format json
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "lock",
+  "data": {
+    "exit_code": 2,
+    "lockfile": ".gitlab-ci-tool.lock",
+    "written": false,
+    "summary": "not written: 1 requests could not be resolved; the existing entries and store objects are kept",
+    "added": [],
+    "updated": [],
+    "kept": [
+      "remote https://example.com/ci.yml"
+    ],
+    "pruned": [],
+    "dropped": [],
+    "unresolved": [
+      {
+        "key": "remote https://example.com/busy.yml",
+        "code": "SRC012",
+        "reason": "not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network"
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "SRC012",
+      "severity": "error",
+      "stage": "included",
+      "message": "remote https://example.com/busy.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 3, "col": 5, "offset": 52}, "end": {"line": 4, "col": 1, "offset": 89}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

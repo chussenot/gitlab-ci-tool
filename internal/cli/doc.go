@@ -17,7 +17,9 @@
 //	where-used  what a source line contributes to
 //	check     both diagnostic views; valid only when every check ran
 //	version   the tool and pinned GitLab versions
-//	diff, lock, simulate  not implemented in this slice (exit 3)
+//	lock      pin the external includes in the lockfile
+//	diff      two composed configurations, compared
+//	simulate  not implemented in this slice (exit 3)
 //
 // # Output and exit codes
 //

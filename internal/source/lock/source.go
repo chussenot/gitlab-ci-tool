@@ -285,6 +285,9 @@ func templateResolution(req Request) (*Resolution, error) {
 // Unresolved is the number of requests that ended in an error.
 func (s *Session) Unresolved() int { return len(s.errs) }
 
+// Errors are the requests that ended in an error, by key.
+func (s *Session) Errors() map[string]error { return s.errs }
+
 // Failures is the number of failure outcomes served.
 func (s *Session) Failures() int { return s.failures }
 

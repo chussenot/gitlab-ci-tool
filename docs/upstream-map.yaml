@@ -669,8 +669,16 @@ entries:
         lines: 112-121
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 123-203
+  - go: internal/source/online/bundle.go
+    note: "InstancePath#fetch_bundled_content through GraphQL (the versions) and the bundled components REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
+    upstream:
+      - path: lib/gitlab/ci/components/instance_path.rb
+      - path: app/models/ci/catalog/bundled_resource.rb
+      - path: app/models/ci/catalog/bundled_resources/version.rb
+      - path: lib/gitlab/ci/catalog/bundle/format.rb
+      - path: lib/api/ci/catalog.rb
   - go: internal/source/online/gitlab.go
-    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly; bundled components are not resolved"
+    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly"
     upstream:
       - path: lib/gitlab/ci/components/instance_path.rb
       - path: lib/gitlab/ci/config/external/file/project.rb
