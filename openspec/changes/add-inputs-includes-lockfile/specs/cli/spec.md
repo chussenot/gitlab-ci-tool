@@ -43,7 +43,7 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **THEN** `data.added` holds the other's key, `data.unresolved` holds its key with `SRC013`, `data.written` is `true` and `lock` exits 2 (golden `lock-json`)
 
 ### Requirement: includes prints the include graph with every edge's source
-`includes` SHALL print the documents and include edges in GitLab's processing order, with each edge's including file, position, index and type, as `--format tree` (default), `dot` or `json`. Each edge SHALL show its location as written and as expanded, its inputs, and where its content came from: the working tree, the template bundle, or the lock entry's key.
+`includes` SHALL print the documents and include edges in GitLab's processing order, with each edge's including file, position, index and type, as `--format tree` (default), `dot` or `json`. A followed edge SHALL name the document it loaded by its source: a path, a template name, a URL, a project file or a component address.
 
 #### Scenario: Three-file example as a tree
 - **WHEN** `includes` runs on the three-file example
@@ -51,7 +51,11 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 
 #### Scenario: Locked include
 - **WHEN** the entry includes a locked remote file
-- **THEN** the graph shows the edge with the lock entry's key and digest (no recorded case)
+- **THEN** the graph shows the edge to a document named by the file's URL; the lock entry's key and digest stay in the lockfile (golden `lock-remote`)
+
+#### Scenario: Edge details in JSON
+- **WHEN** `includes --format json` runs
+- **THEN** each edge holds its expanded location, the location as written when expansion changed it, its inputs, and the assumptions and resolved fields of its lock entry (goldens `includes-expanded-location`, `includes-inputs-json`, `lock-includes-json`)
 
 ### Requirement: includes shows skipped and unfollowed edges
 An edge dropped by `include:rules` SHALL appear as skipped with the rule that dropped it; an edge not followed SHALL appear with the reason of its `SRC` or `TOOL` diagnostic.
