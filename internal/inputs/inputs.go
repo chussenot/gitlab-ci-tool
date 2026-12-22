@@ -560,6 +560,13 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 	if !truthy(allowed) || !truthy(v) {
 		return nil
 	}
+	if it.typ == "array" && !isKind(v, tree.KindSeq) {
+		return nil
+	}
+	if !isKind(allowed, tree.KindSeq) {
+		// Only a spec:include file, which no header checked, has them.
+		return &Unsure{Feature: "inputs.types", What: "input `options` that are not an array", Span: spanOf(allowed)}
+	}
 	opts := allowed.ItemSlice()
 	switch it.typ {
 	case "string":
@@ -586,9 +593,6 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 		}
 		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of the allowed options", s), raw)
 	case "array":
-		if !isKind(v, tree.KindSeq) {
-			return nil
-		}
 		invalid := ArrayMinus(v.ItemSlice(), opts)
 		if len(invalid) == 0 {
 			return nil
