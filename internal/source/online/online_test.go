@@ -183,7 +183,11 @@ type fakeGitLab struct {
 	routes  map[string]string
 	graphql func(vars map[string]any) string
 	bundle  string
-	tokens  []string
+	// bundleVersions are the versions of bundle, one page each, highest
+	// first; maintained answers hiddenBundle's query.
+	bundleVersions []string
+	maintained     string
+	tokens         []string
 }
 
 func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -200,7 +204,15 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if body.Variables["serverFqdn"] != fqdn {
 				f.t.Errorf("bundle query for server %v", body.Variables["serverFqdn"])
 			}
+			if strings.Contains(body.Query, "versions(") {
+				fmt.Fprint(w, f.bundlePage(body.Variables))
+				return
+			}
 			fmt.Fprint(w, cmp.Or(f.bundle, gqlNoBundle))
+			return
+		}
+		if strings.Contains(body.Query, "verificationLevel") {
+			fmt.Fprint(w, cmp.Or(f.maintained, `{"data":{"ciCatalogResource":{"verificationLevel":"UNVERIFIED"},"metadata":{"featureFlags":[]}}}`))
 			return
 		}
 		if f.graphql == nil {
@@ -420,17 +432,12 @@ func TestComponent(t *testing.T) {
 
 	// What GitLab answers depends on what the token's user cannot see: a
 	// project it cannot see (or that does not exist), a repository it cannot
-	// read, a bundled component.
+	// read.
 	for _, address := range []string{"gitlab.example/nobody/lib/build@r1", "gitlab.example/group/guest/build@r1"} {
 		if _, err := s.Resolve(context.Background(), lock.Component(address)); err == nil || !strings.Contains(err.Error(), msgDenied) {
 			t.Errorf("%s: %v, want an error naming both answers", address, err)
 		}
 	}
-	f.bundle = `{"data":{"ciCatalogBundledResource":{"fullPath":"group/lib"}}}`
-	if _, err := s.Resolve(context.Background(), lock.Component("gitlab.example/group/lib/build@r1")); err == nil || !strings.Contains(err.Error(), "bundled") {
-		t.Errorf("a bundled component: %v, want an error", err)
-	}
-	f.bundle = ""
 
 	f.graphql = catalog("v1.0.0", "1.2.0", "1.10.0-rc.1", "2.0.0")
 	for _, tc := range []struct{ ref, version, sha string }{

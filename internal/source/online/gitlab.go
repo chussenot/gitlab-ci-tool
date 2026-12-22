@@ -268,8 +268,8 @@ var shorthand = regexp.MustCompile(`(?m)^\d+(\.\d+)?$`)
 //
 // GitLab finds the project and the SHA without a permission check and checks
 // download_code only then, so for a project the token's user cannot read
-// its answer depends on what that user cannot see: such a component, and a
-// bundled one, is an error (unresolved), never a guessed message.
+// its answer depends on what that user cannot see: such a component is an
+// error (unresolved), never a guessed message.
 func (g *gitLab) component(ctx context.Context, address string) (*lock.Resolution, error) {
 	res, err := g.componentAt(ctx, address)
 	if errors.Is(err, errForbidden) {
@@ -298,8 +298,9 @@ func (g *gitLab) componentAt(ctx context.Context, address string) (*lock.Resolut
 	}
 	path := instance[:i]
 	name := strings.TrimPrefix(strings.TrimPrefix(instance, path), "/")
-	if err := g.bundled(ctx, path); err != nil {
-		return nil, err
+	res, listed, err := g.bundled(ctx, path, name, ref)
+	if res != nil || err != nil {
+		return res, err
 	}
 	p, err := g.project(ctx, path)
 	if err != nil {
@@ -311,6 +312,11 @@ func (g *gitLab) componentAt(ctx context.Context, address string) (*lock.Resolut
 	catalog, version, sha, err := g.catalogVersion(ctx, p.Path, ref)
 	if err != nil {
 		return nil, err
+	}
+	if catalog && !listed {
+		if res, err := g.hiddenBundle(ctx, p.Path, path, name, ref); res != nil || err != nil {
+			return res, err
+		}
 	}
 	step := "catalog"
 	if sha == "" {
@@ -389,7 +395,7 @@ type catalogNode struct {
 // version without a prerelease (of that major[.minor]); anything else the
 // version whose release tag is ref.
 func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool, string, string, error) {
-	latest := ref == "~latest" || shorthand.MatchString(ref)
+	latest := latestRef(ref)
 	var name any
 	if !latest {
 		name = ref
@@ -429,6 +435,24 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 		}
 		after = v.PageInfo.EndCursor
 	}
+	best := bestVersion(nodes, ref, latest)
+	if best == nil {
+		return true, "", "", nil
+	}
+	if best.Commit == nil || best.Commit.SHA == "" {
+		return true, "", "", fmt.Errorf("catalog version %s has no commit", best.Name)
+	}
+	return true, best.Name, best.Commit.SHA, nil
+}
+
+// latestRef reports a reference that selects the latest matching version:
+// ~latest or a partial version (InstancePath#version_match).
+func latestRef(ref string) bool { return ref == "~latest" || shorthand.MatchString(ref) }
+
+// bestVersion is the version ref selects among nodes, nil when none: with
+// latest the highest without a prerelease (of that major[.minor]), else the
+// first, the nodes being already filtered by name.
+func bestVersion(nodes []catalogNode, ref string, latest bool) *catalogNode {
 	var best *catalogNode
 	var bestV [3]int
 	for i := range nodes {
@@ -456,13 +480,7 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 			best, bestV = n, v
 		}
 	}
-	if best == nil {
-		return true, "", "", nil
-	}
-	if best.Commit == nil || best.Commit.SHA == "" {
-		return true, "", "", fmt.Errorf("catalog version %s has no commit", best.Name)
-	}
-	return true, best.Name, best.Commit.SHA, nil
+	return best
 }
 
 type gqlError struct {
@@ -479,36 +497,6 @@ func unavailable(errs []gqlError, field string) bool {
 		}
 	}
 	return true
-}
-
-// bundleQuery is Ci::Catalog::BundledResource.find_bundled_resource. The
-// field answers null while the ci_catalog_bundled_components flag is off
-// (its default at the pin), when the table is empty unless bundles were
-// synced.
-const bundleQuery = `query($serverFqdn: String!, $fullPath: ID!) {
-  ciCatalogBundledResource(serverFqdn: $serverFqdn, fullPath: $fullPath) { fullPath }
-}`
-
-// bundled refuses a path that names a bundled resource of this instance:
-// GitLab reads it from the bundle before any project, which lock does not
-// reproduce.
-func (g *gitLab) bundled(ctx context.Context, path string) error {
-	var out struct {
-		Data struct {
-			Resource *struct{} `json:"ciCatalogBundledResource"`
-		} `json:"data"`
-		Errors []gqlError `json:"errors"`
-	}
-	if err := g.graphql(ctx, bundleQuery, map[string]any{"serverFqdn": g.fqdn, "fullPath": path}, &out); err != nil {
-		return err
-	}
-	switch {
-	case len(out.Errors) > 0:
-		return fmt.Errorf("GraphQL: %s", out.Errors[0].Message)
-	case out.Data.Resource != nil:
-		return fmt.Errorf("%s is a GitLab-maintained bundled component on this instance, which lock does not resolve", path)
-	}
-	return nil
 }
 
 func (g *gitLab) graphql(ctx context.Context, query string, vars map[string]any, out any) error {

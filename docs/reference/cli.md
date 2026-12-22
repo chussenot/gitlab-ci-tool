@@ -176,10 +176,23 @@ are not used.
 A component is resolved as the token's user, in GitLab's order
 ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's
 answer depends on what that user cannot see (a project it cannot see or whose code it
-cannot read, which the API does not tell from a missing project) or the path names a
-GitLab-maintained bundled component, the component is a `SRC013` error, not a guessed
-entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
+cannot read, which the API does not tell from a missing project), the component is a
+`SRC013` error, not a guessed entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
 `check` as the advisory `LINT010`.
+
+GitLab reads a GitLab-maintained component from the bundles its instance holds before it
+looks at the project. `lock` does the same and records the entry with step `bundle`; `check`
+then reads it offline like any other. It is a `SRC013` error when `lock` cannot tell what
+the instance bundles:
+
+| Case | Why |
+|---|---|
+| The instance does not list its bundles (its `ci_catalog_bundled_components` feature flag is off, the default, or not readable), the component is GitLab-maintained, and VERSION is `~latest` or partial, or an exact version the bundled components API does not serve | GitLab may read the bundle or the project. An exact version the API serves is locked |
+| The instance lists the version but does not serve its content, or serves a bundle in another format or with another digest | The content is unknown |
+| The bundled component includes other files (`include: local`) and the token's user cannot read the same files in the project at the bundle's commit | The lockfile pins those files as files of the project |
+
+A component that is not GitLab-maintained is taken as never bundled. A project that lost
+that level keeps its bundles, which `lock` misses if the instance does not list them.
 
 ## diff
 

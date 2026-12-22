@@ -184,9 +184,9 @@ An include whose location uses a masked variable is never requested nor locked, 
 reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted
 2026-12-22). `check` reports a floating component reference (`~latest`, a partial version, a
 branch or an unreleased tag) with the advisory `LINT010`
-([ADR-0013](decisions/0013-component-version-resolution.md)). Not built yet:
-`lock --format json` and a hit on the components an instance bundles (`gct-f1m.4`; `lock`
-reports such a path as not resolved).
+([ADR-0013](decisions/0013-component-version-resolution.md)). `lock`
+records a component read from the bundles of an instance, and reports it as not resolved when
+the instance does not say what it bundles (`gct-f1m.4`).
 
 Slice 4 closes with two cases that stay not checked as documented limits, not as later work
 (owner decision, 2026-12-22, bead `gct-f1m.13`):

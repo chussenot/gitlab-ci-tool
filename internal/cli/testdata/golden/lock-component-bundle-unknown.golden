@@ -1,0 +1,40 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 0 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC013: component gitlab.com/components/hidden/scan@~latest: could not be resolved, nothing was locked: components/hidden is a GitLab-maintained component, which GitLab reads from the instance's bundles when they hold the version; the instance does not say which they hold (its ci_catalog_bundled_components feature flag is off or not readable), so nothing is recorded (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": []
+}
+$ gitlab-ci-tool check
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error SRC007: component gitlab.com/components/hidden/scan@~latest: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - component gitlab.com/components/hidden/scan@~latest: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → component: gitlab.com/components/hidden/scan@~latest (include[0], line 2) not followed: component gitlab.com/components/hidden/scan@~latest: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC007: component gitlab.com/components/hidden/scan@~latest: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)

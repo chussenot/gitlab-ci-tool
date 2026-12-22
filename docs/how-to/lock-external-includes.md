@@ -84,6 +84,12 @@ the token's user. Without a token, a project the anonymous request cannot see is
 unresolved (`SRC013`) rather than locked as not found, since the pipeline's user may see it. For an instance on a private or loopback address, add
 `--allow-private-network`. `lock` uses no proxy.
 
+GitLab may read a GitLab-maintained component (`gitlab.com/components/…`) from a bundle its
+instance holds, not from the project. When the instance does not say which versions it
+bundles, `lock` leaves `~latest` and partial versions of such a component unresolved
+(`SRC013`): write an exact version (`@1.2.3`), which it can look up. The cases are in
+[Command line](../reference/cli.md#lock).
+
 ## Check in CI
 
 Run `check` with `--locked` in the pipeline, with the `--context` given to `lock`, if any:
