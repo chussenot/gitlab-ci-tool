@@ -127,11 +127,13 @@ their JSON types (a number stays a number); `--mode lint` ignores them, as CI Li
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
 is reported not checked (`TOOL001`, feature `include.masked-variable`, exit 2), named as
-written; a local include still resolves, and every name the tool prints for it (messages,
-`includes`, `dump --provenance`) is the location expanded with the masked value in GitLab's
-`MaskSecret` form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked
-variable names each file it matched by that pattern; `where-used` still finds such a file by
-its path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
+written. An external include in which a masked value appears literally, with no variable,
+gets the same verdict from `check` and `lock`, and its message shows the value masked. A
+local include still resolves, and every name the tool prints for it (messages, `includes`,
+`dump --provenance`) is the location expanded with the masked value in GitLab's `MaskSecret`
+form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked variable
+names each file it matched by that pattern; `where-used` still finds such a file by its
+path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
 and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
 message names the variable, not its value. `changed_paths` is the push's changed files for
 `rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),

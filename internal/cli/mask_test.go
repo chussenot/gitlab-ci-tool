@@ -345,3 +345,78 @@ func TestUnsetBesideMasked(t *testing.T) {
 		})
 	}
 }
+
+// TestMaskedValueWrittenLiterally: an include whose lock entry would hold a
+// masked value written in the configuration itself, no variable in it, is
+// neither requested nor locked: check and lock give one verdict (TOOL001,
+// exit 2), with and without a lockfile, and the include beside it is locked.
+func TestMaskedValueWrittenLiterally(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const why = "the value of the masked variable NS appears literally in it"
+	for _, tc := range []struct{ name, value, include, shown string }{
+		{"project", "acme-group", "  - project: acme-group/proj\n    file: a.yml\n", `{"project":"[MASKED]xx/proj","file":"a.yml"}`},
+		{"project-other-case", "acme-group", "  - project: Acme-Group/proj\n    file: a.yml\n", `{"project":"[MASKED]xx/proj","file":"a.yml"}`},
+		{"project-ref", "acme-group", "  - project: grp/lib\n    ref: acme-group\n    file: a.yml\n", `"ref":"[MASKED]xx"`},
+		{"remote", "acme-group", "  - remote: https://example.com/acme-group/a.yml\n", `{"remote":"https://example.com/[MASKED]xx/a.yml"}`},
+		{"remote-escaped", "acme@group", "  - https://example.com/acme%40group/a.yml\n", "https://example.com/[MASKED]xx/a.yml"},
+		{"component", "acme-group", "  - component: gitlab.com/acme-group/lib/build@1.0.0\n", `{"component":"gitlab.com/[MASKED]xx/lib/build@1.0.0"}`},
+		{"template", "Jobs/Build", "  - template: Jobs/Build.gitlab-ci.yml\n", `{"template":"[MASKED]xx.gitlab-ci.yml"}`},
+		// The value spans two keys: the message shows neither.
+		{"across-keys", "lib@v1:a.yml", "  - project: grp/lib\n    ref: v1\n    file: a.yml\n", "project include: " + why},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, "include:\n"+tc.include+"  - remote: https://example.com/ci.yml\njob:\n  script: echo\n")
+			writeMaskedContext(t, dir, "NS", tc.value)
+			rec := &recorder{net: lockNet()}
+			runs := everyCommand(t, dir, rec, []string{"lock", "--allow-network", "--update"})
+			noLeak(t, dir, runs, rec, tc.value)
+			for _, u := range rec.urls {
+				if u != "GET https://example.com/ci.yml" {
+					t.Errorf("request sent: %s", u)
+				}
+			}
+			for _, cmd := range []string{"check", "lock", "lock --allow-network", "lock --allow-network --update"} {
+				got := runs[cmd]
+				if out := got.stdout + got.stderr; got.code != 2 || !strings.Contains(out, why) || !strings.Contains(out, tc.shown) {
+					t.Errorf("%s: want exit 2, %q and %q:\n%s", cmd, why, tc.shown, transcript(got))
+				}
+			}
+			f, err := lock.Read(dir)
+			if err != nil || f == nil || len(f.Entries) != 1 || f.Entries[0].Key != "remote https://example.com/ci.yml" {
+				t.Errorf("lockfile: %v, %v", f, err)
+			}
+			if got := runIn(t, dir, "check", "--context", "ctx.json"); got.code != 2 || !strings.Contains(got.stdout+got.stderr, why) || strings.Contains(got.stdout+got.stderr, "SRC007") {
+				t.Errorf("check with the lockfile:\n%s", transcript(got))
+			}
+		})
+	}
+}
+
+// TestMaskedValueInTypeName: a masked value that is only part of the lock
+// entry's type name refuses nothing.
+func TestMaskedValueInTypeName(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n")
+	writeMaskedContext(t, dir, "WORD", "project-")
+	for _, args := range [][]string{{"lock", "--allow-network"}, {"check"}} {
+		if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, append(args, "--context", "ctx.json")...); got.code != 0 {
+			t.Errorf("%s:\n%s", args, transcript(got))
+		}
+	}
+}
+
+// TestMaskedValueInResolution: a value only the server's answer holds (the
+// SHA here) is not locked either: the request is not resolved (SRC013).
+func TestMaskedValueInResolution(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\njob:\n  script: echo\n")
+	writeMaskedContext(t, dir, "PIN", shaV1[:12])
+	got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json")
+	if got.code != 2 || !strings.Contains(got.stderr, "SRC013") || !strings.Contains(got.stderr, "holds the value of a masked variable") {
+		t.Errorf("lock:\n%s", transcript(got))
+	}
+	if f, err := lock.Read(dir); err != nil || f == nil || len(f.Entries) != 0 {
+		t.Errorf("lockfile: %v, %v", f, err)
+	}
+	noLeak(t, dir, map[string]result{"lock": got}, nil, shaV1[:12])
+}

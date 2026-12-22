@@ -195,6 +195,9 @@ type Session struct {
 	Resolver Resolver
 	// Now is the clock of resolved_at.
 	Now func() time.Time
+	// Masked reports an entry that holds the value of a masked variable, which
+	// must not be written: its request is then not resolved. Nil: none does.
+	Masked func(*Entry) bool
 
 	done    map[string]*Entry
 	errs    map[string]error
@@ -248,6 +251,11 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 		Assumptions: assumptionsOf(req.Type), ResolvedAt: now().UTC().Format(time.RFC3339)}
 	if res.Outcome == Found {
 		e.Resolved, e.Digest, e.Size = res.Resolved, Digest(res.Content), int64(len(res.Content))
+	}
+	if s.Masked != nil && s.Masked(e) {
+		err := &Error{Key: key, Err: ErrFetch, Detail: "its resolution holds the value of a masked variable, nothing was locked"}
+		s.errs[key] = err
+		return nil, nil, err
 	}
 	if same(e, old) {
 		e.ResolvedAt = old.ResolvedAt

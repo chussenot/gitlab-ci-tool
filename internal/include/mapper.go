@@ -114,9 +114,12 @@ func (l *location) maskedVars(c vars.Collection) []string {
 
 // writtenForm is l as written, before variable expansion: a string entry, or
 // the location keys of a hash entry. Safe to print by construction.
-func (l *location) writtenForm(lvl *level) string {
+func (l *location) writtenForm(lvl *level) string { return vars.Mask(l.asWritten(), lvl.vars) }
+
+// asWritten is writtenForm before masking: not safe to print.
+func (l *location) asWritten() string {
 	if l.raw != nil {
-		return vars.Mask(*l.raw, lvl.vars)
+		return *l.raw
 	}
 	w := &location{}
 	for _, p := range l.orig {
@@ -124,7 +127,7 @@ func (l *location) writtenForm(lvl *level) string {
 			w.params = append(w.params, p)
 		}
 	}
-	return vars.Mask(w.json(), lvl.vars)
+	return w.json()
 }
 
 // get returns the value under the Symbol key name, or nil (Ruby's nil for a

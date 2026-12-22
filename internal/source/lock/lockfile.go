@@ -121,6 +121,10 @@ func (r Request) Key() string {
 	return string(r.Type) + " ?"
 }
 
+// Location is the key fields of r as its key writes them: the key without
+// the type.
+func (r Request) Location() string { return strings.TrimPrefix(r.Key(), string(r.Type)+" ") }
+
 // String is the request as diagnostics name it: its key.
 func (r Request) String() string { return r.Key() }
 

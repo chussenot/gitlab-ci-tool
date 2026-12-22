@@ -59,7 +59,7 @@ func runLock(inv *invocation) (int, error) {
 	}
 	var sess *lock.Session
 	c.newSource = func(lf *lock.File, ectx evalctx.Context, prof gitlabversion.Profile) lock.Source {
-		sess = &lock.Session{Dir: c.dir, Old: lf, Now: now, Keep: lf != nil && !update && c.stale(lf) == ""}
+		sess = &lock.Session{Dir: c.dir, Old: lf, Now: now, Keep: lf != nil && !update && c.stale(lf) == "", Masked: inv.secrets.holds}
 		if allowNetwork {
 			sess.Resolver = online.New(online.Options{ServerFQDN: ectx.ServerFQDN, Token: os.Getenv(tokenEnv),
 				AllowPrivate: allowPrivate, MaxBytes: prof.MaxYAMLSizeBytes, Transport: inv.env.Transport})

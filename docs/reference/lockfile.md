@@ -47,7 +47,14 @@ An include any field of which was expanded from a variable the `--context` file 
 `masked` (a remote URL; a project, ref or file; a component address; a template name; a local file of another
 project) is never requested and never locked, by `check` or `lock`, with or without
 `--allow-network`: it is reported not checked (`TOOL001`, feature `include.masked-variable`,
-exit 2), named as written. So no entry holds a masked value in any form
+exit 2), named as written. The same holds for a location with no variable in which a masked
+value appears literally (`project: acme-group/proj` when a masked variable is `acme-group`),
+also lowercased, uppercased or percent-encoded: its entry could only be written with
+`[MASKED]` in its key, where no `check` would find it. The message names the variable and
+shows the include with the value masked; when the value is no secret, do not mark the
+variable `masked` in the context. A value that only the server's answer holds (a commit SHA)
+is not locked either, and `lock` reports the request not resolved (`SRC013`). So no entry
+holds a masked value in any form
 ([ADR-0014](../explanation/decisions/0014-lockfile-format.md), amendment of 2026-12-18).
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
