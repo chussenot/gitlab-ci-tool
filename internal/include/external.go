@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -90,9 +91,11 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 // A request any field of which was expanded from a masked variable is never
 // made (ADR-0014, amendment of 2026-12-18): the value would go to the
 // network and into the lockfile. The include is not checked (TOOL001), and
-// the message shows it as written.
+// the message shows it as written. Nor is one that holds a masked value
+// written literally: its entry could only be written scrubbed, and then
+// never be found.
 func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry, []byte, bool) {
-	if p.maskedRefused(f, lvl) {
+	if p.maskedRefused(f, lvl, req) {
 		return nil, nil, false
 	}
 	e, b, err := p.opts.External.Get(p.ctx, req)
@@ -108,17 +111,53 @@ func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry,
 }
 
 // maskedRefused reports, as not checked, an include whose request a masked
-// variable went into: resolving it would write the value, or what it
-// names, to the lockfile (and, for an external one, send it).
-func (p *processor) maskedRefused(f *file, lvl *level) bool {
+// variable went into, or holds a masked value literally: resolving it would
+// write the value, or what it names, to the lockfile (and, for an external
+// one, send it).
+func (p *processor) maskedRefused(f *file, lvl *level, req lock.Request) bool {
 	names := f.loc.maskedVars(lvl.vars)
 	if len(names) == 0 {
-		return false
+		return p.literalRefused(f, req)
 	}
 	f.status = EdgeUnsupported
 	p.unsupported("include.masked-variable", f.loc, fmt.Sprintf(
 		"%s include %s uses the masked variable %s: it is not resolved, as that would send the value over the network or write it to %s",
 		f.kind, f.loc.writtenForm(lvl), strings.Join(names, ", "), lock.FileName))
+	return true
+}
+
+// literalRefused is maskedRefused for a masked value the request holds with
+// no variable reference, in a form the lockfile's scrubber (vars.Scrub)
+// masks. Every masked variable of the context counts, those the include's
+// own level does not see too: the scrubber knows them all.
+func (p *processor) literalRefused(f *file, req lock.Request) bool {
+	var names []string
+	shown, spans := f.loc.asWritten(), false
+	for _, v := range p.opts.Variables {
+		if !v.Masked || vars.Scrub(req.Location(), vars.Collection{v}) == req.Location() {
+			continue
+		}
+		if !slices.Contains(names, v.Key) {
+			names = append(names, v.Key)
+		}
+		// A project path is downcased on its way to the request, so its written
+		// form may hold the value in another case.
+		s := vars.Scrub(shown, vars.Collection{v})
+		s = regexp.MustCompile("(?i)"+regexp.QuoteMeta(v.Value)).ReplaceAllLiteralString(s, vars.Mask(v.Value, vars.Collection{v}))
+		spans = spans || s == shown
+		shown = s
+	}
+	if len(names) == 0 {
+		return false
+	}
+	what := f.kind.String() + " include"
+	if !spans { // a value that spans keys would show in them
+		what += " " + vars.Scrub(shown, p.opts.Variables)
+	}
+	f.status = EdgeUnsupported
+	p.unsupported("include.masked-variable", f.loc, fmt.Sprintf(
+		"%s: the value of the masked variable %s appears literally in it: it is not resolved, as that would write the value to %s; if the value is no secret, do not mark the variable masked in the context file",
+		what, strings.Join(names, ", "), lock.FileName))
 	return true
 }
 

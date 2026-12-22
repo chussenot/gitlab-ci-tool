@@ -140,10 +140,10 @@ component path split into project and name, the server's canonical case of a pro
 an error naming a directory prefix or a host).
 
 **Rule.** If any variable that went into a field of an external request (a `remote:` URL;
-the `project:`, `ref:` or `file:` of a project include; a `component:` address; the file of
-a local include of another project) is marked `masked` in the `--context` file, the request
-is not made: not by `check`, not by `lock`, with or without `--allow-network`. No entry, no
-store object and no network request exist for it. The include is reported not checked
+the `project:`, `ref:` or `file:` of a project include; a `component:` address; a `template:`
+name; the file of a local include of another project) is marked `masked` in the `--context`
+file, the request is not made: not by `check`, not by `lock`, with or without
+`--allow-network`. No entry, no store object and no network request exist for it. The include is reported not checked
 (`TOOL001`, feature `include.masked-variable`, exit 2), named as written (`$TOKEN`
 unexpanded). The value therefore never reaches the lock layer, the network sources or the
 lockfile, and the lockfile holds no masked form either.

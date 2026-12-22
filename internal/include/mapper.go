@@ -114,9 +114,12 @@ func (l *location) maskedVars(c vars.Collection) []string {
 
 // writtenForm is l as written, before variable expansion: a string entry, or
 // the location keys of a hash entry. Safe to print by construction.
-func (l *location) writtenForm(lvl *level) string {
+func (l *location) writtenForm(lvl *level) string { return vars.Mask(l.asWritten(), lvl.vars) }
+
+// asWritten is writtenForm before masking: not safe to print.
+func (l *location) asWritten() string {
 	if l.raw != nil {
-		return vars.Mask(*l.raw, lvl.vars)
+		return *l.raw
 	}
 	w := &location{}
 	for _, p := range l.orig {
@@ -124,7 +127,7 @@ func (l *location) writtenForm(lvl *level) string {
 			w.params = append(w.params, p)
 		}
 	}
-	return vars.Mask(w.json(), lvl.vars)
+	return w.json()
 }
 
 // get returns the value under the Symbol key name, or nil (Ruby's nil for a
@@ -284,12 +287,19 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (*tree.Node, *tree.Node) {
 	s, _ := rubyString(n)
 	e, refs := vars.Expand(s, lvl.vars)
+	// A second expansion of text a masked value went into reads pieces of the
+	// value as names: recording them would print them. A name the display
+	// reads too is no such piece.
+	var display string
+	var safe []vars.Ref
+	if shown != nil {
+		display, _ = rubyString(shown)
+		display, safe = vars.Expand(display, lvl.vars.Shown())
+	}
 	masked := false
 	for _, r := range refs {
 		if !r.Set {
-			// A second expansion of text a masked value went into reads
-			// pieces of the value as names: recording them would print them.
-			if shown != nil {
+			if shown != nil && !slices.Contains(safe, r) {
 				continue
 			}
 			p.noteUnset(r.Name)
@@ -299,13 +309,11 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 			masked = true
 		}
 	}
+	if masked && shown == nil {
+		display, _ = vars.Expand(s, lvl.vars.Shown())
+	}
 	if masked || shown != nil {
-		d := s
-		if shown != nil {
-			d, _ = rubyString(shown)
-		}
-		d, _ = vars.Expand(d, lvl.vars.Shown())
-		shown = tree.NewStr(d, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
+		shown = tree.NewStr(display, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
 	}
 	if e == s {
 		return n, shown

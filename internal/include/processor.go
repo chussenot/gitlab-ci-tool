@@ -19,6 +19,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -653,7 +654,7 @@ func (p *processor) templateRaised(f *file, lvl *level, err error) {
 func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
 	// lock records every template read, so one named by a masked variable
 	// would put the value (or the template it names) in the lockfile.
-	if p.maskedRefused(f, lvl) {
+	if p.maskedRefused(f, lvl, lock.Template(f.location)) {
 		return nil, false
 	}
 	content, ok, _ := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))

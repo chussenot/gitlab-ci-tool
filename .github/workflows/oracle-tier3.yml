@@ -1,0 +1,33 @@
+# Tier-3 oracle access probe (ADR-0008, gct-sdk): one CI Lint call on gitlab.com with the
+# scratch project's token, to prove the access works before the slice 5 oracle is built on
+# it. Manual only. The token and project id live in the GitHub environment `gitlab`, which
+# should be restricted to the main branch so a pull request cannot read them.
+name: oracle-tier3
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: gitlab
+    steps:
+      - name: Lint a one-job configuration on gitlab.com
+        env:
+          GITLAB_COM_TOKEN: ${{ secrets.GITLAB_COM_TOKEN }}
+          GITLAB_COM_PROJECT: ${{ vars.GITLAB_COM_PROJECT }}
+        run: |
+          set -euo pipefail
+          [ -n "$GITLAB_COM_TOKEN" ] || { echo "::error::secret GITLAB_COM_TOKEN is not set in the environment gitlab"; exit 1; }
+          case "$GITLAB_COM_PROJECT" in ''|*[!0-9]*) echo "::error::variable GITLAB_COM_PROJECT must be the project's numeric id"; exit 1 ;; esac
+          api=https://gitlab.com/api/v4
+          # The token goes in a header read from a file descriptor, never on a command line.
+          auth() { curl --fail-with-body -sS -H @<(printf 'PRIVATE-TOKEN: %s\n' "$GITLAB_COM_TOKEN") "$@"; }
+          auth "$api/version" | jq '{version, revision}'
+          auth -X POST "$api/projects/$GITLAB_COM_PROJECT/ci/lint" \
+            -H 'Content-Type: application/json' \
+            -d '{"content":"job:\n  script: echo\n"}' | tee lint.json | jq '{valid, errors, warnings}'
+          jq -e '.valid == true' lint.json >/dev/null
