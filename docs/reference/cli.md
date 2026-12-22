@@ -177,7 +177,7 @@ With a `pipeline` the tool derives these variables, and only these:
 | `CI_DEFAULT_BRANCH`, `CI_DEFAULT_BRANCH_SLUG` | `project.default_branch`, when given |
 | `CI_PROJECT_NAME`, `_PATH`, `_PATH_SLUG`, `_NAMESPACE`, `_NAMESPACE_SLUG`, `_ROOT_NAMESPACE`, `_ROOT_NAMESPACE_SLUG` | from `project.full_path`, when given |
 | `CI_KUBERNETES_ACTIVE` | `true` or null, as `project.kubernetes_active` says |
-| `CI_MERGE_REQUEST_*` | null outside a merge request pipeline; in one, `_IID`, `_REF_PATH`, `_SOURCE_BRANCH_NAME`, `_TARGET_BRANCH_NAME`, `_EVENT_TYPE`, `_TITLE`, `_DRAFT` and `_LABELS` as far as `pipeline.merge_request` gives them (`labels` joined with commas, null when `[]`) |
+| `CI_MERGE_REQUEST_*` | null outside a merge request pipeline; in one, `_IID`, `_REF_PATH`, `_SOURCE_BRANCH_NAME`, `_TARGET_BRANCH_NAME`, `_EVENT_TYPE`, `_TITLE`, `_DRAFT` and `_LABELS` as far as `pipeline.merge_request` gives them. `_LABELS` is null when `labels` is `[]` and the label when there is one. With two or more it is not known: GitLab joins them in the order of its database's collation, which differs between instances, so give `CI_MERGE_REQUEST_LABELS` as a `variables` entry |
 
 A predefined variable that GitLab never sets in such a pipeline (the schedule description
 outside a schedule, the upstream IDs unless the source is `pipeline`, external pull request
