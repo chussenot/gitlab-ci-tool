@@ -305,9 +305,17 @@ Residual risk of that rule: a version whose release was deleted, whose bundle ha
 and which is higher than B would be missed. The list has no filter by path, so its cost grows with the
 instance (at most 100 rows a page). The wrong lock above is separate and stays either way.
 
-Not tested: gitlab.com itself (whether it serves the list, its size, whether the backfill
-ran), rows without a digest, a Cells instance that syncs its bundles, and the final removal
-of a deleted project.
+Observed on gitlab.com on 2026-12-22, without a token: `GET /ci/catalog/bundled_components`
+answers 200, paged by cursor, with 91 rows on its only page, for three resources and seven
+versions (`components/opentofu` 5.1.1 to 5.3.0, `components/ai-catalog` 0.0.33 and 0.0.34,
+`components/secret-detection` 2.4.1). For each of the three, the highest bundled version is
+the catalog's latest, read from GraphQL the same day, so the rule above would lock their
+`~latest`. `components/sast`, also `GITLAB_MAINTAINED`, has no row (catalog latest `3.5.0`):
+step 4 keeps it not resolved until it publishes again. The `ci_catalog_bundled_components`
+flag is off there (`oracle-tier3`, run 51066496507).
+
+Not tested: whether the backfill ran on gitlab.com, rows without a digest, a Cells instance
+that syncs its bundles, and the final removal of a deleted project.
 
 ## Decision drivers
 
