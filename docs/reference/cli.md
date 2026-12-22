@@ -403,8 +403,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
 - in `lint` mode, a configuration on which GitLab crashes because it joins a non-ASCII
-  `!!binary` string and other non-ASCII text in one string, such as an error message naming
-  both (`yaml.tags`): the CI Lint API answers HTTP 500 (with `dry_run`, it simulates pipeline
+  `!!binary` string and other non-ASCII text in one string, or lowercases an error message
+  that holds a `!!binary` string that is not valid UTF-8 (`yaml.tags`): the CI Lint API answers HTTP 500 (with `dry_run`, it simulates pipeline
   creation and answers as in `pipeline` mode); in `pipeline` mode it is GitLab's
   catch-all error (`YAML011`), unless the tool cannot tell whether GitLab gets that far.
   Everywhere else such a string is compared as Ruby compares it: it is never equal to the

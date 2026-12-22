@@ -21,7 +21,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
-	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -196,8 +195,8 @@ var headerInputRule = &entry.Def{
 			}
 			ruby34 := v.Node().Profile().RubyAtLeast("3.4")
 			for _, d := range inputs.ArrayMinus(defaults, options.ItemSlice()) {
-				s, _ := inspect.ToS(d, ruby34)
-				v.Add("base", fmt.Sprintf("default '%s' must be one of the options", s))
+				s := tree.TextOf(d, ruby34)
+				v.AddBase(s.WithText(fmt.Sprintf("default '%s' must be one of the options", s)))
 			}
 		}),
 	},

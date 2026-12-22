@@ -116,8 +116,8 @@ func symIn(key *tree.Node, names []string) bool {
 }
 
 // downcase is Ruby's String#downcase on UTF-8 text: full Unicode case
-// mapping without the final-sigma rule, İ becoming "i̇". Invalid bytes are
-// kept (Ruby would raise; GitLab never sees them, the loader rejects them).
+// mapping without the final-sigma rule, İ becoming "i̇". Ruby raises on
+// invalid bytes, which are kept here: see pass.addString.
 func downcase(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
