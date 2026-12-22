@@ -229,7 +229,7 @@ func value(g *Graph, root *tree.Node, p prov.Path, n *tree.Node) *Value {
 func site(g *Graph, key *tree.Node) *JobSite {
 	s := &JobSite{Includes: []ChainLink{}}
 	if key != nil {
-		if s.Pos = g.position(key.Span()); s.Pos != nil {
+		if s.Pos = g.Position(key.Span()); s.Pos != nil {
 			s.Includes = g.IncludeChain(s.Pos.Doc)
 		}
 	}

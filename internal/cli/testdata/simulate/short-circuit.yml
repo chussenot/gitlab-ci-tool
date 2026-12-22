@@ -1,0 +1,4 @@
+a:
+  script: x
+  rules:
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_MESSAGE

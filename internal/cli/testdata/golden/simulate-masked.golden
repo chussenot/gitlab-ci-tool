@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  masked.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at masked.yml:4:7: if: $TOKEN == "other" || $TOKEN == "[MASKED]xxxx" is true (TOKEN="[MASKED]" from --context masked.json: project)
+    b: when on_success, by rules[1] at masked.yml:10:7: changes: src/* is true (matches src/[MASKED]xxxx.go)
+--- stderr ---

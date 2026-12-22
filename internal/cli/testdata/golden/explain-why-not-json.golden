@@ -1,0 +1,121 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "explain",
+  "data": {
+    "job": "deploy",
+    "created": false,
+    "decision": {
+      "outcome": "excluded",
+      "matched": 1,
+      "position": {
+        "doc": 0,
+        "file": "why-not.yml",
+        "line": 5,
+        "col": 7,
+        "offset": 60,
+        "end_line": 7,
+        "end_col": 5,
+        "end_offset": 114
+      },
+      "default": false,
+      "clauses": [
+        {
+          "rule": 0,
+          "kind": "if",
+          "expression": "$CI_COMMIT_TAG",
+          "result": "false",
+          "reason": null,
+          "variables": [
+            {
+              "name": "CI_COMMIT_TAG",
+              "state": "undefined",
+              "value": null,
+              "source": null,
+              "position": null,
+              "shadowed": []
+            }
+          ],
+          "comparisons": [],
+          "files": [],
+          "position": {
+            "doc": 0,
+            "file": "why-not.yml",
+            "line": 4,
+            "col": 11,
+            "offset": 39,
+            "end_line": 4,
+            "end_col": 25,
+            "end_offset": 53
+          }
+        },
+        {
+          "rule": 1,
+          "kind": "if",
+          "expression": "$CI_COMMIT_BRANCH == \"main\"",
+          "result": "true",
+          "reason": null,
+          "variables": [
+            {
+              "name": "CI_COMMIT_BRANCH",
+              "state": "defined",
+              "value": "main",
+              "source": "--context main.json: pipeline.branch",
+              "position": null,
+              "shadowed": []
+            }
+          ],
+          "comparisons": [
+            {
+              "left": "\"main\"",
+              "op": "==",
+              "right": "\"main\"",
+              "offset": 18,
+              "as_text": false,
+              "result": true
+            }
+          ],
+          "files": [],
+          "position": {
+            "doc": 0,
+            "file": "why-not.yml",
+            "line": 5,
+            "col": 11,
+            "offset": 64,
+            "end_line": 5,
+            "end_col": 38,
+            "end_offset": 91
+          }
+        }
+      ]
+    },
+    "pipeline": {
+      "outcome": "created",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "KEY016",
+      "severity": "warning",
+      "stage": "composed",
+      "message": "jobs:deploy may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action",
+      "gitlab_message": "jobs:deploy may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action",
+      "reported": true,
+      "certain": true,
+      "path": "deploy",
+      "span": null,
+      "related": []
+    }
+  ]
+}
+--- stderr ---

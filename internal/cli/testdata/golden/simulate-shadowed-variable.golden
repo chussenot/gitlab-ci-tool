@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  shadowed.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at shadowed.yml:9:7: if: $A == "context" is true (A="context" from --context shadowed.json: project, over job variables at shadowed.yml:7:8, global variables at shadowed.yml:2:6)
+--- stderr ---

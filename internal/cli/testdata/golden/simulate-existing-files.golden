@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  files.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at exists.yml:4:7: exists: Dockerfile is true (matches Dockerfile)
+--- stderr ---

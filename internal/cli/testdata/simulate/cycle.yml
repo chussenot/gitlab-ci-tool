@@ -1,0 +1,13 @@
+a:
+  script: x
+  variables:
+    A: $B
+    B: $A
+
+dropped:
+  script: x
+  variables:
+    A: $B
+    B: $A
+  rules:
+    - when: never

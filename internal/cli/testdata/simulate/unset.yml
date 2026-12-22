@@ -1,0 +1,7 @@
+a:
+  script: x
+  rules:
+    - if: $DEPLOY_ENABLED
+
+b:
+  script: x

@@ -1,0 +1,9 @@
+variables:
+  A: root
+
+a:
+  script: x
+  variables:
+    A: job
+  rules:
+    - if: $A == "context"

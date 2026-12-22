@@ -1,0 +1,10 @@
+a:
+  script: x
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /x/
+    - if: $CI_COMMIT_BRANCH
+
+b:
+  script: x
+  rules:
+    - if: $CI_COMMIT_MESSAGE

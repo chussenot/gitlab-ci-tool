@@ -262,7 +262,7 @@ func Trace(root *tree.Node, g *Graph, job string) (*JobTrace, error) {
 		return nil, e
 	}
 	jp := prov.KeyPath(job)
-	t := &JobTrace{Job: job, Path: jp, Pos: g.position(jobKey.Span()), Includes: []ChainLink{}, Groups: []Group{}, Expanded: g.expansion(jobNode), graph: g}
+	t := &JobTrace{Job: job, Path: jp, Pos: g.Position(jobKey.Span()), Includes: []ChainLink{}, Groups: []Group{}, Expanded: g.expansion(jobNode), graph: g}
 	ownDoc, hasOwn := prov.DocID(0), false
 	if t.Pos != nil {
 		ownDoc, hasOwn = t.Pos.Doc, true
@@ -340,7 +340,7 @@ func classify(g *Graph, d *prov.Derivation, own prov.DocID, hasOwn bool) Group {
 			gr := Group{Source: SourceReference, Chain: []ExtendsLink{}}
 			if det, ok := d.Detail().(prov.ReferenceDetail); ok {
 				gr.Target = det.Target.Dotted()
-				gr.Tag = g.position(det.Tag)
+				gr.Tag = g.Position(det.Tag)
 			}
 			return gr
 		case op == prov.OpExtends:

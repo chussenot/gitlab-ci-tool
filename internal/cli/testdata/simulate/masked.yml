@@ -1,0 +1,10 @@
+a:
+  script: x
+  rules:
+    - if: $TOKEN == "other" || $TOKEN == "s3cr3t-value"
+
+b:
+  script: x
+  rules:
+    - if: $COPY =~ /^nothing/
+    - changes: [src/*]

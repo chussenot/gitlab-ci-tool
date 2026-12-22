@@ -1,0 +1,10 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+undecided
+  a: rules[0] at changes.yml:4:16: changes: src/**/* is undecided (changed_paths is not given)
+--- stderr ---
+changes.yml:4:16: warning RUL007: the context does not give changed_paths, read by rules[0] of the job a: undecided; give `changed_paths`

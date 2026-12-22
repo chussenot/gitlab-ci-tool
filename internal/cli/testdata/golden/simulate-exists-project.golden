@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    b: when on_success, no rules, only or except
+
+undecided
+  a: rules[0] at exists-project.yml:4:15: exists: a.yml is undecided (rules:exists:project (another project's tree) is not evaluated)
+--- stderr ---
+exists-project.yml:4:15: warning TOOL001: rules:exists:project (another project's tree) is not evaluated: rules[0] of the job a is undecided

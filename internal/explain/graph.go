@@ -122,7 +122,7 @@ func (g *Graph) IncludeChain(id prov.DocID) []ChainLink {
 		if e >= 0 {
 			l.Edge = e
 			l.Index = g.Edges[e].Index
-			l.Entry = g.position(g.Edges[e].Entry)
+			l.Entry = g.Position(g.Edges[e].Entry)
 		}
 		out = append(out, l)
 		if e < 0 {

@@ -1,0 +1,4 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "variables": [{"key": "A", "value": "x"}]
+}

@@ -1,0 +1,139 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "expr.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "created",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "expr-trace.yml",
+          "line": 2,
+          "col": 3,
+          "offset": 5,
+          "end_line": 7,
+          "end_col": 1,
+          "end_offset": 77
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$A == \"x\" && $B == \"y\"",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "A",
+                  "state": "defined",
+                  "value": "x",
+                  "source": "--context expr.json: project",
+                  "position": null,
+                  "shadowed": []
+                },
+                {
+                  "name": "B",
+                  "state": "defined",
+                  "value": "z",
+                  "source": "--context expr.json: pipeline",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [
+                {
+                  "left": "\"x\"",
+                  "op": "==",
+                  "right": "\"x\"",
+                  "offset": 3,
+                  "as_text": false,
+                  "result": true
+                },
+                {
+                  "left": "\"z\"",
+                  "op": "==",
+                  "right": "\"y\"",
+                  "offset": 16,
+                  "as_text": false,
+                  "result": false
+                }
+              ],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "expr-trace.yml",
+                "line": 4,
+                "col": 11,
+                "offset": 34,
+                "end_line": 4,
+                "end_col": 33,
+                "end_offset": 56
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "b",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "expr-trace.yml",
+          "line": 8,
+          "col": 3,
+          "offset": 82,
+          "end_line": 9,
+          "end_col": 1,
+          "end_offset": 92
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

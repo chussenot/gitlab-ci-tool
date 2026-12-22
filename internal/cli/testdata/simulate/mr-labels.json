@@ -1,0 +1,4 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "merge_request_event", "merge_request": {"iid": 7, "source_branch": "topic", "target_branch": "main", "labels": ["bug", "Urgent"]}}
+}
