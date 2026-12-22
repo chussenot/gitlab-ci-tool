@@ -267,8 +267,11 @@ func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
 // inputType is the type Builder picks for spec (TYPES.find matches?), "" for
 // none.
 func inputType(spec *tree.Node) string {
+	if isNil(spec) {
+		return "string" // of a spec:include file: the header's ComposableHash makes nil a Hash
+	}
 	if !isKind(spec, tree.KindMap) {
-		return "" // a Hash, ComposableHash makes nil one
+		return ""
 	}
 	t, ok := spec.Map().Get("type")
 	if !ok {
