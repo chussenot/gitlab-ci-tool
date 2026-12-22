@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -127,11 +126,8 @@ func rubyLength(v *tree.Node) int {
 	switch v.Kind() {
 	case tree.KindSeq, tree.KindMap:
 		return v.Len()
-	case tree.KindBytes:
-		b, _ := v.Bytes()
-		return len(b)
 	}
-	return utf8.RuneCountInString(toS(v))
+	return tree.TextOf(v, false).Len() // a binary String or Symbol counts its bytes
 }
 
 // Bound is one comparison of `numericality:`.
