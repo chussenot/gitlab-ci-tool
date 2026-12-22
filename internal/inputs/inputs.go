@@ -339,13 +339,13 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 			return nil, &Unsure{Feature: "expr", What: "an input rule's `if` that is not a text string", Span: spanOf(cond)}
 		}
 		var unsure error // the first read the evaluator has no value for
-		matched, err := expr.Truthful(text.String(), expr.Env{
-			Variables: func(name string) (string, bool) {
+		trace, err := expr.Truthful(text.String(), expr.Env{
+			Variables: func(name string) prov.VarRead {
 				if name == "inputs" && unsure == nil {
 					// The evaluator's variables are {inputs: {...}}: every other one is null.
 					unsure = &Unsure{Feature: "expr", What: "an input rule's `if` reading `$inputs`, the hash of the inputs,", Span: spanOf(cond)}
 				}
-				return "", false
+				return prov.VarRead{State: prov.VarUndefined}
 			},
 			Inputs: func(name string) (expr.Value, bool) {
 				v, err := in.currentInput(i, name)
@@ -377,7 +377,7 @@ func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
 		if err != nil {
 			return nil, &Unsure{Feature: "expr", What: "an input rule's `if`: " + err.Error(), Span: spanOf(cond)}
 		}
-		if matched {
+		if trace.Result == prov.ResultTrue {
 			return r, nil
 		}
 	}

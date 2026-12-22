@@ -135,7 +135,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Implemented | slice 2 |
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Implemented | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Implemented | slice 2 |
-| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (63 of 64 cases pass; 1 of 64 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (65 of 66 cases pass; 1 of 66 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
 | `keyword.release` | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | Implemented | slice 3 |
 | `keyword.pages` | `pages:` job keyword and `publish:` | Implemented | slice 3 |
 | `keyword.coverage` | `coverage:` regular expression | Partial (18 of 22 cases pass; 4 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
