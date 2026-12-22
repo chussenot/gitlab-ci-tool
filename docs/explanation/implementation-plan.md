@@ -178,8 +178,7 @@ Slice 4 delivers `spec:` headers, `spec:inputs` and `$[[ ]]` interpolation (`int
 root-pipeline error; and `diff`. A job's `inputs:` keyword is typed by the builder of
 `spec:inputs` (`internal/inputs`, bead `gct-f1m.3`). Still reported as not checked (exit 2):
 the `include:rules` clauses
-`changes:regexp`, `exists:regexp`, `exists:project` and, in `lint` mode, `changes:compare_to`
-(bead `gct-30d`); interpolation
+`changes:regexp`, `exists:regexp` and `exists:project`; interpolation
 under non-default feature flags; and any external include with no verified lock entry.
 An include whose location uses a masked variable is never requested nor locked, and is
 reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted

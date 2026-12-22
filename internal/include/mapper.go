@@ -391,9 +391,8 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		}
 		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.Facts.ChangedPaths, Unset: p.noteUnset}
 		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
-		if p.opts.Mode != ModeLint {
-			rctx.Diff = p.opts.Facts.Diff
-		}
+		// CI Lint evaluates compare_to too, at the commit it reads.
+		rctx.Diff = p.opts.Facts.Diff
 		switch {
 		case lvl.project != "":
 			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }

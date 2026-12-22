@@ -306,9 +306,12 @@ skipped (the include forms have their own cases), and a small hand-written seed 
 one valid and one invalid case. The run fails when a core id lacks either.
 
 ```sh
-GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; rewrites testdata/compat/keywords/
+GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; updates testdata/compat/keywords/
 mise run compat-matrix                                    # replay, regenerate the matrix
 ```
+
+A run rewrites the cases it generates and deletes a case it did not generate only when
+its `source:` line starts with `spec-mined:`, so hand-written cases stay.
 
 At a new pin, `mine` runs against the new checkout and re-records everything; review the
 diff like any re-record. Spec files that move or vanish are reported, never fatal. A

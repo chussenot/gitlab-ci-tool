@@ -5,7 +5,7 @@
 # executes them with a recorder prepended to Entry::Node, YamlProcessor and Config, turns
 # every configuration they construct into a case, and records GitLab's answer for each
 # through the oracle (`oracle record`). Re-runnable at any pin: it reads the checkout it
-# is given and rewrites the whole output directory.
+# is given, rewrites the cases it generates and deletes the other spec-mined ones.
 #
 #   tools/oracle/mine [--gitlab DIR] [--out testdata/compat/keywords] [--allow-unpinned]
 #                     [--spec PATH ...] [--no-record]
@@ -31,7 +31,7 @@ opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), out: File.join(ROOT, 'testdata/co
 parser = OptionParser.new do |o|
   o.banner = "usage: #{File.basename($PROGRAM_NAME)} [options]"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
-  o.on('--out DIR', 'output directory (replaced)') { |v| opts[:out] = File.expand_path(v) }
+  o.on('--out DIR', 'output directory (its stale spec-mined cases are deleted)') { |v| opts[:out] = File.expand_path(v) }
   o.on('--spec PATH', 'spec file or directory under the checkout (repeatable)') { |v| opts[:specs] << v }
   o.on('--allow-unpinned', 'accept a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
   o.on('--no-record', 'write the cases without expected/ (no oracle run)') { opts[:record] = false }
@@ -77,7 +77,7 @@ candidates, skipped = Mining.candidates
 warn "mine: #{candidates.size} distinct candidates"
 skipped.sort.each { |what, n| warn "mine: skipped #{n} x #{what}" }
 
-# The output directory is rewritten, but a case that already has a recording keeps it,
+# A generated case is rewritten, but one that already has a recording keeps it,
 # so `oracle record` leaves recorded_at alone when GitLab's answer did not change.
 FileUtils.mkdir_p(opts[:out])
 paths = candidates.map do |c|
@@ -91,7 +91,7 @@ paths = candidates.map do |c|
   File.binwrite(path, text)
   path
 end
-(Dir.glob(File.join(opts[:out], '*.txtar')) - paths).each { |stale| File.delete(stale) }
+Mining.stale(opts[:out], paths).each { |path| File.delete(path) }
 
 if opts[:record]
   # A second process: the specs have run arbitrary GitLab code in this one.

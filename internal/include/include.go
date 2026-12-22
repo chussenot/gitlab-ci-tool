@@ -151,7 +151,7 @@ type Options struct {
 	Variables vars.Collection
 	// Facts are the context beyond Variables: what is unknown, the diffs and
 	// the repository's files. Nil means evalctx.New(): no pipeline and no
-	// diff. Lint mode reads them without the pipeline and its diffs.
+	// diff. Lint mode reads them without the pipeline and changed paths.
 	Facts *evalctx.Context
 	// Inputs are the pipeline inputs: in ModePipeline the inputs of the
 	// synthetic wrapper include, so the entry's header receives them; nil
