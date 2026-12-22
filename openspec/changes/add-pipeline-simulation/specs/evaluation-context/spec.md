@@ -8,7 +8,7 @@ does not change: every new field is optional, and a file without `pipeline` mean
 ## ADDED Requirements
 
 ### Requirement: The pipeline object says which pipeline is simulated
-`pipeline` (object, optional) SHALL hold `source` (string, required) and exactly one of `branch` (string), `tag` (string) or `merge_request` (object), and MAY hold `ref_protected` (boolean). `source` SHALL be one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `chat`, `webide` and `merge_request_event`; `merge_request` SHALL be present exactly when `source` is `merge_request_event`. Any other source of the pin SHALL be a usage error saying that such pipelines are not simulated.
+`pipeline` (object, optional) SHALL hold `source` (string, required) and exactly one of `branch` (string), `tag` (string) or `merge_request` (object), and MAY hold `ref_protected` (boolean). `source` SHALL be one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `webide` and `merge_request_event`; `merge_request` SHALL be present exactly when `source` is `merge_request_event`. Any other source of the pin SHALL be a usage error saying that such pipelines are not simulated.
 
 #### Scenario: Branch push
 - **WHEN** the context gives `"pipeline": {"source": "push", "branch": "main"}`

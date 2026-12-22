@@ -141,6 +141,7 @@ whatever the owner decides; `gct-lup`, `gct-q5k` and `gct-dqc` cannot finish bef
 | Left out | Why | What the user sees |
 |---|---|---|
 | Child and multi-project child pipelines (`parent_pipeline`), policy, DAST, external and workload sources | their configuration or variables come from another pipeline or from EE services | usage error: source not simulated |
+| `chat` pipelines | GitLab keeps only the job the chat command names, and the context has no field for the command (found by the oracle spike, `gct-djd`) | usage error: source not simulated |
 | `exists:project` in job rules | needs another project's tree; `lock` collects requests of includes, not of job rules, and the project name can depend on the job | `TOOL`, job undecided |
 | Ruby patterns outside D8 | no such engine in the standard library | `TOOL`, job undecided |
 | EE pipeline execution policies and compliance injections | not in the repository, server-side | documented |

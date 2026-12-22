@@ -98,3 +98,146 @@ How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository
 - **Re-pin.** The image digest changes with the GitLab pin
   ([ADR-0007](0007-pin-upstream-gitlab-version.md)): update it with the tag.
 - Scheduled and manual workflows run from the repository's default branch only.
+
+## Amendment 2026-12-22: O4 is recorded outside Rails and calibrated on a real GitLab (proposed, bead gct-djd)
+
+**Proposed; the owner decides.** Nothing below is built except the two prototypes in
+[`tools/oracle/spike-o4`](../../../tools/oracle/spike-o4/README.md).
+
+O4 is what a pipeline would create: the outcome, the jobs, each job's `when`
+([implementation plan](../implementation-plan.md)). The decision above makes tier 2 the only
+oracle for it. The spike compared two routes on 14 configurations in 41 contexts:
+
+- **A, tier 1 extended.** GitLab's own `Chain::Sequence` with the nine steps that decide which
+  jobs exist (`Build` to `StopDryRun`), on the tier-1 boot and stubs. Small stand-ins replace
+  the models; the model methods that decide something are GitLab's own bodies, read from the
+  pinned checkout at run time.
+- **B, tier 2.** The same contexts as real state in the 19.7.0-ee container, asked three ways:
+  `lint` (the CI Lint API with `dry_run`), `service` (`Ci::CreatePipelineService` with `dry_run`,
+  called in `gitlab-rails runner`) and `real` (the pipeline GitLab created for the event).
+
+### What the spike found
+
+The [side-by-side table](../../../tools/oracle/spike-o4/results.md) has every answer.
+
+| Compared with route A | Contexts it can be asked | Same answer | Different |
+|---|---|---|---|
+| B `lint` | 25 of 41 | 21 | 4 |
+| B `service` | 41 of 41 | 41 | 0 |
+| B `real` | 39 of 41 (no event was made for two sources) | 39, of which 3 are "no pipeline kept" | 0 |
+
+- **The four differences are limits of the lint API, not errors of route A.** The API always
+  simulates a push without a previous commit (`lib/gitlab/ci/lint.rb:131-134`), so every
+  `changes` holds (two contexts); it lists the `.pre` job of a pipeline it refused (one); it
+  cannot say that a job failed at creation (one).
+- **Route A's stand-ins can be wrong without failing.** One configuration prints 126 predefined
+  variables and compares which are unset, empty or set. The first run showed two mistakes of
+  the prototype that no other configuration had shown: `CI_OPEN_MERGE_REQUESTS` was unset in a
+  merge request pipeline, and `CI_MERGE_REQUEST_DESCRIPTION` empty instead of unset. Both are
+  fixed. A stand-in that lacked a method, on the other hand, stopped the run with an error every
+  time the spike met one.
+- **Three variables still differ in every way of asking, because no context decides them:**
+  `CI_PAGES_DOMAIN` and `CI_PAGES_HOSTNAME` (an instance setting), and
+  `CI_PROJECT_REPOSITORY_LANGUAGES` (written by a background job).
+- **A dry run is not quite a created pipeline.** `CI_PIPELINE_IID` is empty in every dry run and
+  set in a created one (`lib/gitlab/ci/pipeline/chain/seed.rb:26`), so a rule that tests it is
+  answered wrongly by A, `lint` and `service` alike.
+
+### Proposed decision
+
+1. **Route A records O4**, into the committed fixtures, with the recorder and the Rubies tier 1
+   has.
+2. **Route B `service` calibrates it**, in the tier-2 job, on every recorded O4 case the
+   container can be put in. It is not the lint API: only the service takes a source, a previous
+   commit, a schedule, a trigger or a merge request. A difference fails the run, as for the
+   other tier-2 comparisons.
+3. **The 126-variable probe stays a recorded case** in each kind of context, since it is what
+   catches a wrong stand-in.
+4. The sentence of the decision above that makes tier 2 "the only oracle for … dry-run rule
+   evaluation" no longer holds; it stays the only one for permissions and chain limits.
+
+*Rejected: B alone.* Every new case would need the container, and seconds instead of
+milliseconds, too slow for differential tests; and `mise run oracle-check` could not re-check
+the recordings. *Rejected: A alone.* A case that reads one of the two variables above would
+have recorded the prototype's mistake as GitLab's answer. *Rejected: the lint API as calibration.* It can be asked 25 of
+the 41 contexts, none of them a merge request, a schedule or a trigger.
+
+### Cost
+
+Measured on 2026-12-22 on a 4-CPU machine shared with other work (load 7 to 33), so an upper
+bound rather than a benchmark.
+
+| | Route A | Route B |
+|---|---|---|
+| Once per run | 0.4 s | The container's boot (minutes; not measured here), 30 s waiting for its queues, 68 to 80 s for `gitlab-rails runner` |
+| Per context | 0.03 s (median) | 2.5 s to create its project, commits and events (22 contexts in 54 s), then 0.12 to 0.24 s for the answer (medians, `lint` and `service`) |
+| All 41 contexts | 3 s | 3 to 4 minutes, the container already up (sum of the lines above; the contexts were built in three runs) |
+
+### Which context facts each route can honour
+
+The names are those of the `--context` file as specified for slice 5
+(`openspec/changes/add-pipeline-simulation`). "Yes" was run and agreed on both sides; "not
+tried" says what it would take.
+
+| Fact | Route A | Route B `service` | Route B `lint` |
+|---|---|---|---|
+| `source: push`, `branch` or `tag` | yes | yes | yes |
+| `source: web`, `api`, `trigger`, `schedule` | yes | yes | no |
+| `source: pipeline`, `webide` | yes | yes (dry run only, no event made) | no |
+| `source: chat` | not tried: GitLab keeps only the job the chat command names (`chain/remove_unwanted_chat_jobs.rb`), and the context has no field for that command | not tried, same reason | no |
+| `merge_request`, `event_type: detached`, `title`, `labels` | yes | yes | no |
+| `event_type: merged_result` | not tried: a stand-in for the merge ref | not tried: merged results are a Premium feature (`ee/app/models/gitlab_subscriptions/features.rb:339-350`) and the container has no licence | no |
+| `changed_paths`: a list, or `null` | yes | yes, as real commits | `null` only |
+| `diffs`, an unresolved ref included | yes | yes, as real branches | yes |
+| `existing_files` | yes | yes | yes |
+| `variables`, origin `project`, `group` | yes | yes | yes |
+| `variables`, origin `pipeline`, `schedule` | yes | yes | no |
+| `variables`, origin `instance` | not tried: a list in the stand-in | not tried: changes the whole instance | not tried |
+| `protected`, `environment_scope`, a `ref_protected` other than GitLab's default, another `default_branch`, `kubernetes_active` | not tried: the prototype's variable rows ignore protection and scope | not tried: settable through the API, except a cluster; a group variable's scope is Premium | not tried |
+
+### What stays Partial
+
+`simulate` cannot be shown to match GitLab, whichever route is chosen, for:
+
+- a rule that reads `CI_PIPELINE_IID`, or a predefined variable no context decides (the three
+  above): the tool should call them not determined;
+- merged results pipelines and Premium-only variable scopes, until a licensed instance
+  calibrates them: route A alone would answer, uncalibrated;
+- `chat`, until the context names the command;
+- what the nine steps leave out: `[skip ci]`, permissions, rate and size limits, external
+  validation, EE policies. A real GitLab may refuse a pipeline that O4 says is created.
+
+### What a recorded case would look like
+
+One case is one configuration in one context, as every case is today. `case.yaml` gets only the
+mode; the context is a `--context` file, `context.json`, which like `external.yaml` is not a
+repository file, so the tool and the recorder read the same bytes. In this mode `variables` of
+`case.yaml` and `changes`/`compare_to` of `external.yaml` are refused: the context file has them.
+
+```
+A push that changed only documentation creates the docs job.
+area: rules
+features: [rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["docs/index.md"]}
+-- .gitlab-ci.yml --
+go: {script: "true", rules: [{changes: ["src/**/*.go"]}]}
+docs: {script: "true", rules: [{changes: ["docs/*"]}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{"stamp": {}, "valid": true, "errors": [], "pipeline": {
+  "outcome": "created", "errors": [],
+  "jobs": [{"name": "docs", "stage": "test", "when": "on_success",
+            "allow_failure": false, "failure_reason": null}]}}
+```
+
+(The recording is abridged: it keeps every field of a `pipeline` mode case.) `outcome` is
+`created` or GitLab's failure reason (`filtered_by_workflow_rules`, `filtered_by_rules`,
+`config_error`), which both routes read as a value, not from the message. `failure_reason` tells
+a job that GitLab creates already failed. The [fixture format](../../reference/fixture-format.md)
+and [testing](../testing.md) pages say today that `dry_run` is not a mode; they change with the
+recorder, not before.
