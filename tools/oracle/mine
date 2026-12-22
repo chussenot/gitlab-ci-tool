@@ -5,7 +5,9 @@
 # executes them with a recorder prepended to Entry::Node, YamlProcessor and Config, turns
 # every configuration they construct into a case, and records GitLab's answer for each
 # through the oracle (`oracle record`). Re-runnable at any pin: it reads the checkout it
-# is given, rewrites the cases it generates and deletes the other spec-mined ones.
+# is given, rewrites the cases it generates and deletes the stale ones. At the pin the
+# committed corpus was mined at, `--no-record` changes nothing (checked weekly by
+# .github/workflows/oracle-recheck.yml).
 #
 #   tools/oracle/mine [--gitlab DIR] [--out testdata/compat/keywords] [--allow-unpinned]
 #                     [--spec PATH ...] [--no-record]
@@ -31,7 +33,7 @@ opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), out: File.join(ROOT, 'testdata/co
 parser = OptionParser.new do |o|
   o.banner = "usage: #{File.basename($PROGRAM_NAME)} [options]"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
-  o.on('--out DIR', 'output directory (its stale spec-mined cases are deleted)') { |v| opts[:out] = File.expand_path(v) }
+  o.on('--out DIR', 'output directory (its stale generated cases are deleted)') { |v| opts[:out] = File.expand_path(v) }
   o.on('--spec PATH', 'spec file or directory under the checkout (repeatable)') { |v| opts[:specs] << v }
   o.on('--allow-unpinned', 'accept a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
   o.on('--no-record', 'write the cases without expected/ (no oracle run)') { opts[:record] = false }
@@ -77,23 +79,12 @@ candidates, skipped = Mining.candidates
 warn "mine: #{candidates.size} distinct candidates"
 skipped.sort.each { |what, n| warn "mine: skipped #{n} x #{what}" }
 
-# A generated case is rewritten, but one that already has a recording keeps it,
-# so `oracle record` leaves recorded_at alone when GitLab's answer did not change.
 FileUtils.mkdir_p(opts[:out])
-paths = candidates.map do |c|
-  path = File.join(opts[:out], "#{Mining.slug(c)}.txtar")
-  text = Mining.archive(c)
-  if File.exist?(path)
-    old = Txtar.parse(File.binread(path)).files.select { |n, _| n.start_with?('expected/') }
-    fresh = Txtar.parse(text)
-    text = Txtar.format(Txtar::Archive.new(fresh.comment, old.reduce(fresh.files) { |fs, m| Txtar.append(fs, m) }))
-  end
-  File.binwrite(path, text)
-  path
-end
+paths = candidates.map { |c| Mining.write(opts[:out], c) }
 Mining.stale(opts[:out], paths).each { |path| File.delete(path) }
 
 if opts[:record]
+  unrecorded = paths.select { |p| Txtar.parse(File.binread(p)).files.none? { |n, _| n.start_with?('expected/') } }
   # A second process: the specs have run arbitrary GitLab code in this one.
   oracle = File.join(__dir__, 'oracle')
   args = [RbConfig.ruby, oracle, '--gitlab', gitlab]
@@ -111,7 +102,7 @@ if opts[:record]
   warn "mine: #{paths.size - failed.size} cases recorded, #{failed.size} dropped"
 
   recorded = paths.select { |p| File.exist?(p) }
-  moved = Mining.retag!(recorded)
+  moved = Mining.retag!(recorded & unrecorded) # an older case keeps its curated ids
   warn "mine: #{moved.size} cases re-tagged as logical-validation features (slice 3)" unless moved.empty?
   cov = Mining.coverage(recorded)
   core = cov.keys.grep(/\Akeyword\.core/) + %w[inherit default.inheritance]

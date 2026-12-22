@@ -188,8 +188,8 @@ branch or an unreleased tag) with the advisory `LINT010`
 records a component read from the bundles of an instance, and reports it as not resolved when
 the instance does not say what it bundles (`gct-f1m.4`). Two owner decisions of 2026-12-22
 amend this ([ADR-0013](decisions/0013-component-version-resolution.md), amendment). `lock`
-will resolve a floating version of a GitLab-maintained component from the instance's public
-bundle list (bead `gct-dzo`, not built yet). And a resource that was GitLab-maintained and no
+resolves a floating version of a GitLab-maintained component from the instance's public
+bundle list (bead `gct-dzo`). And a resource that was GitLab-maintained and no
 longer is can be locked at another version than GitLab uses, because no API shows its
 bundles: an accepted, documented limit.
 
