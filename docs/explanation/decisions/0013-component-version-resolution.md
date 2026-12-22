@@ -428,8 +428,12 @@ is equal to or higher than C, `lock` records the bundle's content and SHA. Other
 component stays not resolved (exit 2), and resolution through the catalog alone stays
 refused. For these components this replaces the refusal that applied whenever the instance
 did not say what it bundles. The residual risk is accepted: a version whose release was
-deleted, whose bundle has no digest and which is higher than B, is missed. Not built yet:
-bead `gct-dzo`, with the observed states of the tables above as recorded-shape tests.
+deleted, whose bundle has no digest and which is higher than B, is missed. Built in bead
+`gct-dzo`, with the observed states of the tables above as recorded-shape tests
+(`internal/source/online/bundle_test.go`). `lock` reads the list once per run and at most
+300 pages of 100, the number of list requests GitLab answers a minute from one address at the
+pin (`lib/gitlab/application_rate_limiter/labkit_adapter/supported_rate_limits.rb`); a longer
+list resolves nothing.
 
 **2. A resource that was GitLab-maintained and no longer is, is a documented limit.** It
 keeps its bundles when it is set back to unverified, removed from the catalog, renamed, made
