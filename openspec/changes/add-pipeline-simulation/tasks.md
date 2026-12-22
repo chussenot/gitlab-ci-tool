@@ -35,10 +35,10 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 5. Complete vars: precedence, ordering and expansion (gct-lup)
 
-- [ ] 5.1 Write the table of predefined names with their Ruby lines, and derive the values the context determines, slugs included; verify the predefined-variable scenarios and that no row lacks a source line
-- [ ] 5.2 Build the collections for the include, workflow and job contexts by origin, protection, environment scope and `inherit:variables`; verify the precedence scenarios
-- [ ] 5.3 Port the sorted expansion with raw and file variables, cycles and the size limit; verify the expansion scenarios
-- [ ] 5.4 Return, with each value, its source and the sources it shadowed (ADR-0015); verify the `simulate-shadowed-variable` golden
+- [x] 5.1 Write the table of predefined names with their Ruby lines, and derive the values the context determines, slugs included; verify the predefined-variable scenarios and that no row lacks a source line
+- [x] 5.2 Build the collections for the include, workflow and job contexts by origin, protection, environment scope and `inherit:variables`; verify the precedence scenarios
+- [x] 5.3 Port the sorted expansion with raw and file variables, cycles and the size limit; verify the expansion scenarios
+- [x] 5.4 Return, with each value, its source and the sources it shadowed (ADR-0015); verify the `simulate-shadowed-variable` golden
 
 ## 6. Complete expr: tracing the full language (gct-8pl)
 

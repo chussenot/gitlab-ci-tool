@@ -2,20 +2,22 @@
 // Upstream: lib/gitlab/ci/variables/collection.rb
 // Upstream: lib/gitlab/ci/mask_secret.rb
 
-// Package vars is GitLab's CI variable collection as far as include
-// evaluation reads it: the raw lookup of Variables::Collection (the
-// variables_hash that `include:rules:if` sees), ExpandVariables.expand and
-// expand_existing (include locations), and MaskSecret (include messages),
-// with Scrub, the tool's stricter masking of every output.
-// Sorting, nested expansion (sort_and_expand_all) and scopes are slice 5.
+// Package vars is GitLab's CI variables: the collections a pipeline's rules
+// read (Builder: Variables::Builder), Collection#[] with the definitions it
+// shadows (Read), sort_and_expand_all (SortAndExpand), ExpandVariables.expand
+// and expand_existing, and MaskSecret, with Scrub, the tool's stricter masking
+// of every output. What include locations and include:rules read is
+// evalctx's IncludeVariables.
 //
-// It is layer L1 and imports only the standard library.
+// It is layer L1: it imports prov and evalctx (L0), never rules.
 package vars
 
 import (
 	"fmt"
 	"strings"
 	"unicode"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 // Variable is one CI variable. A file variable's Value is the file's content.
@@ -24,6 +26,18 @@ type Variable struct {
 	Value  string
 	Masked bool
 	File   bool
+	// Raw: references in the value are not expanded (`expand: false`).
+	Raw bool
+	// Source and Origin say where it comes from, as prov.VarRead does.
+	Source string
+	Origin *prov.Derivation
+	// Shadowed are the configuration definitions merged away under this one
+	// (Merge), highest precedence first.
+	Shadowed []prov.VarDef
+	// Need: the context does not say whether GitLab has this variable, or what
+	// its value is; Need is what to give ("variables", or a context field).
+	// Value is then meaningless: read through Collection.Read.
+	Need string
 }
 
 // Collection is an ordered variable list, lowest precedence first.
@@ -37,6 +51,31 @@ func (c Collection) Get(key string) (Variable, bool) {
 		}
 	}
 	return Variable{}, false
+}
+
+// Read is what a rule reads for name, with the definitions it shadows,
+// highest precedence first.
+func (c Collection) Read(name string) prov.VarRead {
+	r := prov.VarRead{Name: name, State: prov.VarUndefined}
+	found := false
+	for i := len(c) - 1; i >= 0; i-- {
+		v := c[i]
+		if v.Key != name {
+			continue
+		}
+		switch {
+		case !found:
+			found, r.Source, r.Origin = true, v.Source, v.Origin
+			r.State, r.Value = prov.VarDefined, v.Value
+			if v.Need != "" {
+				r.State, r.Value = prov.VarUnknown, ""
+			}
+		case v.Need == "": // an unknown one may not exist: it hides nothing
+			r.Shadowed = append(r.Shadowed, prov.VarDef{Source: v.Source, Origin: v.Origin})
+		}
+		r.Shadowed = append(r.Shadowed, v.Shadowed...)
+	}
+	return r
 }
 
 // Lookup is LazyHash#fetch(key, nil): the raw value of key, unexpanded. It

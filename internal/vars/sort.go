@@ -1,0 +1,145 @@
+// Upstream: lib/gitlab/ci/variables/collection.rb
+// Upstream: lib/gitlab/ci/variables/collection/sort.rb
+// Upstream: lib/gitlab/ci/variables/collection/item.rb
+
+package vars
+
+import (
+	"fmt"
+	"strings"
+)
+
+// SortAndExpand is Collection#sort_and_expand_all: each variable after those it
+// refers to, its references replaced by their expanded values (none for an
+// unset name; `$$` and `%%` kept; a raw variable neither expanded nor
+// re-expanded). A value built from an unknown one is unknown (Need).
+//
+// On a circular reference, or when the expansions exceed 10 MB, it returns c
+// unchanged and GitLab's message, which a caller prefixes with "<job>: ".
+func (c Collection) SortAndExpand() (Collection, string) {
+	components := c.components()
+	var cycles []string
+	for _, comp := range components {
+		if len(comp) == 1 {
+			continue
+		}
+		keys := make([]string, len(comp))
+		for i, v := range comp {
+			keys[i] = fmt.Sprintf("%q", c[v].Key) // identifiers: as Ruby's inspect
+		}
+		cycles = append(cycles, "["+strings.Join(keys, ", ")+"]")
+	}
+	if cycles != nil {
+		return c, "circular variable reference detected: " + strings.Join(cycles, ", ")
+	}
+	out := make(Collection, 0, len(c))
+	last := map[string]int{} // out's Collection#[]
+	size := 0
+	for _, comp := range components {
+		v := c[comp[0]]
+		if expandable(v) {
+			var b strings.Builder
+			s := v.Value
+			for i := 0; i < len(s); {
+				name, n := token(s[i:])
+				if n == 0 {
+					b.WriteByte(s[i])
+					i++
+					continue
+				}
+				replacement := s[i : i+n] // $$, %% and ${}
+				if name != "" {
+					replacement = ""
+					if j, ok := last[name]; ok {
+						replacement = out[j].Value
+						if out[j].Need != "" {
+							v.Need = out[j].Need
+						}
+					}
+				}
+				if size += len(replacement); size > maxExpandedSize {
+					return c, fmt.Sprintf("expanded variables exceed the limit of 10 MB at variable `%s`", v.Key)
+				}
+				b.WriteString(replacement)
+				i += n
+			}
+			v.Value = b.String()
+		}
+		last[v.Key] = len(out)
+		out = append(out, v)
+	}
+	return out, ""
+}
+
+// expandable is Item#depends_on not nil.
+func expandable(v Variable) bool { return !v.Raw && strings.ContainsAny(v.Value, "$%") }
+
+// token matches Item::VARIABLES_REGEXP at the start of s,
+// `\$\$|%%|\$(?<key>...)|\${\g<key>?}|%\g<key>%`: the length of the match
+// (0: none) and its key, empty for `$$`, `%%` and `${}`.
+func token(s string) (name string, n int) {
+	if strings.HasPrefix(s, "$$") || strings.HasPrefix(s, "%%") {
+		return "", 2
+	}
+	if strings.HasPrefix(s, "${}") {
+		return "", 3
+	}
+	return reference(s)
+}
+
+// components is TSort#each_strongly_connected_component over c, a variable's
+// children being every variable of each key it refers to: indices into c,
+// dependencies first.
+func (c Collection) components() [][]int {
+	byKey := map[string][]int{}
+	for i, v := range c {
+		byKey[v.Key] = append(byKey[v.Key], i)
+	}
+	var out [][]int
+	var stack []int
+	ids := make([]int, len(c)) // 0: not visited; done: in a component
+	const done = -1
+	next := 0
+	var visit func(int) int
+	visit = func(node int) int {
+		next++
+		id := next
+		minimum, depth := id, len(stack)
+		ids[node] = id
+		stack = append(stack, node)
+		if expandable(c[node]) {
+			s := c[node].Value
+			for i := 0; i < len(s); {
+				name, n := token(s[i:])
+				if n == 0 {
+					i++
+					continue
+				}
+				i += n
+				for _, child := range byKey[name] { // no key is ""
+					switch {
+					case ids[child] == 0:
+						minimum = min(minimum, visit(child))
+					case ids[child] != done:
+						minimum = min(minimum, ids[child])
+					}
+				}
+			}
+		}
+		if id == minimum {
+			comp := append([]int(nil), stack[depth:]...)
+			stack = stack[:depth]
+			for _, n := range comp {
+				ids[n] = done
+			}
+			out = append(out, comp)
+		}
+		return minimum
+	}
+	for i := range c {
+		if ids[i] == 0 {
+			visit(i)
+		}
+	}
+	return out
+}
