@@ -178,7 +178,8 @@ Slice 4 delivers `spec:` headers, `spec:inputs` and `$[[ ]]` interpolation (`int
 root-pipeline error; and `diff`. A job's `inputs:` keyword is typed by the builder of
 `spec:inputs` (`internal/inputs`, bead `gct-f1m.3`). Still reported as not checked (exit 2):
 the `include:rules` clauses
-`changes:compare_to`, `changes:regexp`, `exists:regexp` and `exists:project`; interpolation
+`changes:regexp`, `exists:regexp`, `exists:project` and, in `lint` mode, `changes:compare_to`
+(bead `gct-30d`); interpolation
 under non-default feature flags; and any external include with no verified lock entry.
 An include whose location uses a masked variable is never requested nor locked, and is
 reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted
@@ -188,18 +189,20 @@ branch or an unreleased tag) with the advisory `LINT010`
 records a component read from the bundles of an instance, and reports it as not resolved when
 the instance does not say what it bundles (`gct-f1m.4`).
 
-Slice 4 closes with four cases that stay not checked as documented limits, not as later work
-(owner decisions, 2026-12-22: the first and third with bead `gct-f1m.13`, the second and
-fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`):
+Slice 4 closed with four cases that stayed not checked as documented limits, not as later
+work (owner decisions, 2026-12-22, with beads `gct-f1m.13`, `gct-f1m.2` and `gct-wfs`). Two
+of them are compared since the slice 5 context file (bead `gct-0uw`):
+`include-forms/rules-changes-compare-to-invalid` and `include-forms/rules-changes-compare-to`
+(`rules.changes`). The limit was that the evaluation context held one ref and one SHA, so
+the tool could not tell a `compare_to` ref that does not exist from one it does not know,
+and had no diff against it. This page said that deciding them needed a set of refs in the
+evaluation model, a data-model change and an ADR. The context file decides them with less:
+`diffs` gives, for a ref as `compare_to` names it, the files changed since the merge base
+with it, or `null` when the ref does not resolve; a ref it does not list is not known, and
+the include is then left undecided (exit 2). That choice is written down as a proposed
+amendment to [ADR-0009](decisions/0009-scope-config-processing-vs-pipeline-simulation.md)
+for the owner to accept or reject (bead `gct-8ny`). Two limits remain:
 
-- `include-forms/rules-changes-compare-to-invalid` (`rules.changes`). GitLab rejects a
-  `compare_to` that names no commit in the project's repository. The evaluation context
-  holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
-  a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
-  model, which is a data-model change and an ADR.
-- `include-forms/rules-changes-compare-to` (`rules.changes`). With a valid `compare_to`,
-  GitLab compares against the merge base with that ref. The evaluation context has no
-  second ref and no diff against it, for the same reason as the case above.
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
   because the true size can come out larger than the estimate; at the limit itself it cannot

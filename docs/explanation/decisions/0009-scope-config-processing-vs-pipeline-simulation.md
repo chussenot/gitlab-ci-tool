@@ -46,3 +46,55 @@ included or excluded", which belongs to pipeline *creation*.
 - "What would a merge-request pipeline on branch X contain?" is answered precisely from a
   context the user controls, or that the tool records from a real pipeline.
 - The evaluation context schema is a public, versioned contract.
+
+## Amendment 2026-12-22: what the context file holds, and what a missing fact means (proposed, bead gct-8ny)
+
+Slice 4 closed with two cases it could not decide, both about `changes:compare_to`, and the
+[implementation plan](../implementation-plan.md) said that deciding them needed "a set of
+refs in the evaluation model, which is a data-model change and an ADR". The slice 5 design
+(`openspec/changes/add-pipeline-simulation/design.md`, D2, D3 and D5) decides them without a
+set of refs, and says that no ADR is needed because the schema keeps its version. The
+implementation (bead `gct-0uw`) is on the pull request branch ahead of this decision. This
+amendment writes down what was decided, so that the owner accepts or rejects it before the
+format is released. The format itself is in the
+[CLI reference](../../reference/cli.md#context-file).
+
+Proposed:
+
+- **The schema stays `gitlab-ci-tool/context/v1`.** Every addition is optional, and a file
+  written for slice 4 keeps its meaning: without a `pipeline`, a variable nothing sets is
+  unset, as before.
+- **New fields.** `pipeline` (its source, exactly one of a branch, a tag or a merge request,
+  and whether the ref is protected), `diffs`, `existing_files`, the project's
+  `default_branch` and `kubernetes_active`, and per variable its `origin`, `protected` and
+  `environment_scope`.
+- **The context does not model the repository's refs.** `diffs` maps a ref, as `compare_to`
+  names it after expansion, to the files changed since the merge base with it, or to `null`
+  when the ref does not resolve. GitLab asks only those two questions of a ref.
+- **A fact is given, known to be absent, or not known.** Reading a fact that is not known
+  leaves the include (and, with `simulate`, the job) undecided: a diagnostic names the fact
+  and the exit code is 2. The tool never fills in a value. With a `pipeline`, a predefined
+  variable is not known until the file gives it; the few the tool derives are listed in the
+  reference.
+- **Between entries of one variable, the origin decides**, in the order GitLab builds its
+  configuration variables: predefined, instance, group, project, pipeline, schedule. The
+  file's order decides only between entries of one origin.
+
+### Alternatives considered
+
+1. **A schema `v2`.** Rejected: no existing file changes meaning, and the versioning rule
+   keeps `v1` for additions.
+2. **A list of refs with their commits, and a diff per pair**, the set of refs the plan
+   foresaw. Rejected: more for the user to write, for the same two answers.
+3. **Reading the local Git repository.** Rejected by
+   [ADR-0005](0005-explicit-external-resolution.md): the result would depend on the state of
+   a clone, not on files the user gives.
+
+### Consequences
+
+- The two slice 4 limits are compared with GitLab's recordings and pass.
+- A released context format is a public contract: a field can be added later, not changed.
+  If the owner rejects the shape of a field, the rework is in `internal/evalctx` and the
+  reference page, before the next release.
+- Until `simulate` exists, only include locations, `include:rules` and `expand_vars` read
+  these facts.
