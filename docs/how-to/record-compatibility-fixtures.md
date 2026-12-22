@@ -108,6 +108,8 @@ projects:                        # full path => another project of the instance
       'aaaa…': {templates/build.yml: "build: {script: make}\n"}
 changes: [src/app.rb, README.md] # the paths the push changed (a branch update);
                                  # absent: a new branch, so rules:changes is true
+compare_to:                      # another branch of the case's own repository =>
+  develop: [src/app.rb]          # the paths changed since it, for rules:changes:compare_to
 ```
 
 A component address names this instance as `localhost/<project path>/<name>@<version>`.
@@ -316,6 +318,38 @@ production server eager-loads it and it registers a global YAML `!!omap` handler
 changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
 `spec/lib/gitlab/config/loader/yaml_spec.rb` reproduces).
 
+### Initializers
+
+The bootstrap runs GitLab's own `config/initializers` file where one changes what the CI
+configuration code answers:
+
+- **`regexp.rb`** sets `Regexp.timeout` to 40 seconds. No regular expression of a
+  configuration reaches it: `coverage`, `only`/`except`, `rules:if` patterns and input
+  `regex` are RE2 (`Gitlab::UntrustedRegexp`), and `rules:changes:regexp` and
+  `rules:exists:regexp` carry their own limits (0.05 s a path, 2 s in all). What it bounds
+  is GitLab's own Ruby expressions run over the configuration's text. One that times out
+  raises `Regexp::TimeoutError`, as in GitLab, instead of hanging the recording. The tool
+  has no such limit
+  ([known differences](../reference/gitlab-compatibility.md#known-differences-by-design)).
+
+- **`initializers_before_autoloader/oj.rb`** puts Oj in rails mode, and
+  **`active_support_json.rb`** makes `to_json` use it. The CI configuration code reaches Oj
+  in three places. The JSON-schema validator (`image:` and `services:` executor options,
+  `run:`, `environment:kubernetes`) and the parsing of non-string `spec:inputs` values go
+  through `Gitlab::Json`, which passes the mode on every call, so the default changes
+  nothing there. The include Matcher prints an entry
+  with no known subkey with `location.to_json`, which is Oj only through the second
+  initializer; without it the JSON gem answers, and writes some floats otherwise (`1e+16`
+  for `10000000000000000.0`, recorded in `include/invalid-entry-unknown-subkey-floats`).
+
+- **`uri.rb`** makes `URI.parse` refuse more than 15,000 characters. The checks of an
+  `include:remote` URL (`Gitlab::UrlSanitizer`, on Addressable) never call it, but the
+  HTTP client does: HTTParty parses the URL before it connects. The `URI::InvalidURIError`
+  is no HTTP error, so nothing in `File::Remote` or `YamlProcessor` rescues it, and pipeline
+  creation answers its catch-all `Undefined error (…)`, recorded in
+  `include-forms/remote-url-too-long`. The CI Lint has no result there, so such a case
+  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way.
+
 ### Stand-ins
 
 Only infrastructure is replaced ([`lib/stubs.rb`](../../tools/oracle/lib/stubs.rb),
@@ -335,7 +369,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body), after `URI.parse` of the URL, as HTTParty does. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |
@@ -346,9 +380,10 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
 | `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` as the caller wrote it (`.md` kept), plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout; the shape was calibrated against a real instance by tier 2 |
 | `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
-| `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables`. `changed_paths` is the model's own for a push pipeline (`Gitlab::Git::Push`, run as shipped): with `changes` declared, the pipeline in pipeline mode updates `main` from `fedcba98…`, so the push's changed paths are read; otherwise, and always in lint mode, the branch is new and there are none (`nil`). `modified_paths_since` (`rules:changes:compare_to` with a valid ref) is not modelled and raises |
+| `Ci::Pipeline` | ActiveRecord | Holds project, sha, ref, source; `variables_builder.config_variables` returns the case's `variables`. `changed_paths` is the model's own for a push pipeline (`Gitlab::Git::Push`, run as shipped): with `changes` declared, the pipeline in pipeline mode updates `main` from `fedcba98…`, so the push's changed paths are read; otherwise, and always in lint mode, the branch is new and there are none (`nil`). `modified_paths_since` (`rules:changes:compare_to`) is the model's own over the merge base and the diff the case declares in `compare_to` |
 | `project` | ActiveRecord | Fixed path `gitlab-ci-tool/compat`, id 1, default branch `main`; no Auto DevOps override (the instance setting decides); no licence (every licensed EE feature off); `ci_skip_branch_pipelines_for_mrs?` false (column default). The other projects of `external.yaml` get ids 2, 3, … in order. No project is a CI/CD Catalog resource or has a release |
-| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567` (another project's: its declared commits): `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at`. `commit(ref)` runs GitLab's `Gitlab::Git::Commit.valid?`, then resolves a declared ref name, `HEAD` or a declared full SHA; ancestry, reflog, `refs/…` and abbreviated SHAs of a declared commit raise; any other name is not found. `find_changed_paths` returns the declared `changes` |
+| `project.repository` | Gitaly | The case's files at the fixed commit `0123456789abcdef0123456789abcdef01234567` (another project's: its declared commits): `blobs_at`, `blob_at`, `tree`, `ls_files`, `root_ref_sha`, `search_files_by_wildcard_path`; blobs cut at 10 MiB like `Repository#blobs_at`. `commit(ref)` runs GitLab's `Gitlab::Git::Commit.valid?`, then resolves a declared ref name, `HEAD` or a declared full SHA; ancestry, reflog, `refs/…` and abbreviated SHAs of a declared commit raise; any other name is not found. `find_changed_paths` returns the declared `changes`. A `compare_to` ref is an ancestor of the fixed commit, so it is its own `merge_base`; `diff_stats` returns its declared paths, and none for the fixed commit itself (`compare_to: main`); any other pair raises |
+| `Ci::PipelineVariableItem` | A virtual model needing GlobalID and plan limits | An empty class: `Variables::Collection::Item.fabricate` only tests a variable against it. `Ci::HasVariable`, tested beside it, is GitLab's own file |
 
 The repository stand-in is the lowest level that keeps GitLab's include path real:
 `External::File::Local#fetch_local_content` calls `project.repository.blobs_at` inside its

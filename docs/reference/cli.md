@@ -280,6 +280,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
   template directory once URL-decoded, for example), on which the CI Lint returns no result
   (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
+- a `remote:` URL of more than 15,000 characters, on which GitLab raises and pipeline
+  creation fails with its catch-all error (`include.remote`);
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

@@ -2,6 +2,7 @@
 // Upstream: lib/gitlab/ci/config/external/file/project.rb
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
+// Upstream: lib/gitlab/patch/uri.rb:7-11
 // Upstream: lib/gitlab/ci/config/external/file/component.rb
 // Upstream: lib/gitlab/ci/components/instance_path.rb:12-14
 // Upstream: lib/gitlab/ci/config/external/file/artifact.rb:46-58
@@ -16,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -281,6 +283,9 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
+// maxURLLength is the longest URL Gitlab::Patch::Uri lets URI.parse read.
+const maxURLLength = 15_000
+
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
 // presence check. cache: has no effect offline.
@@ -288,6 +293,11 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	if rubyPresent(f.loc.get("cache")) {
 		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
 			WithMessagef("%s: cache: has no effect offline: the locked body is read; gitlab-ci-tool lock --update fetches it again", f.shown))
+	}
+	if utf8.RuneCountInString(f.location) > maxURLLength {
+		f.status = EdgeUnsupported
+		p.unsupported("include.remote", f.loc, fmt.Sprintf("a remote URL of more than %d characters is not checked: GitLab raises \"URI is too long\", and pipeline creation fails with its catch-all error", maxURLLength))
+		return nil, false
 	}
 	e, b, ok := p.lockGet(f, lvl, lock.Remote(f.location))
 	if !ok {
