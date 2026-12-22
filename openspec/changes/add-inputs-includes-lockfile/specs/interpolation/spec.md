@@ -135,7 +135,7 @@ An input with `rules` SHALL take the `options` and `default` of the first rule w
 
 #### Scenario: First matching rule
 - **WHEN** input `env` is `prod` and input `size` has rules `[{if: '$[[ inputs.env ]] == "prod"', default: large}, {default: small}]`
-- **THEN** `size` is `large` (no recorded case)
+- **THEN** `size` is `large` (fixture `interp/input-rules-first-match`)
 
 ### Requirement: An input rule's if reads the inputs resolved before it
 In an input rule's `if`, `$[[ inputs.x ]]` SHALL be the resolved value of an input declared before the rule's own, the value given for any other name, as written, and null when none is given; every variable but `$inputs` SHALL be null. An `if` that does not parse SHALL be a header error.
