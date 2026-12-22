@@ -195,8 +195,9 @@ Slice 4 closes with two cases that stay not checked as documented limits, not as
   `compare_to` that names no commit in the project's repository. The evaluation context
   holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
   a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
-  model, which is a data-model change and an ADR; a valid `compare_to` would stay not
-  checked either way, because the diff is not modelled.
+  model, which is a data-model change and an ADR; a valid `compare_to`
+  (`include-forms/rules-changes-compare-to`) stays not checked either way, because the diff
+  is not modelled.
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
   because the true size can come out larger than the estimate; at the limit itself it cannot
