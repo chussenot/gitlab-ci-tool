@@ -43,14 +43,14 @@ The first top-level field SHALL be `lockfile_version`, the integer `1`. The seco
 
 #### Scenario: Fresh lockfile
 - **WHEN** `lock --allow-network` writes a lockfile
-- **THEN** it starts with `"lockfile_version": 1` and `"tool": "<version>"` (golden `lock-fresh`)
+- **THEN** it starts with `"lockfile_version": 1` and `"tool": "<version>"` (golden `lock-remote`)
 
 ### Requirement: gitlab and context_digest record what the entries were resolved for
 The third top-level field SHALL be `gitlab`, an object with `version` (such as `19.7.0`), `edition` (`ce` or `ee`) and `commit` (40 lowercase hex digits) of the pinned profile. The fourth SHALL be `context_digest`: `sha256:` and 64 lowercase hex digits of the `--context` file re-encoded with sorted keys and no insignificant space, without the `value` of a variable marked `masked`, or null when `lock` ran without one.
 
 #### Scenario: No context
 - **WHEN** `lock --allow-network` runs without `--context`
-- **THEN** the lockfile holds `"context_digest": null` and the pinned `gitlab` object (golden `lock-fresh`)
+- **THEN** the lockfile holds `"context_digest": null` and the pinned `gitlab` object (golden `lock-remote`)
 
 #### Scenario: A masked value is not digested
 - **WHEN** two context files differ only in the value of a masked variable
@@ -149,7 +149,7 @@ The content of every `found` entry SHALL be stored once, exactly as fetched, in 
 
 #### Scenario: Object edited by hand
 - **WHEN** a store object's bytes no longer match its entry's digest
-- **THEN** a `SRC` diagnostic names the entry and the document, the bytes are not parsed and `check` exits 2 (fixture `include/lock-digest-mismatch`)
+- **THEN** a `SRC` diagnostic names the entry and the document, the bytes are not parsed and `check` exits 2 (golden `check-lock-digest-mismatch`)
 
 #### Scenario: Object missing
 - **WHEN** an entry's store object is absent
@@ -160,14 +160,14 @@ With no lockfile, or no entry for an external request, `check` SHALL emit a `SRC
 
 #### Scenario: Request not locked
 - **WHEN** the entry includes a remote file and the lockfile has no entry for it
-- **THEN** the extended view holds a `SRC` error naming the URL and the command, and `check` exits 2 (fixture `include/remote-not-locked`)
+- **THEN** the extended view holds a `SRC` error naming the URL and the command, and `check` exits 2 (golden `check-remote-not-locked`)
 
 ### Requirement: A recorded failure is a certain GitLab error
 An entry whose `outcome` is a failure SHALL make `check` report GitLab's message for that failure in the GitLab view, as a certain error (exit 1), as the `external-includes` spec gives it per type.
 
 #### Scenario: Recorded missing file
 - **WHEN** the lock records `file-not-found` for `group/lib@main:a.yml`
-- **THEN** the GitLab view holds ``Project `group/lib` file `a.yml` does not exist!`` and `check` exits 1 (fixture `include/project-file-not-found`)
+- **THEN** the GitLab view holds ``Project `group/lib` file `a.yml` does not exist!`` and `check` exits 1 (fixture `include-forms/project-file-absent-at-ref`)
 
 ### Requirement: A stale lockfile warns, and fails under --locked
 A lockfile whose `gitlab` object differs from the pinned profile or whose `context_digest` differs from the current context's, and a `template` entry whose digest differs from the bundle's, SHALL be stale: `check` SHALL emit a `SRC` warning naming what changed and use the locked content (templates: the bundle). With `--locked` it SHALL emit a `SRC` error instead, use no stale entry, and the result SHALL be incomplete.

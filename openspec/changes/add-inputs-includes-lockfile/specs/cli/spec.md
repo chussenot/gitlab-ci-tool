@@ -44,7 +44,7 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 
 #### Scenario: Locked include
 - **WHEN** the entry includes a locked remote file
-- **THEN** the graph shows the edge with the lock entry's key and digest (golden `includes-locked-remote`)
+- **THEN** the graph shows the edge with the lock entry's key and digest (no recorded case)
 
 ### Requirement: includes shows skipped and unfollowed edges
 An edge dropped by `include:rules` SHALL appear as skipped with the rule that dropped it; an edge not followed SHALL appear with the reason of its `SRC` or `TOOL` diagnostic.
