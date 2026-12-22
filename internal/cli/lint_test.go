@@ -87,6 +87,37 @@ func TestLintJobs(t *testing.T) {
 	}
 }
 
+// TestLintExtra: the other keys of an include print as the API's to_json
+// writes them; a !!binary string that is not UTF-8, on which it raises, is
+// reported not checked.
+func TestLintExtra(t *testing.T) {
+	run := func(extra string) (int, string) {
+		dir := t.TempDir()
+		writeFiles(t, dir, map[string]string{
+			"a.yml":          "x: {script: echo}\n",
+			".gitlab-ci.yml": "include:\n  local: a.yml\n" + extra + "job: {script: echo}\n",
+		})
+		got := runIn(t, dir, "check", "--format", "gitlab")
+		var r struct {
+			Includes []struct{ Extra json.RawMessage }
+		}
+		if err := json.Unmarshal([]byte(got.stdout), &r); err != nil || len(r.Includes) != 1 {
+			t.Fatalf("exit %d: %v\n%s", got.code, err, transcript(got))
+		}
+		return got.code, string(r.Includes[0].Extra)
+	}
+	code, got := run("  a: :sym\n  b: !!binary \"w6k=\"\n  c:\n    - !!binary \"w6k=\": :v\n  d: !reference [x, y]\n")
+	want := `{"a":"sym","b":"é","c":[{"é":"v"}],"d":{"data":{"tag":"!reference","style":1,"seq":["x","y"],"scalar":null,"map":{}}}}`
+	if code != 0 || got != want {
+		t.Errorf("exit %d, extra\n%s\nwant\n%s", code, got, want)
+	}
+	for _, bad := range []string{"  a: !!binary \"/w==\"\n", "  a: !reference [!!binary \"/w==\"]\n"} {
+		if code, got := run(bad); code != 2 || got != "null" {
+			t.Errorf("%q: exit %d, extra %s, want 2 and null", bad, code, got)
+		}
+	}
+}
+
 // TestLintValidOnlyOnExit0: valid is true exactly on exit 0, and not_checked
 // is always present on exit 2, never on exit 0 and never empty.
 func TestLintValidOnlyOnExit0(t *testing.T) {
@@ -323,7 +354,7 @@ func lintFromRecording(t *testing.T, rec compat.Value) compat.Value {
 				compat.Member{Key: "type", Value: compat.NewString(typ.Str)},
 				compat.Member{Key: "location", Value: loc},
 				compat.Member{Key: "blob"}, compat.Member{Key: "raw"},
-				compat.Member{Key: "extra", Value: extra},
+				compat.Member{Key: "extra", Value: symsAsStrings(extra)},
 				compat.Member{Key: "context_project"}, compat.Member{Key: "context_sha"},
 			)
 		}
