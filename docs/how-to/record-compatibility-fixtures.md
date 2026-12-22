@@ -342,6 +342,14 @@ configuration code answers:
   initializer; without it the JSON gem answers, and writes some floats otherwise (`1e+16`
   for `10000000000000000.0`, recorded in `include/invalid-entry-unknown-subkey-floats`).
 
+- **`uri.rb`** makes `URI.parse` refuse more than 15,000 characters. The checks of an
+  `include:remote` URL (`Gitlab::UrlSanitizer`, on Addressable) never call it, but the
+  HTTP client does: HTTParty parses the URL before it connects. The `URI::InvalidURIError`
+  is no HTTP error, so nothing in `File::Remote` or `YamlProcessor` rescues it, and pipeline
+  creation answers its catch-all `Undefined error (…)`, recorded in
+  `include-forms/remote-url-too-long`. The CI Lint has no result there, so such a case
+  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way.
+
 ### Stand-ins
 
 Only infrastructure is replaced ([`lib/stubs.rb`](../../tools/oracle/lib/stubs.rb),
@@ -361,7 +369,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body), after `URI.parse` of the URL, as HTTParty does. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |

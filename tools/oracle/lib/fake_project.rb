@@ -367,7 +367,10 @@ module OracleFake
     def wait = self
     def complete? = true
 
+    # HTTParty parses the URL inside the promise, before any connection, and LazyResponse
+    # raises here what it raised: a URI::InvalidURIError nothing above rescues.
     def value
+      URI.parse(@url)
       response = World.current.remote(@url)
       raise Unmodelled, "oracle: a redirect from #{@url} is not modelled" if (300..399).cover?(response.code)
       if @max_bytes.positive? && response.body.bytesize > @max_bytes

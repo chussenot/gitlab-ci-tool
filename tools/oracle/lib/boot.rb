@@ -68,6 +68,8 @@ module OracleBoot
     # the checkout root.
     Dir.chdir(gitlab_dir) { require File.join(gitlab_dir, 'spec/rails_autoload.rb') }
     load_initializer('config/initializers/active_support_json.rb')
+    # URI.parse refuses more than 15,000 characters (OracleFake::RemoteRequest calls it).
+    load_initializer('config/initializers/uri.rb')
 
     require_relative 'stubs'
     OracleStubs.install!(gitlab_dir)

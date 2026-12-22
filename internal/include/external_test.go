@@ -50,6 +50,25 @@ func TestNotLocked(t *testing.T) {
 	}
 }
 
+// TestRemoteURLTooLong: URI.parse reads a URL of 15,000 characters; one more is
+// not requested from the lockfile, and the include is not checked.
+func TestRemoteURLTooLong(t *testing.T) {
+	for n, want := range map[int]diag.Code{15_000: diag.SRCNotLocked, 15_001: diag.TOOLUnsupported} {
+		url := "https://example.com/"
+		url += strings.Repeat("a", n-len(url))
+		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + url + "\njob: {script: x}\n"})
+		var got []diag.Code
+		for _, d := range res.Diags.All() {
+			if d.Code == diag.SRCNotLocked || d.Code == diag.TOOLUnsupported {
+				got = append(got, d.Code)
+			}
+		}
+		if !slices.Equal(got, []diag.Code{want}) || res.Complete {
+			t.Errorf("%d characters: %v, complete %v, want %s", n, got, res.Complete, want)
+		}
+	}
+}
+
 // TestExternalErrors: the messages the recordings do not cover.
 func TestExternalErrors(t *testing.T) {
 	ext := world(t, `
