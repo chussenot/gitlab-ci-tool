@@ -4,9 +4,11 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -104,9 +106,15 @@ func lintJobs(s *session) ([]lintJob, error) {
 	return jobs, err
 }
 
-// lintAnswer builds the CI Lint answer of a check run that exits code.
-func lintAnswer(s *session, code int) ([]byte, error) {
-	r := lintResult{Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
+// lintAnswer builds the CI Lint answer of a check run that exits code, and
+// returns the exit code: an answer holding a value the tool cannot render is
+// incomplete.
+func lintAnswer(s *session, code int) ([]byte, int, error) {
+	mergedYAML, includes, err := lintConfig(s)
+	if code, err = s.unrenderable(prov.StageMerged, err, code); err != nil {
+		return nil, 0, failf("cannot render the merged configuration: %v", err)
+	}
+	r := lintResult{MergedYAML: mergedYAML, Includes: includes, Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
 	for _, d := range s.res.Diags.GitLabView() {
 		switch {
 		case d.IsError() && !d.Certain:
@@ -117,35 +125,12 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 			r.Warnings = append(r.Warnings, d.GitLab)
 		}
 	}
-	// GitLab has no merged configuration nor include metadata once Config raised.
-	if merged := s.res.Merged(); merged != nil {
-		y, err := render.MergedYAML(merged, s.prof)
-		if err != nil {
-			return nil, failf("cannot render merged_yaml: %v", err)
-		}
-		r.MergedYAML = &y
-		incs := []lintInclude{}
-		for _, in := range s.res.Graph.Includes() {
-			extra := []byte("{}")
-			if in.Extra != nil {
-				if extra, err = render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), s.prof); err != nil {
-					return nil, failf("cannot render the include metadata: %v", err)
-				}
-			}
-			typ := in.Type
-			if typ == "project" { // the REST API keeps calling it file
-				typ = "file"
-			}
-			incs = append(incs, lintInclude{Type: typ, Location: in.Location, Extra: extra})
-		}
-		r.Includes = &incs
-	}
 	// GitLab prints [] for an invalid result; on exit 2 its jobs are unknown.
 	switch {
 	case code == diag.ExitValid && s.res.Builds != nil:
 		jobs, err := lintJobs(s)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		r.Jobs = &jobs
 	case code == diag.ExitInvalid:
@@ -156,5 +141,38 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 		nc := notChecked(s)
 		r.NotChecked = &nc
 	}
-	return json.Marshal(r)
+	b, err := json.Marshal(r)
+	return b, code, err
+}
+
+// lintConfig is merged_yaml and includes, both nil when GitLab has none: it
+// has no merged configuration nor include metadata once Config raised. On an
+// error it returns what could be rendered.
+func lintConfig(s *session) (*string, *[]lintInclude, error) {
+	merged := s.res.Merged()
+	if merged == nil {
+		return nil, nil, nil
+	}
+	var yaml *string
+	y, errs := render.MergedYAML(merged, s.prof)
+	if errs == nil {
+		yaml = &y
+	}
+	incs := []lintInclude{}
+	for _, in := range s.res.Graph.Includes() {
+		extra := []byte("{}")
+		if in.Extra != nil {
+			b, err := render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), s.prof)
+			if err != nil {
+				errs, b = errors.Join(errs, err), []byte("null")
+			}
+			extra = b
+		}
+		typ := in.Type
+		if typ == "project" { // the REST API keeps calling it file
+			typ = "file"
+		}
+		incs = append(incs, lintInclude{Type: typ, Location: in.Location, Extra: extra})
+	}
+	return yaml, &incs, errs
 }

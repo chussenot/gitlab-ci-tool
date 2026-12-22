@@ -101,6 +101,7 @@ type resolver struct {
 // (Array(value).map(&:to_s).map(&:to_sym)).
 type baseName struct {
 	name string
+	key  *tree.Node // the Symbol
 	node *tree.Node
 }
 
@@ -129,7 +130,7 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	// unknown_extensions
 	var unknown, known []baseName
 	for _, n := range names {
-		if _, ok := r.ctx.Get(n.name); ok {
+		if _, ok := r.ctx.Lookup(n.key); ok {
 			known = append(known, n)
 		} else {
 			unknown = append(unknown, n)
@@ -144,14 +145,14 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	// invalid_bases
 	var invalid, valid []baseName
 	for _, n := range known {
-		if v, _ := r.ctx.Get(n.name); v.Kind() == tree.KindMap {
+		if v, _ := r.ctx.Lookup(n.key); v.Kind() == tree.KindMap {
 			valid = append(valid, n)
 		} else {
 			invalid = append(invalid, n)
 		}
 	}
 	if len(invalid) > 0 {
-		v, _ := r.ctx.Get(invalid[0].name)
+		v, _ := r.ctx.Lookup(invalid[0].key)
 		r.report(diag.New(diag.EXTInvalidBase, prov.KeyPath(self), spanPtr(invalid[0].node.Span())).
 			WithGitLab(fmt.Sprintf("%s: invalid base hashes in `extends` (%s)", self, showKeys(invalid))).
 			WithMessagef("%s extends %s, which must be a mapping (%s is a %s)", self, showKeys(invalid), invalid[0].name, kindName(v)).
@@ -190,7 +191,7 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	height := 0
 	var merged *tree.Node
 	for _, n := range valid {
-		baseKey, _ := r.ctx.Entry(tree.NewSym(n.name, tree.Meta{Deriv: extNode.Derivation()}))
+		baseKey, _ := r.ctx.Entry(n.key)
 		child := append(append([]link(nil), anc...), link{key: key, name: self, via: n.node.Span()})
 		base, h, ok := r.resolve(baseKey.Key, child)
 		if !ok {
@@ -234,7 +235,9 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 	out := make([]baseName, 0, len(items))
 	for _, it := range items {
 		var name string
+		var sym *tree.Node
 		ok := true
+		m := tree.Meta{Deriv: ext.Derivation()}
 		switch {
 		case it.pair[0] != nil:
 			var k, v string
@@ -244,7 +247,7 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 			}
 			name = "[" + k + ", " + v + "]"
 		case it.node.Kind().IsScalar():
-			name = tree.KeyString(it.node)
+			name, sym = tree.KeyString(it.node), tree.ToSym(it.node, m)
 		default:
 			name, ok = rubyInspect(it.node)
 		}
@@ -254,7 +257,10 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 				WithDeriv(it.node.Derivation()))
 			continue
 		}
-		out = append(out, baseName{name: name, node: it.node})
+		if sym == nil {
+			sym = tree.NewSym(name, m)
+		}
+		out = append(out, baseName{name: name, key: sym, node: it.node})
 	}
 	return out
 }

@@ -352,6 +352,21 @@ func explainGraph(res *engine.Result) *explain.Graph {
 // stages that ran (check: stages 1–8; dump, trace, explain: 1–6).
 func exitFor(s *session) int { return s.res.ExitCode }
 
+// unrenderable turns err into a diagnostic when it says a value has no
+// rendering equal to GitLab's (render.ErrUnrepresentable): the output is not
+// checked, and exit code 0 becomes 2. Any other error is returned.
+func (s *session) unrenderable(stage prov.Stage, err error, code int) (int, error) {
+	if !errors.Is(err, render.ErrUnrepresentable) {
+		return code, err
+	}
+	s.res.Diags.Add(diag.Unsupported("yaml.typed-keys", stage, prov.Path{}, nil).
+		WithMessagef("the configuration cannot be printed as GitLab prints it: %v", err))
+	if code == diag.ExitValid {
+		code = diag.ExitIncomplete
+	}
+	return code, nil
+}
+
 // envelope writes data wrapped in the JSON envelope of command.
 func envelope(inv *invocation, s *session, command string, data []byte) {
 	_, _ = inv.stdout.Write(render.JSONEnvelope(command, data, s.res.Diags.All(), s.names))

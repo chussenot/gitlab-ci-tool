@@ -70,7 +70,11 @@ func fromValue(t testing.TB, v compat.Value) *tree.Node {
 	}
 	b := tree.NewMapBuilder(len(v.Members))
 	for _, m := range v.Members {
-		b.Set(tree.NewSym(m.Key, syn()), fromValue(t, m.Value))
+		k := tree.NewSym(m.Key, syn())
+		if raw, ok := compat.BinaryKey(m.Key); ok {
+			k = tree.ToSym(tree.NewBytes(raw, syn()), syn())
+		}
+		b.Set(k, fromValue(t, m.Value))
 	}
 	return b.Node(syn())
 }

@@ -57,7 +57,7 @@ func runDump(inv *invocation) (int, error) {
 	var out []byte
 	if root != nil {
 		out, err = renderDump(root, stage, *withProv, format == "json", s)
-		if err != nil {
+		if code, err = s.unrenderable(stage, err, code); err != nil {
 			return 0, failf("cannot render the %s configuration: %v", stage, err)
 		}
 	}

@@ -48,7 +48,7 @@ func rubyToS(n *tree.Node, ruby34 bool) string {
 	switch n.Kind() {
 	case tree.KindNull:
 		return ""
-	case tree.KindSeq, tree.KindMap, tree.KindRef:
+	case tree.KindSeq, tree.KindMap:
 		return rubyInspect(n, ruby34)
 	}
 	return tree.KeyString(n)

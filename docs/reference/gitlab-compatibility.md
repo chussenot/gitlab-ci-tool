@@ -51,15 +51,15 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Implemented | slice 1 |
-| `yaml.reference-tag` | `!reference` construction and validation | Implemented | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (15 of 16 cases pass) | slice 1 |
+| `yaml.reference-tag` | `!reference` construction and validation | Partial (17 of 18 cases pass) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
 | `header.spec` | `spec:` header validation | Partial (189 of 190 cases pass) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Implemented | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (97 of 98 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Implemented | slice 4 |
@@ -157,7 +157,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `normalize.parallel` | `parallel: N` | Implemented | slice 3 |
 | `normalize.matrix` | `parallel:matrix`, `needs:parallel:matrix` | Implemented | slice 3 |
 | `logic.stages` | Job stage must exist and not be a reserved policy stage | Implemented | slice 2 |
-| `logic.needs` | `needs` and `dependencies` checks | Implemented | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
+| `logic.needs` | `needs` and `dependencies` checks | Partial (106 of 107 cases pass) | slice 2 (`dependencies` and `parallel`-expanded needs: slice 3) |
 | `logic.environment` | `on_stop`, `pages:publish` checks | Implemented | slice 2 (`pages:publish`: slice 3) |
 | `logic.dag` | Circular `needs` | Implemented | slice 2 |
 

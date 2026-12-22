@@ -42,8 +42,7 @@
 //     (GitLab has no limit; Ruby overflows its stack somewhere between 5,000
 //     and 10,000 levels with a 1 MiB VM stack). A path or payload the tool
 //     cannot render exactly (a !reference inside a !reference payload, whose
-//     Ruby inspect holds an object address; a non-ASCII !!binary segment,
-//     whose Symbol encoding the tree does not keep) yields TOOL001.
+//     Ruby inspect holds an object address) yields TOOL001.
 //
 // # Provenance
 //
@@ -244,17 +243,10 @@ func (r *resolver) ref(n *tree.Node, l loc) (*tree.Node, bool) {
 
 // lookup is Reference#_resolve: dig the path in the unresolved tree, then
 // resolve what it finds. value is nil when the path is not found (reason
-// says why). silent is true when the value is a reference that failed, or
-// when lookup itself reported a TOOL diagnostic.
+// says why). silent is true when the value is a reference that failed.
 func (r *resolver) lookup(n *tree.Node, segs []*tree.Node) (value *tree.Node, reason string, silent bool) {
 	cur, l := r.root, loc{}
 	for i, seg := range segs {
-		name, ok := segName(seg)
-		if !ok {
-			r.diags = append(r.diags, diag.Unsupported("reference", prov.StageReferenced, l.path, spanPtr(n.Span())).
-				WithMessagef("%s path segment %d is a non-ASCII !!binary string; its Symbol encoding is not modelled", tag, i+1))
-			return nil, "", true
-		}
 		where := "the root"
 		if i > 0 {
 			where = l.path.String()
@@ -270,9 +262,9 @@ func (r *resolver) lookup(n *tree.Node, segs []*tree.Node) (value *tree.Node, re
 		default:
 			return nil, fmt.Sprintf("%s is a %s, not a mapping", where, cur.Kind()), false
 		}
-		e, found := cur.Map().Entry(r.probe(name, n))
+		e, found := cur.Map().Entry(tree.ToSym(seg, tree.Meta{Deriv: n.Derivation()}))
 		if !found {
-			return nil, fmt.Sprintf("%s has no key %s", where, prov.KeyPath(name)), false
+			return nil, fmt.Sprintf("%s has no key %s", where, prov.KeyPath(tree.KeyString(seg))), false
 		}
 		cur, l = e.Value, l.key(e.Key)
 	}
@@ -287,11 +279,6 @@ func (r *resolver) lookup(n *tree.Node, segs []*tree.Node) (value *tree.Node, re
 		return nil, l.path.String() + " is null", false
 	}
 	return v, "", false
-}
-
-// probe returns a Sym key node named name, for Map.Entry.
-func (r *resolver) probe(name string, n *tree.Node) *tree.Node {
-	return tree.NewSym(name, tree.Meta{Deriv: n.Derivation()})
 }
 
 // invalid reports REF002 (or TOOL001 when GitLab's message holds an object
@@ -394,21 +381,6 @@ func validPath(p *tree.Node) ([]*tree.Node, bool) {
 		}
 	}
 	return items, true
-}
-
-// segName is String#to_sym for a path segment. A non-ASCII binary string
-// becomes an ASCII-8BIT Symbol that no UTF-8 key matches; ok is false then.
-func segName(seg *tree.Node) (string, bool) {
-	if b, isBytes := seg.Bytes(); isBytes {
-		for _, c := range b {
-			if c >= 0x80 {
-				return "", false
-			}
-		}
-		return string(b), true
-	}
-	s, _ := seg.Str()
-	return s, true
 }
 
 func targetPath(segs []*tree.Node) prov.Path {

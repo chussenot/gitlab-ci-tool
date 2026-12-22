@@ -1,0 +1,307 @@
+A non-ASCII !!binary key and the plain key with the same text are two keys; an ASCII one is the plain key.
+area: yaml
+features: [yaml.tags, yaml.typed-keys, yaml.duplicate-keys]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+.first:
+  !!binary "w6k=": 1
+  é: 2
+.second:
+  é: 2
+  !!binary "w6k=": 1
+  other: 3
+.twice:
+  !!binary "w6k=": 1
+  !!binary "w6k=": 2
+.ascii:
+  !!binary "aGk=": 1
+  hi: 2
+  &k !!binary "w4k=": 1
+.alias:
+  *k : 3
+  É: 4
+.invalid:
+  !!binary "/w==": 1
+.in_list:
+  - {!!binary "w6k=": 1, é: 2}
+.in_key:
+  ? {!!binary "w6k=": 1}
+  : 1
+job:
+  !!binary "c2NyaXB0": echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T16:33:36Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".first": {
+      "$bytes:w6k=": 1,
+      "é": 2
+    },
+    ".second": {
+      "é": 2,
+      "$bytes:w6k=": 1,
+      "other": 3
+    },
+    ".twice": {
+      "$bytes:w6k=": 2
+    },
+    ".ascii": {
+      "hi": 2,
+      "$bytes:w4k=": 1
+    },
+    ".alias": {
+      "$bytes:w4k=": 3,
+      "É": 4
+    },
+    ".invalid": {
+      "$bytes:/w==": 1
+    },
+    ".in_list": [
+      {
+        "$bytes:w6k=": 1,
+        "é": 2
+      }
+    ],
+    ".in_key": {
+      "{\"\\xC3\\xA9\"=>1}": 1
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\n\".first\":\n  !binary \"w6k=\": 1\n  é: 2\n\".second\":\n  é: 2\n  !binary \"w6k=\": 1\n  other: 3\n\".twice\":\n  !binary \"w6k=\": 2\n\".ascii\":\n  hi: 2\n  !binary \"w4k=\": 1\n\".alias\":\n  !binary \"w4k=\": 3\n  É: 4\n\".invalid\":\n  !binary \"/w==\": 1\n\".in_list\":\n- !binary \"w6k=\": 1\n  é: 2\n\".in_key\":\n  '{\"\\xC3\\xA9\"=>1}': 1\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}
+-- expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T16:33:40Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    ".first": {
+      "$bytes:w6k=": 1,
+      "é": 2
+    },
+    ".second": {
+      "é": 2,
+      "$bytes:w6k=": 1,
+      "other": 3
+    },
+    ".twice": {
+      "$bytes:w6k=": 2
+    },
+    ".ascii": {
+      "hi": 2,
+      "$bytes:w4k=": 1
+    },
+    ".alias": {
+      "$bytes:w4k=": 3,
+      "É": 4
+    },
+    ".invalid": {
+      "$bytes:/w==": 1
+    },
+    ".in_list": [
+      {
+        "$bytes:w6k=": 1,
+        "é": 2
+      }
+    ],
+    ".in_key": {
+      "{\"\\xC3\\xA9\" => 1}": 1
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\n\".first\":\n  !binary \"w6k=\": 1\n  é: 2\n\".second\":\n  é: 2\n  !binary \"w6k=\": 1\n  other: 3\n\".twice\":\n  !binary \"w6k=\": 2\n\".ascii\":\n  hi: 2\n  !binary \"w4k=\": 1\n\".alias\":\n  !binary \"w4k=\": 3\n  É: 4\n\".invalid\":\n  !binary \"/w==\": 1\n\".in_list\":\n- !binary \"w6k=\": 1\n  é: 2\n\".in_key\":\n  '{\"\\xC3\\xA9\" => 1}': 1\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

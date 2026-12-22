@@ -130,11 +130,37 @@ func symbolKey(k *tree.Node) *tree.Node {
 	default:
 		return k
 	}
-	text, _ := k.Text()
 	sp := k.Span()
+	written, lexeme := uncoerced(k.Derivation(), tree.KeyString(k))
 	d := prov.New(prov.Spec{
-		Op: prov.OpCoerce, Pos: spanPtr(sp), Inputs: []*prov.Derivation{k.Derivation()},
-		Detail: prov.CoerceDetail{Lexeme: text, Rule: RuleSymbolize, Tag: "!ruby/symbol"},
+		Op: prov.OpCoerce, Pos: spanPtr(sp), Inputs: []*prov.Derivation{written},
+		Detail: prov.CoerceDetail{Lexeme: lexeme, Rule: RuleSymbolize, Tag: "!ruby/symbol"},
 	})
-	return tree.NewSym(text, tree.Meta{Span: sp, Tag: k.Tag(), Style: k.Style(), Deriv: d})
+	return tree.ToSym(k, tree.Meta{Span: sp, Tag: k.Tag(), Style: k.Style(), Deriv: d})
+}
+
+// uncoerced returns the derivation of the key text as it was parsed, and its lexeme:
+// a coerce step stands over a parse, so the key's two conversions (!!binary,
+// then to_sym) are one step from the text to the Symbol.
+func uncoerced(d *prov.Derivation, text string) (*prov.Derivation, string) {
+	switch x := d.Detail().(type) {
+	case prov.ParseDetail:
+		return d, x.Lexeme
+	case prov.CoerceDetail:
+		return uncoerced(d.Inputs()[0], text)
+	case prov.AliasDetail:
+		in, lexeme := uncoerced(d.Inputs()[0], text)
+		if in == d.Inputs()[0] {
+			return d, lexeme
+		}
+		return prov.New(prov.Spec{Op: prov.OpAlias, Pos: posOf(d), Inputs: []*prov.Derivation{in}, Detail: x}), lexeme
+	}
+	return d, text
+}
+
+func posOf(d *prov.Derivation) *prov.Span {
+	if sp, ok := d.Pos(); ok {
+		return &sp
+	}
+	return nil
 }

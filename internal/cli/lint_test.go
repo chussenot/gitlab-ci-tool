@@ -399,3 +399,37 @@ func symsAsStrings(v compat.Value) compat.Value {
 	}
 	return v
 }
+
+// TestUnrenderable: GitLab prints a Ruby object's address for a collection key
+// that holds a !reference. The tool cannot, and says so instead of failing
+// with an internal error (exit 3).
+func TestUnrenderable(t *testing.T) {
+	const refKey = "? [!reference [a, b]]\n    : 1\n"
+	for _, c := range []struct {
+		name, ci   string
+		code, dump int
+	}{
+		{"merged", "job:\n  script: echo\n.x:\n    " + refKey, 2, 2},
+		{"merged of an invalid configuration", "job:\n  script: 1\n.x:\n    " + refKey, 1, 1},
+		{"include extra", "include:\n  local: inc.yml\n  note:\n    " + refKey, 2, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := writeCI(t, c.ci)
+			writeFiles(t, dir, map[string]string{"inc.yml": "job:\n  script: echo\n"})
+			got := runIn(t, dir, "check", "--format", "gitlab")
+			var r struct {
+				Valid      bool     `json:"valid"`
+				NotChecked []string `json:"not_checked"`
+			}
+			if err := json.Unmarshal([]byte(got.stdout), &r); err != nil || got.code != c.code || r.Valid || len(r.NotChecked) != 1 {
+				t.Errorf("want exit %d, valid false and one not_checked entry (%v)\n%s", c.code, err, transcript(got))
+			}
+			for _, format := range []string{"text", "json"} {
+				d := runIn(t, dir, "dump", "--format", format)
+				if d.code != c.dump || strings.Contains(d.stdout+d.stderr, "TOOL001") != (c.dump != 0) {
+					t.Errorf("dump --format %s: want exit %d\n%s", format, c.dump, transcript(d))
+				}
+			}
+		})
+	}
+}

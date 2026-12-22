@@ -14,7 +14,7 @@ import (
 )
 
 // errUnrepresentable reports a value Ruby cannot dump deterministically.
-var errUnrepresentable = errors.New("render: value cannot be dumped by Psych")
+var errUnrepresentable = errors.New("a value has no reproducible rendering")
 
 func inRanges(t [][2]rune, r rune) bool {
 	lo, hi := 0, len(t)

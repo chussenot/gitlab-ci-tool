@@ -133,7 +133,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 		s, _ := n.Sym()
 		out := t.str(n, s)
 		if out == n {
-			return tree.NewStr(s, tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: n.Derivation()})
+			return tree.ToStr(n, tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: n.Derivation()})
 		}
 		return out
 	case tree.KindStr, tree.KindTmpl, tree.KindBytes:
@@ -177,14 +177,14 @@ func (t *template) replaceMap(n *tree.Node) *tree.Node {
 // symbolize is deep_symbolize_keys on a key replace returned for old: a
 // String is a Symbol, and a Symbol key left as it was is the old key.
 func symbolize(old, k *tree.Node) *tree.Node {
-	if !isKind(k, tree.KindStr) {
+	if !isKind(k, tree.KindStr) && !isKind(k, tree.KindBytes) {
 		return k
 	}
-	s, _ := k.Str()
+	s, _ := k.Text()
 	if o, ok := old.Sym(); ok && o == s && k.Derivation() == old.Derivation() {
 		return old
 	}
-	return tree.NewSym(s, tree.Meta{Span: k.Span(), Deriv: k.Derivation()})
+	return tree.ToSym(k, tree.Meta{Span: k.Span(), Deriv: k.Derivation()})
 }
 
 func isString(n *tree.Node) bool {
@@ -206,7 +206,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 	if len(matches) == 0 {
 		return n
 	}
-	if isKind(n, tree.KindBytes) {
+	if n.IsBinary() {
 		t.unsure("interp.blocks", "a `$[[ ]]` block in a binary String", n)
 		return nil
 	}
@@ -290,8 +290,8 @@ func (t *template) whole(v *tree.Node, m tree.Meta) *tree.Node {
 		case tree.KindMap:
 			b := tree.NewMapBuilder(n.Len())
 			for k, x := range n.Map().All() {
-				if s, ok := k.Text(); ok && !t.inKey {
-					k = tree.NewSym(s, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
+				if _, ok := k.Text(); ok && !t.inKey {
+					k = tree.ToSym(k, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
 				}
 				if k.Derivation() == text {
 					k = k.WithDerivation(m.Deriv)

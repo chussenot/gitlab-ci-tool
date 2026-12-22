@@ -160,7 +160,7 @@ var MatrixVariables = &entry.Def{
 			for i, it := range items {
 				strs[i] = matrixString(n, it)
 			}
-			b.Set(tree.NewStr(tree.KeyString(k), n.Normalized(k)), tree.NewSeq(strs, n.Normalized(val)))
+			b.Set(tree.ToStr(k, n.Normalized(k)), tree.NewSeq(strs, n.Normalized(val)))
 		}
 		return b.Node(n.Normalized(n.Config()))
 	},

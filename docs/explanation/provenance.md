@@ -133,7 +133,7 @@ write the value, so `Derivation.Origins` does not follow it.
 | Op | Stage (`prov.Stage` name) | Produced when | Inputs | Shadowed | Detail |
 |---|---|---|---|---|---|
 | `parse` | loaded | A value is read from a document | – | – | lexeme, style (plain/quoted/block), resolved YAML tag |
-| `coerce` | loaded | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse | – | original lexeme, rule applied |
+| `coerce` | loaded | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse (a key converted twice, `!!binary` then to a Symbol, is one step) | – | original lexeme, rule applied |
 | `alias` | loaded | `*anchor` is expanded | anchor value | – | anchor name, alias position |
 | `yaml-merge` | loaded | A `<<:` merge key contributes keys | merged map(s) | keys overridden by the explicit map | merge order |
 | `duplicate-key` | loaded | A mapping repeats a key (Psych keeps the last) | last value | earlier values | – |

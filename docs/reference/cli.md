@@ -60,14 +60,17 @@ The shape of every JSON output, and the fields of each command's `data`, are in
 `check --format gitlab` prints one line of JSON in the shape of the answer of GitLab's
 CI Lint API (`POST /projects/:id/ci/lint`), with no envelope and nothing on standard
 error, so that a script written against the API can read it. The exit code is the one
-`check` gives in any other format.
+`check` gives in any other format, except that a `merged_yaml` or an include's `extra` the
+tool cannot print as GitLab does (a sequence or mapping that holds a `!reference`, used as a
+hash key: GitLab prints the address of a Ruby object) is `null` and listed in `not_checked`,
+and exit 0 becomes 2. `dump` then prints a `TOOL001` diagnostic and no configuration.
 
 | Key | Value |
 |---|---|
 | `valid` | `true` only when `check` exits 0 |
 | `errors` | The certain errors of the GitLab view, in order |
 | `warnings` | The warnings of the GitLab view, in order, at most 25 (GitLab's `Warnings::MAX_LIMIT`) |
-| `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) |
+| `merged_yaml` | GitLab's `merged_yaml`, byte for byte as `dump` prints it; `null` when GitLab's `Config` fails (a YAML or include error) or when the tool cannot print it (above) |
 | `includes` | One object per include, keys `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`; `null` when `merged_yaml` is. `blob`, `raw`, `context_project` and `context_sha` name the GitLab instance, project and commit, which the tool does not know: they are always `null` |
 | `jobs` | The API's `jobs` under `include_jobs=true`, for a static check. On exit 0, one object per job, stage by stage in the order of `stages`, keys `name`, `stage`, `before_script`, `script`, `after_script`, `tag_list`, `only`, `except`, `environment`, `when`, `allow_failure`, `needs`; the scripts and `tag_list` are `[]` when the job has none, the other keys `null`. On exit 1, `[]`, as GitLab prints for an invalid configuration. On exit 2 the key is absent: the tool cannot know which jobs GitLab would list |
 | `not_checked` | Only when the analysis is incomplete, which is always the case on exit 2 and can be on exit 1 (`errors` may then lack errors GitLab reports): one string per diagnostic that made the analysis incomplete (an unsupported feature, an unreadable source), in order, never empty. On exit 2 `valid` is `false` even when `errors` is empty |
@@ -290,6 +293,7 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
+- a visible job named by a non-ASCII `!!binary` string (`yaml.tags`);
 - a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
   component (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
   missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the

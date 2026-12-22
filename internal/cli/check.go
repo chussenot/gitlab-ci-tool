@@ -35,7 +35,7 @@ func runCheck(inv *invocation) (int, error) {
 	code := exitFor(s)
 	complete := s.res.Complete && !s.res.Diags.Incomplete()
 	if format == "gitlab" {
-		data, err := lintAnswer(s, code)
+		data, code, err := lintAnswer(s, code)
 		if err != nil {
 			return 0, err
 		}
