@@ -197,6 +197,29 @@ func TestLockContextDigest(t *testing.T) {
 	}
 }
 
+// TestLockResolvedEdited: a hand-edited resolved.reference that would hide a
+// floating reference (LINT010) makes the lockfile unreadable (exit 3).
+func TestLockResolvedEdited(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - component: gitlab.com/group/plain/build@main\n")
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	if got := runIn(t, dir, "check"); got.code != 0 || !strings.Contains(got.stdout, "LINT010") {
+		t.Errorf("check before the edit:\n%s", transcript(got))
+	}
+	name := filepath.Join(dir, lock.FileName)
+	edited := strings.Replace(readFile(t, name), `"reference": "main"`, `"reference": "`+shaV1+`"`, 1)
+	if err := os.WriteFile(name, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{"check", "lock"} {
+		if got := runIn(t, dir, cmd); got.code != 3 || !strings.Contains(got.stderr, "resolved.reference") {
+			t.Errorf("%s after the edit:\n%s", cmd, transcript(got))
+		}
+	}
+}
+
 // countingTransport fails every request and counts them.
 type countingTransport struct{ n atomic.Int32 }
 

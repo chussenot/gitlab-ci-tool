@@ -28,11 +28,15 @@ The lockfile SHALL be `.gitlab-ci-tool.lock` at the repository root: UTF-8 JSON 
 - **THEN** the second run leaves the file byte-identical, `generated_at` included
 
 ### Requirement: A lockfile the tool cannot read is a usage error
-A lockfile that does not parse, lacks a required field, holds an unknown field, repeats a `key`, or has a `lockfile_version` other than `1` SHALL be a usage error naming the file and the problem (exit 3). A format change that an older reader would misread SHALL increment `lockfile_version`.
+A lockfile that does not parse, lacks a required field, holds an unknown field, repeats a `key`, has a `lockfile_version` other than `1`, or holds a `resolved` value that is malformed or contradicts its entry's request SHALL be a usage error naming the file and the problem (exit 3). A format change that an older reader would misread SHALL increment `lockfile_version`.
 
 #### Scenario: Newer version
 - **WHEN** the lockfile has `"lockfile_version": 2`
 - **THEN** `check` says the lockfile version 2 is not supported and exits 3 (golden `check-lockfile-version`)
+
+#### Scenario: Resolved field edited by hand
+- **WHEN** the `resolved.reference` of a component entry is not the text after `@` in its address
+- **THEN** `check` names the entry and the field and exits 3; the value is never used
 
 ### Requirement: lockfile_version and tool identify the format and the writer
 The first top-level field SHALL be `lockfile_version`, the integer `1`. The second SHALL be `tool`, the version string of the tool that wrote the file, as `version` prints it; `tool` is informational and SHALL never be compared.
@@ -95,7 +99,7 @@ A `remote` entry's key field SHALL be the URL; `request` and `resolved` SHALL ho
 - **THEN** the entry has `"outcome": "http-status"` and `"failure": {"status": 404}` (golden `lock-remote-404`)
 
 ### Requirement: A project-file entry pins a file of another project
-A `project-file` entry's key fields SHALL be `<project>@<ref>:<file>`; `request` SHALL hold `project` (downcased), `ref` (as written, `HEAD` when absent) and `file` (leading slashes removed); `resolved` SHALL hold `project` (canonical full path), `sha` (40 hex digits) and `file`; its content SHALL be the file's bytes. Its failures SHALL be `project-not-found`, `ref-not-found`, `file-not-found` and `file-empty`.
+A `project-file` entry's key fields SHALL be `<project>@<ref>:<file>`; `request` SHALL hold `project` (downcased), `ref` (as written, `HEAD` when absent) and `file` (leading slashes removed); `resolved` SHALL hold `project` (canonical full path), `sha` (40 hex digits, 64 in a SHA-256 repository) and `file`; its content SHALL be the file's bytes. Its failures SHALL be `project-not-found`, `ref-not-found`, `file-not-found` and `file-empty`.
 
 #### Scenario: Project file
 - **WHEN** `lock --allow-network` resolves `{project: Group/Lib, ref: v1, file: a.yml}`

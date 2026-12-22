@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // FileName is the lockfile, at the repository root.
@@ -239,7 +241,17 @@ func Read(dir string) (*File, error) {
 var (
 	digestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 	commitRE = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	// shaRE is a commit of any repository, a SHA-256 one included.
+	shaRE = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
+	// projectRE is a project's full path: a namespace and a name at least.
+	projectRE = regexp.MustCompile(`^[\w.-]+(?:/[\w.-]+)+$`)
+	// versionRE is Ci::Catalog::Resources::Version#name: a semantic version,
+	// "" for a version published before GitLab required one.
+	versionRE = regexp.MustCompile(`^(?:v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?)?$`)
 )
+
+// componentSteps are the values of a component's resolved.step.
+var componentSteps = []string{"catalog", "release", "ref"}
 
 // wireFile and wireEntry are the JSON form, read strictly: a missing field is
 // a nil pointer.
@@ -318,6 +330,9 @@ func Parse(data []byte) (*File, error) {
 		if err != nil {
 			return nil, fmt.Errorf("entries[%d]: %w", i, err)
 		}
+		if v, ok := e.Resolved["gitlab_version"]; ok && v != f.GitLab.Version {
+			return nil, fmt.Errorf("entries[%d]: %s: resolved.gitlab_version %q: want %q, the version of gitlab", i, e.Key, v, f.GitLab.Version)
+		}
 		if seen[e.Key] {
 			return nil, fmt.Errorf("entries[%d]: the key %q is repeated", i, e.Key)
 		}
@@ -355,6 +370,13 @@ func (w wireEntry) entry() (*Entry, error) {
 			return nil, fmt.Errorf(`%s: want a digest "sha256:<64 hex digits>" and a size >= 0`, e.Key)
 		}
 		e.Resolved, e.Digest, e.Size = w.Resolved, *w.Digest, *w.Size
+		// An earlier build wrote masked values in keys and resolved fields: no
+		// request matches such an entry, and lock drops it.
+		if !strings.Contains(e.Key, vars.MaskedString) {
+			if err := resolvedOK(e); err != nil {
+				return nil, fmt.Errorf("%s: %w", e.Key, err)
+			}
+		}
 	} else {
 		if !slices.Contains(s.failures, e.Outcome) {
 			return nil, fmt.Errorf("%s: outcome %q is not one of found, %s", e.Key, e.Outcome, strings.Join(s.failures, ", "))
@@ -384,6 +406,56 @@ func sameFields(what string, m map[string]string, want []string) error {
 	}
 	if len(m) != len(want) {
 		return fmt.Errorf("%s holds a field other than %s", what, strings.Join(want, ", "))
+	}
+	return nil
+}
+
+// resolvedOK checks the values of a found entry's resolved fields: their form,
+// and that those the request determines agree with it. The others (a SHA, the
+// step) only the server can tell.
+func resolvedOK(e *Entry) error {
+	want := map[string]string{} // the fields the request determines
+	switch e.Type {
+	case TypeRemote:
+		want["url"] = e.Request.URL
+	case TypeProjectFile:
+		want["file"] = e.Request.File
+	case TypeTemplate:
+		want["name"] = e.Request.Name
+	case TypeComponent:
+		full, ref, _ := strings.Cut(e.Request.Address, "@")
+		want["name"], want["reference"] = full[strings.LastIndex(full, "/")+1:], ref
+	}
+	for _, k := range schemas[e.Type].resolved {
+		v := e.Resolved[k]
+		ok, form := true, ""
+		switch k {
+		case "project":
+			ok, form = projectRE.MatchString(v), "a project's full path"
+			// A component's project may have moved; the others follow no redirect.
+			if e.Type != TypeComponent {
+				ok, form = ok && strings.EqualFold(v, e.Request.Project), "the full path of the request's project"
+			}
+		case "sha":
+			ok, form = shaRE.MatchString(v), "a full commit SHA"
+		case "version":
+			ok, form = versionRE.MatchString(v) && (v == "" || e.Resolved["step"] == "catalog"), "a semantic version with step catalog, or empty"
+		case "step":
+			ok, form = slices.Contains(componentSteps, v), "one of "+strings.Join(componentSteps, ", ")
+		case "path":
+			if e.Type == TypeTemplate {
+				ok, form = strings.HasPrefix(v, "templates/") && strings.HasSuffix(v, "/"+e.Request.Name), "the template's path in the bundle"
+			} else {
+				base := "templates/" + want["name"]
+				ok, form = v == base+".yml" || v == base+"/template.yml", base+".yml or "+base+"/template.yml"
+			}
+		case "gitlab_version": // Parse compares it with the file's
+		default:
+			ok, form = v == want[k], fmt.Sprintf("%q, as requested", want[k])
+		}
+		if !ok {
+			return fmt.Errorf("resolved.%s %q: want %s", k, v, form)
+		}
 	}
 	return nil
 }

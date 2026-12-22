@@ -251,6 +251,11 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 		Assumptions: assumptionsOf(req.Type), ResolvedAt: now().UTC().Format(time.RFC3339)}
 	if res.Outcome == Found {
 		e.Resolved, e.Digest, e.Size = res.Resolved, Digest(res.Content), int64(len(res.Content))
+		if err := resolvedOK(e); err != nil { // never write what Parse refuses
+			err = &Error{Key: key, Err: ErrFetch, Detail: "the server's answer is malformed, nothing was locked", Cause: err}
+			s.errs[key] = err
+			return nil, nil, err
+		}
 	}
 	if s.Masked != nil && s.Masked(e) {
 		err := &Error{Key: key, Err: ErrFetch, Detail: "its resolution holds the value of a masked variable, nothing was locked"}
