@@ -10,7 +10,7 @@
 // it stays text and gets a LINT002 warning. A file with one is interpolated:
 // errors are INP diagnostics, selected and joined as the interpolator does.
 // spec:include is resolved by the caller (Args.Header, internal/include).
-// What the tool cannot decide (spec:include without a caller, rule
+// What the tool cannot decide (spec:include without a caller, some rule
 // conditions, some JSON coercions and regular
 // expressions, the feature flags that change interpolation) is a TOOL
 // diagnostic at error severity: the file is not loaded and the analysis is
