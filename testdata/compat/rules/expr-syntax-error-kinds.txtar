@@ -1,0 +1,191 @@
+Each kind of expression syntax error in a job rule gives the same message.
+area: rules
+features: [expr, keyword.core.rules]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+kind-0:
+  script: echo
+  rules:
+    - if: '$A = "x"'
+kind-1:
+  script: echo
+  rules:
+    - if: '$A == x'
+kind-2:
+  script: echo
+  rules:
+    - if: '($A == "x"'
+kind-3:
+  script: echo
+  rules:
+    - if: '$A == "x")'
+kind-4:
+  script: echo
+  rules:
+    - if: '$A "x"'
+kind-5:
+  script: echo
+  rules:
+    - if: '!'
+kind-6:
+  script: echo
+  rules:
+    - if: ''
+kind-7:
+  script: echo
+  rules:
+    - if: '$A =~ /x'
+kind-8:
+  script: echo
+  rules:
+    - if: '$A =~ /(/'
+kind-9:
+  script: echo
+  rules:
+    - if: '$A && || $B'
+kind-10:
+  script: echo
+  rules:
+    - if: '$A == ''x"'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T19:32:03Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:kind-0:rules:rule if invalid expression syntax",
+    "jobs:kind-1:rules:rule if invalid expression syntax",
+    "jobs:kind-2:rules:rule if invalid expression syntax",
+    "jobs:kind-3:rules:rule if invalid expression syntax",
+    "jobs:kind-4:rules:rule if invalid expression syntax",
+    "jobs:kind-5:rules:rule if invalid expression syntax",
+    "jobs:kind-6:rules:rule if invalid expression syntax",
+    "jobs:kind-7:rules:rule if invalid expression syntax",
+    "jobs:kind-8:rules:rule if invalid expression syntax",
+    "jobs:kind-9:rules:rule if invalid expression syntax",
+    "jobs:kind-10:rules:rule if invalid expression syntax"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "kind-0": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A = \"x\""
+        }
+      ]
+    },
+    "kind-1": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A == x"
+        }
+      ]
+    },
+    "kind-2": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "($A == \"x\""
+        }
+      ]
+    },
+    "kind-3": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A == \"x\")"
+        }
+      ]
+    },
+    "kind-4": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A \"x\""
+        }
+      ]
+    },
+    "kind-5": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "!"
+        }
+      ]
+    },
+    "kind-6": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": ""
+        }
+      ]
+    },
+    "kind-7": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A =~ /x"
+        }
+      ]
+    },
+    "kind-8": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A =~ /(/"
+        }
+      ]
+    },
+    "kind-9": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A && || $B"
+        }
+      ]
+    },
+    "kind-10": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A == 'x\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nkind-0:\n  script: echo\n  rules:\n  - if: $A = \"x\"\nkind-1:\n  script: echo\n  rules:\n  - if: \"$A == x\"\nkind-2:\n  script: echo\n  rules:\n  - if: ($A == \"x\"\nkind-3:\n  script: echo\n  rules:\n  - if: $A == \"x\")\nkind-4:\n  script: echo\n  rules:\n  - if: $A \"x\"\nkind-5:\n  script: echo\n  rules:\n  - if: \"!\"\nkind-6:\n  script: echo\n  rules:\n  - if: ''\nkind-7:\n  script: echo\n  rules:\n  - if: \"$A =~ /x\"\nkind-8:\n  script: echo\n  rules:\n  - if: \"$A =~ /(/\"\nkind-9:\n  script: echo\n  rules:\n  - if: \"$A && || $B\"\nkind-10:\n  script: echo\n  rules:\n  - if: $A == 'x\"\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

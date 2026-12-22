@@ -225,12 +225,12 @@ func sameOrigin(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// get sends a GET with header and returns the status and at most limit
-// bytes of the body; a longer body is an error.
-func get(ctx context.Context, c *http.Client, u string, header http.Header, limit int64) (int, []byte, error) {
+// get sends a GET with header and returns the status, the header and at
+// most limit bytes of the body; a longer body is an error.
+func get(ctx context.Context, c *http.Client, u string, header http.Header, limit int64) (int, http.Header, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	for k, v := range header {
 		req.Header[k] = v
@@ -238,22 +238,23 @@ func get(ctx context.Context, c *http.Client, u string, header http.Header, limi
 	return do(c, req, limit)
 }
 
-// do sends req and returns the status and at most limit bytes of the body.
-func do(c *http.Client, req *http.Request, limit int64) (int, []byte, error) {
+// do sends req and returns the status, the header and at most limit bytes
+// of the body.
+func do(c *http.Client, req *http.Request, limit int64) (int, http.Header, []byte, error) {
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.Do(req)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if int64(len(body)) > limit {
-		return 0, nil, fmt.Errorf("the response is larger than %d bytes", limit)
+		return 0, nil, nil, fmt.Errorf("the response is larger than %d bytes", limit)
 	}
-	return resp.StatusCode, body, nil
+	return resp.StatusCode, resp.Header, body, nil
 }
 
 // remote fetches a remote: URL as File::Remote does, once.
@@ -265,7 +266,7 @@ func (s *Sources) remote(ctx context.Context, raw string) (*lock.Resolution, err
 	if u.User != nil {
 		return nil, errors.New("the URL holds credentials, which the http source never sends")
 	}
-	code, body, err := get(ctx, s.client, raw, nil, s.maxBytes)
+	code, _, body, err := get(ctx, s.client, raw, nil, s.maxBytes)
 	switch {
 	case err != nil:
 		return nil, err

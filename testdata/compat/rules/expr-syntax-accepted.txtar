@@ -1,0 +1,443 @@
+Expressions that look wrong and that GitLab accepts in job rules.
+area: rules
+features: [expr, keyword.core.rules]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+odd-0:
+  script: echo
+  rules:
+    - if: '$A "x" =='
+odd-1:
+  script: echo
+  rules:
+    - if: '== $A "x"'
+odd-2:
+  script: echo
+  rules:
+    - if: '$A !'
+odd-3:
+  script: echo
+  rules:
+    - if: '()$A'
+odd-4:
+  script: echo
+  rules:
+    - if: '$A == "x" == true'
+odd-5:
+  script: echo
+  rules:
+    - if: 'null&&null'
+odd-6:
+  script: echo
+  rules:
+    - if: '$A =~ "/(/"'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T19:32:03Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "odd-0": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A \"x\" =="
+        }
+      ]
+    },
+    "odd-1": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "== $A \"x\""
+        }
+      ]
+    },
+    "odd-2": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A !"
+        }
+      ]
+    },
+    "odd-3": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "()$A"
+        }
+      ]
+    },
+    "odd-4": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A == \"x\" == true"
+        }
+      ]
+    },
+    "odd-5": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "null&&null"
+        }
+      ]
+    },
+    "odd-6": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$A =~ \"/(/\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nodd-0:\n  script: echo\n  rules:\n  - if: $A \"x\" ==\nodd-1:\n  script: echo\n  rules:\n  - if: == $A \"x\"\nodd-2:\n  script: echo\n  rules:\n  - if: \"$A !\"\nodd-3:\n  script: echo\n  rules:\n  - if: \"()$A\"\nodd-4:\n  script: echo\n  rules:\n  - if: $A == \"x\" == true\nodd-5:\n  script: echo\n  rules:\n  - if: null&&null\nodd-6:\n  script: echo\n  rules:\n  - if: $A =~ \"/(/\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-0",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A \"x\" =="
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "== $A \"x\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A !"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-3",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "()$A"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-4",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A == \"x\" == true"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-5",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "null&&null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "odd-6",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A =~ \"/(/\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "odd-0": {
+        "name": {
+          "$sym": "odd-0"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A \"x\" =="
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-1": {
+        "name": {
+          "$sym": "odd-1"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "== $A \"x\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-2": {
+        "name": {
+          "$sym": "odd-2"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A !"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-3": {
+        "name": {
+          "$sym": "odd-3"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "()$A"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-4": {
+        "name": {
+          "$sym": "odd-4"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A == \"x\" == true"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-5": {
+        "name": {
+          "$sym": "odd-5"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "null&&null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "odd-6": {
+        "name": {
+          "$sym": "odd-6"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A =~ \"/(/\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

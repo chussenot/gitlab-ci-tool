@@ -29,6 +29,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/expr"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/fnmatch"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
@@ -138,13 +139,18 @@ func matches(rule *tree.Node, ctx Context) (bool, error) {
 	return true, nil
 }
 
-// lookup is variables_hash for an expression, reporting unset variables.
-func (ctx Context) lookup(name string) (string, bool) {
-	v, ok := ctx.Variables.Lookup(name)
-	if !ok && ctx.Unset != nil {
+// read is variables_hash for an expression, reporting unset variables.
+func (ctx Context) read(name string) prov.VarRead {
+	if v, ok := ctx.Variables.Lookup(name); ok {
+		return prov.VarRead{Value: v, State: prov.VarDefined}
+	}
+	if ctx.Undetermined != nil && ctx.Undetermined(name) {
+		return prov.VarRead{State: prov.VarUnknown}
+	}
+	if ctx.Unset != nil {
 		ctx.Unset(name)
 	}
-	return v, ok
+	return prov.VarRead{State: prov.VarUndefined}
 }
 
 // ifClause is Clause::If.
@@ -153,24 +159,15 @@ func ifClause(v *tree.Node, ctx Context) (bool, error) {
 		return false, err
 	}
 	src, _ := v.Text()
-	var missing string
-	ok, err := expr.Truthful(src, expr.Env{Variables: func(name string) (string, bool) {
-		if _, set := ctx.Variables.Lookup(name); !set && ctx.Undetermined != nil && ctx.Undetermined(name) {
-			if missing == "" {
-				missing = name
-			}
-			return "", false
-		}
-		return ctx.lookup(name)
-	}})
-	if missing != "" { // whatever came of reading it as null
-		return false, &UndecidedError{Fact: missing, At: v}
-	}
+	t, err := expr.Truthful(src, expr.Env{Variables: ctx.read})
 	var u *expr.UnsupportedError
 	if errors.As(err, &u) {
 		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}
 	}
-	return ok, err
+	if t.Result == prov.ResultUndecided {
+		return false, &UndecidedError{Fact: t.Vars[len(t.Vars)-1].Name, At: v}
+	}
+	return t.Result == prov.ResultTrue, nil
 }
 
 // binary is an *UnsupportedError for a value that is, or holds, a non-ASCII

@@ -51,7 +51,8 @@ VARS = {
   'X' => 'abcde', 'PAT' => '/^ab/', 'PATI' => '/^AB/i', 'BADPAT' => '/a(/', 'ML' => "junk\n/^ab/",
   'REF' => '$A', 'FLAG' => 'on', 'ONE' => '1', 'TWO' => '2', 'CI_COMMIT_TAG' => 'v1.2',
   'CI_COMMIT_BRANCH' => 'main', 'SL' => 'a/b', 'SLPAT' => '/a\/b/', 'NL' => "x\na", 'U' => 'ünï',
-  'NOTPAT' => 'abc', 'CPAT' => '/\C/', 'GREEK' => 'αβ', 'BIGPAT' => '/\P{^L}{1000}/'
+  'NOTPAT' => 'abc', 'CPAT' => '/\C/', 'GREEK' => 'αβ', 'BIGPAT' => '/\P{^L}{1000}/',
+  'VPAT' => '/^v\d/', 'LIST' => 'main,dev', 'PATNL' => "/^ab/\n", 'PATX' => '/^ab/x', 'PATSP' => ' /^ab/', 'NOBODY' => '//'
 }.freeze
 INPUTS = { 'foo' => 'x', 'a-b' => 'y', 'on' => true, 'off' => false, 'n' => 3, 'f' => 3.0, 'm' => 2.5, 'z' => 0 }.freeze
 
@@ -95,7 +96,38 @@ STATEMENTS = [
   '$[[ inputs.n ]] == $[[ inputs.m ]]', '$[[ inputs.n ]] == null', '$[[ inputs.n ]] == true',
   '$[[ inputs.n ]] =~ /^3$/', '$[[ inputs.f ]] =~ /^3\.0$/', '$[[ inputs.m ]] !~ /^2/', '$[[ inputs.n ]] =~ "a3"',
   # token limit: 99 tokens lex, 100 do not
-  "#{'!' * 98}$A", "#{'!' * 99}$A", "$A#{' || $A' * 49}", "$A#{' || $A' * 49} || $A"
+  "#{'!' * 98}$A", "#{'!' * 99}$A", "$A#{' || $A' * 49}", "$A#{' || $A' * 49} || $A",
+  "#{'(' * 49}$A#{')' * 49}", "#{'!' * 98}$A  ", "#{'!' * 98}$A ;", "#{'!' * 99}$A ;", "#{'!' * 97}$A ==",
+  # precedence of the operators against one another, and associativity
+  '$A || $NOPE && $NOPE2', '($A || $NOPE) && $NOPE2', '$NOPE && $NOPE2 || $A', '$NOPE && ($NOPE2 || $A)',
+  '!$A && $NOPE || $B', '!($A && $NOPE)', '!($A == "b")', '!$A =~ /a/', '!$A =~ /b/', '!($A =~ /b/)',
+  '!$NOPE == true', '$A == $B || $A =~ /a/', '$A =~ /a/ == true', '$A == "a" =~ /true/', '$A != $B != false',
+  '$A =~ /a/ =~ "true"', '$NOPE == $NOPE2 == null', '"b" == $A || $B', '$A && $B == "b"', '($A && $B) == "b"',
+  # what && and || return
+  '$E && $B', '$E || $B', '$NOPE || $E', '$NOPE || $A', '$A && $NOPE', '$A && $B', 'false || $E', '$WS || $A',
+  '($NOPE || $A) == "a"', '($A && null) == null', '/a/ && $A', '!($E || $B)', '!($NOPE || $B)',
+  # null, empty and blank
+  '$NOPE == ""', '$NOPE != ""', '$E != null', '$E == ""', '$WS == " "', 'null != null', 'null == false', '"" == false',
+  'null == "null"', '"" == null', '$NOPE != false', "$F == 'false'", '!false', '!!$WS', '$F', '$F && $A', '$F == true',
+  # patterns: where the right operand comes from
+  '$CI_COMMIT_TAG =~ $VPAT', '$CI_COMMIT_BRANCH =~ $LIST', '$CI_COMMIT_BRANCH !~ $LIST', '"feature" =~ $LIST',
+  '$X =~ ($NOPE || $PAT)', '$X =~ ($A && /b/)', '$X !~ ($NOPE || $NOPE2)', '$X =~ "/z/"', '$X !~ $BADPAT',
+  '$X =~ $E', '$X !~ $E', '$X =~ ""', '$E =~ ""', '$NOPE =~ $E', '$NOPE !~ $E', '$NOPE =~ "x"', '$NOPE !~ /./', '$E =~ $X',
+  '$NOPE =~ $PAT', '$NOPE =~ $NOPE2', '$X =~ $PATNL', '$X =~ $PATX', '"/^ab/x" =~ $PATX', '$X =~ $PATSP', '$X =~ $NOBODY',
+  '$PAT == "/^ab/"', '$PAT == /^ab/', '$PAT =~ $PAT', '$A =~ $REF', '"$A" =~ $REF',
+  # pattern literals
+  '$A =~ /a/ || $B =~ /a\/b/', '$SL =~ /[/]/', '$A =~ /[^b]/', '$A =~ / a /', '$A =~ /a|b/', '$A =~ /a/Um', '$A =~ /a/i && $B',
+  '$A =~ /a/ig', '$A =~ a', "$A =~ 'a", '$A =~', '=~ /a/', '$A =~ /a/ /b/', '$X =~ /^A/', '$X =~ /^A/i', '$X =~ /*a/',
+  # strings and keywords
+  %q{"a'b" == 'a"b'}, '"" == \'\'', "\"a\nb\"", '"a\\nb"', '"$A" == $A', '"a" "b"', 'nulltrue', 'nullnull', 'null&&null',
+  '"x"true', 'false1', 'TRUE', 'True', 'NULL', 'trueé', '$A==true', 'true==true', '$A = "a"', '$A === "a"', '$A & $B', '$A | $B',
+  '$A and $B', '$A <= "b"', '$A == b', '%A%', '$é', '$Aé', "$A\u00a0== \"a\"", '$$A', '$ A', '$(A)', '$A # comment', '$A, $B',
+  '$[[ inputs.foo | x ]]', "$[[\ninputs.foo\n]]", '$[[ inputs.fóo ]]', '$[[ inputs.foo ]] =~ /x/', '$[[ matrix.foo ]]',
+  # parentheses
+  '($A == "a"', '$A == "a")', '(($A)', '()$A', '$A()', '($A)($B)', '$A && ()', '$A && (!)', '($A ==) "a"', '$A == !$NOPE',
+  '$A == (!$NOPE)', '! $A', '!()', '&&', '==', '$A == == "a"', '$A !!', '$A ! $B', '$A || || $B', '$A && $B ||',
+  # not evaluated: && and || stop before Ruby would raise
+  '$NOPE && /a/ == "a"', '$A || $A =~ true', '$A && /a/ == "a"', '$NOPE || $A =~ true'
 ].freeze
 
 # Expected TOOL in Go: Ruby's answer depends on an object address, or on an
@@ -123,8 +155,7 @@ rescue StandardError => e
   { 'crash' => e.class.name }
 end
 
-cases = (STATEMENTS + TOOL + CRASH).map do |stmt|
-  env = VARS.merge(inputs: INPUTS) # Input reads variables[:inputs]
+def answer(stmt, env)
   {
     'stmt' => stmt,
     'tool' => TOOL.include?(stmt),
@@ -135,4 +166,14 @@ cases = (STATEMENTS + TOOL + CRASH).map do |stmt|
   }
 end
 
-puts JSON.pretty_generate('ruby' => RUBY_VERSION, 'variables' => VARS, 'inputs' => INPUTS, 'cases' => cases)
+# Input reads variables[:inputs]. A CI/CD rule has none, and there a variable
+# named `inputs` is found instead.
+NO_INPUTS = ['$[[ inputs.foo ]]', '$[[ inputs.foo ]] == null', '$[[ inputs.foo ]] || $A', '$inputs'].freeze
+INPUTS_VARIABLE = (NO_INPUTS + ['$inputs == "x"', '$NOPE && $[[ inputs.foo ]]', '$A || $[[ inputs.foo ]]']).freeze
+
+puts JSON.pretty_generate(
+  'ruby' => RUBY_VERSION, 'variables' => VARS, 'inputs' => INPUTS,
+  'cases' => (STATEMENTS + TOOL + CRASH).map { |s| answer(s, VARS.merge(inputs: INPUTS)) },
+  'no_inputs' => NO_INPUTS.map { |s| answer(s, VARS.with_indifferent_access) },
+  'inputs_variable' => INPUTS_VARIABLE.map { |s| answer(s, VARS.merge('inputs' => 'x').with_indifferent_access) }
+)

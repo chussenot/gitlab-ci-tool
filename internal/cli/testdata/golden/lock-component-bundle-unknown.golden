@@ -3,7 +3,7 @@ exit: 2
 --- stdout ---
 .gitlab-ci-tool.lock: 0 entries, written
 --- stderr ---
-.gitlab-ci.yml:2:5: error SRC013: component gitlab.com/components/hidden/scan@~latest: could not be resolved, nothing was locked: components/hidden is a GitLab-maintained component, which GitLab reads from the instance's bundles when they hold the version; the instance does not say which they hold (its ci_catalog_bundled_components feature flag is off or not readable), so nothing is recorded (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
+.gitlab-ci.yml:2:5: error SRC013: component gitlab.com/components/hidden/scan@~latest: could not be resolved, nothing was locked: components/hidden is a GitLab-maintained component, which GitLab reads from the instance's bundles when they hold the version; the instance lists no bundled version that matches ~latest, so nothing is recorded (include chain: .gitlab-ci.yml → gitlab.com/components/hidden/scan@~latest)
 --- .gitlab-ci-tool.lock ---
 {
   "lockfile_version": 1,
