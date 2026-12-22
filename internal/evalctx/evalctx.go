@@ -1,3 +1,5 @@
+// Upstream: app/models/concerns/ci/maskable.rb
+
 // Package evalctx defines the evaluation context: everything outside the YAML
 // that GitLab consults while composing a configuration. It is layer L0.
 //
@@ -13,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 )
@@ -63,6 +66,12 @@ func New() Context {
 	return Context{Profile: gitlabversion.DefaultProfile(), ServerFQDN: DefaultServerFQDN}
 }
 
+// maskable is Ci::Maskable::REGEX (app/models/concerns/ci/maskable.rb), what
+// GitLab requires of a masked variable that is expanded, as every context
+// variable is: a shorter value, or one outside the alphabet, could not be
+// masked in every form it takes in an output.
+var maskable = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
+
 // file is the JSON form of a context file (evaluation-context spec).
 type file struct {
 	Schema    *string `json:"schema"`
@@ -101,6 +110,9 @@ func Parse(data []byte) (Context, error) {
 	for i, v := range f.Variables {
 		if v.Key == nil || v.Value == nil {
 			return Context{}, fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		}
+		if v.Masked && !maskable.MatchString(*v.Value) {
+			return Context{}, fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, *v.Key)
 		}
 		c.Variables = append(c.Variables, Variable{Name: *v.Key, Value: *v.Value, Masked: v.Masked, File: v.File})
 	}

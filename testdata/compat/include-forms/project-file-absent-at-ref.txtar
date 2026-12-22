@@ -26,6 +26,35 @@ projects:
         templates/build.yml: |
           build:
             script: make
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "project-file my-group/ci-lib@v1.0:templates/deploy.yml",
+      "type": "project-file",
+      "request": {
+        "project": "my-group/ci-lib",
+        "ref": "v1.0",
+        "file": "templates/deploy.yml"
+      },
+      "outcome": "file-not-found",
+      "failure": {},
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
 -- expected/gitlab-src@v19.7.0-ee.json --
 {
   "stamp": {

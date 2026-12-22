@@ -16,6 +16,39 @@ remote:
       build:
         stage: build
         script: make
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci/build.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "digest": "sha256:ba78a2f6d1cb390e738e992e0f4b4a2a716a4f149af3edf3c23699b23dded29c",
+      "size": 37,
+      "assumptions": [],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/ba78a2f6d1cb390e738e992e0f4b4a2a716a4f149af3edf3c23699b23dded29c --
+build:
+  stage: build
+  script: make
 -- expected/gitlab-src@v19.7.0-ee.json --
 {
   "stamp": {

@@ -21,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -78,6 +79,52 @@ type param struct {
 	// key is the key node, nil for the synthetic key of a string entry.
 	key   *tree.Node
 	value *tree.Node
+	// shown is value as displayed when a masked variable went into it: the
+	// same expansion with each masked value replaced by its MaskSecret form
+	// (vars.Collection.Shown). nil when value is its own display.
+	shown *tree.Node
+}
+
+// view is l as displayed: each param's shown value in place of its value.
+// Every string the tool prints about l is derived from it, with the same
+// normalisations as the real location, never by masking the real one.
+func (l *location) view() *location {
+	out := *l
+	out.params = make([]param, len(l.params))
+	for i, p := range l.params {
+		if p.shown != nil {
+			p.value = p.shown
+		}
+		out.params[i] = p
+	}
+	return &out
+}
+
+// maskedVars names, once each in first-reference order, the masked variables
+// of c the expansions of l referenced.
+func (l *location) maskedVars(c vars.Collection) []string {
+	var out []string
+	for _, r := range l.refs {
+		if v, ok := c.Get(r.Name); ok && v.Masked && !slices.Contains(out, r.Name) {
+			out = append(out, r.Name)
+		}
+	}
+	return out
+}
+
+// writtenForm is l as written, before variable expansion: a string entry, or
+// the location keys of a hash entry. Safe to print by construction.
+func (l *location) writtenForm(lvl *level) string {
+	if l.raw != nil {
+		return vars.Mask(*l.raw, lvl.vars)
+	}
+	w := &location{}
+	for _, p := range l.orig {
+		if p.sym && slices.Contains([]string{"local", "project", "ref", "file", "remote", "template", "artifact", "component"}, p.name) {
+			w.params = append(w.params, p)
+		}
+	}
+	return vars.Mask(w.json(), lvl.vars)
 }
 
 // get returns the value under the Symbol key name, or nil (Ruby's nil for a
@@ -94,20 +141,22 @@ func (l *location) get(name string) *tree.Node {
 	return nil
 }
 
-// with returns a copy of l with name set to value (Hash#merge).
-func (l *location) with(name string, value *tree.Node) *location {
+// with returns a copy of l with name set to value, displayed as shown (nil:
+// as itself) (Hash#merge).
+func (l *location) with(name string, value, shown *tree.Node) *location {
 	out := *l
+	out.refs = slices.Clip(l.refs) // the copies append their own references
 	out.params = make([]param, 0, len(l.params))
 	replaced := false
 	for _, p := range l.params {
 		if p.sym && p.name == name {
-			p.value = value
+			p.value, p.shown = value, shown
 			replaced = true
 		}
 		out.params = append(out.params, p)
 	}
 	if !replaced {
-		out.params = append(out.params, param{name: name, sym: true, value: value})
+		out.params = append(out.params, param{name: name, sym: true, value: value, shown: shown})
 	}
 	return &out
 }
@@ -190,13 +239,13 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 	for _, l := range items {
 		if s, ok := rubyString(l.node); ok {
 			l.raw = &s
-			value := p.expandString(l, l.node, lvl)
+			value, shown := p.expandString(l, l.node, nil, lvl)
 			e, _ := rubyString(value)
 			name := "local"
 			if validURL(e) {
 				name = "remote"
 			}
-			l.params = []param{{name: name, sym: true, value: value}}
+			l.params = []param{{name: name, sym: true, value: value, shown: shown}}
 			out = append(out, l)
 			continue
 		}
@@ -228,22 +277,42 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 
 // expandString is ExpandVariables.expand of the String n with the level's
 // variables: n itself when nothing changes, else a String at n's position.
-// It records the references on l and the unset variables on the run.
-func (p *processor) expandString(l *location, n *tree.Node, lvl *level) *tree.Node {
+// It records the references on l and the unset variables on the run. It
+// also returns the display of the result: shown (n's display, nil when n is
+// its own) expanded with the masked values in their MaskSecret form; nil
+// when no masked variable went into either.
+func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (*tree.Node, *tree.Node) {
 	s, _ := rubyString(n)
 	e, refs := vars.Expand(s, lvl.vars)
-	l.refs = append(l.refs, refs...)
+	masked := false
 	for _, r := range refs {
 		if !r.Set {
+			// A second expansion of text a masked value went into reads
+			// pieces of the value as names: recording them would print them.
+			if shown != nil {
+				continue
+			}
 			p.noteUnset(r.Name)
 		}
+		l.refs = append(l.refs, r)
+		if v, ok := lvl.vars.Get(r.Name); ok && v.Masked {
+			masked = true
+		}
+	}
+	if masked || shown != nil {
+		d := s
+		if shown != nil {
+			d, _ = rubyString(shown)
+		}
+		d, _ = vars.Expand(d, lvl.vars.Shown())
+		shown = tree.NewStr(d, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
 	}
 	if e == s {
-		return n
+		return n, shown
 	}
 	// shortcut: the expanded location keeps the written value's derivation
 	// (prov has no variable-expansion op); it reaches only include metadata.
-	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()})
+	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
 }
 
 // noteUnset records a variable read but not set, once.
@@ -279,7 +348,10 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 			continue
 		}
 		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.ChangedPaths, Unset: p.noteUnset}
-		if !lvl.noProject {
+		switch {
+		case lvl.project != "":
+			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }
+		case !lvl.noProject:
 			rctx.Files = p.listFiles
 		}
 		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
@@ -330,12 +402,9 @@ func (p *processor) skipEdge(l *location, idx int, lvl *level) {
 			break
 		}
 	}
-	loc := otherLocation(l, kind, ruby34)
-	if kind == source.KindLocal {
-		loc = removeLeadingSlashes(l.get("local"), ruby34)
-	}
 	e := Edge{Parent: lvl.doc, Entry: l.span, Path: l.path, Index: -1, Kind: kind,
-		Location: vars.Mask(loc, lvl.vars), Variables: l.refs, Status: EdgeSkipped}
+		Location: vars.Mask(fileLocation(l.view(), kind, ruby34), lvl.vars), real: fileLocation(l, kind, ruby34),
+		Variables: l.refs, Status: EdgeSkipped}
 	if idx >= 0 {
 		e.Rule = fmt.Sprintf("rules[%d]", idx)
 	}
@@ -354,7 +423,7 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 		switch {
 		case truthy(l.get("project")):
 			for _, f := range arrayWrap(l.get("file")) {
-				out = append(out, l.with("file", f))
+				out = append(out, l.with("file", f, nil))
 			}
 		case truthy(l.get("local")):
 			s, ok := rubyString(l.get("local"))
@@ -372,26 +441,48 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 
 // expandWildcard is LocationExpander#expand_wildcard_paths for one location.
 func (p *processor) expandWildcard(l *location, pattern string, lvl *level) []*location {
-	lister, ok := p.opts.Resolver.(source.Lister)
-	if !ok {
-		p.unsupported("include.local.wildcard", l, "this source cannot list its files, so wildcards in local include paths are not expanded")
-		return nil
+	var files []string
+	var err error
+	if lvl.project != "" {
+		// Another project's files: its locked tree at the context's SHA.
+		files, err = p.treeFiles(lvl)
+		var le *lock.Error
+		if errors.As(err, &le) {
+			p.add(p.lockDiag(err, l, lvl, removeLeadingSlashes(l.view().get("local"), p.opts.Profile.RubyAtLeast("3.4"))))
+			return nil
+		}
+	} else {
+		lister, ok := p.opts.Resolver.(source.Lister)
+		if !ok {
+			p.unsupported("include.local.wildcard", l, "this source cannot list its files, so wildcards in local include paths are not expanded")
+			return nil
+		}
+		files, err = lister.ListLocal(p.ctx)
 	}
-	files, err := lister.ListLocal(p.ctx)
 	if err == nil {
 		files, err = matchWildcard(pattern, files)
 	}
 	if err != nil {
-		p.unsupported("include.local.wildcard", l, "the wildcard could not be expanded: "+err.Error())
+		msg := "the wildcard could not be expanded"
+		if len(l.maskedVars(lvl.vars)) == 0 {
+			msg += ": " + err.Error()
+		}
+		p.unsupported("include.local.wildcard", l, msg)
 		return nil
 	}
 	orig := l.get("local")
+	// A pattern built from a masked variable shows as the pattern's display:
+	// a matched path cannot be displayed without the value.
+	var shown *tree.Node
+	if len(l.maskedVars(lvl.vars)) > 0 {
+		shown = l.view().get("local")
+	}
 	var out []*location
 	for _, f := range files {
 		if lvl.hasParent && lvl.parent == f {
 			continue
 		}
-		out = append(out, l.with("local", tree.NewStr(f, tree.Meta{Span: orig.Span(), Deriv: orig.Derivation()})))
+		out = append(out, l.with("local", tree.NewStr(f, tree.Meta{Span: orig.Span(), Deriv: orig.Derivation()}), shown))
 	}
 	return out
 }
@@ -419,19 +510,31 @@ func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
 		for i, pr := range l.params {
 			switch {
 			case isRubyString(pr.value):
-				pr.value = p.expandString(l, pr.value, lvl)
+				pr.value, pr.shown = p.expandString(l, pr.value, pr.shown, lvl)
 			case pr.value.Kind() == tree.KindSeq:
+				// A sequence is never displayed in place of another (with sets
+				// only Strings), so its items start as their own display.
 				items := pr.value.ItemSlice()
-				changed := false
+				shown := make([]*tree.Node, len(items))
+				changed, masked := false, false
 				for j, it := range items {
+					shown[j] = it
 					if isRubyString(it) {
-						if e := p.expandString(l, it, lvl); e != it {
+						e, d := p.expandString(l, it, nil, lvl)
+						if e != it {
 							items[j], changed = e, true
+						}
+						if d != nil {
+							shown[j], masked = d, true
 						}
 					}
 				}
+				meta := tree.Meta{Span: pr.value.Span(), Deriv: pr.value.Derivation()}
+				if masked {
+					pr.shown = tree.NewSeq(shown, meta)
+				}
 				if changed {
-					pr.value = tree.NewSeq(items, tree.Meta{Span: pr.value.Span(), Deriv: pr.value.Derivation()})
+					pr.value = tree.NewSeq(items, meta)
 				}
 			}
 			params[i] = pr
@@ -518,31 +621,29 @@ func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey,
 		switch len(kinds) {
 		case 1:
 			f := &file{loc: l, kind: kinds[0], index: len(files), edge: -1}
-			if f.kind == source.KindLocal {
-				f.location = removeLeadingSlashes(l.get("local"), ruby34)
-			} else {
-				f.location = otherLocation(l, f.kind, ruby34)
-			}
-			f.shown = vars.Mask(f.location, lvl.vars)
+			f.location = fileLocation(l, f.kind, ruby34)
+			f.shown = vars.Mask(fileLocation(l.view(), f.kind, ruby34), lvl.vars)
 			files = append(files, f)
 		case 0:
-			loc := vars.Mask(l.json(), lvl.vars)
+			loc := vars.Mask(l.view().json(), lvl.vars)
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
 				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", loc, includeType, validSubkeys).
 				WithMessagef("include entry %s names no location: use one of %s", loc, validSubkeys))
 		default:
 			p.add(p.entryDiag(diag.INCManySubkeys, l, lvl).
 				WithGitLabf("Each include must use only one of: %s", validSubkeys).
-				WithMessagef("include entry %s names several locations: use one of %s", vars.Mask(l.json(), lvl.vars), validSubkeys))
+				WithMessagef("include entry %s names several locations: use one of %s", vars.Mask(l.view().json(), lvl.vars), validSubkeys))
 		}
 	}
 	return files
 }
 
-// otherLocation is the location of a file class the tool does not resolve,
-// for metadata and messages.
-func otherLocation(l *location, kind source.Kind, ruby34 bool) string {
+// fileLocation is the location of a file of class kind as GitLab names it
+// (local: leading slashes removed), for metadata and messages.
+func fileLocation(l *location, kind source.Kind, ruby34 bool) string {
 	switch kind {
+	case source.KindLocal:
+		return removeLeadingSlashes(l.get("local"), ruby34)
 	case source.KindProject:
 		return removeLeadingSlashes(l.get("file"), ruby34)
 	case source.KindRemote:

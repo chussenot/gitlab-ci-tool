@@ -116,9 +116,9 @@ matches. (Described, not quoted: the page is CC BY-SA and excluded from this rep
 | `~latest`, catalog | Highest non-prerelease published version; none → `content not found` | Same, and the troubleshooting note | Agree |
 | `~latest`, non-catalog | The `~latest` error | Only for catalog components | Agree (message not documented) |
 | Full 40-hex SHA | Catalog/release tag named with that string first, then the commit; `version` empty | SHA wins over a same-named tag | **Differ** (edge: release-tag shadowing) |
-| Abbreviated SHA | Passed to Gitaly as a revision; resolved by git's rules (unverified live) | Only full SHAs shown | Gap |
+| Abbreviated SHA | Passed to Gitaly as a revision; resolved by git's rules: a ref of that name wins, else the commit (observed live) | Only full SHAs shown | Gap |
 | Tag with a release, non-catalog | The release row's stored SHA, even if the tag was later moved | "A tag" | **Differ** when a tag moved |
-| Tag without a release | Gitaly ref resolution; tag over branch by git's ref order (unverified live) | Tag over branch | Agree, pending live check |
+| Tag without a release | Gitaly ref resolution; tag over branch (observed live) | Tag over branch | Agree |
 | Branch | Gitaly ref resolution; `version` empty | Lowest-priority named ref | Agree; result moves |
 | Bundled component (semver, partial, `~latest`) | Bundle wins over the repository; no access check; SHA/branch refused with the "Only released versions" error when no project exists | Not documented | Gap |
 | Renamed project | Redirect followed | Not documented | Gap |
@@ -128,12 +128,77 @@ puts two database lookups in front of it, so any release whose tag equals VERSIO
 
 ### What was observed
 
-Nothing live. The tier-2 GitLab 19.7.0-ee container (`http://127.0.0.1:8929`) was not
-listening when this record was written (connection refused), and starting it is outside
-the scope of a decision task. The tier-1 oracle runs GitLab's Ruby without a database or
-Gitaly, so component resolution there would exercise our own stubs of the catalog tables,
-not GitLab. Everything above is read from code; the rows marked "unverified live" depend on
-Gitaly. The probes to run once tier 2 is up, before the slice 4 exit:
+When this record was first written nothing was live (the tier-2 container was not
+listening), and everything above was read from code. The probes below were then run on
+2026-12-18 (bead gct-f1m.5) against the tier-2 instance, GitLab 19.7.0-ee, revision
+`e550935b139`, a fresh omnibus container whose server FQDN is `localhost`. Each answer is
+`POST /api/v4/projects/:id/ci/lint` on a project of that instance, the component template
+echoing `$[[ component.sha ]]`, `version` and `reference` into job variables.
+
+| Probe | GitLab's answer | Code reading |
+|---|---|---|
+| Non-catalog, tags `1.0.0`, `v1.1.0`, `v1.2.3`; `@1`, `@1.0` | The partial-version error, wording as in the table above | Confirmed |
+| Same; `@~latest` | The `~latest` error, wording as above | Confirmed |
+| Same; `@1.0.0`, `@v1.1.0` | The tag's commit; `version` empty | Confirmed (step `ref`) |
+| Same; `@1.1.0` and `@1.2.3` when only `v1.1.0`, `v1.2.3` exist | `content not found` | Confirmed: no `v` is added |
+| Non-catalog, branch named `1`; `@1` | The branch's commit, no error | Confirmed: the partial error fires only when nothing resolved |
+| Tag `dup` and branch `dup` on different commits; `@dup` | The tag's commit | Gitaly: tag over branch |
+| Tag named like the 7-character prefix of another commit; `@<prefix>` | The tagged commit | Gitaly: a ref of that name wins over an abbreviated SHA |
+| Abbreviated SHA with no ref of that name | The full commit | Gitaly resolves it |
+| Full 40-hex SHA | That commit; `version` empty | Confirmed |
+| Release on tag `r`, tag then force-pushed to another commit; `@r` | The release's original commit | Confirmed: the release row's SHA wins. Deleting the tag through the API deletes the release too, so moving it needs a push |
+| Catalog resource, releases `1.0.0`, `1.1.0`, `2.0.0-rc.1`, `v1.2.0`; `@1` | `v1.2.0`'s commit, `version` `v1.2.0` | Confirmed: the `v` is kept |
+| Same; `@~latest` | `v1.2.0`, the prerelease skipped | Confirmed |
+| Same; `@1.0` | `1.0.0` | Confirmed |
+| Same; `@2` (only `2.0.0-rc.1`) | `content not found` | Confirmed: the fall-through finds no release or ref `2` |
+| Same; `@3` with a branch `3` | The branch's commit, `version` empty | Confirmed: partial fall-through to a branch |
+| Same; `@1.2.0` (the tag is `v1.2.0`) | `content not found` | Confirmed: `by_name` is the exact tag |
+| Same; `@2.0.0-rc.1` | Its commit, `version` `2.0.0-rc.1` | Confirmed: an exact prerelease is usable |
+| Project renamed; component by the old path | Resolved, the blob URL naming the new path | Confirmed: redirect followed |
+| Project renamed; `include: project` by the old path | ``Project `<old path>` not found or access denied!…`` | Confirmed: no redirect for project includes |
+| `$CI_SERVER_FQDN/…` | Expanded to `localhost` and resolved | Confirmed |
+| Another host | `the component path is not supported` | Confirmed |
+| A project that does not exist, any VERSION | `content not found` | Confirmed |
+| A user who cannot see a private project; a VERSION that resolves | `project does not exist or you don't have sufficient permissions` | Confirmed |
+| Same user; a VERSION that resolves to nothing | `content not found` | Not in the table above: the SHA is looked up before the permission check, so the answer leaks whether the reference exists |
+| Same user; `@~latest` on that non-catalog project | The `~latest` error | Not in the table above: the project is found without a permission check |
+| A guest of a private project (it sees the project, not the code) | As for a user who cannot see it | Confirmed |
+| Bundled components on a fresh instance | None: `catalog_bundled_resources` is empty, the `ci_catalog_bundled_components` and `…_sync` flags are off by default, and the `ciCatalogBundledResource` GraphQL field answers null while the first is off | Step 3 never fires on a default instance |
+
+What `lock` reads through the API, recorded from the same instance:
+
+- `GET /projects/:path` of a renamed project answers 301 to `/api/v4/projects/<id>` on the
+  same host; a project the token's user cannot see answers 404, the same as a missing one.
+  A guest of a private project gets the project (200) and 403 on every repository read
+  (commits, releases, files, tree).
+- `GET /projects/:id/repository/commits/:ref` resolves as the component path does (tag
+  over branch, ref over abbreviated SHA, abbreviated SHA); an unknown ref answers 404
+  `Commit Not Found`.
+- `GET /projects/:id/releases/:tag` answers `commit.id` = the release's stored SHA, not the
+  tag's current target.
+- `GET /projects/:id/repository/tree` pages with `X-Next-Page` and `Link`; a page past the
+  end answers `[]`.
+- GraphQL accepts `PRIVATE-TOKEN`. `ciCatalogResource(fullPath:)` of a project that is not a
+  catalog resource answers `data.ciCatalogResource: null` with an error on that field (the
+  first `lock` treated that error as a failure, so every non-catalog component was
+  unresolved). `versions(name:)` filters by exact tag; `name` is the tag with its `v`,
+  `semver` carries only `major`, `minor`, `patch`, and the default order is not semver.
+
+Where the API cannot stand in for GitLab's reads, `lock` records nothing and reports the
+request as not resolved (exit 2): a component whose project the token's user cannot see,
+or whose repository it cannot read (the API cannot tell a missing project from an
+invisible one, and GitLab's answer then depends on whether the reference exists), and a
+component path that names a bundled resource. With an administrator's token the first case
+would be decidable, but admin mode can hide projects from such a token too, so `lock` does
+not rely on it. `lock` resolves as the token's user, not as the pipeline's: a token that
+sees more than the pipeline user records a component GitLab would refuse.
+
+The probes are kept offline as recorded-shape tests of the `gitlab` source
+(`internal/source/online/online_test.go`) and the `lock-component-*` goldens of
+`internal/cli`. The compatibility fixture format cannot hold them: its `external.yaml`
+models projects with one ref table and no catalog, releases, redirects or permissions.
+
+The probes as first planned:
 
 | Probe (throwaway project with `templates/x.yml` whose `spec:component: [sha, version, reference]` echoes into a job's variables, read from `POST /projects/:id/ci/lint` merged YAML) | Confirms |
 |---|---|
@@ -237,7 +302,8 @@ policy.
 ## Consequences
 
 The `gitlab` source implements the three-step lookup and records the step that matched;
+`check` reports floating references with the advisory LINT010;
 `includes` and `explain` show the requested reference, step, version and SHA;
-research/includes.md §6.2 and §11 point here. The tier-2 probes listed above are run before
-slice 4 exits, this record is amended with what Gitaly does for the rows marked "unverified
-live", and the probes become compatibility cases.
+research/includes.md §6.2 and §11 point here. The tier-2 probes were run on 2026-12-18 and
+are recorded under "What was observed"; they are kept as recorded-shape tests rather than
+compatibility cases, which cannot express them.

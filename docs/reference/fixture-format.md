@@ -26,6 +26,7 @@ Files:
 |---|---|---|
 | `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording |
 | `external.yaml` | author | Optional. What lies outside the repository, for the oracle: remote responses, other projects, the push's changed paths ([format](../how-to/record-compatibility-fixtures.md#2-write-a-case)). Not a repository file |
+| `.gitlab-ci-tool.lock`, `.gitlab-ci-tool/store/sha256/<hex>` | generator | The lockfile and store objects of the requests the case makes to what `external.yaml` declares, as `lock` would write them (fixed `generated_at`/`resolved_at`, tool `gitlab-ci-tool compat-fixtures`). Only with an `external.yaml`, and absent when the case makes no external request. Not repository files: the replay reads them through `lock.Reader`, the oracle ignores them. Regenerate with `go test ./internal/compat -run TestCaseLocks -update-locks`; the same test, in `mise run check`, fails when they differ from what `external.yaml` generates ([how-to](../how-to/record-compatibility-fixtures.md#the-lockfile-of-an-external-case)) |
 | any other path not under `expected/` | author | The repository files of the case |
 | `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below, under the default Ruby of the pin (the first of `gitlab-pin.yaml` `ruby`, 3.3.14) |
 | `expected/gitlab-src@v<version>-<edition>+ruby-<ruby>.json` | **recorder only** | The result under another pinned Ruby (3.4.13), present only when it differs from the default one apart from `stamp`; without it, that Ruby's expected answer is the default one. Never without the default recording |
@@ -103,8 +104,8 @@ for a case whose only uncompared fields were those two, is gone.
 
 Every `not-implemented` case also names, in `blocked_by`, why the engine did not claim
 every field: the feature id of each `TOOL` diagnostic it met (`expr`, `include.template`, …)
-or a reason of the engine adapter (`case.variables` and `case.feature-flags` for a case the
-runner does not replay, `render.merged` for a value it cannot write, the code of an
+or a reason of the engine adapter (`case.feature-flags` for a feature flag the pinned profile
+does not list or a value that is not a boolean, `render.merged` for a value it cannot write, the code of an
 incomplete diagnostic such as an unreadable source). The replay test logs the count of cases
 per status and of not-implemented cases per reason.
 

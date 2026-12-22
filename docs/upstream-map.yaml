@@ -53,7 +53,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
   - go: internal/interp/load.go
-    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; with ci_spec_include_own_context off, or without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
+    note: "Loader#load and Interpolator#interpolate! with the include's inputs and its spec:include resolved by internal/include; without an include context, spec:include is reported unsupported; a block in a file without a header is a LINT002 warning of the tool's own"
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/interpolation/interpolator.rb
@@ -95,7 +95,7 @@ entries:
       - path: lib/gitlab/ci/config/interpolation/access.rb
       - path: lib/gitlab/ci/config/interpolation/context.rb
   - go: internal/interp/functions.go
-    note: "the functions at the pin; expand_vars with a variable reference is reported unsupported (the project's variables are not known)"
+    note: "the functions at the pin; expand_vars reads the context's variables (the includer's, as yaml_context does)"
     upstream:
       - path: lib/gitlab/ci/config/interpolation/functions_stack.rb
       - path: lib/gitlab/ci/config/interpolation/functions/base.rb
@@ -177,6 +177,21 @@ entries:
         lines: 18-89
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
+  - go: internal/include/external.go
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String gives TOOL001"
+    upstream:
+      - path: lib/gitlab/ci/config/external/file/base.rb
+        lines: 93-99
+      - path: lib/gitlab/ci/config/external/file/project.rb
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 20-58
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 236-246
+      - path: lib/gitlab/ci/config/external/file/component.rb
+      - path: lib/gitlab/ci/components/instance_path.rb
+        lines: 12-14
+      - path: lib/gitlab/ci/config/external/file/artifact.rb
+        lines: 46-58
   - go: internal/include/graph.go
     note: expandset and include metadata.
     upstream:
@@ -185,7 +200,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 63-69
   - go: internal/include/header.go
-    note: "External::Header::Processor in the declaring file's context (ci_spec_include_own_context on): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
+    note: "External::Header::Processor in header_include_context (the declaring file's context, its includer's with ci_spec_include_own_context off): the header Matcher, inputs_only files and the duplicate-input check; its IncludeError becomes the declaring file's interpolation error"
     upstream:
       - path: lib/gitlab/ci/config/external/header/processor.rb
       - path: lib/gitlab/ci/config/external/header/mapper.rb
@@ -247,6 +262,8 @@ entries:
       - path: lib/gitlab/ci/config/external/file/template.rb
       - path: lib/gitlab/ci/config/external/context.rb
         lines: 108-122
+      - path: lib/gitlab/ci/pipeline/chain/config/process.rb
+        lines: 33-40
   - go: internal/include/ruby.go
     note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
     upstream:
@@ -304,6 +321,11 @@ entries:
       - path: lib/expand_variables.rb
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
+  - go: internal/evalctx/evalctx.go
+    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
+    upstream:
+      - path: app/models/concerns/ci/maskable.rb
+        lines: 7-14
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:
@@ -633,7 +655,29 @@ entries:
       - path: lib/gitlab/template/base_template.rb
         lines: 22-24
       - path: lib/gitlab/path_traversal.rb
-        lines: 10-12
+        lines: 12-34
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
+        lines: 20-27
+  - go: internal/source/online/online.go
+    note: "the http source of lock --allow-network: File::Remote's timeouts and status handling (a 4xx is locked as GitLab's error; a 5xx, a timeout or a connection error is not locked); one attempt where GitLab retries; the address, redirect and credential rules are the tool's own"
+    upstream:
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 112-121
+      - path: lib/gitlab/ci/config/external/file/remote.rb
+        lines: 123-203
+  - go: internal/source/online/gitlab.go
+    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly; bundled components are not resolved"
+    upstream:
+      - path: lib/gitlab/ci/components/instance_path.rb
+      - path: lib/gitlab/ci/config/external/file/project.rb
+        lines: 53-112
+      - path: lib/gitlab/git/commit.rb
+        lines: 492-499
+      - path: app/models/ci/catalog/resources/version.rb
+        lines: 28-62
+      - path: app/models/packages/sem_ver.rb
+      - path: lib/gitlab/regex/packages.rb
+        lines: 234-284
   - go: internal/source/templates/LICENSE
     note: "GitLab's MIT licence, shipped with the vendored templates"
     upstream:

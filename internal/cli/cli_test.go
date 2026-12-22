@@ -177,8 +177,28 @@ var goldenCases = []goldenCase{
 	{"unknown-flag", "threefile", []string{"dump", "--nope"}, 3},
 	{"no-command", "threefile", nil, 3},
 	{"simulate", "threefile", []string{"simulate", "--context", "ctx.json"}, 3},
-	{"diff", "threefile", []string{"diff", "a", "b"}, 3},
-	{"lock", "threefile", []string{"lock"}, 3},
+
+	// diff: its sides are not under fixtures/, which every check --format
+	// gitlab test walks.
+	{"diff-jobs", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml"}, 0},
+	{"diff-jobs-json", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml", "--format", "json"}, 0},
+	{"diff-same", "", []string{"diff", "-C", "diff/same", "a.yml", "b.yml"}, 0},
+	{"diff-invalid-side", "", []string{"diff", "-C", "diff/jobs", "a.yml", "broken.yml"}, 1},
+	{"diff-invalid-side-json", "", []string{"diff", "-C", "diff/jobs", "a.yml", "broken.yml", "--format", "json"}, 1},
+	{"diff-missing-entry", "threefile", []string{"diff", "a.yml", "b.yml"}, 3},
+	{"diff-one-side", "threefile", []string{"diff", ".gitlab-ci.yml"}, 3},
+	{"diff-bad-rev", "threefile", []string{"diff", "--rev", "HEAD"}, 3},
+	// lock writes into the fixture: only its usage errors are goldens here;
+	// lock_test.go runs it in temporary directories.
+	{"lock-offline-network", "threefile", []string{"lock", "--offline", "--allow-network"}, 3},
+	{"check-allow-network", "threefile", []string{"check", "--allow-network"}, 3},
+	// The lockfile fixtures are not under fixtures/, which every check
+	// --format gitlab test walks.
+	{"check-lockfile-version", "", []string{"check", "-C", "lockfiles/version"}, 3},
+	{"check-lock-stale", "", []string{"check", "-C", "lockfiles/stale"}, 0},
+	{"check-lock-stale-locked", "", []string{"check", "-C", "lockfiles/stale", "--locked"}, 2},
+	{"check-remote-not-locked", "", []string{"check", "-C", "lockfiles/remote-not-locked"}, 2},
+	{"check-lock-digest-mismatch", "", []string{"check", "-C", "lockfiles/lock-digest-mismatch"}, 2},
 	{"setting-applied", "local-chain", []string{"check", "--setting", "ci_max_includes=1"}, 1},
 	{"version", "threefile", []string{"version"}, 0},
 }
@@ -199,21 +219,28 @@ func TestGolden(t *testing.T) {
 			if again := runIn(t, dir, c.args...); again != got {
 				t.Errorf("second run differs:\n%s\n---\n%s", transcript(got), transcript(again))
 			}
-			golden := filepath.Join(testdata, "golden", c.name+".golden")
-			if *update {
-				if err := os.WriteFile(golden, []byte(transcript(got)), 0o644); err != nil {
-					t.Fatal(err)
-				}
-				return
-			}
-			want, err := os.ReadFile(golden)
-			if err != nil {
-				t.Fatalf("%v (run go test ./internal/cli -update)", err)
-			}
-			if string(want) != transcript(got) {
-				t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, transcript(got))
-			}
+			checkGolden(t, c.name, got)
 		})
+	}
+}
+
+// checkGolden compares got with testdata/golden/<name>.golden, or rewrites
+// it under -update.
+func checkGolden(t *testing.T, name string, got result) {
+	t.Helper()
+	golden := filepath.Join(testdata, "golden", name+".golden")
+	if *update {
+		if err := os.WriteFile(golden, []byte(transcript(got)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run go test ./internal/cli -update)", err)
+	}
+	if string(want) != transcript(got) {
+		t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, transcript(got))
 	}
 }
 

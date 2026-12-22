@@ -42,7 +42,14 @@ exit: 0
             "line": 5,
             "col": 12
           }
-        ]
+        ],
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       }
     ]
   },

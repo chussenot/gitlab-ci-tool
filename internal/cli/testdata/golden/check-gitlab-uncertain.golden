@@ -1,4 +1,4 @@
 exit: 2
 --- stdout ---
-{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["include:remote is not resolved yet: https://example.com/ci.yml was skipped"],"uncertain_errors":["Local file `missing.yml` does not exist!"]}
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)"],"uncertain_errors":["Local file `missing.yml` does not exist!"]}
 --- stderr ---

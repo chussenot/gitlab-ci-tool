@@ -68,20 +68,28 @@ func JSONEnvelope(command string, data []byte, diags []diag.Diagnostic, names Do
 		sb.WriteString(strings.ReplaceAll(trimmed, "\n", "\n  "))
 	}
 	sb.WriteString(",\n  \"diagnostics\": ")
-	if len(diags) == 0 {
-		sb.WriteString("[]")
-	} else {
-		sb.WriteByte('[')
-		for i, d := range diags {
-			if i > 0 {
-				sb.WriteByte(',')
-			}
-			sb.WriteString("\n    ")
-			diagnosticJSON(&sb, d, names)
-		}
-		sb.WriteString("\n  ]")
-	}
+	sb.Write(DiagnosticsJSON(diags, names))
 	sb.WriteString("\n}\n")
+	return []byte(sb.String())
+}
+
+// DiagnosticsJSON is the "diagnostics" array of JSONEnvelope on its own, as
+// indented there, for a command whose data holds several runs' diagnostics
+// (diff): each needs its own names.
+func DiagnosticsJSON(diags []diag.Diagnostic, names DocName) []byte {
+	if len(diags) == 0 {
+		return []byte("[]")
+	}
+	var sb strings.Builder
+	sb.WriteByte('[')
+	for i, d := range diags {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString("\n    ")
+		diagnosticJSON(&sb, d, names)
+	}
+	sb.WriteString("\n  ]")
 	return []byte(sb.String())
 }
 

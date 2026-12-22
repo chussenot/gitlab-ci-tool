@@ -54,3 +54,12 @@ class EncodeTest < Minitest::Test
     end
   end
 end
+
+class LockMemberTest < Minitest::Test
+  def test_only_the_lockfile_and_its_store_are_lock_members
+    assert_match Txtar::LOCK_MEMBER, '.gitlab-ci-tool.lock'
+    assert_match Txtar::LOCK_MEMBER, '.gitlab-ci-tool/store/sha256/ab12'
+    refute_match Txtar::LOCK_MEMBER, '.gitlab-ci.yml'
+    refute_match Txtar::LOCK_MEMBER, 'sub/.gitlab-ci-tool.lock'
+  end
+end

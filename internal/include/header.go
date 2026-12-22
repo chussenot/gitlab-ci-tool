@@ -20,9 +20,9 @@ import (
 var headerSubkeys = []subkey{{"local", source.KindLocal}, {"remote", source.KindRemote}, {"project", source.KindProject}}
 
 // headerInclude is External::Header::Processor.new(spec, context).perform
-// for the `spec:` of the file whose include context is lvl
-// (header_include_context with ci_spec_include_own_context on: the declaring
-// file's own context). It returns processed_spec[:inputs].
+// for the `spec:` of a file, in its header_include_context lvl (the
+// declaring file's own context, its includer's with
+// ci_spec_include_own_context off). It returns processed_spec[:inputs].
 //
 // The processor's IncludeError is rescued by Interpolator#spec and becomes
 // the declaring file's interpolation error, so what it records is captured
@@ -36,9 +36,17 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	p.opts.Diags, p.failed, p.incomplete, p.aborted = main, failed, incomplete, aborted
 
 	hasErr := false
+	var cause *diag.Diagnostic
 	for _, d := range captured.All() {
 		if d.IsError() {
 			hasErr = true
+			if info, ok := diag.Lookup(d.Code); ok && info.Incomplete && cause == nil {
+				// An unlocked or altered file: its own diagnostic says why the
+				// header is not resolved. Related is left out, the caller adds
+				// the declaring file's chain.
+				c := diag.New(d.Code, d.Path, d.Span).WithStage(d.Stage).WithMessage(d.Message)
+				cause = &c
+			}
 			continue
 		}
 		p.add(d)
@@ -47,7 +55,7 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 		return interp.HeaderResult{Err: d.GitLab, Code: diag.INPHeaderInclude}
 	}
 	if hasErr || captured.Incomplete() {
-		return interp.HeaderResult{Unsure: true}
+		return interp.HeaderResult{Unsure: true, Cause: cause}
 	}
 	inline, _ := spec.Get("inputs")
 	if len(files) == 0 {

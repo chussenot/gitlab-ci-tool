@@ -1,0 +1,92 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 2 entries, written
+--- stderr ---
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "project-file group/lib@1111111111111111111111111111111111111111:common.yml",
+      "type": "project-file",
+      "request": {
+        "project": "group/lib",
+        "ref": "1111111111111111111111111111111111111111",
+        "file": "common.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "Group/Lib",
+        "sha": "1111111111111111111111111111111111111111",
+        "file": "common.yml"
+      },
+      "digest": "sha256:8be25bedf35045ccaf3d8ee5bdc6b78f0832249fa40d506892f52c68a44cb48e",
+      "size": 25,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    },
+    {
+      "key": "project-file group/lib@v1:a.yml",
+      "type": "project-file",
+      "request": {
+        "project": "group/lib",
+        "ref": "v1",
+        "file": "a.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "Group/Lib",
+        "sha": "1111111111111111111111111111111111111111",
+        "file": "a.yml"
+      },
+      "digest": "sha256:c1def386beeafbc184f79d1104a2e139517dd76f00190c1b6dbd14d1635f19d3",
+      "size": 67,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  nothing reported
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → project:Group/Lib@v1:a.yml (include[0], line 2, assumes download_code)
+    → Group/Lib@111111111111:common.yml (include[0], line 1, assumes download_code)
+--- stderr ---
+$ gitlab-ci-tool explain lib-job.image
+exit: 0
+--- stdout ---
+lib-job.image = "alpine"
+  written at  Group/Lib@111111111111:common.yml:2:10
+  include     Group/Lib@111111111111:common.yml ← project:Group/Lib@v1:a.yml (include[0]) ← .gitlab-ci.yml (include[0])
+  via         extends lib-job → .common (project:Group/Lib@v1:a.yml:3:12)
+derivation
+  extended extends project:Group/Lib@v1:a.yml:3:12-3:19 {lib-job → .common}
+    loaded parse Group/Lib@111111111111:common.yml:2:10-2:16 {lexeme "alpine" style plain tag !!str}
+--- stderr ---

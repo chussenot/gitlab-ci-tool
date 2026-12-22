@@ -6,8 +6,8 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 to 3 are built and closed**. See [section 3.7](#37-status) and
-> [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
+> Status: **slices 0 to 3 are built and closed; slice 4 is built, its exit review open**.
+> See [section 3.7](#37-status) and [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
 ## 1. Approach: vertical slices that end at an oracle observation point
@@ -168,6 +168,39 @@ Slice 3 closed with seven cases that stay not checked as documented limits, not 
 work: five regular expressions the tool declines to decide (`entry.regexp`: non-ASCII
 capture names, more than 1,000 nested groups, very large patterns) and two cases of the
 parsed-size limit (`yaml.limits.parsed-size`). The tool reports them as not checked (exit 2).
+
+Slice 4 delivers `spec:` headers, `spec:inputs` and `$[[ ]]` interpolation (`interp`);
+`include:inputs` and `spec:include`; `include:rules` (`if`, `exists`, `changes`, through
+`expr`, `vars` and `rubycompat/fnmatch`) and variables in include locations, read from the
+`--context` file; `include:template` from the vendored bundle; `project`, `remote` and
+`component` includes read from the lockfile, which the `lock` command writes
+([ADR-0014](decisions/0014-lockfile-format.md)), and `include:artifact` as GitLab's
+root-pipeline error; and `diff`. Still reported as not checked (exit 2): the typing of a
+job's `inputs:` keyword (bead `gct-f1m.3`); the `include:rules` clauses
+`changes:compare_to`, `changes:regexp`, `exists:regexp` and `exists:project`; interpolation
+under non-default feature flags; and any external include with no verified lock entry.
+An include whose location uses a masked variable is never requested nor locked, and is
+reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted
+2026-12-22). `check` reports a floating component reference (`~latest`, a partial version, a
+branch or an unreleased tag) with the advisory `LINT010`
+([ADR-0013](decisions/0013-component-version-resolution.md)). Not built yet:
+`lock --format json` and a hit on the components an instance bundles (`gct-f1m.4`; `lock`
+reports such a path as not resolved).
+
+Slice 4 closes with two cases that stay not checked as documented limits, not as later work
+(owner decision, 2026-12-22, bead `gct-f1m.13`):
+
+- `include-forms/rules-changes-compare-to-invalid` (`rules.changes`). GitLab rejects a
+  `compare_to` that names no commit in the project's repository. The evaluation context
+  holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
+  a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
+  model, which is a data-model change and an ADR; a valid `compare_to` would stay not
+  checked either way, because the diff is not modelled.
+- `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
+  at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
+  because the true size can come out larger than the estimate; at the limit itself it cannot
+  prove the verdict, so it does not give one. It joins the two slice 3 cases of the same
+  limit.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

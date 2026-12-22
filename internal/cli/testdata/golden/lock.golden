@@ -1,4 +1,0 @@
-exit: 3
---- stdout ---
---- stderr ---
-gitlab-ci-tool: lock is not implemented in this slice

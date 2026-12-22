@@ -6,8 +6,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -17,6 +19,12 @@ import (
 type Env struct {
 	// Version is the tool version printed by `version`.
 	Version string
+	// Now is the clock of the lockfile's timestamps; nil is time.Now.
+	Now func() time.Time
+	// Transport carries lock --allow-network's HTTP requests (tests); nil is
+	// a transport of the standard library's, restricted as the http source
+	// requires.
+	Transport http.RoundTripper
 }
 
 // ExitUsage is the exit code of a usage or internal error.
@@ -35,10 +43,14 @@ Commands:
   explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
   trace --job NAME [FILE]  Show the derivation of one job, key by key
   where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
+  lock [FILE]           Write .gitlab-ci-tool.lock: pin every external include
+  diff A B              Compare two composed configurations, job by job, with the
+                        origin of each changed value (--rev A..B [FILE]: two git
+                        revisions, without the working tree)
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
-Not implemented in this slice: diff, lock, simulate.
+Not implemented in this slice: simulate.
 
 Flags of the configuration commands:
   -C DIR                repository root (default .)
@@ -50,10 +62,20 @@ Flags of the configuration commands:
   --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
                         CI variables include locations and include:rules read, the
                         changed paths of rules:changes; without it, none are set
+  --locked              a stale lockfile is an error (exit 2), not a warning
+  --offline             use no network: the default of every command
+
+Flags of lock (no other command uses the network):
+  --allow-network       resolve requests not locked over the network
+  --allow-private-network  allow loopback, private and link-local addresses
+  --update              resolve every request again
+  --token-env NAME      environment variable holding the GitLab token
+                        (default GITLAB_TOKEN; never written anywhere)
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
-            dump, trace, explain: stages 1-6), 1 certain error,
-            2 incomplete, 3 usage or internal error.
+            dump, trace, explain: stages 1-6; lock: every request
+            locked; diff: both sides, whether they differ or not),
+            1 certain error, 2 incomplete, 3 usage or internal error.
 `
 
 // usageError is a mistake in the command line: Main prints the message and the
@@ -97,6 +119,9 @@ type invocation struct {
 	stdout io.Writer
 	stderr io.Writer
 	env    Env
+	// secrets are the --context's masked values, scrubbed from stdout,
+	// stderr and the lockfile.
+	secrets *secrets
 }
 
 type command struct {
@@ -111,11 +136,13 @@ var commands = []command{
 	{"explain", runExplain},
 	{"trace", runTrace},
 	{"where-used", runWhereUsed},
+	{"lock", runLock},
+	{"diff", runDiff},
 	{"version", runVersion},
 }
 
 // notImplemented are the commands of later slices.
-var notImplemented = []string{"diff", "lock", "simulate"}
+var notImplemented = []string{"simulate"}
 
 // Main runs the command line args (without the program name) and returns the
 // exit code. It reads the working tree and writes only to stdout and stderr.
@@ -123,7 +150,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer, env Env) int
 	if stdin == nil {
 		stdin = strings.NewReader("")
 	}
-	code, err := dispatch(&invocation{ctx: context.Background(), stdin: stdin, stdout: stdout, stderr: stderr, env: env}, args)
+	sec := &secrets{}
+	outW, errW := &scrubWriter{w: stdout, s: sec}, &scrubWriter{w: stderr, s: sec}
+	defer outW.Flush()
+	defer errW.Flush()
+	stdout, stderr = outW, errW
+	code, err := dispatch(&invocation{ctx: context.Background(), stdin: stdin, stdout: stdout, stderr: stderr, env: env, secrets: sec}, args)
 	var ue *usageError
 	switch {
 	case err == nil:
@@ -152,7 +184,7 @@ func dispatch(inv *invocation, args []string) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	case "--version", "-v":
-		return runVersion(&invocation{ctx: inv.ctx, stdout: inv.stdout, stderr: inv.stderr, env: inv.env})
+		return runVersion(&invocation{ctx: inv.ctx, stdout: inv.stdout, stderr: inv.stderr, env: inv.env, secrets: inv.secrets})
 	}
 	for _, c := range commands {
 		if c.name == name {

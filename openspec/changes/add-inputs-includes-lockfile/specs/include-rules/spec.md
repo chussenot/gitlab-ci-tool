@@ -124,9 +124,20 @@ Expansion SHALL support `$VAR`, `${VAR}` and `%VAR%`, replace an unknown variabl
 - **WHEN** `includes --format json` runs on an entry including `$DIR/a.yml` with `DIR=ci`
 - **THEN** the edge holds `$DIR/a.yml`, `ci/a.yml` and the variable `DIR` with its origin (golden `includes-expanded-location`)
 
-### Requirement: Masked variables are masked in include messages
-Where a location, project or ref shown in a GitLab message contains the value of a variable the context marks `masked`, the value SHALL be replaced as GitLab's `MaskSecret` does (`[MASKED]` followed by `x` up to the value's byte length).
+### Requirement: Masked variables never appear in any form
+The value of a variable the context marks `masked` SHALL appear in no output and no file the tool writes, in any form derived from it. An external include (remote, project, component, or a local file of another project) any field of which was expanded from a masked variable SHALL NOT be requested nor locked; it SHALL be reported not checked (`TOOL001`, feature `include.masked-variable`), named as written.
 
 #### Scenario: Masked token in a remote URL
-- **WHEN** a masked variable `TOKEN` is used in a remote location that is not locked as found
-- **THEN** every message naming the location shows the masked form, never the value (fixture `include/variables-masked`)
+- **WHEN** a masked variable `TOKEN` is used in a remote, project and component location, beside a remote include that uses none
+- **THEN** `check`, `lock` and `lock --allow-network` exit 2 with `TOOL001` naming `$TOKEN` as written, no request is sent for them, the lockfile holds only the other include, and no output or file holds the value (golden `lock-variables-masked`: the compat format has no masked variables)
+
+### Requirement: A local include built from a masked variable shows its masked expansion
+Every string shown for a local include expanded from a masked variable SHALL be derived from the location expanded with the masked value in GitLab's `MaskSecret` form (`[MASKED]` followed by `x` up to the value's byte length), with the same normalisations as the real location. Identity checks (cycles, repeats, `where-used`) SHALL compare the real locations.
+
+#### Scenario: Masked local path with a leading slash
+- **WHEN** a masked `TOKEN` of `/ci/sEcretName.yml` is the location of a local include that does not exist
+- **THEN** the GitLab view holds ``Local file `[MASKED]xxxxxxxxxx` does not exist!`` and no output holds `ci/sEcretName.yml`
+
+#### Scenario: Two masked values of one length
+- **WHEN** a local include `$A.yml` includes `$B.yml`, `A` and `B` masked values of the same length naming different files
+- **THEN** no `LINT006` or `LINT007` is reported and `where-used` finds the first file by its path

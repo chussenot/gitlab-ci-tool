@@ -6,8 +6,9 @@ audience: users
 
 # Command line
 
-`gitlab-ci-tool` composes a GitLab CI configuration made of local files and explains
-where every value comes from. It never runs a pipeline and never uses the network.
+`gitlab-ci-tool` composes a GitLab CI configuration, its local, template and locked
+external includes, and explains where every value comes from. It never runs a pipeline,
+and no command but [`lock --allow-network`](#lock) uses the network.
 `check` runs GitLab's stages 1 to 8, validates the keywords it supports and exits 0 only
 when it checked everything ([What `check` does not check](#what-check-does-not-check)).
 The design is in [Architecture §7](../explanation/architecture.md#7-command-line).
@@ -24,22 +25,26 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `where-used LOCATION [FILE]` | Show what a source file (`templates/base.yml`), or one line of it (`templates/base.yml:2`), contributes to: the values it is the `origin` of, those that came `via` it and those it left `shadowed` |
 | `version`, `--version`, `-v` | Print `gitlab-ci-tool <version>` and, on a second line, the pinned GitLab version, edition and commit |
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
-| `diff`, `lock`, `simulate` | Not implemented in this slice: an error and exit 3 |
+| `lock [FILE]` | Write `.gitlab-ci-tool.lock` and its content store: pin every external request of the configuration ([below](#lock)) |
+| `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
+| `simulate` | Not implemented in this slice: an error and exit 3 |
 
 ## Flags
 
 The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
-`where-used`) share these flags, which may come before or after the arguments.
+`where-used`, `lock`, `diff`) share these flags, which may come before or after the arguments.
 
 | Flag | Meaning |
 |---|---|
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`; `lock` takes only `text`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
+| `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again |
+| `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 
 Standard output carries only the result. In text mode the diagnostics of every command
 but `check` go to standard error. JSON output is one object with `"schema":
@@ -86,7 +91,17 @@ $ gitlab-ci-tool check --format gitlab
 | 0 | No error, and the analysis was complete. For `check`: stages 1 to 8 ran, nothing out of scope was met and the GitLab view holds no error. For `dump`, `trace` and `explain`: stages 1 to 6 (every stage for a `trace` or `explain` answered from the normalised jobs or the builds) |
 | 1 | The GitLab view holds a certain error |
 | 2 | No certain error, but the result is incomplete: something was not checked (an unsupported include, an unreadable source, an unsupported keyword or expression, an error after one) |
-| 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a command or format not implemented in this slice, or an internal error |
+| 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a lockfile that does not parse or has another `lockfile_version`, a command or format not implemented in this slice, or an internal error |
+
+`lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
+expansion before every request is known (it writes nothing), 2 when a request stays
+unresolved (with an existing lockfile it writes nothing and keeps the lockfile and the
+store as they are; without one it writes what it resolved), when the analysis is incomplete
+(it keeps the earlier pins it did not see), or when
+`--locked` meets a stale lockfile (it writes nothing), and 3 as above.
+
+`diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
+or not they differ; whether they differ is in its output.
 
 `dump --stage merged` prints nothing when GitLab's `Config` raises, on a YAML or include
 error: GitLab has no merged configuration then. On an entry error (`KEY` codes) it prints
@@ -95,7 +110,8 @@ the merged configuration and exits 1.
 ## Context file
 
 `--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
-usage error naming the file and the field (exit 3). The tool reads no environment variable.
+usage error naming the file and the field (exit 3). The tool reads no environment variable
+but the token variable of `lock --allow-network`.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -106,12 +122,110 @@ usage error naming the file and the field (exit 3). The tool reads no environmen
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
-`variables` are the configuration variables include locations and `include:rules` read; a
-masked value is masked in every message. `changed_paths` is the push's changed files for
+`variables` are the configuration variables include locations and `include:rules` read. A
+`masked` value never appears in an output or a file the tool writes, in any form: an
+external include (remote, project, component, template, or a local file of another project) whose
+location, project, ref or address uses a masked variable is never requested nor locked and
+is reported not checked (`TOOL001`, feature `include.masked-variable`, exit 2), named as
+written; a local include still resolves, and every name the tool prints for it (messages,
+`includes`, `dump --provenance`) is the location expanded with the masked value in GitLab's
+`MaskSecret` form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked
+variable names each file it matched by that pattern; `where-used` still finds such a file by
+its path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
+and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
+message names the variable, not its value. `changed_paths` is the push's changed files for
 `rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),
 `[]` means nothing changed; `--mode lint` ignores it, as CI Lint has no push. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
+
+## lock
+
+`lock [FILE]` runs stages 1 and 2 as `check` does, with the same flags, and writes
+`.gitlab-ci-tool.lock` at the repository root: one entry per external request (a remote
+URL, a project file, a project's file list, a component, a template), with its outcome, what
+it resolved to and the SHA-256 of its content, which goes to
+`.gitlab-ci-tool/store/sha256/<digest>`. Commit both. Every other command reads them and
+nothing else: an include with no entry, or a store object whose bytes no longer match, is a
+`SRC` error that makes the result incomplete (exit 2); a recorded failure, such as a
+missing project file, is GitLab's error for it (exit 1). The format is in
+[Lockfile format](lockfile.md); the steps in
+[Lock external includes](../how-to/lock-external-includes.md).
+
+| Flag | Meaning |
+|---|---|
+| `--allow-network` | Resolve the requests not already locked: remote URLs over HTTP, project files, trees and components through the API of `https://<server_fqdn>` (the context's, default `gitlab.com`). Without it, a request that needs the network is a `SRC012` error. Templates are always locked from the bundle |
+| `--allow-private-network` | Allow loopback, private, link-local and multicast addresses, which are refused otherwise, after DNS resolution |
+| `--update` | Resolve every request again instead of keeping the entries whose object verifies |
+| `--token-env NAME` | The environment variable holding the GitLab token (default `GITLAB_TOKEN`); without it, requests are anonymous. The token is sent in the `PRIVATE-TOKEN` header to `server_fqdn` only and written nowhere |
+
+`lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
+GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
+the lockfile only when its content, timestamps excluded, changed. A redirect to another
+host, a body over `max_yaml_size_bytes`, an HTTP 408, 425, 429 or 5xx, a timeout or a
+connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
+GitLab's error. Without a token, a project the API does not show, or whose repository it
+refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as
+`project-not-found`, GitLab's message for a missing project and a hidden one alike. Proxies
+are not used.
+
+A component is resolved as the token's user, in GitLab's order
+([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's
+answer depends on what that user cannot see (a project it cannot see or whose code it
+cannot read, which the API does not tell from a missing project) or the path names a
+GitLab-maintained bundled component, the component is a `SRC013` error, not a guessed
+entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
+`check` as the advisory `LINT010`.
+
+## diff
+
+`diff A B` runs every stage on the entry files `A` and `B` as `check` does, against the
+same root (`-C`), context and flags, and compares them at stage `composed`, the configuration
+after GitLab's entries: `default:` and `inherit:` are applied, so a change to a shared
+template shows on every job it reaches. `diff --rev A..B [FILE]` compares the entry file
+(default `.gitlab-ci.yml`) at two git revisions of the repository at the root: the entry,
+its local includes, the lockfile and its store are read from each commit through `git`,
+never from the working tree. An unknown revision is a usage error (exit 3). `git` runs
+offline and on that repository only: inherited `GIT_*` variables (`GIT_DIR`, ...) are
+ignored, and a file whose content a partial clone lacks is an unreadable source (`SRC004`,
+exit 2), never fetched.
+
+Values are compared, not text: a key moved to an included file, or keys in another order,
+is no difference. Jobs, hidden jobs included, are compared by name, in `B`'s order then the
+jobs only `A` has; the top-level keys that are not jobs (`stages`, `variables`, `workflow`
+as composed, `default` and `include` as merged) are the `global` section. Within a job,
+maps are compared key by key and any other value as a whole, so a changed `script` is one
+change. Each added (`+`), removed (`-`) or changed (`~`) key prints its value on each side
+with its origin as [`explain`](#commands) names it: the file and line, the include chain
+and the steps (`extends`, `!reference`, `default`, `normalize`) that brought it there.
+
+```console
+$ gitlab-ci-tool diff --rev HEAD~1..HEAD
+a: HEAD~1:.gitlab-ci.yml (valid)
+b: HEAD:.gitlab-ci.yml (valid)
+
+global
+  ~ default.image
+    a: "alpine"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+job build changed (.gitlab-ci.yml:2:1, .gitlab-ci.yml:2:1)
+  ~ image.name
+    a: "alpine"
+      within      image: normalize at templates/base.yml:2:10 {Entry::Image}
+      written at  templates/base.yml:2:10
+      include     templates/base.yml ← .gitlab-ci.yml (include[0])
+    b: "golang"
+      …
+```
+
+The first lines name each side and its verdict; each side's diagnostics go to standard
+error. A side GitLab's `Config` fails on (a YAML or include error) is not compared: `diff`
+prints its error after `Not compared:` and exits 1. Identical configurations print
+`No difference`. `--format json` is described in [Output formats](output-formats.md#9-diff).
 
 ## What `check` does not check
 
@@ -139,10 +253,25 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   such as `\pL{100}`) that it comes near the size at which RE2 refuses to compile it.
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
-- `spec:` headers (`header.spec`) and typed job `inputs` (`inputs.types`);
-- includes the tool does not resolve: `remote`, `project`, `component` and `artifact`
-  (`include.*`, and `spec.include` for a header's `spec:include`), and the `include:rules`
-  clauses `changes:compare_to` (`rules.changes`) and `exists:project` (`include.rules`);
+- the typing of a job's `inputs:` keyword, and the few input values whose coercion the
+  tool does not reproduce (a binary string, a `!reference`, a `regex` RE2 may treat
+  differently) (`inputs.types`); interpolation with the feature flags
+  `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
+  `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
+  cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
+- a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
+  component (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
+  missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
+  `spec.include` entry;
+- a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
+  content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`
+  (`SRC010`): see [Lock external includes](../how-to/lock-external-includes.md);
+- in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
+  template directory once URL-decoded, for example), on which the CI Lint returns no result
+  (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
+- the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
+  and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
+  other variables (`include.rules`);
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked

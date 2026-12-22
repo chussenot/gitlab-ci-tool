@@ -11,7 +11,7 @@
 // errors are INP diagnostics, selected and joined as the interpolator does.
 // spec:include is resolved by the caller (Args.Header, internal/include).
 // What the tool cannot decide (spec:include without a caller, rule
-// conditions, the project's variables, some JSON coercions and regular
+// conditions, some JSON coercions and regular
 // expressions, the feature flags that change interpolation) is a TOOL
 // diagnostic at error severity: the file is not loaded and the analysis is
 // incomplete.
@@ -23,6 +23,7 @@ package interp
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -30,6 +31,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
@@ -44,10 +46,21 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 type Args struct {
 	// Inputs is the include's `inputs:` node as written, nil for none.
 	Inputs *tree.Node
-	// Header resolves the header's spec:include in the file's own context
-	// (External::Header::Processor with header_include_context); nil when
+	// Header resolves the header's spec:include in header_include_context
+	// (External::Header::Processor): the file's own context, its includer's
+	// with ci_spec_include_own_context off; nil when
 	// there is no context, and spec:include is then a TOOL diagnostic.
 	Header func(spec *tree.Node) HeaderResult
+	// Component is the component data of the file's context (a component
+	// file and its local includes): a Map with the Symbol keys name, sha,
+	// version and reference; nil elsewhere, where it is empty. A file with
+	// component data is a component's, where spec:include is refused.
+	Component *tree.Node
+	// Variables are the yaml_context's variables (the includer's context),
+	// which expand_vars reads; Unset, when set, is told each variable
+	// expand_vars reads that is not among them.
+	Variables vars.Collection
+	Unset     func(name string)
 }
 
 // HeaderResult is what External::Header::Processor#perform leaves.
@@ -62,6 +75,9 @@ type HeaderResult struct {
 	// Unsure is set when the tool cannot tell what the processor does (an
 	// include it does not resolve): the file is not checked.
 	Unsure bool
+	// Cause, with Unsure, is the diagnostic that says why (an unlocked file's
+	// SRC007): it is reported in place of the TOOL001 spec.include.
+	Cause *diag.Diagnostic
 }
 
 // Load is stage 1 for one fetched document, Yaml::Loader#load:
@@ -80,7 +96,7 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 	if content == nil {
 		return nil, ds
 	}
-	res := interpolate(hdr, content, args.Inputs, args.Header, prof)
+	res := interpolate(hdr, content, args, prof)
 	switch {
 	case res.tool != nil:
 		d := diag.Unsupported(res.tool.feature, prov.StageLoaded, prov.Path{}, res.tool.span).
@@ -101,15 +117,25 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 type result struct {
 	root  *tree.Node
 	errs  []failure
-	tools []diag.Diagnostic // the header's TOOL diagnostics
+	tools []diag.Diagnostic // the header's TOOL diagnostics, or the one that stopped its spec:include
 	tool  *unsure
 }
 
 // interpolate is Interpolator.new(config, args, ...).interpolate! for a file
-// loaded as header (nil when none) and content; args are the inputs given to
-// it (include:inputs), nil for none; inc resolves spec:include, nil when the
-// file has no include context.
-func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResult, prof gitlabversion.Profile) result {
+// loaded as header (nil when none) and content; a.Inputs are the inputs given
+// to it (include:inputs), nil for none; a.Header resolves spec:include, nil
+// when the file has no include context.
+func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) result {
+	args, inc := a.Inputs, a.Header
+	if a.Component != nil && hdr != nil {
+		// File::Component#validate_component_spec! raises its own,
+		// unprefixed error before loading: not reproduced.
+		if spec, ok := hdr.Get("spec"); ok && isKind(spec, tree.KindMap) {
+			if _, ok := spec.Get("include"); ok {
+				return result{tool: &unsure{"include.component", "spec:include in a component", spanOf(spec)}}
+			}
+		}
+	}
 	if args != nil && !isKind(args, tree.KindMap) {
 		return result{errs: []failure{{code: diag.INPInputsNotHash, text: "Given inputs must be a hash", span: spanOf(args)}}}
 	}
@@ -127,10 +153,8 @@ func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResul
 		return result{errs: h.errs}
 	}
 	at := spanOf(hdr)
-	for flag, feature := range map[string]string{"ci_inputs_default_interpolation": "inputs.defaults", "ci_limit_interpolated_config_size": "interp.limits"} {
-		if prof.FeatureFlag(flag) {
-			return result{tool: &unsure{feature, "interpolation with feature flag " + flag + " on", at}}
-		}
+	if prof.FeatureFlag("ci_limit_interpolated_config_size") {
+		return result{tool: &unsure{"interp.limits", "interpolation with feature flag ci_limit_interpolated_config_size on", at}}
 	}
 	if prof.FeatureFlag("ci_validate_spec_input_rules") && hasRules(h.inputs) {
 		return result{tool: &unsure{"inputs.defaults", "input rules with feature flag ci_validate_spec_input_rules on", at}}
@@ -140,14 +164,13 @@ func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResul
 	specInputs, specErrs := h.inputs, []failure(nil)
 	if h.include != nil {
 		spec, _ := hdr.Get("spec")
-		switch {
-		case inc == nil:
+		if inc == nil {
 			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
-		case !prof.FeatureFlag("ci_spec_include_own_context"):
-			return result{tool: &unsure{"spec.include", "spec:include with feature flag ci_spec_include_own_context off", spanOf(h.include)}}
 		}
 		hr := inc(spec)
 		switch {
+		case hr.Unsure && hr.Cause != nil:
+			return result{tools: []diag.Diagnostic{*hr.Cause}}
 		case hr.Unsure:
 			return result{tool: &unsure{"spec.include", "spec:include of a file the tool does not resolve", spanOf(h.include)}}
 		case hr.Err != "":
@@ -161,6 +184,9 @@ func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResul
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
+	if prof.FeatureFlag("ci_inputs_default_interpolation") && !in.orderIrrelevant() {
+		return result{tool: &unsure{"inputs.defaults", "inputs whose defaults or rules depend on each other in a cycle or through an `if`, with feature flag ci_inputs_default_interpolation on", at}}
+	}
 	if specErrs = append(specErrs, in.errors()...); len(specErrs) > 0 {
 		return result{errs: specErrs}
 	}
@@ -168,7 +194,7 @@ func interpolate(hdr, content, args *tree.Node, inc func(*tree.Node) HeaderResul
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:
@@ -269,4 +295,19 @@ func lintBlocks(content *tree.Node) []diag.Diagnostic {
 	}
 	walk(prov.Path{}, content)
 	return out
+}
+
+// componentData is Interpolator#component_data: the context's component data
+// sliced to the keys spec:component lists, in their order.
+func componentData(data *tree.Node, keys []string) *tree.Node {
+	if data == nil || len(keys) == 0 {
+		return emptyComponent
+	}
+	b := tree.NewMapBuilder(len(keys))
+	for k, v := range data.Map().All() {
+		if name, _ := k.Sym(); slices.Contains(keys, name) {
+			b.Set(k, v)
+		}
+	}
+	return tree.NewMap(b.Freeze(), tree.Meta{Span: data.Span(), Deriv: data.Derivation()})
 }

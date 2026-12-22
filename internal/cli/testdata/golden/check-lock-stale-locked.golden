@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  -: error SRC010: .gitlab-ci-tool.lock is stale: it was resolved for GitLab 18.0.0-ee (000000000000), not the pinned 19.7.0-ee (e550935b1397); run gitlab-ci-tool lock to resolve it again
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - .gitlab-ci-tool.lock is stale: it was resolved for GitLab 18.0.0-ee (000000000000), not the pinned 19.7.0-ee (e550935b1397); run gitlab-ci-tool lock to resolve it again
+--- stderr ---

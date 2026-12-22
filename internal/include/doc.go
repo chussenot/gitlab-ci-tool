@@ -26,7 +26,11 @@
 //     against the files a source.Lister lists, without the including file
 //     itself) and the VariablesExpander (a string include is expanded twice,
 //     as the Normalizer expands it too); unset variables read are listed in
-//     one LINT008 info diagnostic, and masked values are masked in messages;
+//     one LINT008 info diagnostic. Every string shown for a location is
+//     derived from its view: the same expansion with masked values in their
+//     MaskSecret form (param.shown); identity checks compare the real
+//     location. An external include a masked variable went into is never
+//     requested (lockGet: TOOL001 include.masked-variable);
 //   - the Matcher: exactly one of local, project, remote, template, artifact,
 //     component, with GitLab's two messages (the location printed with
 //     to_json);
@@ -73,9 +77,18 @@
 // reset of the project for the includes of a template, whose local: includes
 // fail with "does not have project!".
 //
-// Include forms the tool does not resolve yet — project, remote,
-// component, artifact, and the rules clauses internal/rules does not
-// evaluate (changes:compare_to, regexp globs, exists:project) — each produce
+// include:project, remote and component read Options.External, the lockfile
+// (internal/source/lock; external.go): each request is looked up by its
+// expanded key, a recorded failure is GitLab's message for it (a certain
+// error), and a request with no entry or an unverified object is a SRC
+// diagnostic and is not followed, which makes the result incomplete. The
+// includes of a project or component file run in that project at the locked
+// SHA (their local: files and wildcards read the lock too); those of a remote
+// or template file have no project. include:artifact is GitLab's
+// root-pipeline error.
+//
+// The rules clauses internal/rules does not evaluate (changes:compare_to,
+// regexp globs, exists:project) and spec:include in a component each produce
 // a TOOL001 diagnostic with their feature id, and the include is skipped: the
 // result is then incomplete.
 //

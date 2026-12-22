@@ -32,6 +32,71 @@ projects:
         templates/common.yml: |
           .common:
             image: alpine
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "project-file my-group/ci-lib@HEAD:templates/build.yml",
+      "type": "project-file",
+      "request": {
+        "project": "my-group/ci-lib",
+        "ref": "HEAD",
+        "file": "templates/build.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/ci-lib",
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "file": "templates/build.yml"
+      },
+      "digest": "sha256:3bafed283b0a563ce5803292d560dc235dca7dd36ab8eaa696e4698e40176835",
+      "size": 82,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "key": "project-file my-group/ci-lib@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:templates/common.yml",
+      "type": "project-file",
+      "request": {
+        "project": "my-group/ci-lib",
+        "ref": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "file": "templates/common.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/ci-lib",
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "file": "templates/common.yml"
+      },
+      "digest": "sha256:8be25bedf35045ccaf3d8ee5bdc6b78f0832249fa40d506892f52c68a44cb48e",
+      "size": 25,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/3bafed283b0a563ce5803292d560dc235dca7dd36ab8eaa696e4698e40176835 --
+include:
+  - local: templates/common.yml
+build:
+  extends: .common
+  script: make
+-- .gitlab-ci-tool/store/sha256/8be25bedf35045ccaf3d8ee5bdc6b78f0832249fa40d506892f52c68a44cb48e --
+.common:
+  image: alpine
 -- expected/gitlab-src@v19.7.0-ee.json --
 {
   "stamp": {

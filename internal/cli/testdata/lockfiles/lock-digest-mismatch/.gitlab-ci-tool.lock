@@ -1,0 +1,28 @@
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-12-01T10:00:00Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci.yml"
+      },
+      "digest": "sha256:52d27b6d4ee4922072f2a0235d1e86e313e82343df02b4446b72a41e7a9b95ac",
+      "size": 34,
+      "assumptions": [],
+      "resolved_at": "2026-12-01T10:00:00Z"
+    }
+  ]
+}

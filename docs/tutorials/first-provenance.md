@@ -257,7 +257,8 @@ and the command exits with status 0 (`echo $?` prints `0`).
 `check` reports what GitLab would report: the GitLab view holds GitLab's own messages, the
 extended view the tool's, with a position for each. Both are empty. The tool says "valid"
 only when it checked everything GitLab checks for this configuration; when it meets
-something it does not check yet (a `rules:if` expression, a `release:` keyword), it lists
+something it does not check (a remote include that is not locked, an `include:rules`
+clause it does not evaluate), it lists
 it under "Not checked" and exits 2 instead.
 
 ## What you did

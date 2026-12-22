@@ -63,6 +63,9 @@ Forces:
    `http-status`, `component-error`, …) with the parameters GitLab's message needs. Transient
    failures (timeouts, connection errors, HTTP 5xx) are never locked: `lock` reports them and
    leaves the request unresolved.
+   *2026-12-18 (owner decision, gct-f1m.12):* only failures GitLab would report with certainty
+   are locked; HTTP 408, 425 and 429 count as transient, and a project an anonymous request
+   cannot see or read is not resolved (`SRC013`), as ADR-0013 does for components.
 5. **Comparisons exclude time.** `generated_at` and each entry's `resolved_at` are written for
    people and ignored by every comparison; `lock` does not rewrite a file whose other content
    is unchanged.
@@ -126,3 +129,38 @@ The field-by-field format is specified in the `lockfile` capability of the OpenS
   SHA it resolved to.
 - `lockfile_version` must be incremented, and a reader for the previous version kept or a
   migration given, whenever a field changes meaning.
+
+## Amendment 2026-12-18: an include built from a masked variable is never locked (accepted 2026-12-22, owner)
+
+The owner accepted this amendment on 2026-12-22. It covers a template named by a masked
+variable too. It replaces an earlier one of the same day,
+which wrote GitLab's `MaskSecret` form into `key`, `request` and `resolved`: three reviews
+found the value escaping that mask in forms it takes on the way (a leading slash removed, a
+component path split into project and name, the server's canonical case of a project path,
+an error naming a directory prefix or a host).
+
+**Rule.** If any variable that went into a field of an external request (a `remote:` URL;
+the `project:`, `ref:` or `file:` of a project include; a `component:` address; the file of
+a local include of another project) is marked `masked` in the `--context` file, the request
+is not made: not by `check`, not by `lock`, with or without `--allow-network`. No entry, no
+store object and no network request exist for it. The include is reported not checked
+(`TOOL001`, feature `include.masked-variable`, exit 2), named as written (`$TOKEN`
+unexpanded). The value therefore never reaches the lock layer, the network sources or the
+lockfile, and the lockfile holds no masked form either.
+
+**`context_digest`** no longer digests the value of a masked variable (its key and the
+`masked` flag are kept): a digest of a weak secret could be checked against guesses offline.
+No locked content depends on a masked value any more, so changing one does not make the
+lockfile stale. A masked variable read by `include:rules` can still change which includes are
+kept; an include then needed and not locked is reported not locked (`SRC007`, exit 2), never
+read from a wrong entry.
+
+**Trade-off.** A configuration that puts a masked variable in an external include location
+cannot be checked offline at all; its result is always incomplete. In exchange the
+guarantee holds by construction rather than by recognising the value's forms, and the key
+collision the earlier amendment had (two masked values of one byte length at the same place
+gave one key) cannot occur.
+
+Local includes still resolve (the tool must read the file); what it prints about them is
+derived from the location expanded with the masked values in their `MaskSecret` form, never
+from the real path.

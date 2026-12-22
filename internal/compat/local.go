@@ -3,6 +3,7 @@ package compat
 import (
 	"context"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -18,6 +19,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -46,8 +48,9 @@ import (
 //     first logical error; stages and jobs null).
 //
 // A case's variables are the context's variables (GitLab's config_variables)
-// and external.yaml's `changes` its changed paths. A case that sets feature
-// flags, a result stages 1–5 report
+// and external.yaml's `changes` its changed paths; its feature flags are
+// the profile's (one the profile does not list, or a value that is not a
+// boolean, is case.feature-flags). A result stages 1–5 report
 // incomplete (an unsupported feature, an unreadable source, an internal
 // error) and a value render cannot write are Unsupported. Observed.Blocked
 // names why, for every case it does not claim in full.
@@ -81,45 +84,19 @@ func blockedFeatures(res *engine.Result) []string {
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
 	unsupported := Observed{Unsupported: true}
-	if len(c.FeatureFlags) > 0 {
-		unsupported.Blocked = []string{"case.feature-flags"}
-		return unsupported
-	}
-	ectx, err := c.Context()
+	external, cleanup, err := c.LockedSource()
 	if err != nil {
 		unsupported.Blocked = []string{"case.external"}
 		return unsupported
 	}
-	fs := source.MemFS{}
-	for _, f := range c.Files {
-		fs[f.Name] = []byte(f.Data)
-	}
-	prof := gitlabversion.DefaultProfile()
-	if c.Ruby != "" {
-		var err error
-		if prof, err = prof.WithSetting(gitlabversion.SettingRuby, c.Ruby); err != nil {
-			unsupported.Blocked = []string{"case.settings"}
-			return unsupported
-		}
-	}
-	keys := make([]string, 0, len(c.Settings))
-	for k := range c.Settings {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		var err error
-		if prof, err = prof.WithSetting(k, c.Settings[k]); err != nil {
-			unsupported.Blocked = []string{"case.settings"}
-			return unsupported
-		}
-	}
-	mode, err := include.ParseMode(c.Mode)
-	if err != nil {
-		unsupported.Blocked = []string{"case.mode"}
+	defer cleanup()
+	opts, why := c.engineOptions(external)
+	if why != "" {
+		unsupported.Blocked = []string{why}
 		return unsupported
 	}
-	res := engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx})
+	res := engine.Run(context.Background(), opts)
+	prof := opts.Profile
 	blocked := blockedBy(res.Diags)
 	for _, f := range blockedFeatures(res) { // the entry stage's own TOOLs
 		if !slices.Contains(blocked, f) {
@@ -256,8 +233,7 @@ func (LocalEngine) Run(c *Case) Observed {
 // (GitLab's config_variables, in key order: the keys are distinct, so the
 // order changes nothing) and the push's changed paths, external.yaml's
 // top-level `changes: [...]` (nil without one). The rest of external.yaml
-// (remote responses, other projects) is for include forms the engine does not
-// fetch.
+// (remote responses, other projects) is ExternalSource's.
 func (c *Case) Context() (evalctx.Context, error) {
 	ectx := evalctx.New()
 	keys := make([]string, 0, len(c.Variables))
@@ -312,4 +288,41 @@ func treeValue(n *tree.Node, prof gitlabversion.Profile) (Value, bool) {
 	}
 	v, err := ParseValue(b)
 	return v, err == nil
+}
+
+// engineOptions are the engine's options for the case's files, settings and
+// context, reading external includes from external. why names what the
+// case sets that the engine cannot take (case.*), "" when nothing.
+func (c *Case) engineOptions(external lock.Source) (opts engine.Options, why string) {
+	ectx, err := c.Context()
+	if err != nil {
+		return opts, "case.external"
+	}
+	fs := source.MemFS{}
+	for _, f := range c.Files {
+		fs[f.Name] = []byte(f.Data)
+	}
+	prof := gitlabversion.DefaultProfile()
+	if c.Ruby != "" {
+		if prof, err = prof.WithSetting(gitlabversion.SettingRuby, c.Ruby); err != nil {
+			return opts, "case.settings"
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(c.Settings)) {
+		if prof, err = prof.WithSetting(k, c.Settings[k]); err != nil {
+			return opts, "case.settings"
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(c.FeatureFlags)) {
+		on, err := strconv.ParseBool(c.FeatureFlags[k])
+		if _, known := prof.FeatureFlags[k]; !known || err != nil {
+			return opts, "case.feature-flags"
+		}
+		prof = prof.WithFeatureFlag(k, on)
+	}
+	mode, err := include.ParseMode(c.Mode)
+	if err != nil {
+		return opts, "case.mode"
+	}
+	return engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx, External: external}, ""
 }

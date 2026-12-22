@@ -1,0 +1,330 @@
+$ gitlab-ci-tool check --context ctx.json
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  .gitlab-ci.yml:3:5: error SRC007: remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
+  .gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  .gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  - remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
+  - project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  - component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+--- stderr ---
+$ gitlab-ci-tool lock --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 0 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:3:5: error SRC012: remote https://example.com/ci.yml: not locked, and the network is disabled: run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
+.gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+$ gitlab-ci-tool lock --allow-network --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": "sha256:1d5c1e31c20aa0589a4a6062e25222e7cbd3faf67e13d897534806b6bb0b65e5",
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci.yml"
+      },
+      "digest": "sha256:fe6ff0aac85b90a7b4206f13788bae9416afe146b72ce182b8e93f41d1c61f3e",
+      "size": 120,
+      "assumptions": [],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check --context ctx.json
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  .gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  .gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  - project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  - component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+--- stderr ---
+$ gitlab-ci-tool includes --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → remote: https://example.com/[MASKED]xxxxxxxxxx/ci.yml (include[0], line 2) not followed: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  → https://example.com/ci.yml (include[1], line 3)
+  → project: a.yml (include[2], line 4) not followed: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  → component: gitlab.com/grp/lib/[MASKED]xxxxxxxxxx@1.0.0 (include[3], line 6) not followed: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+$ gitlab-ci-tool includes --format json --context ctx.json
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "remote",
+        "display": "https://example.com/ci.yml",
+        "location": "https://example.com/ci.yml"
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "remote",
+        "location": "https://example.com/[MASKED]xxxxxxxxxx/ci.yml",
+        "written": "https://example.com/$TOKEN/ci.yml",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "unsupported",
+        "index": 0,
+        "path": "include[0]",
+        "line": 2,
+        "col": 5,
+        "reason": "remote include {\"remote\":\"https://example.com/$TOKEN/ci.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      },
+      {
+        "parent": 0,
+        "child": 1,
+        "kind": "remote",
+        "location": "https://example.com/ci.yml",
+        "status": "loaded",
+        "index": 1,
+        "path": "include[1]",
+        "line": 3,
+        "col": 5,
+        "reason": null,
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      },
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "project",
+        "location": "a.yml",
+        "written": "a.yml",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "unsupported",
+        "index": 2,
+        "path": "include[2]",
+        "line": 4,
+        "col": 5,
+        "reason": "project include {\"project\":\"Grp/$TOKEN\",\"file\":\"a.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      },
+      {
+        "parent": 0,
+        "child": null,
+        "kind": "component",
+        "location": "gitlab.com/grp/lib/[MASKED]xxxxxxxxxx@1.0.0",
+        "written": "gitlab.com/grp/lib/$TOKEN@1.0.0",
+        "variables": [
+          {
+            "name": "TOKEN",
+            "set": true,
+            "origin": "context"
+          }
+        ],
+        "status": "unsupported",
+        "index": 3,
+        "path": "include[3]",
+        "line": 6,
+        "col": 5,
+        "reason": "component include {\"component\":\"gitlab.com/grp/lib/$TOKEN@1.0.0\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "remote include {\"remote\":\"https://example.com/$TOKEN/ci.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[0]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 5, "offset": 13}, "end": {"line": 3, "col": 3, "offset": 57}},
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "project include {\"project\":\"Grp/$TOKEN\",\"file\":\"a.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "include[2]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 4, "col": 5, "offset": 98}, "end": {"line": 6, "col": 3, "offset": 136}},
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "component include {\"component\":\"gitlab.com/grp/lib/$TOKEN@1.0.0\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "include[3]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 6, "col": 5, "offset": 138}, "end": {"line": 7, "col": 1, "offset": 181}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---
+$ gitlab-ci-tool dump --format json --context ctx.json
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "dump",
+  "data": {
+    "remote-job": {
+      "stage": "test",
+      "script": [
+        "echo remote"
+      ]
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "remote include {\"remote\":\"https://example.com/$TOKEN/ci.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[0]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 5, "offset": 13}, "end": {"line": 3, "col": 3, "offset": 57}},
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "project include {\"project\":\"Grp/$TOKEN\",\"file\":\"a.yml\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "include[2]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 4, "col": 5, "offset": 98}, "end": {"line": 6, "col": 3, "offset": 136}},
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "included",
+      "message": "component include {\"component\":\"gitlab.com/grp/lib/$TOKEN@1.0.0\"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "include[3]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 6, "col": 5, "offset": 138}, "end": {"line": 7, "col": 1, "offset": 181}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---
+$ gitlab-ci-tool lock --allow-network --context ctx.json
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, unchanged
+--- stderr ---
+.gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+.gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock

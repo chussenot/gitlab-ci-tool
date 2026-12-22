@@ -53,6 +53,11 @@ func TestFindTemplate(t *testing.T) {
 		{"../Bash", false, ErrTemplatePathTraversal},
 		{"Jobs/../Bash", false, ErrTemplatePathTraversal},
 		{"Bash\nx", false, ErrTemplatePathTraversal},
+		{"%2e%2e/Bash", false, ErrTemplatePathTraversal},     // decoded first
+		{"%252e%252e/Bash", false, ErrTemplatePathTraversal}, // encoded twice
+		{"%ff", false, ErrTemplatePathTraversal},             // not UTF-8 once decoded
+		{"Ba%zzsh+%4", false, nil},                           // malformed escapes kept: no such template
+		{"..+/Bash", false, nil},                             // "+" is a space: ".. /Bash" does not climb
 	} {
 		got, ok, err := FindTemplate(tc.name)
 		if ok != tc.found || !errors.Is(err, tc.err) {

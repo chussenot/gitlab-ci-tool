@@ -13,6 +13,8 @@ argument. The reasons behind them are in [Explanation](../explanation/index.md).
   version.
 - **[Output formats](output-formats.md)**: the JSON envelope `gitlab-ci-tool/v1`, the
   provenance table of `dump --provenance`, and the data of each command.
+- **[Lockfile format](lockfile.md)**: the fields of `.gitlab-ci-tool.lock`, its entry
+  types, the content store and when it is stale.
 - **[Development harness](harness.md)**: mise tasks, pinned tools, CI workflows,
   commit types and release tags, repository layout.
 - **[Compatibility fixture format](fixture-format.md)**: the txtar layout of a case, the

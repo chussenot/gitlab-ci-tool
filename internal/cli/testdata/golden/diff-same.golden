@@ -1,0 +1,7 @@
+exit: 0
+--- stdout ---
+a: a.yml (valid)
+b: b.yml (valid)
+
+No difference: both configurations compose to the same values.
+--- stderr ---

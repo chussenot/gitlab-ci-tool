@@ -31,7 +31,14 @@ exit: 0
         "line": 3,
         "col": 5,
         "reason": "no rule matched",
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 0,
@@ -45,7 +52,14 @@ exit: 0
         "line": 6,
         "col": 5,
         "reason": "by rules[0]",
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 0,
@@ -66,7 +80,14 @@ exit: 0
         "line": 2,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       }
     ]
   },

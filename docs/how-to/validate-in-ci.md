@@ -54,21 +54,22 @@ GitLab view
 
 Extended view
 -------------
-  .gitlab-ci.yml:4:11: warning TOOL001: jobs:build:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here
+  .gitlab-ci.yml:5:11: warning TOOL001: rules:changes:compare_to is not evaluated: the include is neither kept nor dropped
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
-  - jobs:build:rules:rule if: CI expression syntax is not checked (unsupported feature expr): the analysis is incomplete from here
+  - rules:changes:compare_to is not evaluated: the include is neither kept nor dropped
 ```
 
-Each entry names a feature of the [compatibility matrix](../reference/gitlab-compatibility.md#matrix)
-(here `expr`) that is not implemented yet; [What `check` does not check](../reference/cli.md#what-check-does-not-check)
-lists them. You cannot make the tool check it by changing the configuration. Decide per
-pipeline:
+A `SRC007` entry names an external include that is not in the lockfile: lock it
+([Lock external includes](lock-external-includes.md)) and the analysis goes on. A `TOOL001`
+entry is a feature the tool does not check yet; [What `check` does not check](../reference/cli.md#what-check-does-not-check)
+lists them, with the feature ids of the [compatibility matrix](../reference/gitlab-compatibility.md#matrix).
+You cannot make the tool check it without changing the configuration. Decide per pipeline:
 
 - To treat it as a pass, accept exit 2 in the gate: `gitlab-ci-tool check || [ $? -eq 2 ]`.
   Errors the tool did find still fail (exit 1), but a problem in what it skipped goes unseen.
-- To treat it as a failure, gate on exit 0 alone. A configuration that uses `rules:if` then
-  never passes, until that feature is implemented.
+- To treat it as a failure, gate on exit 0 alone. A configuration that uses the feature then
+  never passes, until it is implemented.
 
 ## Read the answer in a script
 

@@ -127,7 +127,14 @@ exit: 0
         "line": 2,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 0,
@@ -140,7 +147,14 @@ exit: 0
         "line": 3,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -153,7 +167,14 @@ exit: 0
         "line": 170,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -166,7 +187,14 @@ exit: 0
         "line": 171,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -179,7 +207,14 @@ exit: 0
         "line": 172,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -192,7 +227,14 @@ exit: 0
         "line": 173,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -205,7 +247,14 @@ exit: 0
         "line": 174,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -218,7 +267,14 @@ exit: 0
         "line": 175,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -231,7 +287,14 @@ exit: 0
         "line": 176,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -244,7 +307,14 @@ exit: 0
         "line": 177,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -257,7 +327,14 @@ exit: 0
         "line": 178,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -270,7 +347,14 @@ exit: 0
         "line": 179,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -283,7 +367,14 @@ exit: 0
         "line": 180,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -296,7 +387,14 @@ exit: 0
         "line": 181,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -309,7 +407,14 @@ exit: 0
         "line": 182,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -322,7 +427,14 @@ exit: 0
         "line": 183,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       },
       {
         "parent": 1,
@@ -335,7 +447,14 @@ exit: 0
         "line": 184,
         "col": 5,
         "reason": null,
-        "inputs": null
+        "inputs": null,
+        "assumptions": null,
+        "requested": null,
+        "step": null,
+        "version": null,
+        "resolved_project": null,
+        "resolved_sha": null,
+        "resolved_path": null
       }
     ]
   },

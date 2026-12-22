@@ -1,0 +1,40 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 2
+--- stdout ---
+.gitlab-ci-tool.lock: 0 entries, written
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC013: component gitlab.com/group/hidden/build@1.0.0: could not be resolved, nothing was locked: the project of gitlab.com/group/hidden/build@1.0.0 does not exist or the token's user cannot read its repository; GitLab answers "content not found", "project does not exist or you don't have sufficient permissions" or a non-catalog version message depending on which, so nothing is recorded (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": []
+}
+$ gitlab-ci-tool check
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:2:5: error SRC007: component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 2
+--- stdout ---
+.gitlab-ci.yml
+  → component: gitlab.com/group/hidden/build@1.0.0 (include[0], line 2) not followed: component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)
+--- stderr ---
+.gitlab-ci.yml:2:5: error SRC007: component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)

@@ -15,6 +15,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -122,6 +123,13 @@ type Options struct {
 	Mode Mode
 	// Resolver fetches the entry file and every include. Required.
 	Resolver source.Resolver
+	// External serves what lies outside the repository: the files of
+	// project, remote and component includes, and the files and trees of the
+	// project a project or component file was read from. The include stage
+	// never uses the network: a failure outcome is GitLab's error, a Get
+	// error (*lock.Error) is its SRC diagnostic and the include is not
+	// followed. Nil means a lockfile without entries.
+	External lock.Source
 	// Loader loads each fetched document. Required.
 	Loader Loader
 	// Profile holds ci_max_includes and ci_max_total_yaml_size_bytes. A zero
@@ -193,6 +201,9 @@ func Process(ctx context.Context, opts Options) *Result {
 	if opts.Registry == nil {
 		opts.Registry = &source.Registry{}
 	}
+	if opts.External == nil {
+		opts.External = lock.NewReader("", nil, false)
+	}
 	if opts.Diags == nil {
 		opts.Diags = &diag.List{}
 	}
@@ -257,11 +268,11 @@ func (p *processor) lintRoot() *tree.Node {
 	}
 	doc := p.opts.Registry.Register(source.NewDocument(source.KindRoot, fetched))
 	p.graph.Root, p.graph.HasRoot = doc.ID, true
-	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, doc: doc.ID}}, vars: p.opts.Variables}
+	lvl := &level{doc: doc.ID, edge: -1, chain: []link{{location: entry, real: entry, doc: doc.ID}}, vars: p.opts.Variables}
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if al, ok := p.opts.Loader.(ArgsLoader); ok {
-		node, ds = al.LoadArgs(doc, p.args(nil, lvl))
+		node, ds = al.LoadArgs(doc, p.args(nil, lvl, lvl.vars))
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}

@@ -1,0 +1,53 @@
+$ gitlab-ci-tool lock --allow-network
+exit: 0
+--- stdout ---
+.gitlab-ci-tool.lock: 1 entries, written
+--- stderr ---
+--- .gitlab-ci-tool.lock ---
+{
+  "lockfile_version": 1,
+  "tool": "test",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-01-02T03:04:05Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci.yml"
+      },
+      "digest": "sha256:fe6ff0aac85b90a7b4206f13788bae9416afe146b72ce182b8e93f41d1c61f3e",
+      "size": 120,
+      "assumptions": [],
+      "resolved_at": "2026-01-02T03:04:05Z"
+    }
+  ]
+}
+$ gitlab-ci-tool check
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  nothing reported
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---
+$ gitlab-ci-tool includes
+exit: 0
+--- stdout ---
+.gitlab-ci.yml
+  → https://example.com/ci.yml (include[0], line 1)
+--- stderr ---

@@ -1,0 +1,29 @@
+exit: 0
+--- stdout ---
+a: a.yml (valid)
+b: b.yml (valid)
+
+job .base changed (diff/jobs/a.yml:2:1, diff/jobs/b.yml:2:1)
+  ~ tags
+    a: ["docker"]
+      written at  diff/jobs/a.yml:3:9
+    b: ["docker", "linux"]
+      written at  diff/jobs/b.yml:3:9
+job build changed (diff/jobs/a.yml:4:1, diff/jobs/b.yml:4:1)
+  ~ image.name
+    a: "alpine"
+      within      image: normalize at diff/jobs/a.yml:7:10 {Entry::Image}
+      written at  diff/jobs/a.yml:7:10
+    b: "golang"
+      within      image: normalize at diff/jobs/b.yml:7:10 {Entry::Image}
+      written at  diff/jobs/b.yml:7:10
+  ~ tags
+    a: ["docker"]
+      written at  diff/jobs/a.yml:3:9
+      via         extends build → .base (diff/jobs/a.yml:5:12)
+    b: ["docker", "linux"]
+      written at  diff/jobs/b.yml:3:9
+      via         extends build → .base (diff/jobs/b.yml:5:12)
+job lint added (diff/jobs/b.yml:9:1)
+job old removed (diff/jobs/a.yml:9:1)
+--- stderr ---

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"io/fs"
 	"os"
@@ -10,8 +11,41 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 )
+
+// writeCaseLock writes in dir the lockfile of what the case's external.yaml
+// serves: the requests an engine run over its world makes, as lock would
+// lock them.
+func writeCaseLock(t *testing.T, dir string, c *compat.Case, contextDigest string) {
+	t.Helper()
+	src, err := c.ExternalSource()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess := src.(*lock.Session)
+	fs := source.MemFS{}
+	for _, f := range c.Files {
+		fs[f.Name] = []byte(f.Data)
+	}
+	mode, _ := include.ParseMode(c.Mode)
+	ectx, _ := c.Context()
+	engine.Run(context.Background(), engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs,
+		Profile: gitlabversion.DefaultProfile(), Context: &ectx, External: sess})
+	f := sess.File(lock.File{GitLab: lock.GitLab{Version: gitlabversion.Current.Version, Edition: gitlabversion.Current.Edition,
+		Commit: gitlabversion.Current.Commit}, ContextDigest: contextDigest, Tool: "test", GeneratedAt: "1970-01-01T00:00:00Z"}, false)
+	if len(f.Entries) == 0 {
+		return
+	}
+	if _, err := lock.Write(dir, f, nil, sess.Objects()); err != nil {
+		t.Fatal(err)
+	}
+}
 
 // recording returns the recording for pin in a case archive (the file
 // expected/<pin>.json of the txtar), false when there is none.
@@ -138,9 +172,13 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 				}
 			}
 			args := []string{"dump", "-C", dir, "--mode", c.Mode, "-f", c.Entry}
+			ctxDigest := ""
 			if ectx, _ := c.Context(); len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
-				args = append(args, "--context", writeContext(t, ectx))
+				p := writeContext(t, ectx)
+				args = append(args, "--context", p)
+				ctxDigest, _ = lock.ContextDigest([]byte(readFile(t, p)))
 			}
+			writeCaseLock(t, dir, c, ctxDigest)
 			for _, k := range sortedKeys(c.Settings) {
 				args = append(args, "--setting", k+"="+c.Settings[k])
 			}

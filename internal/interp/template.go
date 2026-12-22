@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // blockRE is Template::BLOCK_REGEXP. GitLab runs it through RE2
@@ -52,9 +53,12 @@ type block struct {
 // template is Interpolation::Template over the content document, with its
 // Config (the walk) and Context (the inputs) folded in.
 type template struct {
-	inputs *tree.Node // the context's inputs Hash
-	ruby34 bool
-	limit  int // MAX_BLOCKS
+	inputs    *tree.Node // the context's inputs Hash
+	component *tree.Node // the context's component data, sliced
+	vars      vars.Collection
+	unset     func(name string)
+	ruby34    bool
+	limit     int // MAX_BLOCKS
 
 	blocks  map[string]*block
 	order   []*block
@@ -423,7 +427,7 @@ func (t *template) key(memo *tree.Node, seg, content string, a *accessed) *tree.
 		case "inputs":
 			return t.inputs
 		case "component":
-			return emptyComponent // a local file's component context
+			return t.component
 		}
 	} else if isKind(memo, tree.KindMap) {
 		if v, ok := memo.Map().Get(seg); ok {

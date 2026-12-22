@@ -68,7 +68,7 @@ A lock entry recording `project-not-found`, `ref-not-found`, `file-not-found` or
 - **THEN** the GitLab view holds ``Project `group/lib` reference `nope` does not exist!`` and `check` exits 1 (fixture `include/project-ref-not-found`)
 
 ### Requirement: remote includes read locked bytes
-A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
+A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status (a 4xx; 408, 425, 429 and 5xx are never recorded) SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
 
 #### Scenario: HTTP 404 recorded
 - **WHEN** the lock records `http-status` 404 for the URL
@@ -119,3 +119,10 @@ Nested includes SHALL run in GitLab's context per type: `local` keeps the includ
 #### Scenario: Template metadata
 - **WHEN** `check --format gitlab` runs on an entry including a template
 - **THEN** its `includes` entry equals the recorded one, `raw` under `https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/` (fixture `include/template-found`)
+
+### Requirement: An external include built from a masked variable is not checked
+A remote, project or component include, or a local include of another project, any field of which was expanded from a variable the context marks `masked`, SHALL NOT be read from the lock nor requested; it SHALL be `TOOL001` (feature `include.masked-variable`) naming the include as written, and the result incomplete.
+
+#### Scenario: Nested includes of a masked project
+- **WHEN** `project: Grp/$TOKEN`, `TOKEN` masked, names a file that includes a local file
+- **THEN** `check` exits 2, never 1, and no request is sent for either file

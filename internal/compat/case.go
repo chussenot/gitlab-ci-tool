@@ -28,6 +28,10 @@ type Case struct {
 	// (remote responses, other projects, the push's changed paths): the oracle's
 	// input, not a repository file; empty without one.
 	External string
+	// Lock holds the archive's lockfile and store objects (IsLockMember):
+	// what the tool sees of External, generated from it by GenerateLock and
+	// read back through lock.Reader by the replay. Not repository files.
+	Lock []File
 
 	// Expected is GitLab's recorded result for the pinned version under the
 	// replayed Ruby (Ruby), nil when the archive holds no recording for it.
@@ -159,6 +163,8 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			}
 		case f.Name == "external.yaml":
 			c.External = f.Data
+		case IsLockMember(f.Name):
+			c.Lock = append(c.Lock, f)
 		case f.Name == pin.ExpectedName():
 			expectedData = []byte(f.Data)
 		case variantRuby(pin, f.Name) != "":
@@ -171,6 +177,9 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			}
 			c.Files = append(c.Files, f)
 		}
+	}
+	if len(c.Lock) > 0 && c.External == "" {
+		return nil, errors.New("lockfile members without an external.yaml they were generated from")
 	}
 	if _, ok := c.File(c.Entry); !ok {
 		return nil, fmt.Errorf("the entry file %q is not in the archive", c.Entry)

@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --offline and --allow-network conflict: one forbids the network, the other allows it
+Run 'gitlab-ci-tool help' for the usage.

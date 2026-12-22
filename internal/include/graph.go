@@ -6,6 +6,7 @@ package include
 import (
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -21,8 +22,10 @@ const (
 	// error, …) or processing stopped before it was loaded; nothing of it was
 	// merged.
 	EdgeFailed
-	// EdgeUnsupported: the include is of a kind the tool does not resolve
-	// yet; it was skipped and a TOOL001 diagnostic recorded.
+	// EdgeUnsupported: the include was not followed: the tool does not
+	// resolve it (a TOOL001 diagnostic), or its content is not available
+	// offline (a SRC diagnostic: not locked, a store object missing or
+	// altered).
 	EdgeUnsupported
 	// EdgeSkipped: include:rules dropped the include. It is not part of
 	// GitLab's expandset: it does not count towards ci_max_includes and has
@@ -74,8 +77,12 @@ type Edge struct {
 	Kind source.Kind
 	// Location is the location as GitLab names it in include metadata: for a
 	// local include the path with leading slashes removed, not otherwise
-	// normalised; variables expanded and masked values masked.
+	// normalised; variables expanded, and a masked variable's value in its
+	// MaskSecret form: derived from the masked expansion, never the value.
 	Location string
+	// real is the location the include resolved, which identity checks
+	// compare (two masked values of one length display alike). Never shown.
+	real string
 	// Written is the location as written, before variable expansion, when it
 	// differs from Location; "" otherwise.
 	Written string
@@ -93,6 +100,15 @@ type Edge struct {
 	// Inputs is the entry's `inputs:` node as written (with its provenance),
 	// nil when it has none.
 	Inputs *tree.Node
+	// ContextProject and ContextSHA are the project (full path) and commit
+	// of the context the include was evaluated in: the analysed project's
+	// (Graph.Instance), a project or component file's, or "" in a remote or
+	// template file, which has none.
+	ContextProject, ContextSHA string
+	// Lock is the lock entry the content came from (project, remote and
+	// component includes, and local includes of another project), nil for a
+	// file of the working tree or the template bundle.
+	Lock *lock.Entry
 }
 
 // Graph is the include graph of one run: the documents, indexed by DocID,
@@ -180,17 +196,42 @@ func (g *Graph) Includes() []Include {
 			Extra:    e.Extra,
 		}
 		if e.Status != EdgeUnsupported {
-			in.ContextProject = g.Instance.ProjectPath
-			in.ContextSHA = g.Instance.SHA
+			in.ContextProject = e.ContextProject
+			in.ContextSHA = e.ContextSHA
 		}
-		if e.Kind == source.KindLocal && e.Status == EdgeLoaded {
-			in.Blob = g.Instance.BlobURL(e.Location)
-			in.Raw = g.Instance.RawURL(e.Location)
-		}
-		if e.Kind == source.KindTemplate && e.Status == EdgeLoaded {
-			in.Raw = templateRawHost + "/" + templateDir + "/" + e.Location
+		if e.Status == EdgeLoaded {
+			var r map[string]string
+			if e.Lock != nil {
+				r = e.Lock.Resolved
+			}
+			switch e.Kind {
+			case source.KindLocal:
+				in.Blob = g.Instance.fileURL("blob", e.ContextProject, e.ContextSHA, e.Location)
+				in.Raw = g.Instance.fileURL("raw", e.ContextProject, e.ContextSHA, e.Location)
+			case source.KindProject:
+				in.Blob = g.Instance.fileURL("blob", r["project"], r["sha"], e.Location)
+				in.Raw = g.Instance.fileURL("raw", r["project"], r["sha"], e.Location)
+			case source.KindRemote:
+				in.Raw = e.Location
+			case source.KindComponent:
+				in.Blob = g.Instance.fileURL("blob", r["project"], r["sha"], r["path"])
+			case source.KindTemplate:
+				in.Raw = templateRawHost + "/" + templateDir + "/" + e.Location
+			}
 		}
 		out = append(out, in)
 	}
 	return out
+}
+
+// LocalDoc returns the document a loaded include of location, as resolved
+// (not as displayed), brought in: where-used finds a file whose displayed
+// name holds a masked value by its path.
+func (g *Graph) LocalDoc(location string) (prov.DocID, bool) {
+	for _, e := range g.Edges {
+		if e.Child != nil && e.Kind == source.KindLocal && e.real == location {
+			return *e.Child, true
+		}
+	}
+	return 0, false
 }
