@@ -51,14 +51,14 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (55 of 68 cases pass) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (71 of 75 cases pass) | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Partial (17 of 18 cases pass) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (219 of 220 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (220 of 221 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (107 of 109 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
@@ -70,18 +70,18 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (83 of 84 cases pass) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (84 of 85 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (53 of 56 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (54 of 57 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
-| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (38 of 54 cases pass) | slice 4 |
+| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Implemented | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Implemented | slice 4 |
 | `include.artifact` | `artifact:` + `job:` (child pipelines) | Implemented | slice 4 (recorded artifact only) |
 

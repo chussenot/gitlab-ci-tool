@@ -116,6 +116,10 @@ func jobInputsBuilt(v *entry.V) {
 			var u *inputs.Unsure
 			if errors.As(err, &u) {
 				feature = u.Feature
+				if u.Crash {
+					v.Check("inputs", entry.Crash(u.What))
+					return
+				}
 			}
 			v.Check("inputs", entry.Skip(feature, err.Error()))
 			return

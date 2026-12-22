@@ -81,12 +81,16 @@ A URL GitLab refuses before it looks the host up SHALL need no lock entry, and `
 - **WHEN** a `remote:` include names `ssh://example.com/x.yml`
 - **THEN** the GitLab view holds ``Remote file `ssh://example.com/x.yml` could not be fetched after 3 attempts because of HTTP error!``, `check` exits 1 and `lock --allow-network` makes no request (fixture `include-forms/remote-url-ssh`)
 
-### Requirement: A remote URL GitLab's HTTP client raises on is not checked
-A `remote:` URL on which GitLab's HTTP client raises SHALL be reported as not checked (`TOOL001`, `include.remote`).
+### Requirement: A remote URL GitLab's HTTP client raises on is a crash of GitLab
+A `remote:` URL on which GitLab's HTTP client raises SHALL be reported as a crash of GitLab (`INC027`) in `pipeline` mode, and as not checked (`TOOL001`, `include.remote`) in `lint` mode. `lock` SHALL NOT request it.
 
 #### Scenario: Space in the path
 - **WHEN** a `remote:` include names `https://example.com/my build.yml`
-- **THEN** a `TOOL001` diagnostic says the URL is not checked, the GitLab view is empty and `check` exits 2 (fixture `include-forms/remote-url-space`)
+- **THEN** the GitLab view holds `Undefined error (00000000000000000000000000)` alone, the extended view names `URI::InvalidURIError` and `check` exits 1 (fixture `include-forms/remote-url-space`)
+
+#### Scenario: Space in the path, CI Lint
+- **WHEN** the same configuration is checked with `--mode lint`
+- **THEN** a `TOOL001` diagnostic names `include.remote`, the GitLab view is empty and `check` exits 2
 
 ### Requirement: integrity is checked on the locked bytes and cache has no effect
 `integrity: sha256-<base64>` SHALL be compared with the SHA-256 of the locked bytes of the remote file, a mismatch failing with ``Remote file `x` failed integrity check!``. `cache:` SHALL have no effect offline and SHALL be reported as an `info` diagnostic of the extended view.

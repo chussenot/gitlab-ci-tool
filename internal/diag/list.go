@@ -34,10 +34,17 @@ const (
 //     feature, an unreadable source) has been recorded, every later
 //     diagnostic is recorded with Certain false. The incomplete diagnostic
 //     itself stays certain.
+//   - Crash: when GitLab crashes (Info.Crash), its catch-all error is the only
+//     one: what was recorded before it leaves the GitLab view too. With Lint
+//     set the crash is recorded as TOOLUnsupported.
 //
 // The zero List is empty and ready to use. A List is not safe for concurrent
 // use.
 type List struct {
+	// Lint says that the CI Lint is analysed, which returns no result when
+	// GitLab crashes. Set it before the first Add.
+	Lint bool
+
 	diags []Diagnostic
 	// fatal is the index of the first fatal diagnostic (Diagnostic.Fatal),
 	// meaningful when hasFatal is set.
@@ -59,6 +66,11 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 	if !d.Stage.IsValid() {
 		panic(fmt.Sprintf("diag: %s recorded without a stage (use WithStage)", d.Code))
 	}
+	if info.Crash != "" && l.Lint {
+		tool := Unsupported(info.Crash, d.Stage, d.Path, d.Span).WithSeverity(SeverityError)
+		tool.Message, tool.Related, tool.Deriv = d.Message, d.Related, d.Deriv
+		return l.Add(tool)
+	}
 	if d.Reported && (l.hasFatal || l.invalidAt != prov.StageNone && d.Stage > l.invalidAt) {
 		d.Reported = false
 	}
@@ -67,10 +79,15 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 	}
 	if d.Reported && d.IsError() {
 		switch {
-		case StopsAtFirst(d.Stage):
+		case d.Fatal():
 			l.fatal, l.hasFatal = len(l.diags), true
 		case l.invalidAt == prov.StageNone:
 			l.invalidAt = d.Stage
+		}
+	}
+	if info.Crash != "" && d.Reported && d.Certain {
+		for i := range l.diags {
+			l.diags[i].Reported = false
 		}
 	}
 	if info.Incomplete {

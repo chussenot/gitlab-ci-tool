@@ -213,6 +213,11 @@ type Info struct {
 	// makes every later diagnostic uncertain (Diagnostic.Certain) and the
 	// analysis incomplete (List.ExitCode).
 	Incomplete bool
+	// Crash marks a condition on which GitLab itself crashes: a Ruby error
+	// that nothing rescues. Pipeline creation then has its catch-all error
+	// alone, and the CI Lint no result: in lint mode List.Add records the
+	// feature id Crash holds as TOOLUnsupported instead.
+	Crash string
 	// Retired marks a code that is no longer emitted. It stays registered so
 	// the number is never reused.
 	Retired bool

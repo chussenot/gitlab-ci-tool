@@ -52,6 +52,10 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 		p.add(d)
 	}
 	if d, ok := captured.Fatal(); ok && d.Certain {
+		if d.Code.Info().Crash != "" { // Interpolator#spec rescues only IncludeError
+			d.Related = nil
+			return interp.HeaderResult{Unsure: true, Cause: &d}
+		}
 		return interp.HeaderResult{Err: d.GitLab, Code: diag.INPHeaderInclude}
 	}
 	if hasErr || captured.Incomplete() {
@@ -110,7 +114,7 @@ func (p *processor) headerFiles(spec *tree.Node, lvl *level, captured *diag.List
 	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs, lvl)
 	files := p.matchClasses(locs, lvl, headerSubkeys, "header include")
-	if captured.HasFatal() || len(files) == 0 {
+	if p.aborted || captured.HasFatal() || len(files) == 0 {
 		return nil
 	}
 	for _, f := range files {

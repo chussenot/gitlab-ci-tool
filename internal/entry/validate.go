@@ -70,21 +70,26 @@ func (p *pass) writable(attr string, s tree.RubyString, ok bool, v *tree.Node) (
 		_, ok = tree.Join(append(p.n.keyTexts(), s), "")
 	}
 	if !ok {
-		p.n.skip(p.ctx, attr, v, raisesSkip)
+		p.n.crash(p, attr, v)
 	}
 	p.binary = p.binary || s.IsBinary()
 	return s.String(), ok
 }
 
-// raisesSkip is the check whose error message GitLab raises on.
-var raisesSkip = Skip("yaml.tags", "a text joining a non-ASCII !!binary string and other non-ASCII text (GitLab raises on it)")
+// crash records that GitLab raises on the message about attr. After a check the
+// tool skipped GitLab may not come here: that is only not checked.
+func (n *Node) crash(p *pass, attr string, value *tree.Node) {
+	c := Crash("an error message that joins a non-ASCII !!binary string and other non-ASCII text")
+	c.crash = !p.tainted
+	n.skip(p.ctx, attr, value, c)
+}
 
 // add is errors.add(attr, text) on the node being validated.
 func (p *pass) add(code diag.Code, attr, text string, value *tree.Node) {
 	n := p.n
 	location, ok := tree.Join(n.keyTexts(), ":")
 	if !ok {
-		n.skip(p.ctx, attr, n.config, raisesSkip)
+		n.crash(p, attr, n.config)
 		return
 	}
 	path := n.path
@@ -171,7 +176,7 @@ func (n *Node) skip(ctx Context, attr string, value *tree.Node, c Check) {
 	if ctx == New {
 		n.skippedNew = true
 	}
-	n.s.unsupported(n, c.skip, c.what, attr)
+	n.s.unsupported(n, c, attr)
 }
 
 // uncertain reports whether a check of the :new pass of an ancestor was

@@ -121,3 +121,5 @@ INC023 INCRemoteScheme
 INC024 INCRemoteBlocked
 INC025 INCComponentSpecInclude
 INC026 INCRulesParse
+YAML011 YAMLBinaryJoin
+INC027 INCRemoteURI

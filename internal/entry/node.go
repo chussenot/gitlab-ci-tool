@@ -134,7 +134,7 @@ func (s *session) fabricate(parent *Node, def *Def, value *tree.Node, sp Spec, d
 		def.Init(n)
 	}
 	if def.unsupported != "" && specified {
-		s.unsupported(n, def.unsupported, "keyword `"+n.KeyName()+"`", "config")
+		s.unsupported(n, Skip(def.unsupported, "keyword `"+n.KeyName()+"`"), "config")
 	}
 	if n.validatable() {
 		n.validate(New)

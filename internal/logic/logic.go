@@ -320,7 +320,7 @@ func (c *checker) error(code diag.Code, j *job, key string, v *tree.Node, format
 
 // errorAt records a GitLab error. A RubyString among args, or a list of them
 // joined by ", ", is written as Ruby interpolates it; where that raises, the
-// error is reported as not checked.
+// GitLab crashes.
 func (c *checker) errorAt(code diag.Code, at prov.Path, sp *prov.Span, format string, args ...any) {
 	var parts []tree.RubyString
 	for i, a := range args {
@@ -334,8 +334,8 @@ func (c *checker) errorAt(code diag.Code, at prov.Path, sp *prov.Span, format st
 		}
 	}
 	if _, ok := tree.Join(parts, ""); !ok {
-		c.tool(prov.StageLogic, at, sp, "yaml.tags", fmt.Sprintf(format, args...)+
-			": GitLab raises on this error, whose message joins a non-ASCII !!binary string and other non-ASCII text")
+		c.out = append(c.out, diag.Crash(diag.YAMLBinaryJoin, prov.StageLogic, at, sp, "Encoding::CompatibilityError",
+			fmt.Sprintf(format, args...)+": this error joins a non-ASCII !!binary string and other non-ASCII text"))
 		return
 	}
 	msg := fmt.Sprintf(format, args...)
