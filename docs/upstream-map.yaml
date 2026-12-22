@@ -334,11 +334,30 @@ entries:
       - path: lib/gitlab/ci/pipeline/expression/parser.rb
       - path: lib/gitlab/ci/pipeline/expression/statement.rb
   - go: internal/vars
-    note: "the raw lookup of Variables::Collection (variables_hash), ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from; sort_and_expand_all and scopes are slice 5"
+    note: "Collection#[], ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from"
     upstream:
       - path: lib/expand_variables.rb
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
+  - go: internal/vars/sort.go
+    note: sort_and_expand_all with its default arguments
+    upstream:
+      - path: lib/gitlab/ci/variables/collection.rb
+      - path: lib/gitlab/ci/variables/collection/sort.rb
+      - path: lib/gitlab/ci/variables/collection/item.rb
+  - go: internal/vars/builder.go
+    note: "scoped_variables_for_pipeline_seed, the workflow context and yaml_variables inheritance; only_workload_variables, EE and runner variables are not ported"
+    upstream:
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/project.rb
+      - path: lib/gitlab/ci/variables/builder/group.rb
+      - path: lib/gitlab/ci/variables/builder/instance.rb
+      - path: lib/gitlab/ci/variables/builder/release.rb
+      - path: lib/gitlab/ci/variables/helpers.rb
+      - path: lib/gitlab/ci/build/context/build.rb
+      - path: lib/gitlab/ci/build/context/global.rb
+      - path: app/models/concerns/has_environment_scope.rb
+      - path: gems/gitlab-utils/lib/gitlab/utils/job.rb
   - go: internal/evalctx/evalctx.go
     note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
     upstream:
@@ -347,7 +366,7 @@ entries:
       - path: app/models/project.rb
         lines: 2894-2911
   - go: internal/evalctx/predefined.go
-    note: the names of the predefined variables, without values; runner variables and EE names are not listed
+    note: the table of predefined names with the line that sets each; runner variables and EE names are not listed
     upstream:
       - path: app/models/project.rb
       - path: app/models/merge_request.rb
@@ -358,11 +377,14 @@ entries:
       - path: lib/gitlab/ci/variables/builder/pipeline.rb
       - path: lib/gitlab/ci/variables/builder/release.rb
   - go: internal/evalctx/lookup.go
-    note: "which variables config_variables holds, and the few derived from the context's pipeline; the rest are not known"
+    note: "which variables config_variables holds, and those the context determines; the rest are not known"
     upstream:
       - path: lib/gitlab/ci/variables/builder.rb
       - path: lib/gitlab/ci/variables/builder/pipeline.rb
       - path: app/models/merge_request.rb
+      - path: app/models/project.rb
+        lines: 2866-2891
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:

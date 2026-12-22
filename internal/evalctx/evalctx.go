@@ -23,6 +23,9 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 )
 
+// Null reports whether an entry says the predefined name is not set.
+func (c Context) Null(name string) bool { return c.nulls[name] }
+
 // Schema is the `schema` a context file must declare.
 const Schema = "gitlab-ci-tool/context/v1"
 
@@ -365,7 +368,7 @@ func (c *Context) parseVariable(i int, v fileVariable) error {
 		return fmt.Errorf("%s: only a predefined variable may have the value null", at)
 	}
 	if origin == "predefined" {
-		if want, from := c.derived(key); want.state != Unknown {
+		if want, from := c.Derived(key); want.state != Unknown {
 			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {
 				return fmt.Errorf("%s contradicts the field %q", at, from)
 			}

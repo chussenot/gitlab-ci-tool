@@ -243,9 +243,7 @@ func (r *run) stages() {
 			if r.opts.Mode == include.ModeLint {
 				facts = c.WithoutPipeline()
 			}
-			for _, v := range facts.IncludeVariables() {
-				io.Variables = append(io.Variables, vars.Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File})
-			}
+			io.Variables = vars.Builder{Context: facts}.Include()
 			io.Facts = &facts
 			in, err := pipelineInputs(c.Inputs)
 			if err != nil {
