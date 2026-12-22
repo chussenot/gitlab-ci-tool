@@ -1,7 +1,7 @@
 # Re-records the compatibility corpus in memory against the pinned GitLab code and fails
 # when a committed expectation differs (a hand edit, or drift): testing.md §6. Also mines the
-# keyword cases again and fails when that changes one. Slow (it
-# clones GitLab and installs its gems), so it is scheduled, never on a pull request.
+# keyword cases again and fails when that changes one. Slow (it clones GitLab and installs
+# its gems), so it is scheduled, never on a pull request.
 name: oracle-recheck
 
 on:
