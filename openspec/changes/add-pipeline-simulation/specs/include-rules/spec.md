@@ -16,3 +16,16 @@
 #### Scenario: compare_to
 - **WHEN** the context does not list `main` in `diffs`
 - **THEN** a diagnostic names `diffs["main"]` and the result is incomplete
+
+## ADDED Requirements
+
+### Requirement: compare_to is evaluated in lint mode
+CI Lint evaluates `changes:compare_to` at the commit it reads. In `--mode lint` too, `compare_to` SHALL be read from the context's `diffs`, a ref not listed leaving the include undecided, while `changed_paths` SHALL be ignored.
+
+#### Scenario: compare_to in lint mode
+- **WHEN** `--mode lint` reads a rule with `compare_to: develop` and `diffs` gives `develop` as `["src/a.rb"]`
+- **THEN** only that diff is matched (fixture `include-forms/rules-changes-compare-to-lint`)
+
+#### Scenario: Unresolved ref in lint mode
+- **WHEN** `--mode lint` reads `compare_to: no-such-branch` and the ref does not resolve
+- **THEN** the error is `include:rules:changes:compare_to is not a valid ref` (fixture `include-forms/rules-changes-compare-to-lint-invalid`)

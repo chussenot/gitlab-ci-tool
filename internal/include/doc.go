@@ -87,8 +87,7 @@
 // or template file have no project. include:artifact is GitLab's
 // root-pipeline error.
 //
-// The rules clauses internal/rules does not evaluate (changes:compare_to,
-// regexp globs, exists:project) each produce a TOOL001 diagnostic with their
+// The rules clauses internal/rules does not evaluate (regexp globs, exists:project) each produce a TOOL001 diagnostic with their
 // feature id, and the include is skipped: the result is then incomplete.
 //
 // # Inputs and spec:include
