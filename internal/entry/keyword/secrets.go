@@ -110,7 +110,7 @@ var vaultString = &entry.Def{
 		if i := strings.LastIndex(rest, "/"); i >= 0 {
 			path, field = rest[:i], rest[i+1:]
 		}
-		str := func(x string) *tree.Node { return tree.NewStr(x, m) }
+		str := func(x string) *tree.Node { return tree.TextOf(n.Config(), false).WithText(x).Str(m) }
 		return symMap(m, false,
 			kv{"engine", symMap(m, false, kv{"name", entry.Inject("kv-v2", "default Vault engine name", "testdata/compat/keywords/secrets-vault-valid.txtar")}, kv{"path", str(engine)})},
 			kv{"path", str(path)}, kv{"field", str(field)})
