@@ -89,7 +89,8 @@ How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository
   limit (100 pulls an hour per address). If hosted runners start hitting it, add
   `docker/login-action` with a read-only token in the secrets `DOCKERHUB_USERNAME` and
   `DOCKERHUB_TOKEN`; a mirror is not worth running for one image.
-- **Tier 3 secrets**, as GitHub Actions repository secrets, never in the repository:
+- **Tier 3 secrets**, in the GitHub Actions environment `gitlab` (2026-12-22; first planned
+  as repository secrets), never in the repository:
   `GITLAB_COM_TOKEN`, a project access token on the scratch project with the `api` scope
   and the Developer role (what `POST /projects/:id/ci/lint` requires), with the shortest
   expiry the owner will renew; and `GITLAB_COM_PROJECT`, the project's numeric id. The
