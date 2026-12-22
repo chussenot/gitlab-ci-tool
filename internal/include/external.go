@@ -18,7 +18,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -315,9 +314,6 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
-// maxURLLength is the longest URL Gitlab::Patch::Uri lets URI.parse read.
-const maxURLLength = 15_000
-
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
 // presence check. cache: has no effect offline.
@@ -326,10 +322,6 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
 			WithMessagef("%s: cache: has no effect offline: the locked body is read; gitlab-ci-tool lock --update fetches it again", f.shown))
 	}
-	if utf8.RuneCountInString(f.location) > maxURLLength {
-		p.fileCrash(diag.INCRemoteURI, f, lvl, "URI::InvalidURIError", fmt.Sprintf("a remote URL of more than %d characters", maxURLLength))
-		return nil, false
-	}
 	refuse := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab))
 		return nil, false
@@ -337,7 +329,7 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	switch u := readRemoteURL(f.location); {
 	case u.raises != "":
 		// The URL is not shown: it may hold a masked value literally (literalRefused).
-		what := "a remote URL that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray % or bracket, ...)"
+		what := fmt.Sprintf("a remote URL of more than %d characters, or that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray %% or bracket, ...)", maxURLLength)
 		if u.raises == noRequestPath {
 			what = "a remote URL with no slash after its scheme"
 		}

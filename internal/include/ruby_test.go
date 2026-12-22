@@ -1,6 +1,8 @@
 package include
 
 import (
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -131,6 +133,49 @@ func TestReadRemoteURL(t *testing.T) {
 	} {
 		if got := readRemoteURL(in); got != want {
 			t.Errorf("readRemoteURL(%q) = %+v, want %+v", in, got, want)
+		}
+	}
+}
+
+// TestRecordedURLs replays testdata/recorded.json, what GitLab's address check
+// and its HTTP client, up to the DNS lookup, answered (testdata/probe.rb).
+// Only a URL the address check accepts reaches the client.
+func TestRecordedURLs(t *testing.T) {
+	raw, err := os.ReadFile("testdata/recorded.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		URL    string
+		Pad    int
+		Valid  bool
+		Answer string
+	}
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) < 500 {
+		t.Errorf("only %d recorded URLs", len(rows))
+	}
+	for _, r := range rows {
+		url := r.URL + strings.Repeat("a", r.Pad)
+		if got := validURL(url); got != r.Valid {
+			t.Errorf("validURL(%q + %d) = %v", r.URL, r.Pad, got)
+		}
+		if !r.Valid {
+			continue
+		}
+		got := "request"
+		switch u := readRemoteURL(url); {
+		case u.raises != "":
+			got = "raises: " + u.raises
+		case u.scheme:
+			got = "scheme"
+		case u.blocked != "":
+			got = "blocked: " + u.blocked
+		}
+		if got != r.Answer {
+			t.Errorf("readRemoteURL(%q + %d): %s, GitLab: %s", r.URL, r.Pad, got, r.Answer)
 		}
 	}
 }

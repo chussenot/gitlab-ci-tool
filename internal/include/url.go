@@ -126,11 +126,14 @@ type remoteURL struct {
 	blocked string // the reason of UrlBlocker::BlockedUrlError
 }
 
+// maxURLLength is the longest URL Gitlab::Patch::Uri lets URI.parse read.
+const maxURLLength = 15_000
+
 // readRemoteURL reads s, a URL validURL accepts, neither stripped nor escaped.
 // The addresses UrlBlocker refuses after the DNS lookup or by an instance
 // setting (localhost, a private network) are not told apart from the others.
 func readRemoteURL(s string) remoteURL {
-	if strings.ContainsFunc(s, func(r rune) bool { return r >= utf8.RuneSelf }) {
+	if utf8.RuneCountInString(s) > maxURLLength || strings.ContainsFunc(s, func(r rune) bool { return r >= utf8.RuneSelf }) {
 		return remoteURL{raises: invalidURI}
 	}
 	m := rfc3986URI.FindStringSubmatch(s)
