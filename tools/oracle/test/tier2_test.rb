@@ -100,6 +100,19 @@ class Tier2Test < Minitest::Test
     assert_equal [{ 'type' => 'local' }], Tier2.decode([{ 'type' => { '$sym' => 'local' } }])
   end
 
+  # What the API's JSON gives of a !!binary value: include/extra-symbol-binary (among the extra
+  # keys), inputs/binary-value (an input), include/reference-in-extra-keys (in a !reference).
+  def test_decode_turns_binary_strings_into_text
+    { { 'bar' => { '$bytes' => 'w6k=' } } => { 'bar' => 'é' },
+      { 'inputs' => { 'x' => { '$bytes' => 'w6k=' } } } => { 'inputs' => { 'x' => 'é' } },
+      { 'note' => { 'data' => { 'tag' => '!reference', 'seq' => ['a', { '$bytes' => 'w6k=' }] } } } =>
+        { 'note' => { 'data' => { 'tag' => '!reference', 'seq' => %w[a é] } } } }.each do |recorded, answered|
+      k = kase(recording: { 'includes' => Tier2.decode([{ 'type' => { '$sym' => 'local' }, 'extra' => recorded }]) })
+      assert_empty Tier2.compare(k, api('includes' => [{ 'type' => 'local', 'extra' => answered }])).first
+      assert_equal ['includes'], Tier2.compare(k, api('includes' => [{ 'type' => 'local', 'extra' => {} }])).first.map(&:field)
+    end
+  end
+
   def test_requests
     assert_equal false, Tier2.request_for(kase).needs_repo
     assert_equal true, Tier2.request_for(kase(files: { '.gitlab-ci.yml' => "include: a.yml\n" })).needs_repo
@@ -118,10 +131,30 @@ class Tier2Test < Minitest::Test
     assert_equal 'skip-case-environment', Tier2.skip_rule(k)
     assert_equal 'skip-case-environment', Tier2.skip_rule(kase(external: "changes: [a]\n"))
     assert_equal 'skip-dry-run', Tier2.skip_rule(kase(mode: 'dry_run'))
-    assert_equal 'skip-undefined-error', Tier2.skip_rule(kase(recording: { 'errors' => ['Undefined error (0)'] }))
+  end
+
+  # A recorded crash of GitLab is asked of the pipeline simulation, and its id is not compared.
+  def test_undefined_error
+    rec = { 'valid' => false, 'errors' => ['Undefined error (0000)'], 'merged_yaml' => nil, 'includes' => nil }
+    answer = api('valid' => false, 'errors' => ['Undefined error (01MAFT)'], 'merged_yaml' => nil, 'includes' => nil)
+    k = kase(mode: 'pipeline', recording: rec)
+    assert_nil Tier2.skip_rule(k)
+    assert_equal true, Tier2.request_for(k).dry_run
+    assert_equal false, Tier2.request_for(kase(mode: 'pipeline')).dry_run
+    assert_equal [[], ['undefined-error-id']], Tier2.compare(k, answer)
+    ['x', 'Undefined error (01MAFT) more'].each do |other|
+      assert_equal ['errors'], Tier2.compare(k, answer.merge('errors' => [other])).first.map(&:field), other
+    end
+    # GitLab refuses the URL before any request; what the instance lacks keeps a case out.
+    k.files = { '.gitlab-ci.yml' => "include:\n  - remote: https://x/a b.yml\n" }
+    assert_nil Tier2.skip_rule(k)
+    k.variables = { 'A' => 'b' }
+    assert_equal 'skip-undefined-error', Tier2.skip_rule(k)
   end
 
   def test_addresses_and_settings
+    list = kase(recording: { 'errors' => ['`[#<A::B:0xXXXXXXXX @data={:tag=>"a"}>]`'] }) # yaml/reference-in-include-local-list
+    assert_empty Tier2.compare(list, api('errors' => ['`[#<A::B:0x00007f5306265830 @data={:tag=>"a"}>]`'])).first
     k = kase(recording: { 'errors' => ['x #<foo::bar:0xXXXXXXXX>'], 'valid' => true })
     diffs, = Tier2.compare(k, api('errors' => ['x #<foo::bar:0x00007f5306265830>']))
     assert_empty diffs

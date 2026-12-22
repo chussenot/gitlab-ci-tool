@@ -196,7 +196,7 @@ def lint(api, pid, kase, req, tree)
     raise Fail, "settings #{api_settings}: #{status} #{Tier2.short(body)}" unless status == 200
   end
   commit_tree(api, pid, kase.files.transform_values { |v| v.dup.force_encoding('UTF-8') }, tree, kase.name) if req.needs_repo
-  status, body = api.call(:post, "/projects/#{pid}/ci/lint", content: req.content)
+  status, body = api.call(:post, "/projects/#{pid}/ci/lint", content: req.content, dry_run: req.dry_run)
   [status, body]
 ensure
   api.call(:put, '/application/settings', saved) if saved

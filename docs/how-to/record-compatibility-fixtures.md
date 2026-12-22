@@ -302,11 +302,13 @@ full list is `differences.txt` in the `tier2-differences` artifact.
 What is sent. A **lint-mode** case sends the entry file as `content` (the static check, as
 tier 1 does). A **pipeline-mode** case sends the wrapper GitLab builds for a repository CI
 file, `include: [{local: <entry>}]`, also static: tier 1 does not model the pipeline chain, so
-`dry_run` would add errors it cannot match. A case with other files (or an `include`) is first
+`dry_run` would add errors it cannot match (a recorded crash is the exception: rule
+`undefined-error-id`). A case with other files (or an `include`) is first
 committed to the project's `main` branch, replacing the previous case's tree, because local
 includes resolve against its head. `settings:` are applied with `PUT /application/settings`
 for the case and restored. Compared: `valid`, `errors`, `warnings`, `merged_yaml`, `includes`
-(`jobs` are not: the API returns 12 fields, tier 1 the build attributes).
+(`jobs` are not: the API returns 12 fields, tier 1 the build attributes). The tags of a recording
+become what the API's JSON holds: a Symbol and a `!!binary` string are text there.
 
 Explained differences are these named rules (`tools/oracle/lib/tier2.rb`); the report counts
 the cases each applied to. Anything else is unexplained.
@@ -322,7 +324,8 @@ the cases each applied to. Anything else is unexplained.
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. `calibrate` compares it ([below](#calibrate-the-pipeline-creation-cases)) |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml`, and `external.yaml`, are not applied to the instance: not compared |
-| `skip-undefined-error` | The recording is pipeline creation's catch-all error (`Undefined error (…)`); the CI Lint API answers HTTP 500 there: not compared |
+| `undefined-error-id` | The recording is pipeline creation's catch-all error (`Undefined error (…)`), where the static lint answers HTTP 500. The case is sent with `dry_run`, which simulates pipeline creation; the id in the parentheses is a new one each time and is not compared |
+| `skip-undefined-error` | Such a case that also needs what `skip-case-environment` names: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
 
 First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
@@ -517,7 +520,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::Components::FetchService`, `ServiceResponse` | `app/services`, not autoloaded outside Rails | GitLab's own files, loaded from the checkout; so are `Ci::Catalog::ComponentsProject` (its `ComponentData`), `Packages::SemVer` and `Gitlab::LoopHelpers` (in-tree `gitlab-platform-core`) |
 | `Ci::Catalog::BundledResource` | ActiveRecord (`catalog_bundled_resources`) | No row: `by_natural_key` finds nothing, `find_bundled_version` returns nil |
 | `Rack::Utils` | Loaded by Rails | `require 'rack/utils'` (`integrity:` compares with `secure_compare`) |
-| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
+| `FastGettext`'s translations | `locale/`, not in the checkout | The gem GitLab runs with (`gettext_i18n_rails`), its I18n backend included, over a repository that finds nothing: GitLab ships no translation for English. The backend marks a validation message as UTF-8, whatever it holds, which decides how a non-ASCII `!!binary` string in one is lowercased and where GitLab crashes on it |
 | `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
 | `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` as the caller wrote it (`.md` kept), plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout; the shape was calibrated against a real instance by tier 2 |
 | `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
@@ -579,8 +582,8 @@ Two parts of the repository stand-in decide results, so they follow production c
   of `Chain::Config::Process`, with a fixed id of zeros. The exceptions treated this way
   are listed in `ESCAPING_ERRORS` (`tools/oracle/lib/runner.rb`), such as the template
   finder's `PathTraversalAttackError` and the `Encoding::CompatibilityError` of a message that
-  joins a non-ASCII `!!binary` string and other non-ASCII text; any other exception fails the
-  case.
+  joins a non-ASCII `!!binary` string and other non-ASCII text, or the `ArgumentError` of
+  lowercasing one that is not valid UTF-8; any other exception fails the case.
 - **Not reachable** without the network or the database: `include:template` content
   beyond what the checkout holds, `rules:exists` against a real tree. Those are
   tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
