@@ -35,7 +35,8 @@ const (
 	YAMLInvalidUTF8 Code = "YAML010"
 
 	// YAMLBinaryJoin: GitLab joins a non-ASCII !!binary string and other
-	// non-ASCII text in one string, and crashes. Any stage may emit it.
+	// non-ASCII text in one string, or lowercases a message whose !!binary
+	// string is not valid UTF-8, and crashes. Any stage may emit it.
 	YAMLBinaryJoin Code = "YAML011"
 
 	// SRCNotFound: no file at the location.
@@ -365,8 +366,8 @@ var registry = []Info{
 	},
 	{
 		Code: YAMLBinaryJoin, Name: "YAMLBinaryJoin", Severity: SeverityError, Stage: prov.StageLoaded,
-		Title:       "GitLab crashes on a non-ASCII `!!binary` string joined with other text",
-		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both or a job name of `parallel:matrix`. Ruby raises `Encoding::CompatibilityError`, which nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
+		Title:       "GitLab crashes on a non-ASCII `!!binary` string in a text it builds",
+		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both or a job name of `parallel:matrix`, and Ruby raises `Encoding::CompatibilityError`; or an error message holds a `!!binary` string that is not valid UTF-8, and Ruby raises `ArgumentError` when GitLab lowercases it. Nothing in the configuration code rescues either: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "yaml.tags",

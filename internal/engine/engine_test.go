@@ -296,6 +296,8 @@ func TestCrash(t *testing.T) {
 		"include:rules":          "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
 		"extends":                "j: {script: x, extends: [" + bin + ", é]}\n",
 		"entry error before":     "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
+		"unknown key, not UTF-8": "j: {script: x, !!binary \"/w==\": 1}\n",
+		"binary job and key":     "? " + bin + "\n: {script: x, " + bin + ": 1}\n",
 		"job inputs":             "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
 		"stage 7, matrix":        "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
 		"stage 8, after warning": "a: {script: x, rules: [{when: always}], needs: []}\né: {script: x, needs: [" + bin + "]}\n",

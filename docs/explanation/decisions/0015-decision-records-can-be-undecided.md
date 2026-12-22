@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0015: A decision record can be undecided, gives its reasons, and names shadowed variables
 
-- Status: accepted (2026-12-22, owner: with three-valued results)
+- Status: accepted (2026-12-22, owner: with three-valued results; amended 2026-12-22)
 - Date: 2026-12-22
 - Extends: [ADR-0003](0003-provenance-carrying-value-tree.md), [provenance.md §5](../provenance.md#5-decision-records)
 
@@ -89,3 +89,31 @@ change `add-pipeline-simulation`).
   hold the record as decided here, and the `provenance` delta of the OpenSpec change
   `add-pipeline-simulation` states it as requirements. The beads that write these fields
   (`gct-lup`, `gct-8pl`, `gct-q5k`, `gct-dqc`) build on them.
+
+## Amendment 2026-12-22: the trace of an `if` lists its comparisons (accepted, owner)
+
+Found while the expression evaluator was built (`gct-8pl`, decision `gct-b43.2`). The record
+as accepted says which variables an `if` read and what the clause came to, but not which
+comparison of a compound expression was false. For `$A == "x" && $B == "y"` that is the
+reader's question, and the evaluator already knows the answer.
+
+- `ClauseTrace.Comparisons` lists the comparisons (`==`, `!=`, `=~`, `!~`) an expression
+  evaluated, in order of evaluation. One that `&&` or `||` skipped is not listed.
+- Each `Comparison` gives the operator, its byte offset in the expression, both operands,
+  whether the right operand of `=~` or `!~` was a string searched as text and not a pattern,
+  and the result.
+- An `Operand` gives its kind (`nil`, `string`, `bool`, `regexp` or `number`), its value as
+  read, and the variable it was read from, if any. A pattern that comes from a variable is
+  the string that was read, with the variable's name.
+- A comparison is listed only once evaluated, so its result is a boolean. The three-valued
+  rule above is for results that may not exist: an expression that reads a missing fact
+  stops there, and the comparison that needed it is not listed.
+- Operand values are as read, like `VarRead.Value`: whatever renders a record masks them.
+
+The alternative was to leave the record as accepted: `explain --why-not` would show the
+clause's text, the variables read and the clause's result, and leave the reader to work out
+which half failed. Rejected, because that is the question the record exists to answer.
+
+The amendment adds one field and two plain types. No operation, stage or existing field
+changes. `internal/rules` returned these comparisons in a list beside its decision until
+now; that list is removed, and the clause trace is the only place.

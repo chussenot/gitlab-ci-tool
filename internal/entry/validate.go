@@ -17,12 +17,11 @@ import (
 // (Validator#messages), so that the location is the one at that time.
 type message struct {
 	attr    string // "base" for errors.add(:base, ...)
-	text    string
+	text    tree.RubyString
 	code    diag.Code
 	certain bool
 	path    prov.Path
 	span    *prov.Span
-	binary  bool // with its location, it is a non-ASCII binary String
 }
 
 // warning is one add_warning, located when added.
@@ -38,7 +37,6 @@ type pass struct {
 	message    string // the check's message: option
 	allowNil   bool
 	allowBlank bool
-	binary     bool // a text joined for the message is a non-ASCII binary String
 	tainted    bool // a custom validation read a value the tool skipped
 }
 
@@ -56,47 +54,56 @@ func (p *pass) msg(def string) string {
 	return def
 }
 
-// join is items.join(', ') for a message about the attribute's value v. Where
+// join is items.join(', ') for a message about the attribute attr. Where
 // Ruby raises (tree.Join) it returns false, and the check is not made.
-func (p *pass) join(attr string, items []*tree.Node, v *tree.Node) (string, bool) {
+func (p *pass) join(attr string, items []*tree.Node) (string, bool) {
 	s, ok := join(items, ", ", p.ruby34())
-	return p.writable(attr, s, ok, v)
-}
-
-// writable is the text s of a message on attr, ok unless GitLab raises when it
-// writes s (already known when ok is false) after the location.
-func (p *pass) writable(attr string, s tree.RubyString, ok bool, v *tree.Node) (string, bool) {
-	if ok {
-		_, ok = tree.Join(append(p.n.keyTexts(), s), "")
-	}
 	if !ok {
-		p.n.crash(p, attr, v)
+		p.crash(attr, mixedMessage)
 	}
-	p.binary = p.binary || s.IsBinary()
 	return s.String(), ok
 }
 
+// The two ways GitLab raises on an error message.
+var (
+	mixedMessage   = Crash("an error message that joins a non-ASCII !!binary string and other non-ASCII text")
+	invalidMessage = Check{skip: mixedMessage.skip, what: "an error message that holds a !!binary string that is not valid UTF-8", crash: "ArgumentError"}
+)
+
 // crash records that GitLab raises on the message about attr. After a check the
 // tool skipped GitLab may not come here: that is only not checked.
-func (n *Node) crash(p *pass, attr string, value *tree.Node) {
-	c := Crash("an error message that joins a non-ASCII !!binary string and other non-ASCII text")
-	c.crash = !p.tainted
-	n.skip(p.ctx, attr, value, c)
+func (p *pass) crash(attr string, c Check) {
+	if p.tainted {
+		c.crash = ""
+	}
+	p.n.skip(p.ctx, attr, c)
 }
 
-// add is errors.add(attr, text) on the node being validated.
+// add is errors.add(attr, text) on the node being validated, where text is
+// UTF-8 whatever it was made of: errors.full_messages is a translation, which
+// GitLab's I18n backend marks as UTF-8.
 func (p *pass) add(code diag.Code, attr, text string, value *tree.Node) {
+	p.addString(code, attr, tree.Text(text), value)
+}
+
+// addString is add of a message that keeps its encoding: full_messages gives
+// one on :base back as it is.
+func (p *pass) addString(code diag.Code, attr string, text tree.RubyString, value *tree.Node) {
 	n := p.n
-	location, ok := tree.Join(n.keyTexts(), ":")
-	if !ok {
-		n.crash(p, attr, n.config)
+	full, ok := tree.Join(append(n.keyTexts(), text), "")
+	switch { // Validator#messages: "#{location} #{error}".downcase
+	case !ok:
+		p.crash(attr, mixedMessage)
+		return
+	case !full.ValidEncoding():
+		p.crash(attr, invalidMessage)
 		return
 	}
 	path := n.path
 	if attr != "config" && attr != "base" && n.attrInConfig(attr) {
 		path = path.Key(attr)
 	}
-	n.msgs = append(n.msgs, message{attr: attr, text: text, code: code, certain: true, path: path, span: spanOf(value, n.config), binary: p.binary || location.IsBinary()})
+	n.msgs = append(n.msgs, message{attr: attr, text: text, code: code, certain: true, path: path, span: spanOf(value, n.config)})
 }
 
 func (n *Node) attrInConfig(attr string) bool {
@@ -155,7 +162,9 @@ func (n *Node) runValidation(v Validation, ctx Context) {
 				continue
 			}
 			if c.skip != "" {
-				n.skip(ctx, attr, value, c)
+				if !isNil(value) {
+					n.skip(ctx, attr, c)
+				}
 				continue
 			}
 			c.each(&pass{n: n, ctx: ctx, message: c.message, allowNil: allowNil, allowBlank: allowBlank}, attr, value)
@@ -165,10 +174,7 @@ func (n *Node) runValidation(v Validation, ctx Context) {
 
 // skip records a check the tool does not implement: one TOOL diagnostic per
 // node, attribute and feature, and the taint design D5 propagates.
-func (n *Node) skip(ctx Context, attr string, value *tree.Node, c Check) {
-	if isNil(value) {
-		return
-	}
+func (n *Node) skip(ctx Context, attr string, c Check) {
 	if n.skipped == nil {
 		n.skipped = map[string]bool{}
 	}
@@ -251,7 +257,7 @@ func (v *V) Check(attr string, c Check) {
 // Join is items.join(', ') while validating attr. Where Ruby raises, it
 // reports the check as not made and returns false.
 func (v *V) Join(attr string, items []*tree.Node) (string, bool) {
-	return v.p.join(attr, items, v.Config())
+	return v.p.join(attr, items)
 }
 
 // Add is errors.add(attr, msg): attr "base" adds the message without an
@@ -260,21 +266,22 @@ func (v *V) Add(attr, msg string) {
 	v.p.add(diag.KEYInvalid, attr, msg, v.p.n.attr(attr))
 }
 
+// AddBase is errors.add(:base, msg), of a message that may be a binary String.
+func (v *V) AddBase(msg tree.RubyString) {
+	v.p.addString(diag.KEYInvalid, "base", msg, v.p.n.config)
+}
+
 // implementRE is the rewrite Validator#messages applies to job names.
 var implementRE = regexp.MustCompile(`jobs ([a-z\t\n\v\f\r ]+) config should implement`)
 
 // format is Validator#messages for one error.
 func (n *Node) format(m message) string {
-	full := m.text
+	prefix := n.Location() + " "
 	if m.attr != "base" {
-		full = humanize(m.attr) + " " + m.text
+		prefix += humanize(m.attr) + " "
 	}
-	s := n.Location() + " " + full
-	if m.binary {
-		s = asciiDowncase(s)
-	} else {
-		s = downcase(s)
-	}
+	enc, _ := tree.Join(append(n.keyTexts(), m.text), "") // addString checked it
+	s := downcaseText(enc.WithText(prefix + m.text.String())).String()
 	return implementRE.ReplaceAllStringFunc(s, func(x string) string {
 		name := implementRE.FindStringSubmatch(x)[1]
 		return "jobs " + strings.ReplaceAll(name, " ", "_") + " config should implement"

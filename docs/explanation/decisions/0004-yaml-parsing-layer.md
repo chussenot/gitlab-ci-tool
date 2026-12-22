@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0004: YAML layer = vendored libyaml port + our own Psych-compatible constructor
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
@@ -98,6 +98,7 @@ The YAML layer is the `internal/yamlx` package, built in four parts.
 The target Psych version is the one bundled with the pinned Ruby
 ([ADR-0007](0007-pin-upstream-gitlab-version.md)); Ruby 3.4.13 is expected to ship Psych
 5.2.x, which must be confirmed when the tier-1 oracle moves to Ruby 3.4.
+[Decided since: see [as built](#as-built-2026-12-22).]
 
 ## Alternatives considered
 
@@ -134,3 +135,31 @@ Ranked from closest to the decision to furthest.
     [testing.md](../testing.md)).
   - GitLab crashes on content that is UTF-8-tagged but invalid; we report an internal-error
     diagnostic instead of crashing.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Changed by a later decision:
+
+- **The target Psych.** [Decision](#decision) expects the 5.2.x of Ruby 3.4.13, to be confirmed.
+  [ADR-0011](0011-ruby-version-is-a-profile-setting.md) makes the Ruby a setting: Psych 5.1.2 on
+  Ruby 3.3.14, the default, and Psych 5.2.2 on Ruby 3.4.13.
+
+Built differently:
+
+- **Local changes to the vendored files.** [Decision](#decision), point 1, allows a byte offset, the
+  exported events and errors, and "nothing else". Differential testing found places where the Go
+  port had drifted from libyaml 0.2.5. The copy also corrects those and no longer scans comments,
+  which changed the order of errors. `internal/yamlx/libyaml/VENDORED.md` lists every change.
+- **The parsed size.** [Consequences](#consequences) describes a size model per version and an
+  entry in `known-differences.yaml`. The model is that of Ruby 3.4.13 for both Rubies
+  (`internal/yamlx/deepsize.go`). A size too close to the limit is reported as not checked, with
+  exit code 2. `testdata/compat/known-differences.yaml` is empty; the difference is listed in
+  [GitLab compatibility](../../reference/gitlab-compatibility.md#known-differences-by-design).
+
+Not built:
+
+- The differential fuzz run of [Consequences](#consequences). YAML syntax errors are still compared
+  by category and position.

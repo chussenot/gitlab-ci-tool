@@ -37,6 +37,10 @@ func (s RubyString) String() string { return s.text }
 // IsBinary reports whether s is a non-ASCII binary String.
 func (s RubyString) IsBinary() bool { return s.binary }
 
+// ValidEncoding is String#valid_encoding?: the bytes of a !!binary String that
+// Ruby marks as UTF-8 may not be valid.
+func (s RubyString) ValidEncoding() bool { return s.binary || utf8.ValidString(s.text) }
+
 // WithText returns the String of the bytes text in the encoding of s.
 func (s RubyString) WithText(text string) RubyString {
 	return RubyString{text: text, binary: s.binary && !isASCII(text)}

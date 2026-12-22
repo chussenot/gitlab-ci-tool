@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0008: Differential testing uses GitLab's own Ruby code as the primary oracle
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner; amended 2026-12-22)
 - Date: 2026-12-17
 
 ## Context
@@ -73,6 +73,7 @@ feature-flag states and settings. Comparisons declare a match policy per field: 
 - Fixture licensing: inputs harvested from GitLab `spec/` and `lib/` are MIT. Inputs from
   `doc/` (CC BY-SA 4.0) or `ee/` (EE licence) are not committed until the licensing
   decision is made (see open questions in the [study](../research/index.md)).
+  [Made since: see [as built](#as-built-2026-12-22).]
 - A dependency on Docker Hub access (authenticated or mirrored) and, for tier 3, on a
   gitlab.com token and scratch project, which only the project owner can provide.
 
@@ -83,7 +84,7 @@ How tiers 2 and 3 get what they need. Tier 1 needs nothing beyond the repository
 | Tier | Runs | Needs | State |
 |---|---|---|---|
 | 2 | GitHub Actions, hosted runner | `gitlab/gitlab-ee:19.7.0-ee.0`, pinned by digest in `tools/oracle/tier2` | The image is public on Docker Hub and pulls without credentials; `.github/workflows/oracle-tier2.yml` (which replaced the pull probe) runs it on a runner |
-| 3 | GitHub Actions, scheduled | A gitlab.com project access token and a scratch project | Not arranged: only the repository owner can create them |
+| 3 | GitHub Actions, scheduled | A gitlab.com project access token and a scratch project | Not arranged: only the repository owner can create them [arranged since: see [as built](#as-built-2026-12-22)] |
 
 - **No Docker Hub account and no mirror.** One pull a week stays far under the anonymous
   limit (100 pulls an hour per address). If hosted runners start hitting it, add
@@ -249,3 +250,47 @@ docs: {script: "true", rules: [{changes: ["docs/*"]}]}
 a job that GitLab creates already failed. The [fixture format](../../reference/fixture-format.md)
 and [testing](../testing.md) pages say today that `dry_run` is not a mode; they change with the
 recorder, not before.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Changed by a later decision:
+
+- **The Ruby of tier 1.** [Decision](#decision), point 1, takes the one in GitLab's `.ruby-version`.
+  [ADR-0011](0011-ruby-version-is-a-profile-setting.md) has tier 1 record with Ruby 3.3.14, the
+  default, and add a second expected file where Ruby 3.4.13 answers differently.
+- **Content from `doc/` and `ee/`.** [Consequences](#consequences) waits for a licensing decision. It
+  was taken on 2026-12-17 (bead `gct-czm`): nothing from either directory is committed
+  ([What may be read and committed](../../how-to/record-compatibility-fixtures.md#what-may-be-read-and-committed-from-ee)).
+
+Built differently:
+
+- **Component includes.** [Decision](#decision), point 2, makes tier 2 their only oracle and has it
+  cover the whole corpus. Tier 1 records them, from projects the case declares, except for
+  versions resolved through the catalog; the tier-2 comparison skips remote, project and
+  component includes
+  ([Calibrate against a real GitLab](../../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2)).
+  Catalog versions were observed on a tier-2 instance for
+  [ADR-0013](0013-component-version-resolution.md).
+- **Match policies.** [Decision](#decision) has each comparison declare one per field. They are fixed
+  for all cases in `internal/compat/compare.go`: `exact`, or `category` for YAML syntax errors.
+  There is no `set` policy ([Comparison](../../reference/fixture-format.md#comparison)).
+- **The tier-1 container exists.** [Consequences](#consequences) has the spike record until then. It
+  is `tools/oracle/Dockerfile`; the committed recordings are those of the EE code at the pin and
+  include repository-backed includes.
+- **Tier 3 access is arranged.** The table under [Access](#access-2026-12-18) says it is not. The
+  GitHub environment `gitlab` holds the token as a secret and the project id as a variable, not a
+  secret (bead `gct-sdk`;
+  [Arrange tier-3 access](../../how-to/record-compatibility-fixtures.md#arrange-tier-3-access-gitlabcom)).
+- **The O4 recorder is built.** The amendment above was written before it landed. Cases with
+  `mode: dry_run` are in `testdata/compat`, `tools/oracle/tier2 calibrate` compares them with a real
+  GitLab, and the [fixture format](../../reference/fixture-format.md) describes them.
+
+Not built:
+
+- The scheduled probe set of tier 3 ([Decision](#decision), point 3).
+  `.github/workflows/oracle-tier3.yml` is started by hand and lints one fixed configuration to
+  prove that the access works.
+- The differential fuzzing of [Decision](#decision), point 1.

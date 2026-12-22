@@ -27,7 +27,7 @@ func JSONSchema(feature, filename string, sizeLimit int) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
 		instance, ok := jsonValue(v, p.ruby34())
 		if !ok {
-			p.n.skip(p.ctx, attr, v, skip)
+			p.n.skip(p.ctx, attr, skip)
 			return
 		}
 		if sizeLimit > 0 && jsonSize(v, p.ruby34()) > sizeLimit {
@@ -39,7 +39,7 @@ func JSONSchema(feature, filename string, sizeLimit int) Check {
 			// format_one_of_error: reached only when two oneOf branches match,
 			// which no pinned schema allows (ADR-0012); not ported.
 			if e.Keyword == "oneOf" {
-				p.n.skip(p.ctx, attr, v, skip)
+				p.n.skip(p.ctx, attr, skip)
 				return
 			}
 		}

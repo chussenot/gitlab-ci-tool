@@ -265,11 +265,11 @@ func show(tr Trace) string {
 	if vars != nil {
 		out += "; " + strings.Join(vars, " ")
 	}
-	operand := func(v Value) string {
-		if v.Variable() != "" {
-			return v.String() + "[" + v.Variable() + "]"
+	operand := func(o prov.Operand) string {
+		if o.Variable != "" {
+			return o.String() + "[" + o.Variable + "]"
 		}
-		return v.String()
+		return o.String()
 	}
 	for _, c := range tr.Comparisons {
 		out += fmt.Sprintf("; %d %s %s %s", c.Offset, operand(c.Left), c.Op, operand(c.Right))

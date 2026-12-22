@@ -17,14 +17,20 @@ module OracleRunner
 
   CaseError = Class.new(StandardError)
 
+  # The ArgumentError of String#downcase on invalid UTF-8, and no other ArgumentError.
+  INVALID_TEXT = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
+  end
+
   # Exceptions GitLab's own code lets escape YamlProcessor, which pipeline creation turns
   # into "Undefined error (<correlation id>)". Only these: anything else escaping is an
   # oracle gap and must fail the case. The template finder's check of `template:`
   # raises the first; the HTTP client the next two, on an include:remote URL that URI.parse
   # refuses or that has no path to request; joining a non-ASCII `!!binary` String and other
-  # non-ASCII text the last.
+  # non-ASCII text the next; and the last, lowering a validation message that holds a
+  # `!!binary` String which is not valid UTF-8.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
-    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError].freeze
+    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 

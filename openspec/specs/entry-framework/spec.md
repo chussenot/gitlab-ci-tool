@@ -48,6 +48,17 @@ A validator message SHALL be `"<location> <Attribute> <message>"`, with no attri
 - **WHEN** job `RSpec` has `allow_failure: 1`
 - **THEN** the message is `jobs:rspec allow failure should be a hash or a boolean value`
 
+### Requirement: Messages with a binary string have the encoding GitLab gives them
+A message with an attribute SHALL be text even when it holds a non-ASCII `!!binary` string, because GitLab's I18n backend marks it as UTF-8; a base message and a location SHALL keep the encoding of what they hold, and a binary whole has only its ASCII letters lowercased. Where joining the location and the message, or lowercasing the text, makes Ruby raise, the outcome SHALL be the crash `diagnostics` specifies.
+
+#### Scenario: Non-ASCII capital in a binary key
+- **WHEN** job `job` has an unknown key `!!binary "w4lB"` (`Éa`)
+- **THEN** the message is `jobs:job config contains unknown keys: éa` (fixture `keywords/binary-unknown-key-upper`)
+
+#### Scenario: Binary key that is not UTF-8
+- **WHEN** job `job` has an unknown key `!!binary "/w=="`
+- **THEN** GitLab crashes on the message (fixture `keywords/binary-unknown-key-invalid-raises`)
+
 ### Requirement: An unclassifiable job's name is written with underscores
 In the lowercased message `jobs <name> config should implement …`, the spaces of a name made only of `[a-z\s]` SHALL be replaced by underscores.
 

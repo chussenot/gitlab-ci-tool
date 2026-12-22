@@ -37,9 +37,9 @@ func (s *session) unsupported(n *Node, c Check, attr string) {
 			path = path.Key(attr)
 		}
 	}
-	if c.crash && !n.uncertain() {
+	if c.crash != "" && !n.uncertain() {
 		if s.crash == nil {
-			d := diag.Crash(diag.YAMLBinaryJoin, prov.StageComposed, path, spanOf(value, n.config), "Encoding::CompatibilityError", where+": "+what)
+			d := diag.Crash(diag.YAMLBinaryJoin, prov.StageComposed, path, spanOf(value, n.config), c.crash, where+": "+what)
 			s.crash = &d
 		}
 		return

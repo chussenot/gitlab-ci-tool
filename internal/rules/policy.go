@@ -60,7 +60,7 @@ decided:
 		}
 	}
 	if except == nil && defaultOnly(only) {
-		e.d.Default, e.d.Clauses, e.comparisons = true, nil, nil
+		e.d.Default, e.d.Clauses = true, nil
 	}
 	return e.end(outcome)
 }

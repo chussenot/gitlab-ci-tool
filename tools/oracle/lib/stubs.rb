@@ -57,7 +57,6 @@ module OracleStubs
     define_routing
     define_models
     define_ee_services
-    define_gettext
     define_instance_identity
     define_external_sources
     require File.join(gitlab_dir, 'app/validators/json_schema_validator.rb')
@@ -302,24 +301,6 @@ module OracleStubs
       service = mod.const_set(klass.split('::').last, Class.new)
       service.const_set(const, git_constant(file, const))
     end
-  end
-
-  # gettext: GitLab's spec/fast_spec_helper.rb also makes `_` return its key.
-  # Entry validators run inside Gitlab::Config::Entry::Validator, a SimpleDelegator
-  # (a BasicObject), which does not see Object's methods: it gets them too, as in
-  # production where FastGettext's helpers reach it.
-  module Gettext
-    private
-
-    def _(str) = str
-    def s_(str) = str.split('|', 2).last
-    def n_(singular, plural, count) = count == 1 ? singular : plural
-    def N_(str) = str
-  end
-
-  def define_gettext
-    Object.include(Gettext)
-    Gitlab::Config::Entry::Validator.include(Gettext)
   end
 
   # --- A self-managed instance with default configuration -----------------------

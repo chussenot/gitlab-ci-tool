@@ -228,7 +228,7 @@ The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configu
 GitLab crashes on as a certain error, as it already did for a template name that fails
 the path check (`INC022`). In `pipeline` mode the error is GitLab's catch-all message with the
 id written as zeros, and the extended view names the Ruby error: `INC027` for these 16 URLs,
-`YAML011` for the ten configurations that join a non-ASCII `!!binary` string with other
+`YAML011` for those that join a non-ASCII `!!binary` string with other
 non-ASCII text. In `lint` mode both stay not checked (exit 2), because the CI Lint API answers
 HTTP 500. Observed on the tier-2 instance on 2026-12-22 for three binary joins (an unknown key,
 a `parallel:matrix` value, a need) and two URLs (a space, no slash after `https:`): each is a

@@ -28,7 +28,6 @@ import (
 	"slices"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
-	"github.com/chussenot/gitlab-ci-tool/internal/expr"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
@@ -58,9 +57,6 @@ type Context struct {
 // Result is one evaluation.
 type Result struct {
 	Decision prov.Decision
-	// Comparisons are, for each of Decision.Clauses, the comparisons its
-	// expressions made (expr.Trace); nil for the clauses that have none.
-	Comparisons [][]expr.Comparison
 	// Rule is the rule that matched, nil when none did.
 	Rule *tree.Node
 	// Variables are the `variables` of the rule that matched, to merge
@@ -174,9 +170,8 @@ func Job(build *tree.Node, ctx Context) JobResult {
 type evaluation struct {
 	ctx Context
 	// include: the clauses of include:rules have their own feature id.
-	include     bool
-	d           prov.Decision
-	comparisons [][]expr.Comparison
+	include bool
+	d       prov.Decision
 	// expanded is variables_hash_expanded, once something needed it.
 	expanded vars.Collection
 }
@@ -185,7 +180,7 @@ type evaluation struct {
 func (e *evaluation) end(outcome string) Result {
 	e.d.Outcome = outcome
 	e.d.Context.Label = e.ctx.Label
-	return Result{Decision: e.d, Comparisons: e.comparisons}
+	return Result{Decision: e.d}
 }
 
 // fail is the result of a decision err ended.
@@ -265,7 +260,6 @@ func (e *evaluation) clause(c prov.ClauseTrace, eval func(*trace) (bool, error))
 	}
 	slices.Sort(t.Files)
 	e.d.Clauses = append(e.d.Clauses, t.ClauseTrace)
-	e.comparisons = append(e.comparisons, t.comparisons)
 	e.contextReads(t.Vars)
 	return ok, err
 }

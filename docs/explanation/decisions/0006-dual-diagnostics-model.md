@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0006: Diagnostics distinguish "what GitLab reports" from "what we can tell you"
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
@@ -68,3 +68,29 @@ also report…" vs "Found after GitLab would have stopped…").
 - Recovery must never change the GitLab view. Tests assert that the GitLab view is identical
   with recovery on and off.
 - Some extended diagnostics depend on recovery heuristics and are labelled as such.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **The exit status.** [Decision](#decision) computes it from the GitLab view only. It also depends on
+  whether the analysis was complete: `check` exits 2 when something was not checked and the view
+  holds no certain error, even if the view is empty
+  ([Exit codes](../../reference/cli.md#exit-codes)).
+- **Names in the JSON output.** [Decision](#decision) lists the fields of a diagnostic. In JSON,
+  `gitlab` is `gitlab_message` and `reported_by_gitlab` is `reported`; the derivation and the
+  suggestions exist in `internal/diag` but are not printed
+  ([Diagnostic](../../reference/output-formats.md#11-diagnostic)).
+- **Headings.** The two headings quoted in the [Decision](#decision) are `GitLab view` and
+  `Extended view`, and the second lists every diagnostic, those of the first included.
+- **No label for recovery.** [Consequences](#consequences) has the diagnostics that depend on recovery
+  labelled. They carry only `reported: false`, like every other diagnostic outside the GitLab
+  view.
+
+Not built:
+
+- The tests of [Consequences](#consequences) that compare the GitLab view with recovery on and off.
+  The engine has no switch for recovery (`Options` in `internal/engine/engine.go`).
