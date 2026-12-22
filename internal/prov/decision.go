@@ -1,5 +1,7 @@
 package prov
 
+import "strconv"
+
 // Decision records one rule evaluation: workflow:rules, a job's rules,
 // include:rules, or only/except (docs/explanation/provenance.md §5). Rule
 // evaluation produces decisions, not values, so a Decision is the provenance
@@ -116,8 +118,64 @@ type ClauseTrace struct {
 	Reason string
 	// Vars are the variables an if: expression read, in order of first read.
 	Vars []VarRead
+	// Comparisons are the comparisons an if: expression evaluated, in order
+	// of evaluation. One that && or || skipped is not there.
+	Comparisons []Comparison
 	// Files are the files a changes: or exists: clause matched, sorted.
 	Files []string
+}
+
+// Comparison is one ==, !=, =~ or !~ that an expression evaluated. It is
+// listed only once evaluated, so its result is certain.
+type Comparison struct {
+	// Op is the operator, and Offset its byte offset in ClauseTrace.Expr.
+	Op     string
+	Offset int
+	// Left and Right are the operands as GitLab compared them.
+	Left, Right Operand
+	// AsText says that the right operand of =~ or !~ is a string that is not
+	// a /pattern/: GitLab looks for the left operand's text in it.
+	AsText bool
+	// Result is the comparison's result.
+	Result bool
+}
+
+// OperandKind is the Ruby class of an operand.
+type OperandKind string
+
+// Operand kinds.
+const (
+	OperandNil    OperandKind = "nil"
+	OperandString OperandKind = "string"
+	OperandBool   OperandKind = "bool"
+	OperandRegexp OperandKind = "regexp"
+	OperandNumber OperandKind = "number"
+)
+
+// Operand is one side of a Comparison.
+type Operand struct {
+	// Kind is the operand's class.
+	Kind OperandKind
+	// Value is the operand as read, not masked: a string's content, true or
+	// false, a number's text, or a pattern's source; empty for nil.
+	Value string
+	// Variable names the variable the operand was read from, also when && or
+	// || returned it; empty for a literal, an input or a result.
+	Variable string
+}
+
+// String renders o as the expression language writes it: nil, true, false, a
+// quoted string, a number, or /source/. A renderer masks Value first.
+func (o Operand) String() string {
+	switch o.Kind {
+	case OperandString:
+		return strconv.Quote(o.Value)
+	case OperandRegexp:
+		return "/" + o.Value + "/"
+	case OperandBool, OperandNumber:
+		return o.Value
+	}
+	return "nil"
 }
 
 // VarState says whether a variable existed when a rule read it. It is not a

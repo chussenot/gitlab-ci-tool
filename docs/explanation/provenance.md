@@ -196,7 +196,7 @@ type Decision struct {
     Outcome  string        // included / excluded / when:manual … / undecided / failed
     Default  bool          // nothing was written to decide: no rules, or the default only
     Matched  *int          // index of the matching rule, nil when none matched
-    Clauses  []ClauseTrace // per-clause result: if (with variable values read), changes (files matched), exists (files matched)
+    Clauses  []ClauseTrace // per-clause result: if (variable values read, comparisons made), changes (files matched), exists (files matched)
     Context  ContextRef    // which evaluation context values were read, and where they came from
     Pos      Pos           // position of the matching rule
 }
@@ -214,7 +214,9 @@ a variable read is `defined`, `undefined` or `unknown` (one GitLab sets and the 
 not give). Neither is a boolean: "not known" cannot be read as "no". A clause gives a reason
 when its result does not follow from the variables and files it lists (no diff, an empty
 diff, the comparison limit), and a variable read lists the definitions it shadowed, highest
-precedence first ([ADR-0015](decisions/0015-decision-records-can-be-undecided.md)).
+precedence first. The trace of an `if` also lists each comparison it evaluated, with both
+operands and the result, so that `$A == "x" && $B == "y"` says which half was false
+([ADR-0015](decisions/0015-decision-records-can-be-undecided.md)).
 
 ## 6. Values GitLab adds that are not in the repository
 

@@ -130,6 +130,32 @@ func TestJobRules(t *testing.T) {
 	}
 }
 
+// TestComparisons: the trace of an if lists what it compared, so that a
+// compound expression says which half was false (ADR-0015). What || skips is
+// not there, and a pattern read from a variable is the string that was read.
+func TestComparisons(t *testing.T) {
+	v := vars.Collection{{Key: "A", Value: "x", Source: "job variables"}, {Key: "B", Value: "z", Source: "job variables"}, {Key: "P", Value: "/^y/", Source: "job variables"}}
+	for src, want := range map[string]string{
+		`$A == "x" && $B =~ $P`:    `3 "x"[A] == "x"[] true; 16 "z"[B] =~ "/^y/"[P] false`,
+		`$A == "x" || $B == "y"`:   `3 "x"[A] == "x"[] true`,
+		`$A != null && $B =~ "az"`: `3 "x"[A] != nil[] true; 17 "z"[B] =~ "az"[] as text true`,
+		`$A`:                       ``,
+	} {
+		r := rules.Job(node(t, "{when: on_success, rules: [{if: '"+src+"'}]}"), rules.Context{Variables: v})
+		var got []string
+		for _, c := range r.Decision.Clauses[0].Comparisons {
+			s := fmt.Sprintf("%d %s[%s] %s %s[%s]", c.Offset, c.Left, c.Left.Variable, c.Op, c.Right, c.Right.Variable)
+			if c.AsText {
+				s += " as text"
+			}
+			got = append(got, fmt.Sprintf("%s %t", s, c.Result))
+		}
+		if strings.Join(got, "; ") != want {
+			t.Errorf("%s\n got %s\nwant %s", src, strings.Join(got, "; "), want)
+		}
+	}
+}
+
 // TestJobAttributes: what the rule that matched changes, and what it leaves.
 func TestJobAttributes(t *testing.T) {
 	build := `{name: a, when: %s, allow_failure: false, scheduling_type: stage, interruptible: true, options: {script: [x], allow_failure_criteria: {exit_codes: [1]}}, rules: [%s]}`
@@ -285,7 +311,7 @@ func TestDefaultOnly(t *testing.T) {
 		"excluded by default":        {Source: "merge_request_event", MergeRequest: &evalctx.MergeRequest{}},
 	} {
 		r := rules.Job(build, rules.Context{Facts: evalctx.Context{Pipeline: p}, Label: "ctx"})
-		if got := show(r.Decision); got != want || len(r.Decision.Context.Read) == 0 || r.Decision.Context.Label != "ctx" || r.Comparisons != nil {
+		if got := show(r.Decision); got != want || len(r.Decision.Context.Read) == 0 || r.Decision.Context.Label != "ctx" || len(r.Decision.Clauses) != 0 {
 			t.Errorf("%s: %s, read %+v", want, got, r.Decision.Context.Read)
 		}
 	}

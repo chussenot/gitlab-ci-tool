@@ -78,6 +78,22 @@ func (v Value) String() string {
 	return "nil"
 }
 
+// operand is v as a decision record keeps it (ADR-0015).
+func (v Value) operand() prov.Operand {
+	o := prov.Operand{Kind: prov.OperandNil, Variable: v.from}
+	switch v.kind {
+	case String:
+		o.Kind, o.Value = prov.OperandString, v.s
+	case Bool:
+		o.Kind, o.Value = prov.OperandBool, strconv.FormatBool(v.b)
+	case Regexp:
+		o.Kind, o.Value = prov.OperandRegexp, v.re.Source()
+	case Number:
+		o.Kind, o.Value = prov.OperandNumber, v.s
+	}
+	return o
+}
+
 // truthy is Ruby truthiness: only nil and false are false. && and || use it.
 func (v Value) truthy() bool { return v.kind != Nil && (v.kind != Bool || v.b) }
 
@@ -105,22 +121,9 @@ type Trace struct {
 	// Vars are the variables read, in order of first read. One that && or ||
 	// skipped is not there.
 	Vars []prov.VarRead
-	// Comparisons are the comparisons evaluated, in order of evaluation.
-	Comparisons []Comparison
-}
-
-// Comparison is one ==, !=, =~ or !~ that was evaluated.
-type Comparison struct {
-	// Op is the operator, and Offset its byte offset in the expression.
-	Op     string
-	Offset int
-	// Left and Right are the operands' values; Right.Variable() names the
-	// variable a pattern came from.
-	Left, Right Value
-	// AsText reports that the right operand of =~ or !~ is a string that is
-	// not a /pattern/: GitLab looks for the left operand's text in it.
-	AsText bool
-	Result bool
+	// Comparisons are the comparisons evaluated, in order of evaluation;
+	// Right.Variable names the variable a pattern came from.
+	Comparisons []prov.Comparison
 }
 
 // Truthful is Statement.new(src, variables).truthful?, with its trace: a
@@ -242,7 +245,7 @@ func (e *evaluation) eval(n *node) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	c := Comparison{Op: n.tok.text, Offset: off, Left: l, Right: r}
+	c := prov.Comparison{Op: n.tok.text, Offset: off, Left: l.operand(), Right: r.operand()}
 	switch n.tok.lx.name {
 	case "equals", "not_equals":
 		c.Result, err = equal(l, r, off)

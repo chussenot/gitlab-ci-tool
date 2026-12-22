@@ -33,8 +33,7 @@ const (
 // trace is one clause under way.
 type trace struct {
 	prov.ClauseTrace
-	comparisons []expr.Comparison
-	e           *evaluation
+	e *evaluation
 }
 
 // read records a variable or a context field read, once.
@@ -75,7 +74,7 @@ func (t *trace) expression(v *tree.Node) (bool, error) {
 	for _, r := range tr.Vars {
 		t.read(r)
 	}
-	t.comparisons = append(t.comparisons, tr.Comparisons...)
+	t.Comparisons = append(t.Comparisons, tr.Comparisons...)
 	var u *expr.UnsupportedError
 	if errors.As(err, &u) {
 		return false, &UnsupportedError{Feature: t.e.feature("expr"), What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}

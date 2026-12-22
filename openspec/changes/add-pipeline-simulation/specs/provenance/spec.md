@@ -4,7 +4,8 @@
 
 States what a decision record holds, as
 [ADR-0015](../../../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md)
-decides it (accepted on 2026-12-22, with three-valued results).
+decides it (accepted on 2026-12-22, with three-valued results, and amended the same day to
+list the comparisons of an expression).
 
 ## ADDED Requirements
 
@@ -39,3 +40,10 @@ A clause's trace SHALL give its result as `true`, `false` or `undecided`, and a 
 #### Scenario: Variable that does not exist
 - **WHEN** an `if` reads `$DEPLOY`, which nothing defines
 - **THEN** the variable's state is `undefined` and the clause's result is `true` or `false`
+
+### Requirement: The trace of an expression lists its comparisons
+A clause that evaluates an expression SHALL list, in order of evaluation, each comparison it evaluated: the operator, its position in the expression, both operands with the variable each was read from, and the result. A comparison that `&&` or `||` skipped SHALL NOT be listed. An operand's value SHALL be masked wherever a variable's value is.
+
+#### Scenario: Which half was false
+- **WHEN** `$A == "x" && $B == "y"` is evaluated with `A` set to `x` and `B` set to `z`
+- **THEN** the clause's trace lists the first comparison as true and the second as false, each with both values (golden `simulate-expr-trace`)

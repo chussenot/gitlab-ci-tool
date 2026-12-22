@@ -194,8 +194,8 @@ func checkDecision(t *testing.T, name string, r rules.Result, ctx rules.Context)
 	bad := func(format string, a ...any) {
 		t.Errorf("%s: %s\n%+v", name, fmt.Sprintf(format, a...), d)
 	}
-	if d.Subject.String() == "" || d.Context.Label != ctx.Label || len(r.Comparisons) != len(d.Clauses) {
-		bad("subject %q, label %q, %d comparisons of %d clauses", d.Subject, d.Context.Label, len(r.Comparisons), len(d.Clauses))
+	if d.Subject.String() == "" || d.Context.Label != ctx.Label {
+		bad("subject %q, label %q", d.Subject, d.Context.Label)
 	}
 	open := d.Outcome == prov.OutcomeUndecided || d.Outcome == prov.OutcomeFailed
 	var parse *rules.ParseError
@@ -234,6 +234,12 @@ func checkDecision(t *testing.T, name string, r rules.Result, ctx rules.Context)
 		}
 		if !slices.IsSorted(c.Files) {
 			bad("clause %d: files %q", i, c.Files)
+		}
+		// A comparison belongs to an expression, and in an if it says where.
+		for _, cmp := range c.Comparisons {
+			if c.Kind == prov.ClauseChanges || c.Kind == prov.ClauseExists || c.Kind == prov.ClauseIf && !strings.HasPrefix(c.Expr[min(cmp.Offset, len(c.Expr)):], cmp.Op) {
+				bad("clause %d has the comparison %+v", i, cmp)
+			}
 		}
 		for _, v := range c.Vars {
 			if v.Name == "" || v.State == prov.VarDefined && v.Source == "" {
