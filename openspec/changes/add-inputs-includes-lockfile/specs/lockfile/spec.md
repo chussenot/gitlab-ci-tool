@@ -243,7 +243,7 @@ The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect t
 - **THEN** `lock --allow-network` refuses it as it does a private address
 
 ### Requirement: The gitlab source uses an explicit token and never stores it
-The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context, read its token from the environment variable named by `--token-env` (default `GITLAB_TOKEN`), make anonymous requests without one, and never write the token to the lockfile, the store, a diagnostic or standard output. Access SHALL be that of the token's user.
+The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context (`http://` under `--insecure-http`), read its token from the environment variable named by `--token-env` (default `GITLAB_TOKEN`), make anonymous requests without one, and never write the token to the lockfile, the store, a diagnostic or standard output. Access SHALL be that of the token's user.
 
 #### Scenario: Endless pagination
 - **WHEN** a project's file list or a component's version list does not end within 2,000 pages of 100
@@ -252,3 +252,18 @@ The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context, read i
 #### Scenario: Token not leaked
 - **WHEN** `lock --allow-network` runs with a token and a request fails
 - **THEN** neither the diagnostics nor the written files contain the token
+
+### Requirement: Plain HTTP reaches a local GitLab only
+`lock --insecure-http` SHALL call the GitLab server over `http://`. It SHALL be a usage error without both `--allow-network` and `--allow-private-network`. The address dialled, after DNS resolution, SHALL be loopback, private or link-local; any other SHALL be refused before the connection (`SRC013`). The token SHALL be sent to the server only, and the lockfile SHALL NOT record the scheme.
+
+#### Scenario: Local instance without TLS
+- **WHEN** `lock --allow-network --allow-private-network --insecure-http` runs with a `server_fqdn` on loopback that serves plain HTTP
+- **THEN** the project's entries are locked as over HTTPS, and `check --locked` reads them
+
+#### Scenario: Flags missing
+- **WHEN** `lock --insecure-http` runs without `--allow-private-network`
+- **THEN** it names the flags needed, sends nothing and exits 3
+
+#### Scenario: Public address
+- **WHEN** `server_fqdn` resolves to a public address, or to the NAT64 form of one, under `--insecure-http`
+- **THEN** `lock` refuses to connect, reports `SRC013` and writes no entry for the request

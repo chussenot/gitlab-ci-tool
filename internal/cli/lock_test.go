@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -361,6 +362,53 @@ func TestLockTokenNotLeaked(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestLockInsecureHTTP: --insecure-http reads a plain-HTTP GitLab on a local
+// address, with the token, and writes the lockfile an https server would give;
+// without both network flags it is a usage error and sends nothing.
+func TestLockInsecureHTTP(t *testing.T) {
+	const secret = "glpat-SENTINEL-plain-http"
+	t.Setenv("GITLAB_TOKEN", secret)
+	net := lockNet()
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Header.Get("Private-Token") != secret {
+			t.Errorf("%s: Private-Token %q", r.URL, r.Header.Get("Private-Token"))
+		}
+		r.URL.Scheme, r.URL.Host = "https", "gitlab.com" // as the routes name it
+		resp, err := net.RoundTrip(r)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer func() { _ = resp.Body.Close() }()
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	defer srv.Close()
+	dir := writeCI(t, "include:\n  - project: group/lib\n    ref: v1\n    file: a.yml\n")
+	ctx := filepath.Join(dir, "ctx.json")
+	if err := os.WriteFile(ctx, []byte(`{"schema": "gitlab-ci-tool/context/v1", "server_fqdn": "`+strings.TrimPrefix(srv.URL, "http://")+`"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, flags := range [][]string{nil, {"--allow-network"}, {"--allow-private-network"}, {"--offline", "--allow-private-network"}} {
+		got := runIn(t, dir, append([]string{"lock", "--context", ctx, "--insecure-http"}, flags...)...)
+		if got.code != 3 || !strings.Contains(got.stderr, "--insecure-http") || requests != 0 {
+			t.Errorf("--insecure-http with %q: %d requests, want a usage error:\n%s", flags, requests, transcript(got))
+		}
+	}
+	got := runIn(t, dir, "lock", "--context", ctx, "--allow-network", "--allow-private-network", "--insecure-http")
+	if got.code != 0 || requests == 0 {
+		t.Fatalf("lock --insecure-http, %d requests:\n%s", requests, transcript(got))
+	}
+	if data := readFile(t, filepath.Join(dir, lock.FileName)); strings.Contains(data, "http:") || strings.Contains(data, secret) || strings.Contains(got.stdout+got.stderr, secret) {
+		t.Errorf("the scheme or the token is recorded:\n%s", data)
+	}
+	if got := runIn(t, dir, "check", "--context", ctx, "--locked"); got.code != 0 {
+		t.Errorf("check --locked:\n%s", transcript(got))
 	}
 }
 

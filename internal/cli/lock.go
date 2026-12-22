@@ -33,10 +33,11 @@ func runLock(inv *invocation) (int, error) {
 	fs := newFlagSet("lock")
 	c := &config{cmd: "lock"}
 	c.register(fs)
-	var allowNetwork, allowPrivate, update bool
+	var allowNetwork, allowPrivate, insecureHTTP, update bool
 	var tokenEnv string
 	fs.BoolVar(&allowNetwork, "allow-network", false, "resolve through the network")
 	fs.BoolVar(&allowPrivate, "allow-private-network", false, "allow non-public addresses")
+	fs.BoolVar(&insecureHTTP, "insecure-http", false, "call the GitLab server over http://, on a local address")
 	fs.BoolVar(&update, "update", false, "resolve every request again")
 	fs.StringVar(&tokenEnv, "token-env", "GITLAB_TOKEN", "environment variable holding the GitLab token")
 	pos, help, err := parse(fs, inv.args)
@@ -50,6 +51,8 @@ func runLock(inv *invocation) (int, error) {
 	switch {
 	case c.offline && allowNetwork:
 		return 0, briefUsagef("lock", "--offline and --allow-network conflict: one forbids the network, the other allows it")
+	case insecureHTTP && (!allowNetwork || !allowPrivate):
+		return 0, briefUsagef("lock", "--insecure-http needs --allow-network and --allow-private-network: it sends the token unencrypted, to a local address only")
 	case tokenEnv == "":
 		return 0, briefUsagef("lock", "--token-env: want the name of an environment variable")
 	}
@@ -68,7 +71,7 @@ func runLock(inv *invocation) (int, error) {
 		sess = &lock.Session{Dir: c.dir, Old: old, Now: now, Keep: lf != nil && !update && c.stale(lf) == "", Masked: inv.secrets.holds}
 		if allowNetwork {
 			sess.Resolver = online.New(online.Options{ServerFQDN: ectx.ServerFQDN, Token: os.Getenv(tokenEnv),
-				AllowPrivate: allowPrivate, MaxBytes: prof.MaxYAMLSizeBytes, Transport: inv.env.Transport})
+				AllowPrivate: allowPrivate, InsecureHTTP: insecureHTTP, MaxBytes: prof.MaxYAMLSizeBytes, Transport: inv.env.Transport})
 		}
 		return sess
 	}

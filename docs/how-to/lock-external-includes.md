@@ -81,8 +81,19 @@ $ gitlab-ci-tool lock --allow-network --token-env CI_LOCK_TOKEN
 `GITLAB_TOKEN` is the default. The token is sent only to `server_fqdn`, in the
 `PRIVATE-TOKEN` header, and is written to no file, diagnostic or output. Access is that of
 the token's user. Without a token, a project the anonymous request cannot see is left
-unresolved (`SRC013`) rather than locked as not found, since the pipeline's user may see it. For an instance on a private or loopback address, add
-`--allow-private-network`. `lock` uses no proxy.
+unresolved (`SRC013`) rather than locked as not found, since the pipeline's user may see it.
+`lock` uses no proxy.
+
+For an instance on a private or loopback address, add `--allow-private-network`. If that
+instance has no TLS, add `--insecure-http` too, with its host and port as the `server_fqdn`
+of the context file:
+
+```console
+$ gitlab-ci-tool lock --context ci-context.json --allow-network --allow-private-network --insecure-http
+```
+
+The token then crosses the network unencrypted, so `lock` refuses to call a server whose
+address is not loopback, private or link-local (`SRC013`).
 
 ## Check in CI
 

@@ -8,7 +8,7 @@ commands gain the flags of external resolution, and `includes` shows skipped and
 ## MODIFIED Requirements
 
 ### Requirement: Global flags select mode, format and the GitLab profile
-Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE`, `--feature-flag NAME=BOOL`, `--context FILE` (`evaluation-context` spec), `--locked` and `--offline`; `lock` SHALL also accept `--allow-network`, `--allow-private-network` and `--token-env NAME`. An unknown setting or flag name, a malformed value, an unreadable context file, or `--offline` with `--allow-network` SHALL be a usage error.
+Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE`, `--feature-flag NAME=BOOL`, `--context FILE` (`evaluation-context` spec), `--locked` and `--offline`; `lock` SHALL also accept `--allow-network`, `--allow-private-network`, `--insecure-http` and `--token-env NAME`. An unknown setting or flag name, a malformed value, an unreadable context file, or `--offline` with `--allow-network` SHALL be a usage error.
 
 #### Scenario: Lint mode
 - **WHEN** `check --mode lint` runs on an entry with a syntax error

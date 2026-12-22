@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -148,6 +148,81 @@ func TestPrivateAddress(t *testing.T) {
 	}
 }
 
+// TestInsecureHTTP: the gitlab source talks http:// to a local address, with
+// the token, through the guarded transport.
+func TestInsecureHTTP(t *testing.T) {
+	f := &fakeGitLab{t: t, routes: map[string]string{
+		"GET /api/v4/projects/group%2Flib":                                 project7,
+		"GET /api/v4/projects/7/repository/commits/v1":                     `{"id":"` + sha1 + `"}`,
+		"GET /api/v4/projects/7/repository/files/a.yml/raw?ref=" + sha1:    "a: 1\n",
+		"GET /api/v4/projects/7/repository/files/away.yml/raw?ref=" + sha1: "301 /elsewhere", // to https://
+	}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	o := Options{ServerFQDN: host, Token: token, MaxBytes: maxBody, AllowPrivate: true, InsecureHTTP: true}
+	if res := resolve(t, New(o), lock.ProjectFile("group/lib", "v1", "a.yml")); res.Outcome != lock.Found || string(res.Content) != "a: 1\n" {
+		t.Errorf("over http: %+v", res)
+	}
+	for _, got := range f.tokens {
+		if got != token {
+			t.Errorf("a request carried Private-Token %q", got)
+		}
+	}
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "away.yml")); err == nil || !strings.Contains(err.Error(), "refused") {
+		t.Errorf("a redirect to another scheme: %v, want it refused", err)
+	}
+	// Without InsecureHTTP the same server is asked over TLS, which it lacks.
+	n := len(f.tokens)
+	o.InsecureHTTP = false
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); err == nil || len(f.tokens) != n {
+		t.Errorf("without InsecureHTTP: %v, want a TLS error and no request", err)
+	}
+	// AllowPrivate is still what allows a local address.
+	o.InsecureHTTP, o.AllowPrivate = true, false
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); !errors.Is(err, ErrPrivateAddress) || len(f.tokens) != n {
+		t.Errorf("InsecureHTTP without AllowPrivate: %v, want ErrPrivateAddress", err)
+	}
+	// 192.0.2.1 is a documentation address: not local, so refused before
+	// any packet leaves.
+	o.ServerFQDN, o.AllowPrivate = "192.0.2.1", true
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); !errors.Is(err, ErrInsecurePublic) {
+		t.Errorf("an address that is not local: %v, want ErrInsecurePublic", err)
+	}
+}
+
+// TestDialGuard runs the address rule alone: nothing is dialled.
+func TestDialGuard(t *testing.T) {
+	for _, tc := range []struct {
+		address           string
+		private, insecure bool
+		want              error
+	}{
+		{"8.8.8.8:443", false, false, nil},
+		{"8.8.8.8:443", true, false, nil},
+		{"127.0.0.1:80", false, false, ErrPrivateAddress},
+		{"127.0.0.1:80", true, false, nil},
+		{"127.0.0.1:80", false, true, ErrPrivateAddress},
+		{"127.0.0.1:80", true, true, nil},
+		{"[::1]:80", true, true, nil},
+		{"10.1.2.3:80", true, true, nil},
+		{"192.168.1.1:80", true, true, nil},
+		{"[fd00::1]:80", true, true, nil},
+		{"[fe80::1%eth0]:80", true, true, nil},
+		{"8.8.8.8:80", true, true, ErrInsecurePublic},
+		{"8.8.8.8:80", false, true, ErrInsecurePublic},
+		{"[::ffff:8.8.8.8]:80", true, true, ErrInsecurePublic},
+		{"[2001:4860:4860::8888]:80", true, true, ErrInsecurePublic},
+		{"[64:ff9b::808:808]:80", true, true, ErrInsecurePublic}, // 8.8.8.8 through NAT64
+		{"[2002:808:808::1]:80", true, true, ErrInsecurePublic},  // 8.8.8.8 through 6to4
+		{"100.64.0.1:80", true, true, ErrInsecurePublic},         // the carrier's network
+	} {
+		if err := guard(tc.private, tc.insecure)("tcp", tc.address, nil); !errors.Is(err, tc.want) {
+			t.Errorf("guard(private=%v, insecure=%v)(%s) = %v, want %v", tc.private, tc.insecure, tc.address, err, tc.want)
+		}
+	}
+}
+
 func TestPublic(t *testing.T) {
 	for addr, want := range map[string]bool{
 		"8.8.8.8": true, "2001:4860:4860::8888": true,
@@ -167,7 +242,7 @@ func TestPublic(t *testing.T) {
 		"3fff::1": false, "3fff:fff:ffff::1": false, "3fff:1000::1": true, "2620:4f:8000::1": true,
 		"5f00::1": false, "fdff::1": false, "febf::1": false, "fec0::1": false, "1fff::1": false, "4000::1": false,
 	} {
-		if got := public(net.ParseIP(addr)); got != want {
+		if got := public(netip.MustParseAddr(addr).Unmap()); got != want {
 			t.Errorf("public(%s) = %v, want %v", addr, got, want)
 		}
 	}
@@ -546,13 +621,13 @@ func TestGitLabBase(t *testing.T) {
 		"gitlab.com": "https://gitlab.com", "example.com:8443/gitlab/": "https://example.com:8443/gitlab",
 		"evil.example@gitlab.com": "", "gitlab.com?x=1": "", "gitlab.com#x": "", "": "", "a\\b": "",
 	} {
-		got, err := gitLabBase(fqdn)
+		got, err := gitLabBase("https", fqdn)
 		if got != want || (err == nil) != (want != "") {
 			t.Errorf("gitLabBase(%q) = %q, %v; want %q", fqdn, got, err, want)
 		}
 	}
 	_, s := newFake(t, nil)
-	s.gitlab.base, s.gitlab.baseErr = gitLabBase("evil.example@gitlab.com")
+	s.gitlab.base, s.gitlab.baseErr = gitLabBase("https", "evil.example@gitlab.com")
 	if _, err := s.Resolve(context.Background(), lock.ProjectFile("g/p", "", "a.yml")); err == nil {
 		t.Error("a server_fqdn with credentials: want an error")
 	}

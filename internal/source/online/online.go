@@ -9,10 +9,12 @@
 //
 // The rules, for both sources: only http and https; no proxy; a dial to an
 // address that is not public (loopback, private, link-local, multicast,
-// reserved, or NAT64) is refused unless AllowPrivate; a redirect to another host or scheme is refused; no
-// cookies; GitLab's timeouts (open 10 s, read 30 s); a body is cut at a
-// limit. The http source sends no credentials and refuses a URL that holds
-// some; the gitlab source sends Token in PRIVATE-TOKEN and never anywhere else.
+// reserved, or NAT64) is refused unless AllowPrivate; a redirect to another
+// host or scheme is refused; no cookies; GitLab's timeouts (open 10 s, read
+// 30 s); a body is cut at a limit. The http source sends no credentials and
+// refuses a URL that holds some; the gitlab source sends Token in
+// PRIVATE-TOKEN and never anywhere else, over https unless InsecureHTTP, which
+// dials local addresses only.
 //
 // What is locked follows remote.rb: a 4xx is GitLab's error, the same on
 // every attempt (http-status); a 5xx, a 408, 425 or 429 (lock.Transient), a
@@ -51,15 +53,22 @@ const userAgent = "gitlab-ci-tool"
 // ErrPrivateAddress reports a dial refused because the address is not public.
 var ErrPrivateAddress = errors.New("refused: not a public address (--allow-private-network allows it)")
 
+// ErrInsecurePublic reports a dial of the gitlab source refused because
+// InsecureHTTP would send the token in clear past the local network.
+var ErrInsecurePublic = errors.New("refused: --insecure-http reaches a loopback, private or link-local address only")
+
 // Options configure the sources.
 type Options struct {
 	// ServerFQDN is the context's server_fqdn: the gitlab source talks to
-	// https://<ServerFQDN>, and component addresses start with it.
+	// https://<ServerFQDN> (see InsecureHTTP), and component addresses start with it.
 	ServerFQDN string
 	// Token is the GitLab token, "" for anonymous requests.
 	Token string
 	// AllowPrivate allows dialling non-public addresses.
 	AllowPrivate bool
+	// InsecureHTTP makes the gitlab source use http://, on a loopback, private
+	// or link-local address only. It does not replace AllowPrivate.
+	InsecureHTTP bool
 	// MaxBytes is max_yaml_size_bytes: the largest remote body.
 	MaxBytes int64
 	// Transport replaces the guarded transport (tests); the redirect rule
@@ -76,19 +85,23 @@ type Sources struct {
 
 // New returns the sources configured by o.
 func New(o Options) *Sources {
-	c := newClient(o.Transport, o.AllowPrivate)
-	base, err := gitLabBase(o.ServerFQDN)
-	return &Sources{client: c, maxBytes: o.MaxBytes, gitlab: &gitLab{fqdn: o.ServerFQDN, base: base, baseErr: err, token: o.Token, client: c}}
+	c := newClient(o.Transport, guard(o.AllowPrivate, false))
+	api, scheme := c, "https"
+	if o.InsecureHTTP {
+		api, scheme = newClient(o.Transport, guard(o.AllowPrivate, true)), "http"
+	}
+	base, err := gitLabBase(scheme, o.ServerFQDN)
+	return &Sources{client: c, maxBytes: o.MaxBytes, gitlab: &gitLab{fqdn: o.ServerFQDN, base: base, baseErr: err, token: o.Token, client: api}}
 }
 
-// gitLabBase is https://<fqdn>: a host, an optional port and an optional
+// gitLabBase is <scheme>://<fqdn>: a host, an optional port and an optional
 // relative URL root, nothing else, so that the token goes to that host only.
-func gitLabBase(fqdn string) (string, error) {
-	u, err := url.Parse("https://" + fqdn)
+func gitLabBase(scheme, fqdn string) (string, error) {
+	u, err := url.Parse(scheme + "://" + fqdn)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.ContainsAny(fqdn, "?#@\\") {
 		return "", fmt.Errorf("server_fqdn %q is not a host name with an optional port and path", fqdn)
 	}
-	return "https://" + u.Host + strings.TrimSuffix(u.EscapedPath(), "/"), nil
+	return scheme + "://" + u.Host + strings.TrimSuffix(u.EscapedPath(), "/"), nil
 }
 
 // Resolve implements lock.Resolver.
@@ -106,21 +119,42 @@ func (s *Sources) Resolve(ctx context.Context, req lock.Request) (*lock.Resoluti
 	return nil, fmt.Errorf("the network sources do not resolve %s requests", req.Type)
 }
 
-func newClient(rt http.RoundTripper, allowPrivate bool) *http.Client {
+// control is net.Dialer's Control: it sees the address actually dialled,
+// after DNS resolution and before the connection.
+type control func(network, address string, _ syscall.RawConn) error
+
+// guard is the address rule: a public address, any with allowPrivate; with
+// insecure, a local one.
+func guard(allowPrivate, insecure bool) control {
+	return func(_, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return err
+		}
+		ip, err := netip.ParseAddr(host)
+		if err != nil {
+			return err
+		}
+		ip = ip.Unmap() // ::ffff:a.b.c.d is dialled as a.b.c.d
+		switch {
+		case insecure && !local(ip):
+			return fmt.Errorf("%s: %w", host, ErrInsecurePublic)
+		case !allowPrivate && !public(ip):
+			return fmt.Errorf("%s: %w", host, ErrPrivateAddress)
+		}
+		return nil
+	}
+}
+
+// local reports a loopback, private or link-local address. It is narrower
+// than !public, which holds NAT64 and 6to4 forms of public addresses.
+func local(ip netip.Addr) bool {
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
+}
+
+func newClient(rt http.RoundTripper, allow control) *http.Client {
 	if rt == nil {
-		d := &net.Dialer{Timeout: openTimeout, Control: func(_, address string, _ syscall.RawConn) error {
-			if allowPrivate {
-				return nil
-			}
-			host, _, err := net.SplitHostPort(address)
-			if err != nil {
-				return err
-			}
-			if ip := net.ParseIP(host); ip == nil || !public(ip) {
-				return fmt.Errorf("%s: %w", host, ErrPrivateAddress)
-			}
-			return nil
-		}}
+		d := &net.Dialer{Timeout: openTimeout, Control: allow}
 		rt = &http.Transport{
 			Proxy:                 nil, // a proxy would dial for us, past the address rule
 			DialContext:           d.DialContext,
@@ -173,13 +207,10 @@ func prefixes(list ...string) []netip.Prefix {
 	return out
 }
 
-// public reports whether ip may be dialled without AllowPrivate. The
-// check runs on the address actually dialled, after DNS resolution.
-func public(ip net.IP) bool {
-	a, ok := netip.AddrFromSlice(ip)
-	a = a.Unmap() // ::ffff:a.b.c.d is dialled as a.b.c.d
-	return ok && (a.Is4() || globalUnicast.Contains(a)) &&
-		!slices.ContainsFunc(special, func(p netip.Prefix) bool { return p.Contains(a) })
+// public reports whether ip, unmapped, may be dialled without AllowPrivate.
+func public(ip netip.Addr) bool {
+	return (ip.Is4() || globalUnicast.Contains(ip)) &&
+		!slices.ContainsFunc(special, func(p netip.Prefix) bool { return p.Contains(ip) })
 }
 
 // sameOrigin refuses a redirect to another scheme or host: the gitlab
@@ -189,7 +220,7 @@ func sameOrigin(req *http.Request, via []*http.Request) error {
 		return errors.New("stopped after 10 redirects")
 	}
 	if first := via[0].URL; req.URL.Scheme != first.Scheme || req.URL.Host != first.Host {
-		return fmt.Errorf("redirect to %s refused: another host", req.URL.Redacted())
+		return fmt.Errorf("redirect to %s refused: another host or scheme", req.URL.Redacted())
 	}
 	return nil
 }
