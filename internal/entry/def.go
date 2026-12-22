@@ -204,6 +204,7 @@ type Check struct {
 	message    string
 	skip       string // feature id of a check the tool does not implement
 	what       string // what the skipped check checks, for the TOOL message
+	crash      bool   // GitLab raises here (Crash)
 }
 
 // AllowNil is the validator option `allow_nil: true`.
@@ -222,3 +223,7 @@ func (c Check) WithMessage(m string) Check { c.message = m; return c }
 // TOOL diagnostic for feature (a compatibility-matrix id) saying what is not
 // checked, and it makes the diagnostics the check gates uncertain (design D5).
 func Skip(feature, what string) Check { return Check{skip: feature, what: what} }
+
+// Crash is a check on which GitLab raises Encoding::CompatibilityError,
+// because what joins a non-ASCII !!binary string and other non-ASCII text.
+func Crash(what string) Check { return Check{skip: "yaml.tags", what: what, crash: true} }

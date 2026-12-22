@@ -410,6 +410,11 @@ type Diagnostic struct {
 }
 ```
 
+A crash of GitLab (a Ruby error nothing rescues: `INC022`, `INC027`, `YAML011`) is the
+exception in every stage: pipeline creation then has its catch-all error alone, so `List`
+takes back what it had recorded in the GitLab view. The CI Lint has no result there, so in
+lint mode `List` records the crash as `TOOL001`.
+
 `Certain` makes incomplete analysis honest. GitLab stops at the first fatal error in stages
 1–4, so an error found *after* a part we could not process might not be the error GitLab
 reports. Diagnostics after the first unsupported point are reported, but marked uncertain.

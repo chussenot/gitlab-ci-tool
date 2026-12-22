@@ -34,6 +34,13 @@ The GitLab view SHALL hold exactly the diagnostics GitLab would report, with Git
 - **WHEN** an include is missing and a job extends an unknown base
 - **THEN** the GitLab view holds only the include error, and the extends error is in the extended view
 
+### Requirement: A crash of GitLab is its only error
+Where GitLab itself raises a Ruby error that nothing rescues, in any stage, the GitLab view in `pipeline` mode SHALL hold pipeline creation's catch-all error alone, `Undefined error (<correlation id>)` with 26 zeros as the id, and the extended view SHALL say that GitLab crashes and name the Ruby error. In `lint` mode, where the CI Lint returns no result, and where the crash is not certain, it SHALL be a `TOOL001` diagnostic.
+
+#### Scenario: Tags of two encodings
+- **WHEN** a job has `tags: [!!binary "w6k=", é]` and another job has an invalid `when`
+- **THEN** the GitLab view holds the catch-all error alone, the extended view names `Encoding::CompatibilityError`, and `check` exits 1; with `--mode lint` it exits 2 (fixture `keywords/binary-tags-raise`)
+
 ### Requirement: The extended view adds what GitLab hides
 The extended view SHALL hold every diagnostic, including those found after GitLab would have stopped, with the tool's message, original case, sequence indexes, source positions, the include chain and related definitions, de-duplicated.
 

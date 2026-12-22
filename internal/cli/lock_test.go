@@ -457,6 +457,35 @@ func TestLockUnresolvedKeepsPins(t *testing.T) {
 	}
 }
 
+// TestLockCrashKeepsPins: lock on a remote URL GitLab crashes on requests
+// nothing, exits 1 and keeps the lockfile and the store.
+func TestLockCrashKeepsPins(t *testing.T) {
+	dir := writeCI(t, "include: https://example.com/ci.yml\n")
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock --allow-network:\n%s", transcript(got))
+	}
+	name := filepath.Join(dir, lock.FileName)
+	pinned, objs := readFile(t, name), storeObjects(t, dir)
+	ci := "include: ['https://example.com/a b.yml', 'https://example.com/ci.yml']\n"
+	if err := os.WriteFile(filepath.Join(dir, ".gitlab-ci.yml"), []byte(ci), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	net := &countingTransport{}
+	for _, args := range [][]string{{"lock"}, {"lock", "--allow-network"}, {"lock", "--allow-network", "--update"}} {
+		got := runEnv(t, dir, Env{Version: "test", Transport: net}, args...)
+		if out := got.stdout + got.stderr; got.code != 1 || !strings.Contains(out, "INC027") || !strings.Contains(out, "GitLab itself crashes here (URI::InvalidURIError)") ||
+			!strings.Contains(out, "not written: the configuration has an error; the existing entries and store objects are kept") {
+			t.Errorf("%v: want exit 1, INC027 and not written:\n%s", args, transcript(got))
+		}
+	}
+	if n := net.n.Load(); n != 0 {
+		t.Errorf("%d requests", n)
+	}
+	if readFile(t, name) != pinned || !slices.Equal(storeObjects(t, dir), objs) {
+		t.Errorf("the lockfile or the store changed:\n%s", readFile(t, name))
+	}
+}
+
 // TestServerFQDNVariable: CI_SERVER_FQDN is the context's server_fqdn in a
 // component address, unless the context sets the variable; without a
 // server_fqdn it is an unset variable.

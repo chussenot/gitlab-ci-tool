@@ -127,7 +127,7 @@ Every composed value SHALL be either the merged tree node it came from or a new 
 - **THEN** its composed image is `{name: alpine}` with a `normalize` derivation whose input is the `alpine` node
 
 ### Requirement: Unimplemented keywords and checks produce TOOL diagnostics
-A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
+A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception, save the crash of `YAML011`) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
 
 #### Scenario: Slice-3 keyword in a job
 - **WHEN** job `a` has `release: x` and `stage: 1`

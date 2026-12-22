@@ -18,7 +18,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -77,9 +76,6 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 // told, "" when it can.
 func (p *processor) unreproducible(f *file) (feature, msg string) {
 	feature = "include." + f.kind.String()
-	if f.loc.raises {
-		return "yaml.tags", fmt.Sprintf("%s: GitLab raises on a non-ASCII !!binary location expanded with other non-ASCII text", f.shown)
-	}
 	keys := []string{f.kind.String()}
 	if f.kind == source.KindProject {
 		keys = append(keys, "file", "ref")
@@ -318,9 +314,6 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
-// maxURLLength is the longest URL Gitlab::Patch::Uri lets URI.parse read.
-const maxURLLength = 15_000
-
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
 // presence check. cache: has no effect offline.
@@ -329,20 +322,18 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
 			WithMessagef("%s: cache: has no effect offline: the locked body is read; gitlab-ci-tool lock --update fetches it again", f.shown))
 	}
-	if utf8.RuneCountInString(f.location) > maxURLLength {
-		f.status = EdgeUnsupported
-		p.unsupported("include.remote", f.loc, fmt.Sprintf("a remote URL of more than %d characters is not checked: GitLab raises \"URI is too long\", and pipeline creation fails with its catch-all error", maxURLLength))
-		return nil, false
-	}
 	refuse := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab))
 		return nil, false
 	}
 	switch u := readRemoteURL(f.location); {
-	case u.raises:
-		f.status = EdgeUnsupported
+	case u.raises != "":
 		// The URL is not shown: it may hold a masked value literally (literalRefused).
-		p.unsupported("include.remote", f.loc, "a remote URL that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray % or bracket, ...), or has no slash after http: or https:, is not checked: GitLab's HTTP client raises, and pipeline creation fails with its catch-all error")
+		what := fmt.Sprintf("a remote URL of more than %d characters, or that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray %% or bracket, ...)", maxURLLength)
+		if u.raises == noRequestPath {
+			what = "a remote URL with no slash after its scheme"
+		}
+		p.fileCrash(diag.INCRemoteURI, f, lvl, u.raises, what)
 		return nil, false
 	case u.scheme:
 		// shortcut: GitLab waits 3 seconds over the attempts, so some ten such includes reach its

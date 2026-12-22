@@ -52,32 +52,37 @@ func TestNotLocked(t *testing.T) {
 }
 
 // TestRemoteURLTooLong: URI.parse reads a URL of 15,000 characters; one more is
-// not requested from the lockfile, and the include is not checked.
+// not requested from the lockfile, and GitLab crashes on it.
 func TestRemoteURLTooLong(t *testing.T) {
-	for n, want := range map[int]diag.Code{15_000: diag.SRCNotLocked, 15_001: diag.TOOLUnsupported} {
+	for n, want := range map[int]diag.Code{15_000: diag.SRCNotLocked, 15_001: diag.INCRemoteURI} {
 		url := "https://example.com/"
 		url += strings.Repeat("a", n-len(url)-len(".yml")) + ".yml"
 		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + url + "\njob: {script: x}\n"})
 		var got []diag.Code
 		for _, d := range res.Diags.All() {
-			if d.Code == diag.SRCNotLocked || d.Code == diag.TOOLUnsupported {
+			if d.Code == diag.SRCNotLocked || d.Code == diag.INCRemoteURI {
 				got = append(got, d.Code)
 			}
 		}
-		if !slices.Equal(got, []diag.Code{want}) || res.Complete {
+		if !slices.Equal(got, []diag.Code{want}) || res.Complete != (want == diag.INCRemoteURI) {
 			t.Errorf("%d characters: %v, complete %v, want %s", n, got, res.Complete, want)
 		}
 	}
 }
 
 // TestRemoteURLNotParsed: a URL URI.parse refuses is not requested from the
-// lockfile either, in both forms of an include.
+// lockfile either, in both forms of an include. GitLab crashes: pipeline
+// creation has its catch-all error alone, the CI Lint no result.
 func TestRemoteURLNotParsed(t *testing.T) {
 	for _, include := range []string{"https://example.com/my build.yml", "{remote: 'https://example.com/%zz.yml'}", "{remote: ' https://example.com/a.yml'}"} {
 		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\njob: {script: x}\n"})
+		if got := gitlabErrors(res.Diags); !slices.Equal(got, []string{"Undefined error (00000000000000000000000000)"}) || res.Root != nil || !res.Complete {
+			t.Errorf("%s: GitLab view %q, root %v, complete %v\n%s", include, got, res.Root, res.Complete, dumpDiags(res.Diags))
+		}
+		res = run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\njob: {script: x}\n"}, lint)
 		all := res.Diags.All()
-		if len(all) != 1 || all[0].Code != diag.TOOLUnsupported || res.Complete {
-			t.Errorf("%s: complete %v\n%s", include, res.Complete, dumpDiags(res.Diags))
+		if len(all) != 1 || all[0].Code != diag.TOOLUnsupported || all[0].Feature != "include.remote" || res.Complete {
+			t.Errorf("%s: lint: complete %v\n%s", include, res.Complete, dumpDiags(res.Diags))
 		}
 	}
 }
