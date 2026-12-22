@@ -1,0 +1,28 @@
+# The Ruby unit tests of the oracle tools (tools/oracle/test/), on a pull request that
+# touches them. No GitLab container and no checkout of GitLab: oracle-tier2.yml does that.
+name: oracle-test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/oracle/**
+      - .github/workflows/oracle-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The default Ruby of the pin, as tools/oracle/Dockerfile pins it (the spec miner needs
+    # 3.3 or later; the runner's own Ruby is older).
+    container: ruby:3.3.14-slim-bookworm@sha256:744c94e7385039298982293fbca6c837213440f3e9e684bd7449c37feafbfa82
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Unit tests
+        run: |
+          ruby tools/oracle/test/tier2_test.rb
+          ruby tools/oracle/test/txtar_test.rb
+          ruby tools/oracle/test/minispec_test.rb
