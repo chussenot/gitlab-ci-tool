@@ -45,7 +45,7 @@ module Tier2DryRun
       'kubernetes' => !!context.kubernetes_active,
       # Without this flag of the instance, no cluster is ever active.
       'flags' => kase.feature_flags.merge(context.kubernetes_active ? { 'certificate_based_clusters' => true } : {}),
-      'variables' => ORIGINS.to_h { |origin| [origin, context.variables_of(origin)] },
+      'variables' => ORIGINS.to_h { |origin| [origin, context.variables_of(origin)] }.merge('pipeline' => context.pipeline_variables),
       'merge_request' => context.merge_request
     }
     # In the path, so that a changed case gets a new project and an unchanged one its old project.

@@ -77,7 +77,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (56 of 58 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (56 of 63 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
@@ -168,7 +168,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Not implemented | slice 5 |
 | `expr` | `rules:if` expression language | Partial (167 of 177 cases pass) | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 31 cases pass) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 42 cases pass) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (1 of 7 cases pass) | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (2 of 6 cases pass) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |

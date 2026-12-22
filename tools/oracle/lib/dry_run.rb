@@ -39,7 +39,7 @@ module OracleBorrow
 end
 
 module OracleDryRun
-  STEPS = %w[Build Validate::Repository Config::Content Config::Process EvaluateWorkflowRules Seed Populate
+  STEPS = %w[Build Validate::Repository Build::Associations Config::Content Config::Process EvaluateWorkflowRules Seed Populate
              PopulateMetadata StopDryRun].freeze
   # The outcomes of the recording; another failure reason is one no case should meet.
   OUTCOMES = %w[created filtered_by_workflow_rules filtered_by_rules config_error].freeze
@@ -302,7 +302,9 @@ module OracleDryRun
     def milestone = nil
     def description = nil
     def squash_on_merge? = false
-    def merge_request_diff_for(*, **) = Diff.new(1, diff_base_sha, diff_head_sha)
+    # GitLab looks among the diffs that are not empty (MergeRequestDiff.viewable).
+    # shortcut: changes the case does not give are taken for some; give changed_paths to say there are none.
+    def merge_request_diff_for(*, **) = (Diff.new(1, diff_base_sha, diff_head_sha) unless project.context.changed_paths == [])
     def diff_base_sha = project.commit(target_branch).id
     def diff_head_sha = OracleFake::SHA
     # merge_request_diff.modified_paths: the diff's files.
@@ -329,6 +331,9 @@ module OracleDryRun
     def protected? = !!protected
     def stage_name = nil
     def runnable? = true
+    # Delegated to `has_one :trigger, through: :pipeline`, which is nil for a build that is not saved:
+    # workflow:rules, the only reader here, see no token (calibrated).
+    def trigger_short_token = nil
     def dependency_variables = []
     def expanded_environment_name = nil
     def rules_parse_failure? = failure_reason.to_s == 'rules_parse_failure'
@@ -343,13 +348,15 @@ module OracleDryRun
       attr_accessor :project, :sha, :ref, :before_sha, :source_sha, :target_sha, :tag, :trigger, :user,
         :pipeline_schedule, :merge_request, :external_pull_request, :locked, :protected, :stages, :ci_ref,
         :config_source, :config_metadata, :iid, :id, :created_at, :partition_id, :failure_reason, :status,
-        :pipeline_metadata, :variables, :source_pipeline
+        :pipeline_metadata, :pipeline_artifacts_pipeline_variables, :source_pipeline
       attr_reader :source
 
       def source=(value)
         @source = value.to_s
       end
     end
+    # The file GitLab keeps a pipeline's variables in.
+    Artifact = Struct.new(:file)
     Metadata = Struct.new(:project, :name, :auto_cancel_on_new_commit, :auto_cancel_on_job_failure) do
       def assign_attributes(attrs) = attrs.each { |k, v| self[k] = v }
       def valid? = true
@@ -377,6 +384,7 @@ module OracleDryRun
     def readonly? = true
     def persisted? = false
     def project_id = project.id
+    def project_full_path = project.full_path
     def merge_request_id = merge_request&.id
     def external_pull_request_id = nil
     def trigger_id = trigger && 1
@@ -387,6 +395,13 @@ module OracleDryRun
     def name = pipeline_metadata&.name
     def build_pipeline_metadata(project:) = self.pipeline_metadata = Metadata.new(project)
     def commit = project.commit(sha)
+    def variables = @variables ||= read_variables_from_pipeline_artifact || []
+
+    def build_pipeline_artifacts_pipeline_variables(file:, **)
+      stored = file.fetch('tempfile')
+      stored.define_singleton_method(:stored_file_missing?) { false }
+      self.pipeline_artifacts_pipeline_variables = Artifact.new(stored)
+    end
     def git_author_login = nil
     # shortcut: the merge request of the context is the only open one, let CI_OPEN_MERGE_REQUESTS in
     # `variables` say it when a case needs a push to a branch that has one.
@@ -398,7 +413,7 @@ module OracleDryRun
       :merge_request_diff, :merge_request_diff_sha, :only_workload_variables?, :push_details, :git_ref, :branch_updated?,
       :changed_paths, :modified_paths, :modified_paths_since, :all_worktree_paths, :top_level_worktree_paths,
       :git_commit_message, :git_commit_title, :git_commit_full_title, :git_commit_description, :git_commit_timestamp,
-      :git_author_full_text, :protected_for_merge_request?, :default_branch?, :has_kubernetes_active?, :freeze_period?)
+      :git_author_full_text, :read_variables_from_pipeline_artifact, :protected_for_merge_request?, :default_branch?, :has_kubernetes_active?, :freeze_period?)
   end
 
   # --- GitLab's constants, once ----------------------------------------------------------
@@ -450,6 +465,20 @@ module OracleDryRun
     replace('Ci::InstanceVariable', Class.new do
       define_singleton_method(:unscoped) { OpenStruct.new(all: rows.call('instance')) }
       define_singleton_method(:fetch_memory_cache) { |_key, &block| block.call }
+    end)
+    replace('Ci::PipelineArtifact', Module.new do
+      const_set(:DEFAULT_FILE_NAMES, { pipeline_variables: 'pipeline_variables.json' })
+      const_set(:FILE_SIZE_LIMIT, OracleStubs.git_constant('app/models/ci/pipeline_artifact.rb', 'FILE_SIZE_LIMIT'))
+    end)
+    require File.join(OracleBoot.gitlab_dir, 'app/models/concerns/enums/ci/variable.rb')
+    # GitLab's own model of a pipeline variable: its columns are in a file, not in a table.
+    Object.const_set(:GlobalID, Module.new { const_set(:Identification, Module.new) }) unless defined?(::GlobalID)
+    OracleStubs.replace_autoloaded_constant(Ci, :PipelineVariableItem)
+    require File.join(OracleBoot.gitlab_dir, 'app/models/ci/pipeline_variable_item.rb')
+    trigger = 'app/services/ci/pipeline_trigger_service.rb'
+    replace('Ci::PipelineTriggerService', Class.new do
+      %w[PAYLOAD_VARIABLE_KEY REQUEST_BODY_VARIABLE_KEY].each { |name| const_set(name, OracleStubs.git_constant(trigger, name)) }
+      OracleBorrow.defs(self, trigger, :'self.generated_variable_keys', :'self.request_body_variable_enabled?')
     end)
     OracleBorrow.defs(Ci::InstanceVariable.singleton_class, 'app/models/ci/instance_variable.rb', :all_cached,
       :unprotected_cached, :cached_data)
@@ -528,7 +557,6 @@ module OracleDryRun
     # Without this flag of the instance, no cluster is ever active.
     OracleStubs::STATE.flag_overrides['certificate_based_clusters'] = true if context.kubernetes_active
     pipeline = Pipeline.new
-    pipeline.variables = context.variables_of('pipeline').map { |v| Row.new(v) }
     command = command(project, context)
     with_pipeline_model do
       steps = STEPS.map { |s| Gitlab::Ci::Pipeline::Chain.const_get(s, false) }
@@ -540,6 +568,8 @@ module OracleDryRun
 
   def command(project, context)
     mr = MergeRequest.new(project, context.merge_request) if context.merge_request
+    variables = context.pipeline_variables
+    check_generated(context, project, variables)
     scheduled = context.variables_of('schedule').map { |v| Row.new(v) }
     Gitlab::Ci::Pipeline::Chain::Command.new(
       source: context.source.to_sym, project: project,
@@ -548,6 +578,9 @@ module OracleDryRun
       # :unknown gets one too: reading the changes then raises.
       before_sha: (OracleFake::BEFORE_SHA unless mr || context.changed_paths.nil?),
       dry_run: true, ignore_skip_ci: true, inputs: context.inputs,
+      variables_attributes: variables.map do |v|
+        { key: v['key'], value: v['value'], variable_type: v['file'] ? 'file' : 'env_var', raw: !!v['raw'] }
+      end,
       trigger: (Struct.new(:trigger_short_token).new('abcd') if context.source == 'trigger'),
       schedule: (Struct.new(:description, :job_variables).new('A schedule', scheduled) if context.source == 'schedule')
     )
@@ -561,6 +594,20 @@ module OracleDryRun
     replace('Ci::Pipeline', other)
   end
 
+  # A variable the trigger API may add, which only the request decides.
+  def check_generated(context, project, variables)
+    return unless OracleContext::TRIGGER_API.include?(context.source)
+
+    missing = Ci::PipelineTriggerService.generated_variable_keys(project) - context.not_set - variables.map { |v| v['key'] }
+    return if missing.empty?
+
+    raise OracleContext::Refused, "field variables: the trigger API may set #{missing.join(', ')}: give it, or null, with the origin pipeline"
+  end
+
+  # The files that set the predefined variables: a name none of them holds is not one.
+  PREDEFINED = %w[app/models/project.rb app/models/merge_request.rb app/models/project_auto_devops.rb app/models/ci/external_pull_request.rb
+                  lib/gitlab/ci/variables/builder.rb lib/gitlab/ci/variables/builder/pipeline.rb].freeze
+
   # GitLab computes the predefined variables, so an entry that says otherwise is not a context
   # this pipeline is in.
   def check_predefined(context, project, pipeline)
@@ -569,6 +616,9 @@ module OracleDryRun
                     .concat(builder.send(:pipeline_variables_builder).predefined_variables)
                     .concat(builder.user_variables(pipeline.user))
     context.variables_of('predefined').each do |entry|
+      if PREDEFINED.none? { |file| OracleStubs.git_file(file).include?("'#{entry['key']}'") }
+        raise OracleContext::Refused, "field variables: #{entry['key']} is not a predefined variable"
+      end
       value = actual[entry['key']]&.value
       next if value == entry['value']
 
