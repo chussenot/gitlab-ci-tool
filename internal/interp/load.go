@@ -28,6 +28,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -99,8 +100,8 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 	res := interpolate(hdr, content, args, prof)
 	switch {
 	case res.tool != nil:
-		d := diag.Unsupported(res.tool.feature, prov.StageLoaded, prov.Path{}, res.tool.span).
-			WithMessage(fmt.Sprintf("%s is not checked (unsupported feature %s): the file is not loaded and the analysis is incomplete from here", res.tool.what, res.tool.feature))
+		d := diag.Unsupported(res.tool.Feature, prov.StageLoaded, prov.Path{}, res.tool.Span).
+			WithMessage(fmt.Sprintf("%s is not checked (unsupported feature %s): the file is not loaded and the analysis is incomplete from here", res.tool.What, res.tool.Feature))
 		return nil, append(ds, d.WithSeverity(diag.SeverityError))
 	case len(res.tools) > 0:
 		return nil, append(ds, res.tools...)
@@ -112,6 +113,13 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 	}
 	return res.root, ds
 }
+
+// failure is one GitLab error message of interpolation; unsure is a point the
+// tool cannot decide: the file is not checked.
+type (
+	failure = inputs.Failure
+	unsure  = inputs.Unsure
+)
 
 // result is what Interpolator#interpolate! leaves.
 type result struct {
@@ -132,15 +140,15 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		// unprefixed error before loading: not reproduced.
 		if spec, ok := hdr.Get("spec"); ok && isKind(spec, tree.KindMap) {
 			if _, ok := spec.Get("include"); ok {
-				return result{tool: &unsure{"include.component", "spec:include in a component", spanOf(spec)}}
+				return result{tool: &unsure{Feature: "include.component", What: "spec:include in a component", Span: spanOf(spec)}}
 			}
 		}
 	}
 	if args != nil && !isKind(args, tree.KindMap) {
-		return result{errs: []failure{{code: diag.INPInputsNotHash, text: "Given inputs must be a hash", span: spanOf(args)}}}
+		return result{errs: []failure{{Code: diag.INPInputsNotHash, Text: "Given inputs must be a hash", Span: spanOf(args)}}}
 	}
 	if args != nil && args.Len() > 0 && hdr == nil {
-		return result{errs: []failure{{code: diag.INPInputsWithoutHeader, text: "Given inputs not defined in the `spec` section of the included configuration file", span: spanOf(args)}}}
+		return result{errs: []failure{{Code: diag.INPInputsWithoutHeader, Text: "Given inputs not defined in the `spec` section of the included configuration file", Span: spanOf(args)}}}
 	}
 	if hdr == nil {
 		return result{root: content}
@@ -154,10 +162,10 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	}
 	at := spanOf(hdr)
 	if prof.FeatureFlag("ci_limit_interpolated_config_size") {
-		return result{tool: &unsure{"interp.limits", "interpolation with feature flag ci_limit_interpolated_config_size on", at}}
+		return result{tool: &unsure{Feature: "interp.limits", What: "interpolation with feature flag ci_limit_interpolated_config_size on", Span: at}}
 	}
 	if prof.FeatureFlag("ci_validate_spec_input_rules") && hasRules(h.inputs) {
-		return result{tool: &unsure{"inputs.defaults", "input rules with feature flag ci_validate_spec_input_rules on", at}}
+		return result{tool: &unsure{Feature: "inputs.defaults", What: "input rules with feature flag ci_validate_spec_input_rules on", Span: at}}
 	}
 	// Interpolator#spec, run by #inputs: an IncludeError is the first error
 	// and the inputs are then {}.
@@ -165,32 +173,32 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if h.include != nil {
 		spec, _ := hdr.Get("spec")
 		if inc == nil {
-			return result{tool: &unsure{"spec.include", "spec:include outside an include context", spanOf(h.include)}}
+			return result{tool: &unsure{Feature: "spec.include", What: "spec:include outside an include context", Span: spanOf(h.include)}}
 		}
 		hr := inc(spec)
 		switch {
 		case hr.Unsure && hr.Cause != nil:
 			return result{tools: []diag.Diagnostic{*hr.Cause}}
 		case hr.Unsure:
-			return result{tool: &unsure{"spec.include", "spec:include of a file the tool does not resolve", spanOf(h.include)}}
+			return result{tool: &unsure{Feature: "spec.include", What: "spec:include of a file the tool does not resolve", Span: spanOf(h.include)}}
 		case hr.Err != "":
-			specInputs, specErrs = nil, []failure{{code: hr.Code, text: hr.Err, span: spanOf(h.include)}}
+			specInputs, specErrs = nil, []failure{{Code: hr.Code, Text: hr.Err, Span: spanOf(h.include)}}
 		default:
 			specInputs = hr.Inputs
 		}
 	}
 	ruby34 := prof.RubyAtLeast("3.4")
-	in, err := newInputs(specInputs, args, ruby34)
+	in, err := inputs.New(specInputs, args, ruby34)
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	if prof.FeatureFlag("ci_inputs_default_interpolation") && !in.orderIrrelevant() {
-		return result{tool: &unsure{"inputs.defaults", "inputs whose defaults or rules depend on each other in a cycle or through an `if`, with feature flag ci_inputs_default_interpolation on", at}}
+	if prof.FeatureFlag("ci_inputs_default_interpolation") && !in.OrderIrrelevant(defaultInputNames) {
+		return result{tool: &unsure{Feature: "inputs.defaults", What: "inputs whose defaults or rules depend on each other in a cycle or through an `if`, with feature flag ci_inputs_default_interpolation on", Span: at}}
 	}
-	if specErrs = append(specErrs, in.errors()...); len(specErrs) > 0 {
+	if specErrs = append(specErrs, in.Errors()...); len(specErrs) > 0 {
 		return result{errs: specErrs}
 	}
-	values, err := in.values(tree.Meta{Span: hdr.Span(), Deriv: hdr.Derivation()})
+	values, err := in.Values(tree.Meta{Span: hdr.Span(), Deriv: hdr.Derivation()})
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
@@ -207,7 +215,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 
 // asUnsure is the point an inputs error names (every one is an *unsure).
 func asUnsure(err error) *unsure {
-	u := &unsure{feature: "inputs.types", what: err.Error()}
+	u := &unsure{Feature: "inputs.types", What: err.Error()}
 	errors.As(err, &u)
 	return u
 }
@@ -233,15 +241,15 @@ func hasRules(inputs *tree.Node) bool {
 func failureDiags(fs []failure) []diag.Diagnostic {
 	texts := make([]string, 0, 3)
 	for _, f := range fs[:min(3, len(fs))] {
-		texts = append(texts, f.text)
+		texts = append(texts, f.Text)
 	}
 	out := make([]diag.Diagnostic, len(fs))
 	for i, f := range fs {
-		d := diag.New(f.code, prov.Path{}, f.span).WithMessage(f.text)
+		d := diag.New(f.Code, prov.Path{}, f.Span).WithMessage(f.Text)
 		if i == 0 {
 			d = d.WithGitLab(strings.Join(texts, ", "))
 		}
-		d.Certain = !f.uncertain
+		d.Certain = !f.Uncertain
 		out[i] = d
 	}
 	return out

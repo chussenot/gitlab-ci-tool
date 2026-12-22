@@ -70,7 +70,7 @@ entries:
       - path: lib/gitlab/ci/config/header/includes.rb
       - path: lib/gitlab/ci/config/header/include.rb
       - path: lib/gitlab/ci/config/entry/base_input.rb
-  - go: internal/interp/inputs.go
+  - go: internal/inputs/inputs.go
     note: "Ci::Inputs::Builder and the four input types; a rule with an `if:` is reported unsupported"
     upstream:
       - path: lib/ci/inputs/builder.rb
@@ -81,7 +81,7 @@ entries:
       - path: lib/ci/inputs/array_input.rb
       - path: lib/ci/inputs/rules_evaluator.rb
       - path: lib/gitlab/ci/config/interpolation/inputs.rb
-  - go: internal/interp/coerce.go
+  - go: internal/inputs/coerce.go
     note: "BaseInput#coerced_value's Gitlab::Json.parse (Oj in :rails mode) for the inputs it reproduces exactly; Oj's lenient forms and long decimals are reported unsupported"
     upstream:
       - path: lib/ci/inputs/base_input.rb

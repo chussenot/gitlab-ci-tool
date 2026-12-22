@@ -19,6 +19,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -26,9 +27,6 @@ import (
 
 // maxInputOptions is BaseInput::ALLOWED_OPTIONS_LIMIT.
 const maxInputOptions = 50
-
-// inputTypes is Ci::Inputs::Builder.input_types.
-var inputTypes = []string{"array", "boolean", "number", "string"}
 
 // headerRoot is Header::Root.
 var headerRoot = &entry.Def{
@@ -126,7 +124,7 @@ var headerInput = &entry.Def{
 		entry.Validates("key", entry.Alphanumeric()),
 		entry.Validates("input_description", entry.Alphanumeric()).AllowNil(),
 		entry.Validates("input_regex", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("input_type", entry.AllowedValues(inputTypes...)).AllowNil(),
+		entry.Validates("input_type", entry.AllowedValues(inputs.Types...)).AllowNil(),
 		entry.Validates("input_options", entry.Type(entry.ClassArray)).AllowNil(),
 		entry.Validate(func(v *entry.V) {
 			o := v.Attr("input_options")
@@ -197,7 +195,7 @@ var headerInputRule = &entry.Def{
 				defaults = dflt.ItemSlice()
 			}
 			ruby34 := v.Node().Profile().RubyAtLeast("3.4")
-			for _, d := range arrayMinus(defaults, options.ItemSlice()) {
+			for _, d := range inputs.ArrayMinus(defaults, options.ItemSlice()) {
 				s, _ := inspect.ToS(d, ruby34)
 				v.Add("base", fmt.Sprintf("default '%s' must be one of the options", s))
 			}
@@ -255,7 +253,7 @@ func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 		if underRules(d.Path) {
 			text = rewriteRuleError(text)
 		}
-		h.errs = append(h.errs, failure{code: diag.INPHeader, text: text, span: d.Span, uncertain: !d.Certain})
+		h.errs = append(h.errs, failure{Code: diag.INPHeader, Text: text, Span: d.Span, Uncertain: !d.Certain})
 	}
 	for _, d := range res.Tools {
 		h.tools = append(h.tools, d.WithStage(prov.StageLoaded).WithSeverity(diag.SeverityError))
@@ -296,21 +294,12 @@ func truthy(n *tree.Node) bool {
 	return !ok || b
 }
 
-// arrayMinus is Ruby's Array#-: the items of a not eql? to any item of b,
-// duplicates kept, in order.
-func arrayMinus(a, b []*tree.Node) []*tree.Node {
-	var out []*tree.Node
-	for _, x := range a {
-		found := false
-		for _, y := range b {
-			if tree.Equal(x, y) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			out = append(out, x)
-		}
+func spanOf(n *tree.Node) *prov.Span {
+	if n == nil {
+		return nil
 	}
-	return out
+	if s := n.Span(); s.IsValid() {
+		return &s
+	}
+	return nil
 }

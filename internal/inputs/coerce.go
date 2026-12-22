@@ -1,7 +1,7 @@
 // Upstream: lib/ci/inputs/base_input.rb
 // Upstream: gems/gitlab-utils/lib/gitlab/json.rb
 
-package interp
+package inputs
 
 import (
 	"encoding/json"
@@ -20,7 +20,7 @@ import (
 // errUnsure is a coercion the tool cannot decide: what Oj (in :rails mode)
 // returns differs from strict JSON in ways not reproduced (leading zeros,
 // NaN, comments, BigDecimal for long decimals).
-var errUnsure = errors.New("interp: JSON coercion not reproduced")
+var errUnsure = errors.New("inputs: JSON coercion not reproduced")
 
 // maxCertainDigits is the most significant digits of a decimal Oj is known
 // to load as a Float; it loads longer ones as BigDecimal (bigdecimal_load:
@@ -91,7 +91,7 @@ func sigDigits(m string) int {
 
 // errNotJSON is a string Oj rejects: Gitlab::Json.parse raises
 // JSON::ParserError.
-var errNotJSON = errors.New("interp: not JSON")
+var errNotJSON = errors.New("inputs: not JSON")
 
 // lenientWords start the words Oj reads as a literal (true, false, null, and
 // NaN and Infinity, in any case): a text starting with one is not decided.

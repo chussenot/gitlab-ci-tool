@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -86,7 +87,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 	}
 	t.visited++
 	if t.visited > maxNodes {
-		t.cfgErrs = append(t.cfgErrs, failure{code: diag.INPConfigTooLarge, text: "config too large", span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -107,7 +108,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 			if ni != it && isString(it) && isKind(ni, tree.KindSeq) {
 				// An array value spliced: each item is the interpolation's.
 				for _, x := range ni.ItemSlice() {
-					items = append(items, retarget(x, tree.Meta{Span: ni.Span(), Tag: x.Tag(), Style: x.Style(), Deriv: ni.Derivation()}))
+					items = append(items, inputs.Retarget(x, tree.Meta{Span: ni.Span(), Tag: x.Tag(), Style: x.Style(), Deriv: ni.Derivation()}))
 				}
 			} else {
 				items = append(items, ni)
@@ -122,7 +123,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 		// out a String.
 		t.visited++
 		if t.visited > maxNodes {
-			t.cfgErrs = append(t.cfgErrs, failure{code: diag.INPConfigTooLarge, text: "config too large", span: spanOf(n)})
+			t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
@@ -188,7 +189,7 @@ func isString(n *tree.Node) bool {
 // str is the String case of recursive_replace and Template's block on it.
 func (t *template) str(n *tree.Node, s string) *tree.Node {
 	if len(s) > maxNodeSize {
-		t.cfgErrs = append(t.cfgErrs, failure{code: diag.INPNodeTooLarge, text: "config node too large", span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPNodeTooLarge, Text: "config node too large", Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -215,7 +216,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 			t.order = append(t.order, b)
 		}
 		if len(t.blocks) > t.limit {
-			t.errs = append(t.errs, failure{code: diag.INPTooManyBlocks, text: "too many interpolation blocks", span: spanOf(n)})
+			t.errs = append(t.errs, failure{Code: diag.INPTooManyBlocks, Text: "too many interpolation blocks", Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
@@ -234,7 +235,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 	}
 	if len(blocks) == 1 && len(s) == len(blocks[0].text) {
 		v := blocks[0].value
-		return retarget(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
+		return inputs.Retarget(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
 	}
 	var out strings.Builder
 	pos := 0
@@ -296,7 +297,7 @@ func containsString(list []string, s string) bool {
 
 func (t *template) unsure(feature, what string, at *tree.Node) {
 	if t.tool == nil {
-		t.tool = &unsure{feature, what, spanOf(at)}
+		t.tool = &unsure{Feature: feature, What: what, Span: spanOf(at)}
 	}
 	t.stop = true
 }
@@ -305,7 +306,7 @@ func (t *template) unsure(feature, what string, at *tree.Node) {
 func (t *template) newBlock(text, data string, at *tree.Node) *block {
 	b := &block{text: text}
 	fail := func(code diag.Code, msg string) {
-		b.errs = append(b.errs, failure{code: code, text: msg, span: spanOf(at)})
+		b.errs = append(b.errs, failure{Code: code, Text: msg, Span: spanOf(at)})
 	}
 	parts := splitPipes(data)
 	if len(parts) == 0 {
@@ -485,4 +486,24 @@ func (t *template) indexed(memo *tree.Node, seg, content string, a *accessed, ba
 		cur = cur.Item(int(i.Int64()))
 	}
 	return cur
+}
+
+// defaultInputNames is Template.input_names: the inputs the blocks of a
+// String read, an indexed access reading its array.
+func defaultInputNames(v *tree.Node) []string {
+	s, ok := v.Str()
+	if !ok || !strings.Contains(s, "$[[") {
+		return nil
+	}
+	var out []string
+	for _, m := range blockRE.FindAllStringSubmatch(s, -1) {
+		data, _, _ := strings.Cut(m[1], "|")
+		parts := strings.SplitN(strings.TrimSpace(data), ".", 3)
+		if len(parts) < 2 || parts[0] != "inputs" {
+			continue
+		}
+		name, _, _ := strings.Cut(parts[1], "[")
+		out = append(out, name)
+	}
+	return out
 }
