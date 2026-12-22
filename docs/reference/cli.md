@@ -297,6 +297,7 @@ bundle, provided the catalog has no higher match. The list has no filter by proj
 | VERSION is `~latest` or partial, and the project is not public or the address uses an old path of it | The list omits such a project's bundles, which GitLab still reads |
 | VERSION is `~latest` or partial, and the instance does not serve the bundle list, or the list does not end within 300 pages | The bundled versions are unknown |
 | VERSION is an exact version that the bundled components API does not serve | GitLab may read the bundle or the project |
+| VERSION is `~latest` or partial, no bundle settles it, and the highest match in the catalog is published with and without a `v` (`5.0.0` and `v5.0.0`), on one commit or two. This holds for every catalog component, GitLab-maintained or not | GitLab does not define which of the two it takes, and `component.version` differs between them. An exact version is locked |
 | The instance lists the version but does not serve its content, or serves a bundle in another format or with another digest | The content is unknown |
 | The bundled component includes other files (`include: local`) and the token's user cannot read the same files in the project at the bundle's commit | The lockfile pins those files as files of the project |
 
