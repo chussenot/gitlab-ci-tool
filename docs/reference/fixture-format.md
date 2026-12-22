@@ -63,7 +63,13 @@ Integer never equals a Float, so `1` and `1.0` differ; two Floats compare by val
 
 Values JSON cannot carry are tagged objects with a single key: `{"$sym": "name"}` for a
 Ruby Symbol, `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` for a binary
-string, `{"$bigint": "<digits>"}` for an integer beyond 64 bits.
+string, `{"$bigint": "<digits>"}` for an integer beyond 64 bits. A key that is a non-ASCII
+binary string (`!!binary`) is written `$bytes:<base64>`: in Ruby it is another key than the
+UTF-8 one with the same bytes, and a hash can hold both.
+
+A `!reference` left unresolved in include metadata (`extra`) is written as the CI Lint API
+prints GitLab's object, not as a tag: `{"data": {"tag": "!reference", "style": 1, "seq":
+[".a", "b"], "scalar": null, "map": {}}}`.
 
 Strings are recorded as GitLab produced them, with one normalisation: the address in a
 Ruby object's default `inspect` (`#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f…>`,

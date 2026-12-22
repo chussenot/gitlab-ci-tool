@@ -23,8 +23,10 @@ import (
 // The output is indented by two spaces with a trailing newline, like
 // JSON.pretty_generate, and parses with compat.ParseValue. A user map whose
 // only key is "$sym", "$float", "$bytes" or "$bigint" is indistinguishable
-// from a tag; the oracle has the same ambiguity. A collection key is written
-// as the profile's Ruby inspects it.
+// from a tag; the oracle has the same ambiguity. A non-ASCII binary key is
+// "$bytes:<base64>": the text would be another key's. A !reference left in
+// include metadata is what the API prints, {"data": {"tag": "!reference", …}}.
+// A collection key is written as the profile's Ruby inspects it.
 func MergedJSON(root *tree.Node, prof gitlabversion.Profile) ([]byte, error) {
 	if root == nil {
 		return nil, ErrUnrepresentable
@@ -97,6 +99,11 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		} else {
 			sb.WriteString(`{"$bytes": "` + base64.StdEncoding.EncodeToString(b) + `"}`)
 		}
+	case tree.KindTmpl: // inside a !reference, which nothing interpolates
+		s, _ := n.Tmpl()
+		jsonString(sb, s)
+	case tree.KindRef:
+		return writeJSON(sb, referenceObject(n), depth, ruby34)
 	case tree.KindSeq:
 		if n.Len() == 0 {
 			sb.WriteString("[]")
@@ -126,8 +133,8 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 			if err != nil {
 				return err
 			}
-			if !utf8.ValidString(text) {
-				return fmt.Errorf("%w: a key that is not valid UTF-8", errUnrepresentable)
+			if binary && !asciiOnly(text) {
+				text = "$bytes:" + base64.StdEncoding.EncodeToString([]byte(text))
 			}
 			id := keyIdentity(text, binary)
 			if i, ok := index[id]; ok {
@@ -159,6 +166,31 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		return fmt.Errorf("%w: a %s node", errUnrepresentable, n.Kind())
 	}
 	return nil
+}
+
+// referenceObject is Reference#as_json, the object's instance variables: @data
+// as Base#init_with fills it from Psych's Coder (seq, scalar or map by the
+// form written, the others at the Coder's defaults, style always its BLOCK).
+func referenceObject(n *tree.Node) *tree.Node {
+	m := tree.Meta{Deriv: n.Derivation()}
+	seq, scalar, mp := tree.NewSeq(nil, m), tree.NewNull(m), tree.NewMap(nil, m)
+	p, _ := n.RefPayload()
+	switch p.Kind() {
+	case tree.KindSeq:
+		seq = p
+	case tree.KindMap:
+		mp = p
+	default:
+		scalar = p
+	}
+	hash := func(kv ...any) *tree.Node {
+		b := tree.NewMapBuilder(len(kv) / 2)
+		for i := 0; i < len(kv); i += 2 {
+			b.Set(tree.NewStr(kv[i].(string), m), kv[i+1].(*tree.Node))
+		}
+		return b.Node(m)
+	}
+	return hash("data", hash("tag", tree.NewStr("!reference", m), "style", tree.NewInt(1, m), "seq", seq, "scalar", scalar, "map", mp))
 }
 
 // jsonString writes s as Ruby's JSON generator does: only the quote, the

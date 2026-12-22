@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -211,7 +212,14 @@ func includesValue(ins []include.Include) compat.Value {
 	for i, in := range ins {
 		extra := compat.NewObject()
 		if in.Extra != nil {
-			extra = toValue(tree.Erase(tree.NewMap(in.Extra, tree.Meta{Deriv: prov.Parse(prov.PointSpan(prov.Pos{Line: 1, Col: 1}), prov.ParseDetail{})})))
+			root := tree.NewMap(in.Extra, tree.Meta{Deriv: prov.Parse(prov.PointSpan(prov.Pos{Line: 1, Col: 1}), prov.ParseDetail{})})
+			b, err := render.MergedJSON(root, gitlabversion.DefaultProfile())
+			if err == nil {
+				extra, err = compat.ParseValue(b)
+			}
+			if err != nil {
+				extra = compat.NewString(err.Error())
+			}
 		}
 		items[i] = compat.NewObject(
 			compat.Member{Key: "type", Value: compat.NewSym(in.Type)},

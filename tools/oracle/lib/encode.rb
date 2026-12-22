@@ -32,6 +32,9 @@ module OracleEncode
       return { '$float' => obj.positive? ? 'inf' : '-inf' } if obj.infinite?
 
       obj
+    # A !reference left in include metadata: what the API's to_json prints of it
+    # (Object#as_json), not a tag of this format.
+    when Gitlab::Ci::Config::Yaml::Tags::Base then object(obj.instance_values)
     else
       raise Unsupported, "no JSON encoding for #{obj.class}: #{obj.inspect[0, 200]}"
     end
@@ -47,8 +50,12 @@ module OracleEncode
   end
 
   # Keys are stringified the way `deep_stringify_keys` (and so merged_yaml) does.
+  # A non-ASCII binary one is not the UTF-8 key with the same bytes: "$bytes:<base64>".
   def key(obj)
-    text(obj.is_a?(String) ? utf8(obj) : obj.to_s)
+    str = obj.to_s
+    return "$bytes:#{Base64.strict_encode64(str)}" if str.encoding == Encoding::BINARY && !str.ascii_only?
+
+    text(utf8(str))
   end
 
   def string(str)
