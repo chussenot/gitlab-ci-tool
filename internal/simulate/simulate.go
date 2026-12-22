@@ -2,6 +2,7 @@
 // Upstream: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
 // Upstream: lib/gitlab/ci/pipeline/chain/seed.rb
 // Upstream: lib/gitlab/ci/pipeline/chain/populate.rb
+// Upstream: lib/gitlab/ci/pipeline/chain/populate_metadata.rb
 // Upstream: lib/gitlab/ci/pipeline/seed/pipeline.rb
 // Upstream: lib/gitlab/ci/pipeline/seed/stage.rb
 
@@ -72,7 +73,7 @@ type Plan struct {
 	// Errors are the errors joined in Message, in GitLab's order.
 	Errors []string
 	// Workflow is the decision of workflow:rules, nil when it was not made.
-	Workflow *Decision
+	Workflow *prov.Decision
 	// Stages are the stages holding a created job.
 	Stages []string
 	// Jobs are the normalised jobs, by stage, then in the order of the
@@ -94,7 +95,7 @@ type Job struct {
 	Created *bool
 	// Decision is nil when the job was not evaluated: the pipeline is filtered
 	// by workflow:rules, or they are undecided.
-	Decision *Decision
+	Decision *prov.Decision
 	// When, AllowFailure and StartIn are nil when not set. Those of a job
 	// created failed are GitLab's own.
 	When, AllowFailure, StartIn *Value
@@ -239,7 +240,7 @@ func (s *simulation) pipeline() {
 	}()
 	switch w.Decision.Outcome {
 	case prov.OutcomeUndecided:
-		s.open(w.Err, s.plan.Workflow.By(), prov.KeyPath("workflow", "rules"))
+		s.open(w.Err, By(s.plan.Workflow), prov.KeyPath("workflow", "rules"))
 		return
 	case prov.OutcomeExcluded, prov.OutcomeFailed:
 		s.plan.Outcome, s.plan.Message = FilteredByWorkflow, workflowMessage
@@ -348,7 +349,7 @@ func (s *simulation) report() {
 	if w := s.plan.Workflow; w != nil && w.Outcome == prov.OutcomeFailed {
 		c := w.Clauses[len(w.Clauses)-1]
 		add(diag.New(diag.RULWorkflowParse, prov.KeyPath("workflow", "rules").Index(c.Rule), spanPtr(c.Pos)).
-			WithMessagef("%s cannot be evaluated: %s; GitLab filters the pipeline and does not say why", w.By(), c.Reason))
+			WithMessagef("%s cannot be evaluated: %s; GitLab filters the pipeline and does not say why", By(w), c.Reason))
 	}
 	if len(s.unset) > 0 {
 		add(diag.New(diag.LINTUnsetVariables, prov.Path{}, nil).WithStage(prov.StageSimulate).

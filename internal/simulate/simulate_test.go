@@ -12,6 +12,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -163,10 +164,13 @@ d:
 		t.Errorf("b: needs %+v, dropped %+v", b.Needs, b.Dropped)
 	}
 	// The needs of the rule are not checked, as GitLab does not.
-	if len(d.Needs) != 1 || d.Needs[0].Job != "a" || *d.Needs[0].Created || d.Decision.By() != "rules[0]" {
-		t.Errorf("d: needs %+v, by %s", d.Needs, d.Decision.By())
+	if len(d.Needs) != 1 || d.Needs[0].Job != "a" || *d.Needs[0].Created || By(d.Decision) != "rules[0]" {
+		t.Errorf("d: needs %+v, by %s", d.Needs, By(d.Decision))
 	}
-	if c := d.Decision.Comparisons[0][0]; c != (Comparison{Left: `"main"`, Op: "==", Right: `"main"`, Offset: 18, Result: true}) {
+	main := prov.Operand{Kind: prov.OperandString, Value: "main"}
+	read := main
+	read.Variable = "CI_COMMIT_BRANCH"
+	if c := d.Decision.Clauses[0].Comparisons[0]; c != (prov.Comparison{Left: read, Op: "==", Right: main, Offset: 18, Result: true}) {
 		t.Errorf("comparison %+v", c)
 	}
 }
@@ -206,6 +210,9 @@ e: {script: x, rules: [{changes: {regexp: "$LOOK$TOKEN"}}]}
 	}
 	if v := p.Jobs[0].Decision.Clauses[0].Vars[0]; v.Name != "TOKEN" || v.Value != vars.MaskedString {
 		t.Errorf("%+v", v)
+	}
+	if c := p.Jobs[1].Decision.Clauses[0].Comparisons[0]; c.Right.Variable != "TOKEN" || c.Right.Value != vars.MaskedString {
+		t.Errorf("%+v", c)
 	}
 	if p.Outcome != Undecided || len(p.Missing) != 1 || !strings.HasPrefix(p.Missing[0], `diffs["[MASKED]`) {
 		t.Errorf("%s %q", p.Outcome, p.Missing)

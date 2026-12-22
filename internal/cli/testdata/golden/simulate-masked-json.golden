@@ -72,17 +72,33 @@ exit: 0
               ],
               "comparisons": [
                 {
-                  "left": "[MASKED]",
+                  "left": {
+                    "kind": "string",
+                    "value": "[MASKED]",
+                    "variable": "TOKEN"
+                  },
                   "op": "==",
-                  "right": "\"other\"",
+                  "right": {
+                    "kind": "string",
+                    "value": "other",
+                    "variable": null
+                  },
                   "offset": 7,
                   "as_text": false,
                   "result": false
                 },
                 {
-                  "left": "[MASKED]",
+                  "left": {
+                    "kind": "string",
+                    "value": "[MASKED]",
+                    "variable": "TOKEN"
+                  },
                   "op": "==",
-                  "right": "\"[MASKED]xxxx\"",
+                  "right": {
+                    "kind": "string",
+                    "value": "[MASKED]xxxx",
+                    "variable": null
+                  },
                   "offset": 28,
                   "as_text": false,
                   "result": true
@@ -120,48 +136,56 @@ exit: 0
           "line": 7,
           "col": 3,
           "offset": 86,
-          "end_line": 11,
+          "end_line": 12,
           "end_col": 1,
-          "end_offset": 158
+          "end_offset": 188
         },
         "created": true,
         "decision": {
           "outcome": "when:on_success",
-          "matched": 1,
+          "matched": 2,
           "position": {
             "doc": 0,
             "file": "masked.yml",
-            "line": 10,
+            "line": 11,
             "col": 7,
-            "offset": 141,
-            "end_line": 11,
+            "offset": 171,
+            "end_line": 12,
             "end_col": 1,
-            "end_offset": 158
+            "end_offset": 188
           },
           "default": false,
           "clauses": [
             {
               "rule": 0,
               "kind": "if",
-              "expression": "$COPY =~ /^nothing/",
+              "expression": "\"other\" == $TOKEN",
               "result": "false",
               "reason": null,
               "variables": [
                 {
-                  "name": "COPY",
+                  "name": "TOKEN",
                   "state": "defined",
-                  "value": "[MASKED]xxxx",
-                  "source": "--context masked.json: pipeline",
+                  "value": "[MASKED]",
+                  "source": "--context masked.json: project",
                   "position": null,
                   "shadowed": []
                 }
               ],
               "comparisons": [
                 {
-                  "left": "\"[MASKED]xxxx\"",
-                  "op": "=~",
-                  "right": "/^nothing/",
-                  "offset": 6,
+                  "left": {
+                    "kind": "string",
+                    "value": "other",
+                    "variable": null
+                  },
+                  "op": "==",
+                  "right": {
+                    "kind": "string",
+                    "value": "[MASKED]",
+                    "variable": "TOKEN"
+                  },
+                  "offset": 8,
                   "as_text": false,
                   "result": false
                 }
@@ -180,6 +204,52 @@ exit: 0
             },
             {
               "rule": 1,
+              "kind": "if",
+              "expression": "$COPY =~ /^nothing/",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "COPY",
+                  "state": "defined",
+                  "value": "[MASKED]xxxx",
+                  "source": "--context masked.json: pipeline",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [
+                {
+                  "left": {
+                    "kind": "string",
+                    "value": "[MASKED]xxxx",
+                    "variable": "COPY"
+                  },
+                  "op": "=~",
+                  "right": {
+                    "kind": "regexp",
+                    "value": "^nothing",
+                    "variable": null
+                  },
+                  "offset": 6,
+                  "as_text": false,
+                  "result": false
+                }
+              ],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "masked.yml",
+                "line": 10,
+                "col": 11,
+                "offset": 145,
+                "end_line": 10,
+                "end_col": 30,
+                "end_offset": 164
+              }
+            },
+            {
+              "rule": 2,
               "kind": "changes",
               "expression": "src/*",
               "result": "true",
@@ -192,12 +262,12 @@ exit: 0
               "position": {
                 "doc": 0,
                 "file": "masked.yml",
-                "line": 10,
+                "line": 11,
                 "col": 16,
-                "offset": 150,
-                "end_line": 10,
+                "offset": 180,
+                "end_line": 11,
                 "end_col": 23,
-                "end_offset": 157
+                "end_offset": 187
               }
             }
           ]

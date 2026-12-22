@@ -4,34 +4,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/chussenot/gitlab-ci-tool/internal/expr"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
-// Decision is a decision record with the comparisons of its clauses. Masked
-// values are masked in all of it.
-type Decision struct {
-	prov.Decision
-	// Comparisons are, for each clause, the comparisons its expression made.
-	Comparisons [][]Comparison
-}
-
-// Comparison is one comparison of an expression: its operands as GitLab would
-// inspect them, and the offset of the operator in the expression.
-type Comparison struct {
-	Left, Op, Right string
-	Offset          int
-	// AsText: the right operand of =~ or !~ is not a pattern, and the left one
-	// was looked for in its text.
-	AsText bool
-	Result bool
-}
-
 // By names what decided, as the configuration spells it: a rule, a policy, or
 // that nothing matched.
-func (d *Decision) By() string {
+func By(d *prov.Decision) string {
 	prefix, job := "", true
 	if d.Subject.String() == "workflow" {
 		prefix, job = "workflow:", false
@@ -63,8 +43,8 @@ func (d *Decision) By() string {
 
 // decision copies r's record with every masked value masked. The variables of
 // s.ctx are those it read.
-func (s *simulation) decision(r rules.Result) *Decision {
-	d := &Decision{Decision: r.Decision}
+func (s *simulation) decision(r rules.Result) *prov.Decision {
+	d := r.Decision
 	secret := func(name string) bool {
 		v, ok := s.ctx.Variables.Get(name)
 		return ok && v.Masked
@@ -83,29 +63,30 @@ func (s *simulation) decision(r rules.Result) *Decision {
 		}
 		return out
 	}
-	operand := func(v expr.Value) string {
-		if v.Variable() != "" && secret(v.Variable()) && v.Kind() != expr.Nil {
-			return vars.MaskedString
+	operand := func(o prov.Operand) prov.Operand {
+		if o.Value = s.scrub(o.Value); secret(o.Variable) && o.Value != "" {
+			o.Value = vars.MaskedString
 		}
-		return s.scrub(v.String())
+		return o
 	}
 	d.Clauses = nil
-	for i, c := range r.Decision.Clauses {
+	for _, c := range r.Decision.Clauses {
 		c.Expr, c.Reason, c.Vars = s.scrub(c.Expr), s.scrub(c.Reason), reads(c.Vars)
 		files := c.Files
 		c.Files = nil
 		for _, f := range files {
 			c.Files = append(c.Files, s.scrub(f))
 		}
-		d.Clauses = append(d.Clauses, c)
-		var cs []Comparison
-		for _, x := range r.Comparisons[i] {
-			cs = append(cs, Comparison{Left: operand(x.Left), Op: x.Op, Right: operand(x.Right), Offset: x.Offset, AsText: x.AsText, Result: x.Result})
+		comparisons := c.Comparisons
+		c.Comparisons = nil
+		for _, x := range comparisons {
+			x.Left, x.Right = operand(x.Left), operand(x.Right)
+			c.Comparisons = append(c.Comparisons, x)
 		}
-		d.Comparisons = append(d.Comparisons, cs)
+		d.Clauses = append(d.Clauses, c)
 	}
 	d.Context.Read = reads(d.Context.Read)
-	return d
+	return &d
 }
 
 // source says where the predefined variable name comes from: the entry or the

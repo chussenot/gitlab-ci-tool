@@ -71,17 +71,33 @@ exit: 0
               ],
               "comparisons": [
                 {
-                  "left": "\"x\"",
+                  "left": {
+                    "kind": "string",
+                    "value": "x",
+                    "variable": "A"
+                  },
                   "op": "==",
-                  "right": "\"x\"",
+                  "right": {
+                    "kind": "string",
+                    "value": "x",
+                    "variable": null
+                  },
                   "offset": 3,
                   "as_text": false,
                   "result": true
                 },
                 {
-                  "left": "\"z\"",
+                  "left": {
+                    "kind": "string",
+                    "value": "z",
+                    "variable": "B"
+                  },
                   "op": "==",
-                  "right": "\"y\"",
+                  "right": {
+                    "kind": "string",
+                    "value": "y",
+                    "variable": null
+                  },
                   "offset": 16,
                   "as_text": false,
                   "result": false

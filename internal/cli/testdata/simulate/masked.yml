@@ -6,5 +6,6 @@ a:
 b:
   script: x
   rules:
+    - if: '"other" == $TOKEN'
     - if: $COPY =~ /^nothing/
     - changes: [src/*]

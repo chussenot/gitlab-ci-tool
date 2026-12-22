@@ -258,6 +258,7 @@ var goldenCases = []goldenCase{
 	{"explain-why-not-json", "../simulate", []string{"explain", "--why-not", "deploy", "--context", "main.json", "-f", "why-not.yml", "--format", "json"}, 0},
 	{"explain-why-not-created", "../simulate", []string{"explain", "--why-not", "other", "--context", "main.json", "-f", "why-not.yml"}, 0},
 	{"explain-why-not-expr", "../simulate", []string{"explain", "--why-not", "a", "--context", "expr.json", "-f", "expr-trace.yml"}, 0},
+	{"explain-why-not-masked-right", "../simulate", []string{"explain", "--why-not", "b", "--context", "masked.json", "-f", "masked.yml"}, 0},
 	{"explain-why-not-masked", "../simulate", []string{"explain", "--why-not", "a", "--context", "masked.json", "-f", "masked.yml"}, 0},
 	{"explain-why-not-undecided", "../simulate", []string{"explain", "--why-not", "a", "--context", "main.json", "-f", "reached.yml"}, 2},
 	{"explain-why-not-workflow", "../simulate", []string{"explain", "--why-not", "deploy", "--context", "main.json", "-f", "workflow-filtered.yml"}, 0},

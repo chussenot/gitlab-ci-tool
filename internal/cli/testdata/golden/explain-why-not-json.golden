@@ -68,9 +68,17 @@ exit: 0
           ],
           "comparisons": [
             {
-              "left": "\"main\"",
+              "left": {
+                "kind": "string",
+                "value": "main",
+                "variable": "CI_COMMIT_BRANCH"
+              },
               "op": "==",
-              "right": "\"main\"",
+              "right": {
+                "kind": "string",
+                "value": "main",
+                "variable": null
+              },
               "offset": 18,
               "as_text": false,
               "result": true

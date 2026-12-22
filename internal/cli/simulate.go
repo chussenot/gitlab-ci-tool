@@ -205,18 +205,18 @@ func attributes(j simulate.Job) string {
 }
 
 // by joins a decision to what it decided: ", by rules[0] at …".
-func (s *session) by(d *simulate.Decision) string {
+func (s *session) by(d *prov.Decision) string {
 	if d.Default {
-		return ", " + d.By()
+		return ", " + simulate.By(d)
 	}
 	return ", by " + s.reason(d)
 }
 
 // reason is a decision on one line: the rule or policy that decided, its
 // position and the clauses that made it, or every rule that did not match.
-func (s *session) reason(d *simulate.Decision) string {
+func (s *session) reason(d *prov.Decision) string {
 	if d.Default {
-		return d.By()
+		return simulate.By(d)
 	}
 	rule, matched := d.MatchedRule()
 	last := len(d.Clauses) - 1
@@ -242,7 +242,7 @@ func (s *session) reason(d *simulate.Decision) string {
 	if matched && d.Outcome == prov.OutcomeExcluded {
 		clauses = append(clauses, "when: never")
 	}
-	out := d.By() + s.at(pos)
+	out := simulate.By(d) + s.at(pos)
 	if len(clauses) > 0 {
 		out += ": " + strings.Join(clauses, "; ")
 	}
@@ -347,16 +347,16 @@ func (s *session) whyNotText(name string, job *simulate.Job) string {
 	switch {
 	case d == nil && job.Created == nil:
 		d = p.Workflow
-		fmt.Fprintf(&sb, "%s is undecided, as the whole pipeline is: %s\n", name, d.By())
+		fmt.Fprintf(&sb, "%s is undecided, as the whole pipeline is: %s\n", name, simulate.By(d))
 	case d == nil:
 		d = p.Workflow
-		fmt.Fprintf(&sb, "%s is not created, as no job is: the pipeline is filtered by workflow:rules: %s\n", name, d.By())
+		fmt.Fprintf(&sb, "%s is not created, as no job is: the pipeline is filtered by workflow:rules: %s\n", name, simulate.By(d))
 	case job.Created == nil:
-		fmt.Fprintf(&sb, "%s is undecided: %s\n", name, d.By())
+		fmt.Fprintf(&sb, "%s is undecided: %s\n", name, simulate.By(d))
 	case !*job.Created:
-		fmt.Fprintf(&sb, "%s is not created: %s\n", name, d.By())
+		fmt.Fprintf(&sb, "%s is not created: %s\n", name, simulate.By(d))
 	default:
-		fmt.Fprintf(&sb, "%s is created: %s\n  decided by %s\n", name, attributes(*job), d.By())
+		fmt.Fprintf(&sb, "%s is created: %s\n  decided by %s\n", name, attributes(*job), simulate.By(d))
 		if p.Outcome != simulate.Created {
 			fmt.Fprintf(&sb, "  but the pipeline is %s\n", p.Outcome)
 		}
@@ -368,11 +368,11 @@ func (s *session) whyNotText(name string, job *simulate.Job) string {
 		}
 		sb.WriteString("\n")
 	}
-	for i, c := range d.Clauses {
+	for _, c := range d.Clauses {
 		vars := c.Vars
 		c.Vars = nil
 		fmt.Fprintf(&sb, "  %s\n", s.clause(c, d.Outcome, false))
-		for _, x := range d.Comparisons[i] {
+		for _, x := range c.Comparisons {
 			fmt.Fprintf(&sb, "    %s %s %s is %t\n", x.Left, x.Op, x.Right, x.Result)
 		}
 		for _, v := range vars {
@@ -432,12 +432,17 @@ type (
 		Position *explain.Position `json:"position"`
 	}
 	jsonComparison struct {
-		Left   string `json:"left"`
-		Op     string `json:"op"`
-		Right  string `json:"right"`
-		Offset int    `json:"offset"`
-		AsText bool   `json:"as_text"`
-		Result bool   `json:"result"`
+		Left   jsonOperand `json:"left"`
+		Op     string      `json:"op"`
+		Right  jsonOperand `json:"right"`
+		Offset int         `json:"offset"`
+		AsText bool        `json:"as_text"`
+		Result bool        `json:"result"`
+	}
+	jsonOperand struct {
+		Kind     prov.OperandKind `json:"kind"`
+		Value    *string          `json:"value"`
+		Variable *string          `json:"variable"`
 	}
 	jsonPlanJob struct {
 		Name         string            `json:"name"`
@@ -518,12 +523,20 @@ func (s *session) needsJSON(needs []simulate.Need) []jsonNeed {
 	return out
 }
 
-func (s *session) decisionJSON(d *simulate.Decision) *jsonDecision {
+func operandJSON(o prov.Operand) jsonOperand {
+	out := jsonOperand{Kind: o.Kind, Variable: orNull(o.Variable)}
+	if o.Kind != prov.OperandNil {
+		out.Value = &o.Value
+	}
+	return out
+}
+
+func (s *session) decisionJSON(d *prov.Decision) *jsonDecision {
 	if d == nil {
 		return nil
 	}
 	out := &jsonDecision{Outcome: d.Outcome, Matched: d.Matched, Position: s.graph.Position(d.Pos), Default: d.Default, Clauses: []jsonClause{}}
-	for i, c := range d.Clauses {
+	for _, c := range d.Clauses {
 		j := jsonClause{
 			Rule: c.Rule, Kind: c.Kind, Expression: c.Expr, Result: c.Result.String(), Reason: orNull(c.Reason),
 			Variables: []jsonRead{}, Comparisons: []jsonComparison{}, Files: append([]string{}, c.Files...), Position: s.graph.Position(c.Pos),
@@ -538,8 +551,8 @@ func (s *session) decisionJSON(d *simulate.Decision) *jsonDecision {
 			}
 			j.Variables = append(j.Variables, r)
 		}
-		for _, x := range d.Comparisons[i] {
-			j.Comparisons = append(j.Comparisons, jsonComparison{Left: x.Left, Op: x.Op, Right: x.Right, Offset: x.Offset, AsText: x.AsText, Result: x.Result})
+		for _, x := range c.Comparisons {
+			j.Comparisons = append(j.Comparisons, jsonComparison{Left: operandJSON(x.Left), Op: x.Op, Right: operandJSON(x.Right), Offset: x.Offset, AsText: x.AsText, Result: x.Result})
 		}
 		out.Clauses = append(out.Clauses, j)
 	}

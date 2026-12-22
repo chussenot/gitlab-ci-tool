@@ -91,7 +91,7 @@ func (s *simulation) seed() {
 }
 
 // reader says what of j's rules was undecided.
-func (j *job) reader() string { return j.Decision.By() + " of the job " + j.Name }
+func (j *job) reader() string { return By(j.Decision) + " of the job " + j.Name }
 
 // stage is Seed::Stage#seeds: the jobs included or, when there is none, the
 // jobs whose rules raised, created as failed.
@@ -161,7 +161,7 @@ func (s *simulation) why(j *job) []diag.Related {
 	if !pos.IsValid() {
 		pos = j.Pos
 	}
-	return []diag.Related{{Label: s.scrub("the job " + j.Name + " is left out: " + j.Decision.By()), Span: pos, Path: prov.KeyPath(j.Name)}}
+	return []diag.Related{{Label: s.scrub("the job " + j.Name + " is left out: " + By(j.Decision)), Span: pos, Path: prov.KeyPath(j.Name)}}
 }
 
 // plain are the predefined variables whose value holds no variable reference:
