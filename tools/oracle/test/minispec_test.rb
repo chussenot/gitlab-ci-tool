@@ -110,6 +110,13 @@ class MiniSpecTest < Minitest::Test
     end
   end
 
+  def test_seeds_that_share_a_configuration_each_get_a_case
+    Dir.mktmpdir do |dir|
+      seeds = Mining.seed_candidates
+      assert_equal seeds.size, seeds.map { |s| Mining.write(dir, s) }.uniq.size
+    end
+  end
+
   CORPUS = File.expand_path('../../../testdata/compat/keywords', __dir__)
 
   # The whole no-op check needs GitLab's specs: .github/workflows/oracle-recheck.yml. This

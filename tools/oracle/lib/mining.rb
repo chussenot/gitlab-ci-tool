@@ -439,10 +439,11 @@ module Mining
   end
 
   # The file of a candidate: the generated case with the same content hash, whatever
-  # feature id its name was made from, else a new name.
+  # feature id its name was made from, else a new name. A seed's name is always its own:
+  # seeds of different features share a configuration.
   def self.path_in(dir, candidate)
     path = File.join(dir, "#{slug(candidate)}.txtar")
-    return path if File.exist?(path)
+    return path if File.exist?(path) || candidate.source == SEED_SOURCE
 
     same = Dir.glob(File.join(dir, "*-#{content_hash(candidate.yaml)}.txtar")).sort
     same.find { |p| Txtar.parse(File.binread(p)).comment.match?(GENERATED) } || path
