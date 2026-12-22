@@ -251,7 +251,7 @@ var (
 )
 
 // componentSteps are the values of a component's resolved.step.
-var componentSteps = []string{"catalog", "release", "ref"}
+var componentSteps = []string{"bundle", "catalog", "release", "ref"}
 
 // wireFile and wireEntry are the JSON form, read strictly: a missing field is
 // a nil pointer.
@@ -439,7 +439,7 @@ func resolvedOK(e *Entry) error {
 		case "sha":
 			ok, form = shaRE.MatchString(v), "a full commit SHA"
 		case "version":
-			ok, form = versionRE.MatchString(v) && (v == "" || e.Resolved["step"] == "catalog"), "a semantic version with step catalog, or empty"
+			ok, form = versionRE.MatchString(v) && (v == "" || e.Resolved["step"] == "catalog" || e.Resolved["step"] == "bundle"), "a semantic version with step bundle or catalog, or empty"
 		case "step":
 			ok, form = slices.Contains(componentSteps, v), "one of "+strings.Join(componentSteps, ", ")
 		case "path":
