@@ -131,11 +131,30 @@ A job's `inputs:` SHALL be built by the builder of `spec:inputs`, with no value 
 - **THEN** a `TOOL` diagnostic names the JSON coercion of the value, and `check` exits 2 (golden `check-inputs`)
 
 ### Requirement: Input rules select options and defaults
-An input with `rules` SHALL take the `options` and `default` of the first rule whose `if` is true, a rule without `if` matching always; `if` SHALL be evaluated by the expression language over the other inputs. An expression construct the tool does not implement SHALL give a `TOOL` naming it and make the result incomplete.
+An input with `rules` SHALL take the `options` and `default` of the first rule whose `if` is true, a rule without `if` matching always; `if` SHALL be evaluated by the expression language. An expression construct the tool does not implement SHALL give a `TOOL` naming it and make the result incomplete.
 
 #### Scenario: First matching rule
 - **WHEN** input `env` is `prod` and input `size` has rules `[{if: '$[[ inputs.env ]] == "prod"', default: large}, {default: small}]`
 - **THEN** `size` is `large` (no recorded case)
+
+### Requirement: An input rule's if reads the inputs resolved before it
+In an input rule's `if`, `$[[ inputs.x ]]` SHALL be the resolved value of an input declared before the rule's own, the value given for any other name, as written, and null when none is given; every variable but `$inputs` SHALL be null. An `if` that does not parse SHALL be a header error.
+
+#### Scenario: Input declared later
+- **WHEN** the first rule of input `size` has `if: '$[[ inputs.env ]] == null'` and input `env`, with default `prod` and no given value, is declared after `size`
+- **THEN** that rule matches (fixture `inputs/rules-if-later-input`)
+
+#### Scenario: Unknown input in a rule
+- **WHEN** a rule's `if` reads an input that is not declared
+- **THEN** it reads null and no error is reported (fixture `inputs/rules-if-unknown-input`)
+
+#### Scenario: Rule that does not parse
+- **WHEN** a rule of input `size` has `if: '$[[ inputs.env ]] =='`
+- **THEN** the GitLab view holds `` `size` input: if invalid expression syntax `` (fixture `inputs/rules-if-syntax-error`)
+
+#### Scenario: Array input in a rule
+- **WHEN** a rule's `if` reads an input whose value is an array
+- **THEN** a `TOOL` diagnostic names the input and `check` exits 2
 
 ### Requirement: Inputs must be a hash, declared and known
 Given inputs that are not a hash SHALL fail with `Given inputs must be a hash`; inputs given to a file without a header with ``Given inputs not defined in the `spec` section of the included configuration file``; inputs not declared with `unknown input arguments: <a>, <b>` in the order given.

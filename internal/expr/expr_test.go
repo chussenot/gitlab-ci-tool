@@ -1,8 +1,10 @@
 package expr
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"math/big"
 	"os"
 	"strings"
 	"testing"
@@ -41,6 +43,8 @@ func enc(v Value) string {
 		m = map[string]any{"t": "string", "v": v.s}
 	case Bool:
 		m = map[string]any{"t": "bool", "v": v.b}
+	case Number:
+		m = map[string]any{"t": "number", "v": v.s}
 	case Regexp:
 		m = map[string]any{"t": "regexp", "v": v.re.Source()}
 	}
@@ -65,7 +69,9 @@ func TestRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	var rec recorded
-	if err := json.Unmarshal(raw, &rec); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber() // 3 and 3.0 are two Ruby values
+	if err := dec.Decode(&rec); err != nil {
 		t.Fatal(err)
 	}
 	env := Env{
@@ -76,6 +82,12 @@ func TestRecorded(t *testing.T) {
 				return StringValue(v), true
 			case bool:
 				return BoolValue(v), true
+			case json.Number:
+				n, _, err := big.ParseFloat(v.String(), 10, 64, big.ToNearestEven)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return NumberValue(n, v.String()), true
 			}
 			return Value{}, false
 		},

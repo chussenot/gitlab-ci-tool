@@ -105,7 +105,7 @@ func jobInputsBuilt(v *entry.V) {
 	}
 	iv := v.ChildValue("inputs")
 	switch {
-	case iv == nil: // inputs_value is nil: GitLab builds no inputs
+	case iv == nil: // inputs_value is nil (an input is invalid, as one with `rules` is): GitLab builds no inputs
 	case iv.Len() > 50:
 		v.Add("inputs", "has too many entries (maximum 50)")
 	default:
