@@ -113,7 +113,10 @@ func (LocalEngine) Run(c *Case) Observed {
 		}
 	}
 	if slices.Contains(blocked, "yaml.tags") {
-		return unsupported // GitLab raises: it has no merged configuration either
+		// After the merge, yaml.tags is reported only where GitLab raises on a
+		// join of binary and UTF-8 text: it has no merged configuration either.
+		// shortcut: keyed on the feature id; a later-stage yaml.tags that is not a raise needs its own id.
+		return unsupported
 	}
 
 	if res.Failed() {
