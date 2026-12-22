@@ -265,7 +265,7 @@ so even in a run that keeps the other entries because it is incomplete, a reques
 unresolved or the configuration has an error. Only `--locked` on a stale lockfile leaves
 such an entry on disk: it names each one in a `SRC010` error and exits 2; run `lock` without
 `--locked` to remove them. A redirect to another
-host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, an HTTP 408, 425, 429 or 5xx, a timeout or a
+host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, a bundle list over 300, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it
 refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as
@@ -283,12 +283,21 @@ cannot read, which the API does not tell from a missing project), the component 
 
 GitLab reads a GitLab-maintained component from the bundles its instance holds before it
 looks at the project. `lock` does the same and records the entry with step `bundle`; `check`
-then reads it offline like any other. It is a `SRC013` error when `lock` cannot tell what
-the instance bundles:
+then reads it offline like any other. While the instance does not list its bundles through
+GraphQL (its `ci_catalog_bundled_components` feature flag is off, the default, or not
+readable), `lock` looks up an exact version by itself, and resolves `~latest` or a partial
+version from the instance's public bundle list, `GET /api/v4/ci/catalog/bundled_components`.
+It takes the highest bundled version that matches, prereleases excluded, and records that
+bundle, provided the catalog has no higher match. The list has no filter by project, so
+`lock` reads all of it, once per run and at most 300 pages of 100. It is a `SRC013` error when
+`lock` cannot tell what GitLab reads:
 
 | Case | Why |
 |---|---|
-| The instance does not list its bundles (its `ci_catalog_bundled_components` feature flag is off, the default, or not readable), the component is GitLab-maintained, and VERSION is `~latest` or partial, or an exact version the bundled components API does not serve | GitLab may read the bundle or the project. An exact version the API serves is locked |
+| VERSION is `~latest` or partial, and the bundle list has no matching version, or a lower one than the catalog | The list omits a bundle stored without a digest, so GitLab may read the project, the listed bundle or one not listed |
+| VERSION is `~latest` or partial, and the project is not public or the address uses an old path of it | The list omits such a project's bundles, which GitLab still reads |
+| VERSION is `~latest` or partial, and the instance does not serve the bundle list, or the list does not end within 300 pages | The bundled versions are unknown |
+| VERSION is an exact version that the bundled components API does not serve | GitLab may read the bundle or the project |
 | The instance lists the version but does not serve its content, or serves a bundle in another format or with another digest | The content is unknown |
 | The bundled component includes other files (`include: local`) and the token's user cannot read the same files in the project at the bundle's commit | The lockfile pins those files as files of the project |
 

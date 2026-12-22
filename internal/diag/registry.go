@@ -438,7 +438,7 @@ var registry = []Info{
 	{
 		Code: SRCFetch, Name: "SRCFetch", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "External request not resolved",
-		Description: "`lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a project tree or version list over 2,000 pages, a redirect to another host, a private address without `--allow-private-network`, a GitLab server that is not on a local address with `--insecure-http`, or a token the server refused. Such failures are never locked; the request stays unresolved.",
+		Description: "`lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a project tree or version list over 2,000 pages, a bundle list over 300, a redirect to another host, a private address without `--allow-private-network`, a GitLab server that is not on a local address with `--insecure-http`, or a token the server refused. Such failures are never locked; the request stays unresolved.",
 		Incomplete:  true,
 	},
 
