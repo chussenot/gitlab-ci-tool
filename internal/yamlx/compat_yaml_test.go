@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -184,10 +183,13 @@ func compatJSON(n *tree.Node, ruby34 bool) any {
 		return s
 	case tree.KindSym:
 		s, _ := n.Sym()
+		if n.IsBinary() {
+			s = "$bytes:" + base64.StdEncoding.EncodeToString([]byte(s))
+		}
 		return map[string]any{"$sym": s}
 	case tree.KindBytes:
 		b, _ := n.Bytes()
-		if utf8.Valid(b) {
+		if !tree.TextOf(n, ruby34).IsBinary() {
 			return string(b)
 		}
 		return map[string]any{"$bytes": base64.StdEncoding.EncodeToString(b)}

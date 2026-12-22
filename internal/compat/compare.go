@@ -70,13 +70,8 @@ func Compare(exp *Expected, obs Observed) Outcome {
 		}
 	}
 	if mark(FieldStages) {
-		switch {
-		case (exp.Stages == nil) != (obs.Stages == nil):
-			fail("stages: want %s, got %s", stagesText(exp.Stages), stagesText(obs.Stages))
-		default:
-			if d := diffStrings("stages", exp.Stages, obs.Stages); d != "" {
-				fail("%s", d)
-			}
+		if d := Diff(exp.Stages, obs.Stages); d != "" {
+			fail("stages %s", d)
 		}
 	}
 	if mark(FieldJobs) {
@@ -165,7 +160,7 @@ func normalizeObserved(obs Observed) Observed {
 		}
 		return out
 	}
-	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), strs(obs.Stages)
+	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), normalizeValue(obs.Stages)
 	obs.Merged, obs.Jobs, obs.Includes = normalizeValue(obs.Merged), normalizeValue(obs.Jobs), normalizeValue(obs.Includes)
 	obs.Composed = normalizeValue(obs.Composed)
 	return obs
@@ -173,7 +168,7 @@ func normalizeObserved(obs Observed) Observed {
 
 func normalizeValue(v Value) Value {
 	switch v.Kind {
-	case String:
+	case String, Sym:
 		v.Str = normalizeAddresses(v.Str)
 	case Array:
 		items := make([]Value, len(v.Items))
@@ -189,13 +184,6 @@ func normalizeValue(v Value) Value {
 		v.Members = members
 	}
 	return v
-}
-
-func stagesText(s []string) string {
-	if s == nil {
-		return "null"
-	}
-	return fmt.Sprintf("%q", s)
 }
 
 func diffStrings(name string, want, got []string) string {

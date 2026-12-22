@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T16:33:36Z"
+    "recorded_at": "2026-12-22T18:45:29Z"
   },
   "valid": true,
   "errors": [],
@@ -74,7 +74,9 @@ job:
       "when": "on_success",
       "job_variables": [
         {
-          "key": "é",
+          "key": {
+            "$bytes": "w6k="
+          },
           "value": "from-binary"
         },
         {

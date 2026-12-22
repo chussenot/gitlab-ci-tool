@@ -37,7 +37,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T17:45:51Z"
+    "recorded_at": "2026-12-22T18:45:25Z"
   },
   "valid": true,
   "errors": [],
@@ -50,7 +50,9 @@ job:
     "job": {
       "script": "echo",
       "needs": [
-        "é"
+        {
+          "$bytes": "w6k="
+        }
       ]
     }
   },
@@ -66,7 +68,9 @@ job:
     {
       "stage_idx": 2,
       "stage": "test",
-      "name": "é",
+      "name": {
+        "$bytes": "w6k="
+      },
       "allow_failure": false,
       "when": "on_success",
       "job_variables": [],
@@ -96,7 +100,9 @@ job:
       "root_variables_inheritance": true,
       "needs_attributes": [
         {
-          "name": "é",
+          "name": {
+            "$bytes": "w6k="
+          },
           "artifacts": true,
           "optional": false
         }
@@ -128,7 +134,7 @@ job:
     "jobs": {
       "$bytes:w6k=": {
         "name": {
-          "$sym": "é"
+          "$sym": "$bytes:w6k="
         },
         "stage": "test",
         "job_variables": {},
@@ -167,7 +173,9 @@ job:
         "needs": {
           "job": [
             {
-              "name": "é",
+              "name": {
+                "$bytes": "w6k="
+              },
               "artifacts": true,
               "optional": false
             }

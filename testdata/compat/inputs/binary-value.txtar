@@ -46,7 +46,7 @@ y:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T17:45:52Z"
+    "recorded_at": "2026-12-22T18:45:16Z"
   },
   "valid": true,
   "errors": [],
@@ -54,7 +54,9 @@ y:
   "yaml_error": null,
   "merged": {
     "y": {
-      "script": "é"
+      "script": {
+        "$bytes": "w6k="
+      }
     },
     "job": {
       "script": "echo"
@@ -88,7 +90,9 @@ y:
       },
       "options": {
         "script": [
-          "é"
+          {
+            "$bytes": "w6k="
+          }
         ]
       }
     },
@@ -139,7 +143,9 @@ y:
           ]
         },
         "script": [
-          "é"
+          {
+            "$bytes": "w6k="
+          }
         ],
         "ignore": false,
         "scheduling_type": {
@@ -181,7 +187,9 @@ y:
       "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/i.yml",
       "extra": {
         "inputs": {
-          "x": "é"
+          "x": {
+            "$bytes": "w6k="
+          }
         }
       }
     }

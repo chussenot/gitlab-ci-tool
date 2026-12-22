@@ -1,7 +1,6 @@
 package render
 
 import (
-	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"strconv"
@@ -162,7 +161,7 @@ func (w *provWriter) node(orig *tree.Node, depth int) error {
 			first = false
 			indentTo(&w.sb, depth+1)
 			w.sb.WriteString(`{"key": `)
-			if err := w.key(k, depth+2); err != nil {
+			if err := w.node(k, depth+2); err != nil {
 				return err
 			}
 			w.sb.WriteString(`, "value": `)
@@ -197,22 +196,6 @@ func (w *provWriter) node(orig *tree.Node, depth int) error {
 		}
 		w.sb.WriteByte('}')
 	}
-	return nil
-}
-
-// key is node, but writes a non-ASCII binary key in base64: it is another key
-// than the text with the same bytes.
-func (w *provWriter) key(k *tree.Node, depth int) error {
-	text := tree.TextOf(k, false)
-	if !text.IsBinary() {
-		return w.node(k, depth)
-	}
-	b64 := base64.StdEncoding.EncodeToString([]byte(text.String()))
-	value := `{"$bytes": "` + b64 + `"}`
-	if k.Kind() == tree.KindSym {
-		value = `{"$sym": "$bytes:` + b64 + `"}`
-	}
-	w.sb.WriteString(`{"$prov": ` + strconv.Itoa(w.id(k.Derivation())) + `, "value": ` + value + `}`)
 	return nil
 }
 

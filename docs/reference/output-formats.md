@@ -60,8 +60,9 @@ Lines and columns are 1-based, columns count code points, offsets are 0-based by
 
 Without `--provenance`, `data` is the configuration after `--stage`, with maps as JSON
 objects in document order; keys are strings, as in `merged_yaml` (the typed form is in
-[provenance](#3-dump---provenance)). A non-ASCII `!!binary` key is written `$bytes:<base64>`,
-since another key can have the same text. Before the `referenced` stage, a
+[provenance](#3-dump---provenance)). A non-ASCII `!!binary` key is written `$bytes:<base64>`
+and such a value `{"$bytes": "<base64>"}`, since GitLab does not take either for the text with
+the same bytes (`check --format gitlab` prints the text, as the API does). Before the `referenced` stage, a
 `!reference` appears as `{"$reference": <payload>}` and a `$[[ ]]` string as its source
 text.
 
@@ -116,8 +117,8 @@ A scalar is encoded as in the oracle's JSON ([fixture format](fixture-format.md)
 `null`, `true`, a number or a string, and the tagged objects `{"$sym": "x"}`,
 `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` and `{"$bigint": "<digits>"}`.
 Keys keep their type: `{"$sym": "image"}` and `"image"` differ. A non-ASCII `!!binary` key is
-`{"$bytes": "<base64>"}`, or `{"$sym": "$bytes:<base64>"}` once GitLab has made it a Symbol. An alias is followed: its
-node is the anchored value, and its `$prov` is the alias's own derivation.
+`{"$bytes": "<base64>"}`, or `{"$sym": "$bytes:<base64>"}` once GitLab has made it a Symbol. An alias is
+followed: its node is the anchored value, and its `$prov` is the alias's own derivation.
 
 ### 3.2 Derivation
 

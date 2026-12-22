@@ -6,11 +6,9 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -47,6 +45,9 @@ func fromValue(t testing.TB, v compat.Value) *tree.Node {
 	case compat.String:
 		return tree.NewStr(v.Str, syn())
 	case compat.Sym:
+		if raw, ok := compat.BinaryKey(v.Str); ok {
+			return tree.ToSym(tree.NewBytes(raw, syn()), syn())
+		}
 		return tree.NewSym(v.Str, syn())
 	case compat.Float:
 		f := math.NaN()
@@ -89,22 +90,6 @@ type recorded struct {
 }
 
 // recordedCases returns every recorded merged / merged_yaml pair.
-// binaryValue is a !binary value of a merged_yaml, with its base64.
-var binaryValue = regexp.MustCompile(`[-:] !binary \|-\n\s+(\S+)`)
-
-// lossyBinary reports a merged_yaml holding a !binary value that is valid
-// UTF-8: the recording's merged writes it as its text, so the tree cannot be
-// rebuilt from it (bead gct-9ec); internal/cli compares these cases from
-// their source.
-func lossyBinary(mergedYAML string) bool {
-	for _, m := range binaryValue.FindAllStringSubmatch(mergedYAML, -1) {
-		if raw, err := base64.StdEncoding.DecodeString(m[1]); err == nil && utf8.Valid(raw) {
-			return true
-		}
-	}
-	return false
-}
-
 func recordedCases(t testing.TB) []recorded {
 	t.Helper()
 	files, _ := filepath.Glob("../../testdata/compat/*/*.txtar")
@@ -129,9 +114,6 @@ func recordedCases(t testing.TB) []recorded {
 		m, _ := v.Get("merged")
 		y, _ := v.Get("merged_yaml")
 		if m.Kind != compat.Object || y.Kind != compat.String {
-			continue
-		}
-		if lossyBinary(y.Str) {
 			continue
 		}
 		rel, _ := filepath.Rel("../../testdata/compat", f)

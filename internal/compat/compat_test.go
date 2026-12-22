@@ -226,7 +226,7 @@ func TestParseCaseOK(t *testing.T) {
 	if d, ok := c.File("sub/a.yml"); !ok || d != "y: 2\n" {
 		t.Fatal("file lost")
 	}
-	if c.Expected == nil || c.Expected.Valid || c.Expected.Errors[0] != "e1" || c.Expected.Stages != nil || c.Expected.Merged.Kind != Null ||
+	if c.Expected == nil || c.Expected.Valid || c.Expected.Errors[0] != "e1" || c.Expected.Stages.Kind != Null || c.Expected.Merged.Kind != Null ||
 		strings.Join(c.Expected.Recorded.Names(), ",") != "valid,errors,warnings,yaml_error,merged,stages,jobs,includes" {
 		t.Fatalf("%+v", c.Expected)
 	}
@@ -339,21 +339,21 @@ func obsFull(e *Expected) Observed {
 func TestCompare(t *testing.T) {
 	merged := NewObject(Member{"a", NewNumber("1")}, Member{"b", NewNumber("2")})
 	exp := &Expected{Valid: true, Errors: []string{"e1", "e2"}, Warnings: []string{"w"}, Merged: merged,
-		Stages: []string{"test"}, Jobs: NewArray(NewString("j")), Includes: NewArray()}
+		Stages: NewArray(NewString("test")), Jobs: NewArray(NewString("j")), Includes: NewArray()}
 	if o := Compare(exp, obsFull(exp)); len(o.Mismatches) != 0 || o.Compared == 0 {
 		t.Fatalf("%+v", o)
 	}
 	mut := map[string]func(*Observed){
-		"valid: want true, got false":       func(o *Observed) { o.Valid = false },
-		"errors[1]: want \"e2\"":            func(o *Observed) { o.Errors = []string{"e1", "x"} },
-		"errors: want 2 entries":            func(o *Observed) { o.Errors = []string{"e1"} },
-		"errors[0]":                         func(o *Observed) { o.Errors = []string{"e2", "e1"} }, // order matters
-		"warnings: want 1":                  func(o *Observed) { o.Warnings = nil },
-		"merged $: key order differs":       func(o *Observed) { o.Merged = NewObject(merged.Members[1], merged.Members[0]) },
-		"stages: want [\"test\"], got null": func(o *Observed) { o.Stages = nil },
-		"jobs $[0]":                         func(o *Observed) { o.Jobs = NewArray(NewString("k")) },
-		"includes $: want 0":                func(o *Observed) { o.Includes = NewArray(Value{}) },
-		"yaml_error: want none":             func(o *Observed) { o.YAMLError = &YAMLError{Line: 3} },
+		"valid: want true, got false":         func(o *Observed) { o.Valid = false },
+		"errors[1]: want \"e2\"":              func(o *Observed) { o.Errors = []string{"e1", "x"} },
+		"errors: want 2 entries":              func(o *Observed) { o.Errors = []string{"e1"} },
+		"errors[0]":                           func(o *Observed) { o.Errors = []string{"e2", "e1"} }, // order matters
+		"warnings: want 1":                    func(o *Observed) { o.Warnings = nil },
+		"merged $: key order differs":         func(o *Observed) { o.Merged = NewObject(merged.Members[1], merged.Members[0]) },
+		"stages $: want [\"test\"], got null": func(o *Observed) { o.Stages = Value{} },
+		"jobs $[0]":                           func(o *Observed) { o.Jobs = NewArray(NewString("k")) },
+		"includes $: want 0":                  func(o *Observed) { o.Includes = NewArray(Value{}) },
+		"yaml_error: want none":               func(o *Observed) { o.YAMLError = &YAMLError{Line: 3} },
 	}
 	for want, f := range mut {
 		o := obsFull(exp)
@@ -419,11 +419,11 @@ func TestCompareNormalisesAddresses(t *testing.T) {
 	const raw = "#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f66d6274a68>"
 	low := "jobs #<gitlab::ci::config::yaml::tags::reference:0xXXXXXXXX> config contains unknown keys"
 	exp := &Expected{Valid: false, Errors: []string{low}, Warnings: []string{rec},
-		Merged: NewObject(Member{rec, NewArray(NewString("x " + rec))}), Stages: []string{rec},
+		Merged: NewObject(Member{rec, NewArray(NewString("x " + rec))}), Stages: NewArray(NewString(rec)),
 		Jobs: NewArray(NewString(rec)), Includes: NewArray(NewObject(Member{"raw", NewString(rec)}))}
 	obs := Observed{Implemented: FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes,
 		Errors:   []string{strings.ReplaceAll(low, "0xXXXXXXXX", "0x00007f66d6274a68")},
-		Warnings: []string{raw}, Merged: NewObject(Member{raw, NewArray(NewString("x " + raw))}), Stages: []string{raw},
+		Warnings: []string{raw}, Merged: NewObject(Member{raw, NewArray(NewString("x " + raw))}), Stages: NewArray(NewString(raw)),
 		Jobs: NewArray(NewString(raw)), Includes: NewArray(NewObject(Member{"raw", NewString(raw)}))}
 	if o := Compare(exp, obs); len(o.Mismatches) != 0 {
 		t.Fatalf("%v", o.Mismatches)
@@ -722,7 +722,7 @@ func TestRunComposedIsRecordedNotCompared(t *testing.T) {
 	all := FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes
 	engine := func(f Fields, composed Value) Engine {
 		return fnEngine(func(*Case) Observed {
-			return Observed{Implemented: f, Valid: true, Errors: []string{}, Warnings: []string{}, Stages: []string{"test"},
+			return Observed{Implemented: f, Valid: true, Errors: []string{}, Warnings: []string{}, Stages: NewArray(NewString("test")),
 				Merged: NewObject(Member{"a", NewNumber("1")}), Jobs: NewArray(), Includes: NewArray(), Composed: composed}
 		})
 	}

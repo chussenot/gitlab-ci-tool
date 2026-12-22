@@ -90,10 +90,10 @@ type Observed struct {
 	// them in place and the entry stage could not settle how
 	// (internal/entryrewrite).
 	MaskedPaths []prov.Path
-	Stages      []string // nil when loading failed (recorded as null)
-	Jobs        Value    // an Array, or Null
-	Includes    Value    // an Array, or Null
-	Composed    Value    // {stages, jobs}, or Null
+	Stages      Value // null when loading failed
+	Jobs        Value // an Array, or Null
+	Includes    Value // an Array, or Null
+	Composed    Value // {stages, jobs}, or Null
 }
 
 // Engine is the thing under test: it computes its GitLab view of a case.

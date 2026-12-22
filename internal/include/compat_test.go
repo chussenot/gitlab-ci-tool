@@ -3,11 +3,9 @@ package include_test
 import (
 	"context"
 	"fmt"
-	"math/big"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
@@ -122,7 +120,7 @@ func TestRecordedCases(t *testing.T) {
 					t.Fatalf("no merged root; want %v", exp.Merged)
 				}
 				want := withoutEdgeStages(exp.Merged, res.Root)
-				gotV := toValue(tree.Erase(res.Root))
+				gotV := toValue(res.Root)
 				if !gotV.Equal(want) {
 					t.Errorf("merged differs:\n%s", compat.Diff(want, gotV))
 				}
@@ -150,54 +148,24 @@ func withoutEdgeStages(v compat.Value, root *tree.Node) compat.Value {
 	out.Members = nil
 	for _, m := range v.Members {
 		if m.Key == "stages" {
-			m.Value = toValue(tree.Erase(st))
+			m.Value = toValue(st)
 		}
 		out.Members = append(out.Members, m)
 	}
 	return out
 }
 
-// toValue converts an erased tree to the oracle's JSON model.
-func toValue(v any) compat.Value {
-	switch x := v.(type) {
-	case nil:
-		return compat.Value{}
-	case bool:
-		return compat.NewBool(x)
-	case int64:
-		return compat.NewNumber(strconv.FormatInt(x, 10))
-	case *big.Int:
-		return compat.NewNumber(x.String())
-	case float64:
-		return compat.NewNumber(strconv.FormatFloat(x, 'g', -1, 64))
-	case string:
-		return compat.NewString(x)
-	case tree.Symbol:
-		return compat.NewSym(string(x))
-	case []any:
-		items := make([]compat.Value, len(x))
-		for i, it := range x {
-			items[i] = toValue(it)
-		}
-		return compat.NewArray(items...)
-	case tree.ErasedMap:
-		ms := make([]compat.Member, len(x))
-		for i, e := range x {
-			ms[i] = compat.Member{Key: keyString(e.Key), Value: toValue(e.Value)}
-		}
-		return compat.NewObject(ms...)
+// toValue is n as the oracle records it.
+func toValue(n *tree.Node) compat.Value {
+	b, err := render.MergedJSON(n, gitlabversion.DefaultProfile())
+	if err != nil {
+		return compat.NewString(err.Error())
 	}
-	return compat.NewString(fmt.Sprint(v))
-}
-
-func keyString(k any) string {
-	switch x := k.(type) {
-	case tree.Symbol:
-		return string(x)
-	case string:
-		return x
+	v, err := compat.ParseValue(b)
+	if err != nil {
+		return compat.NewString(err.Error())
 	}
-	return fmt.Sprint(k)
+	return v
 }
 
 // includesValue renders include metadata as the oracle records it.
@@ -212,14 +180,7 @@ func includesValue(ins []include.Include) compat.Value {
 	for i, in := range ins {
 		extra := compat.NewObject()
 		if in.Extra != nil {
-			root := tree.NewMap(in.Extra, tree.Meta{Deriv: prov.Parse(prov.PointSpan(prov.Pos{Line: 1, Col: 1}), prov.ParseDetail{})})
-			b, err := render.MergedJSON(root, gitlabversion.DefaultProfile())
-			if err == nil {
-				extra, err = compat.ParseValue(b)
-			}
-			if err != nil {
-				extra = compat.NewString(err.Error())
-			}
+			extra = toValue(tree.NewMap(in.Extra, tree.Meta{Deriv: prov.Parse(prov.PointSpan(prov.Pos{Line: 1, Col: 1}), prov.ParseDetail{})}))
 		}
 		items[i] = compat.NewObject(
 			compat.Member{Key: "type", Value: compat.NewSym(in.Type)},

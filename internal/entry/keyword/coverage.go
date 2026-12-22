@@ -17,11 +17,11 @@ var Coverage = &entry.Def{
 		entry.Validates("config", entry.Regexp()),
 	},
 	Value: func(n *entry.Node) *tree.Node {
-		s, _ := n.Config().Text()
-		r := []rune(s)
+		s := tree.TextOf(n.Config(), false)
+		r := []rune(s.String())
 		if len(r) < 2 { // unreachable: the regexp check needs "/.../"
 			return n.Config()
 		}
-		return tree.NewStr(string(r[1:len(r)-1]), n.Normalized(n.Config()))
+		return s.WithText(string(r[1 : len(r)-1])).Str(n.Normalized(n.Config()))
 	},
 }

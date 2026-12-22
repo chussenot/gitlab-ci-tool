@@ -110,7 +110,7 @@ var vaultString = &entry.Def{
 		if i := strings.LastIndex(rest, "/"); i >= 0 {
 			path, field = rest[:i], rest[i+1:]
 		}
-		str := func(x string) *tree.Node { return tree.NewStr(x, m) }
+		str := func(x string) *tree.Node { return tree.TextOf(n.Config(), false).WithText(x).Str(m) }
 		return symMap(m, false,
 			kv{"engine", symMap(m, false, kv{"name", entry.Inject("kv-v2", "default Vault engine name", "testdata/compat/keywords/secrets-vault-valid.txtar")}, kv{"path", str(engine)})},
 			kv{"path", str(path)}, kv{"field", str(field)})
@@ -201,11 +201,32 @@ var AWSSecret = &entry.Def{
 	Unknown: &entry.Def{Name: "UnknownStrategy", Errors: shouldBeHashOrString},
 }
 
+// awsString is the string form: a secret id, or "id#field"
+// (secrets-aws-string-*). "id#" has no field, "#" a null id and field.
 var awsString = &entry.Def{
-	Name:        "String",
-	Validations: []entry.Validation{entry.Validates("config", entry.Presence())},
+	Name: "String",
+	Validations: []entry.Validation{
+		entry.Validates("config", entry.Presence()),
+		entry.Validate(func(v *entry.V) {
+			if strings.Count(toS(v.Config()), "#") > 1 {
+				v.Add("config", "must contain at most one '#'")
+			}
+		}),
+	},
 	Value: func(n *entry.Node) *tree.Node {
-		return symMap(n.Normalized(n.Config()), false, kv{"secret_id", n.Config()})
+		m := n.Normalized(n.Config())
+		s := tree.TextOf(n.Config(), false)
+		id, field, found := strings.Cut(s.String(), "#")
+		str := func(x string) *tree.Node { return s.WithText(x).Str(m) }
+		switch {
+		case !found:
+			return symMap(m, false, kv{"secret_id", n.Config()})
+		case field != "":
+			return symMap(m, false, kv{"secret_id", str(id)}, kv{"field", str(field)})
+		case id != "":
+			return symMap(m, false, kv{"secret_id", str(id)})
+		}
+		return symMap(m, false, kv{"secret_id", nil}, kv{"field", nil})
 	},
 }
 

@@ -18,14 +18,14 @@ import (
 // Config#to_hash. Object keys are stringified as deep_stringify_keys does and
 // keep their order; Ruby values JSON cannot carry are single-key tagged
 // objects: {"$sym": "x"}, {"$float": "inf"|"-inf"|"nan"}, {"$bytes":
-// "<base64>"} (a binary string that is not valid UTF-8, as the oracle does;
-// a valid one is a plain string), {"$bigint": "<digits>"} (beyond int64).
+// "<base64>"} (a non-ASCII binary string: its text would be another value; an
+// ASCII-only one is a plain string), {"$bigint": "<digits>"} (beyond int64).
 //
 // The output is indented by two spaces with a trailing newline, like
 // JSON.pretty_generate, and parses with compat.ParseValue. A user map whose
 // only key is "$sym", "$float", "$bytes" or "$bigint" is indistinguishable
 // from a tag; the oracle has the same ambiguity. A non-ASCII binary key is
-// "$bytes:<base64>": the text would be another key's. A !reference left in
+// "$bytes:<base64>", its Symbol {"$sym": "$bytes:<base64>"}. A !reference left in
 // include metadata is what the API prints, {"data": {"tag": "!reference", …}}.
 // A collection key is written as the profile's Ruby inspects it.
 func MergedJSON(root *tree.Node, prof gitlabversion.Profile) ([]byte, error) {
@@ -38,6 +38,11 @@ func MergedJSON(root *tree.Node, prof gitlabversion.Profile) ([]byte, error) {
 	}
 	sb.WriteByte('\n')
 	return []byte(sb.String()), nil
+}
+
+// binaryText is the form of a non-ASCII binary key or Symbol.
+func binaryText(s string) string {
+	return "$bytes:" + base64.StdEncoding.EncodeToString([]byte(s))
 }
 
 func indentTo(sb *strings.Builder, depth int) {
@@ -81,6 +86,9 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		}
 	case tree.KindSym:
 		s, _ := n.Sym()
+		if n.IsBinary() {
+			s = binaryText(s)
+		}
 		if !utf8.ValidString(s) {
 			return fmt.Errorf("%w: a symbol that is not valid UTF-8", errUnrepresentable)
 		}
@@ -95,7 +103,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		jsonString(sb, s)
 	case tree.KindBytes:
 		b, _ := n.Bytes()
-		if utf8.Valid(b) {
+		if asciiOnly(string(b)) {
 			jsonString(sb, string(b))
 		} else {
 			sb.WriteString(`{"$bytes": "` + base64.StdEncoding.EncodeToString(b) + `"}`)
@@ -135,7 +143,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 				return err
 			}
 			if binary && !asciiOnly(text) {
-				text = "$bytes:" + base64.StdEncoding.EncodeToString([]byte(text))
+				text = binaryText(text)
 			}
 			id := keyIdentity(text, binary)
 			if i, ok := index[id]; ok {

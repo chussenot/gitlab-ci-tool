@@ -52,7 +52,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `yaml_error` | object or null | For a YAML syntax error: `line`, `column` (both required), `problem`, `context` as Psych reports them |
 | `merged` | value or null | `Config#to_hash` with keys stringified, as an ordered JSON value; null when loading failed |
 | `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
-| `stages` | string[] or null | |
+| `stages` | string[] or null | `Result#stages`; a non-ASCII `!!binary` one is `{"$bytes": …}` |
 | `jobs` | object[] or null | `Result#builds`, in order |
 | `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
@@ -62,10 +62,17 @@ Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0
 Integer never equals a Float, so `1` and `1.0` differ; two Floats compare by value.
 
 Values JSON cannot carry are tagged objects with a single key: `{"$sym": "name"}` for a
-Ruby Symbol, `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` for a binary
-string, `{"$bigint": "<digits>"}` for an integer beyond 64 bits. A key that is a non-ASCII
-binary string (`!!binary`) is written `$bytes:<base64>`: in Ruby it is another key than the
-UTF-8 one with the same bytes, and a hash can hold both.
+Ruby Symbol, `{"$float": "inf" | "-inf" | "nan"}`, `{"$bytes": "<base64>"}` for a non-ASCII
+binary string (`!!binary`), `{"$bigint": "<digits>"}` for an integer beyond 64 bits. In Ruby a
+non-ASCII binary string is not equal to the UTF-8 one with the same bytes, so its text would
+be another value; an ASCII-only one equals its text and is written as a string. A key that is
+a non-ASCII binary string is written `$bytes:<base64>` (a hash can hold it beside the UTF-8
+one), and the Symbol of one `{"$sym": "$bytes:<base64>"}`.
+
+The rule applies to every field that holds configuration values: `merged`, `stages`, `jobs`,
+`composed` and `includes`. The fields that hold text GitLab wrote for a reader (`errors`,
+`warnings`, `yaml_error`, `merged_yaml`) are always JSON strings, even when a binary string is
+part of the message.
 
 A `!reference` left unresolved in include metadata (`extra`) is written as the CI Lint API
 prints GitLab's object, not as a tag: `{"data": {"tag": "!reference", "style": 1, "seq":
