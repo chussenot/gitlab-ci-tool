@@ -156,6 +156,8 @@ func TestLockGoldens(t *testing.T) {
 		// instance may bundle but does not say: not resolved.
 		{"lock-component-bundled", "include:\n  - component: gitlab.com/components/scan/scan@2\n", []string{"--allow-network"}, "scan.script", nil},
 		{"lock-component-bundle-unknown", "include:\n  - component: gitlab.com/components/hidden/scan@~latest\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		{"lock-json", "include:\n  - remote: https://example.com/ci.yml\n  - remote: https://example.com/busy.yml\n",
+			[]string{"--allow-network", "--format", "json"}, "", []string{"lock", "--format", "json"}},
 		// Access- and time-dependent answers are not resolved, not locked:
 		// anonymous, a project GitLab may show the pipeline's user; a 429.
 		{"lock-project-not-visible", "include:\n  - project: group/hidden\n    ref: v1\n    file: a.yml\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
@@ -258,5 +260,30 @@ func TestLockMaskedVariables(t *testing.T) {
 	}
 	if string(want) != b.String() {
 		t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, b.String())
+	}
+}
+
+// TestLockData checks how lock --format json compares the lockfile found
+// with the one left on disk.
+func TestLockData(t *testing.T) {
+	entry := func(url, digest, at string) *lock.Entry {
+		r := lock.Remote(url)
+		return &lock.Entry{Key: r.Key(), Type: r.Type, Request: r, Outcome: lock.Found, Resolved: map[string]string{"url": url}, Digest: digest, ResolvedAt: at}
+	}
+	old := &lock.File{Entries: []*lock.Entry{entry("[MASKED]", "a", "t1"), entry("gone", "a", "t1"), entry("moved", "a", "t1"), entry("same", "a", "t1")}}
+	now := &lock.File{Entries: []*lock.Entry{entry("moved", "b", "t2"), entry("new", "a", "t2"), entry("same", "a", "t2")}}
+	lists := func(d lockData) string {
+		return fmt.Sprint("added ", d.Added, " updated ", d.Updated, " kept ", d.Kept, " pruned ", d.Pruned, " dropped ", d.Dropped)
+	}
+	got := lists(newLockData(old, now, []string{"remote [MASKED]"}, nil, 0, true, ""))
+	if want := "added [remote new] updated [remote moved] kept [remote same] pruned [remote gone] dropped [remote [MASKED]]"; got != want {
+		t.Errorf("rewritten:\n%s\nwant\n%s", got, want)
+	}
+	// Not written: everything is still there, whatever could be dropped.
+	if d := newLockData(old, old, []string{"remote [MASKED]"}, nil, 2, false, ""); len(d.Kept) != 4 || len(d.Dropped)+len(d.Pruned) != 0 {
+		t.Errorf("not written: %s", lists(d))
+	}
+	if d := newLockData(nil, nil, nil, nil, 1, false, ""); len(d.Added)+len(d.Kept) != 0 {
+		t.Errorf("no lockfile: %s", lists(d))
 	}
 }

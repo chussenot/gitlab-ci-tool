@@ -1,6 +1,6 @@
 ---
 title: Output formats
-description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used, check and diff.
+description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used, check, diff and lock.
 audience: users
 ---
 
@@ -9,7 +9,8 @@ audience: users
 Every command accepts `--format json` and then prints one JSON object, the
 [envelope](#1-the-envelope), indented by two spaces and ending with a newline. Each
 command's result is the `data` member. The same files and arguments always give the same
-bytes: key order is fixed and nothing depends on a clock, the environment or map order.
+bytes: key order is fixed and nothing depends on a clock, the environment or map order. `lock` differs: its data depends on
+the lockfile found and, with `--allow-network`, on the servers.
 The text formats are described with the commands in the [command line](cli.md).
 
 The shapes below are those of the `gitlab-ci-tool/v1` schema. They are documented in the
@@ -31,7 +32,7 @@ code, in `internal/render` (`JSONEnvelope`, `ProvenanceJSON`) and `internal/expl
 | Member | Meaning |
 |---|---|
 | `schema` | Always `"gitlab-ci-tool/v1"` |
-| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace`, `where-used` or `diff` |
+| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `diff` or `lock` |
 | `data` | The command's result, as described in the sections below; `null` when there is none |
 | `diagnostics` | Every diagnostic of the run, in evaluation order: the extended view, which contains the GitLab view. `[]` when there is none, and always for `diff`, which carries each side's in `data` |
 
@@ -305,3 +306,28 @@ or `null` on the side without the job. A **change** is `{"path", "status", "a", 
 `removed` or `changed`, and `a` and `b` are `null` on the side without the key, else
 `{"kind", "value", "enclosing", "origins", "steps", "overrides"}`, the fields of an
 [Explanation](#5-explain).
+
+## 10. `lock`
+
+```json
+{"exit_code": 2, "lockfile": ".gitlab-ci-tool.lock", "written": true,
+ "summary": "1 entries, written",
+ "added": ["remote https://example.com/ci.yml"],
+ "updated": [], "kept": [], "pruned": [], "dropped": [],
+ "unresolved": [{"key": "remote https://example.com/busy.yml", "code": "SRC013",
+                 "reason": "could not be resolved, nothing was locked: HTTP 429"}]}
+```
+
+| Member | Meaning |
+|---|---|
+| `exit_code` | The exit code of `lock` |
+| `lockfile` | The lockfile's name, at the repository root |
+| `written` | Whether the lockfile was written. `false` when nothing but timestamps would change, or when `lock` refuses to write; `summary` says which |
+| `summary` | The last line of the text format, without the file name. For people: its wording may change |
+| `added`, `updated`, `kept` | The [keys](lockfile.md#entry) of the entries now in the lockfile: new, resolved again to something else, and unchanged (`resolved_at` aside). Together they are the whole lockfile |
+| `pruned` | The keys of entries removed because no request uses them |
+| `dropped` | The keys of entries removed because no request can match them: they hold a masked value |
+| `unresolved` | The requests that no entry answers, with the `SRC` code and the reason. An include `lock` makes no request for (one built from a masked variable) is only in `diagnostics` |
+
+The lists are sorted by key. A usage error, or a lockfile that cannot be read or written, prints
+no JSON: the message is on standard error and the exit code is 3.

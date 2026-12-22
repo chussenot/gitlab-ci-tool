@@ -39,7 +39,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`; `lock` takes only `text`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
@@ -171,7 +171,9 @@ connection error is a `SRC013` error and never an entry; any other HTTP 4xx is l
 GitLab's error. Without a token, a project the API does not show, or whose repository it
 refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as
 `project-not-found`, GitLab's message for a missing project and a hidden one alike. Proxies
-are not used.
+are not used. `--format json` lists the entries added, updated, kept, pruned and dropped and
+the requests not resolved ([Output formats](output-formats.md#10-lock)); the exit code and
+what is written are the same.
 
 A component is resolved as the token's user, in GitLab's order
 ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's

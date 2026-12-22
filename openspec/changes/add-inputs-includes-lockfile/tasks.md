@@ -71,7 +71,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 - [x] 11.3 Implement the `http`, `gitlab` and `gitrepo` sources and the `lock` command with `--allow-network`, `--offline`, `--allow-private-network` and `--token-env`; verify the `lock-*` goldens, determinism apart from timestamps, and a `/security-review` of the `http` source with its findings closed
   - Done in gct-b79: the `http` and `gitlab` sources (`internal/source/online`, httptest only), `lock` with every flag, determinism, and a review of the `http` source (findings closed: `server_fqdn` validated before the token is sent; redirects to another host refused). Open: the `gitrepo` source, and the `lock-*` goldens of remote, project and component includes, which need gct-t5o's include wiring.
   - Done in gct-t5o: the `lock-remote`, `lock-remote-404`, `lock-project-file`, `lock-project-ref-not-found`, `lock-component`, `lock-project-tree` and `lock-network-disabled` goldens (`internal/cli/lock_golden_test.go`, answered in memory); 100.64.0.0/10 is not a public address. The `gitrepo` source landed with 13.2 (gct-khl).
-  - Done in gct-f1m.4: components bundled with the instance (goldens `lock-component-bundled`, `lock-component-bundle-unknown`; fakes only, no live probe).
+  - Done in gct-f1m.4: components bundled with the instance (goldens `lock-component-bundled`, `lock-component-bundle-unknown`; fakes only, no live probe) and `lock --format json` (golden `lock-json`).
 
 ## 12. Implement project, remote, component and artifact includes (gct-t5o)
 
