@@ -1,5 +1,7 @@
 // Upstream: app/models/concerns/ci/maskable.rb
 // Upstream: app/models/project.rb
+// Upstream: app/models/ci/pipeline.rb
+// Upstream: app/models/merge_request.rb
 
 // Package evalctx defines the evaluation context: everything outside the YAML
 // that GitLab consults while composing a configuration. It is layer L0.
@@ -107,7 +109,10 @@ type Context struct {
 	// DefaultBranch and KubernetesActive are the project's.
 	DefaultBranch    Fact[string]
 	KubernetesActive Fact[bool]
-	// nulls are the predefined names an entry says are not set.
+	// VariablesError is GitLab's error when it creates no pipeline with the
+	// variables of origin pipeline, whatever the configuration; "" otherwise.
+	VariablesError string
+	// nulls are the names an entry says are not set.
 	nulls map[string]bool
 	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
 	fqdnGiven bool
@@ -176,10 +181,12 @@ type fileVariable struct {
 }
 
 // sources are the pipeline sources that are simulated; diffless are those
-// created without a previous commit.
+// GitLab creates without a previous commit (`before`), so that
+// Ci::Pipeline#changed_paths is nil: only a push to a branch and a merge request
+// have changes.
 var (
 	sources  = []string{"push", "web", "trigger", "schedule", "api", "pipeline", "webide", "merge_request_event"}
-	diffless = []string{"web", "api", "trigger", "schedule"}
+	diffless = []string{"web", "api", "trigger", "schedule", "pipeline", "webide"}
 	origins  = []string{"predefined", "instance", "group", "project", "pipeline", "schedule"}
 )
 
@@ -227,11 +234,17 @@ func Parse(data []byte) (Context, error) {
 	if f.Files != nil {
 		c.ExistingFiles = *f.Files
 	}
+	var keys []string // of the pipeline variables, as written
 	for i, v := range f.Variables {
-		if err := c.parseVariable(i, v); err != nil {
+		origin, err := c.parseVariable(i, v)
+		if err != nil {
 			return Context{}, err
 		}
+		if origin == "pipeline" {
+			keys = append(keys, *v.Key)
+		}
 	}
+	c.VariablesError = variablesError(keys)
 	// config_variables concats the predefined variables, then instance, group,
 	// project, pipeline and schedule ones, and the last of a key wins: origins
 	// is in that order. File order holds within one origin.
@@ -254,6 +267,9 @@ func optional[T any](v *T) Fact[T] {
 	}
 	return Value(*v)
 }
+
+// draftTitle is MergeRequest::DRAFT_REGEX, as far as it decides `draft?`.
+var draftTitle = regexp.MustCompile(`\A(?i:\[draft\]|\(draft\)|draft:)`)
 
 func parsePipeline(f *filePipeline) (*Pipeline, error) {
 	if f.Source == nil {
@@ -295,6 +311,9 @@ func parsePipeline(f *filePipeline) (*Pipeline, error) {
 		if m.EventType != nil && *m.EventType != "detached" && *m.EventType != "merged_result" {
 			return nil, errors.New(`field "pipeline.merge_request.event_type": want "detached" or "merged_result"`)
 		}
+		if m.Title != nil && m.Draft != nil && *m.Draft != draftTitle.MatchString(*m.Title) {
+			return nil, fmt.Errorf("field \"pipeline.merge_request.draft\": GitLab reads it from the title, which says %t", !*m.Draft)
+		}
 		p.MergeRequest = &MergeRequest{IID: *m.IID, SourceBranch: *m.SourceBranch, TargetBranch: *m.TargetBranch,
 			EventType: optional(m.EventType), Title: optional(m.Title), Draft: optional(m.Draft), Labels: optional(m.Labels)}
 		return p, nil
@@ -324,6 +343,8 @@ func (c *Context) parseDiffs(f file) error {
 				return fmt.Errorf("field \"changed_paths\": a pipeline of source %q for this ref has no diff; leave it out or give null", c.Pipeline.Source)
 			}
 			c.ChangedPaths = Value(*paths)
+		} else if c.Pipeline != nil && c.Pipeline.MergeRequest != nil {
+			return errors.New(`field "changed_paths": a merge request always has a diff; give its files, or leave it out`)
 		}
 	}
 	for ref, paths := range f.Diffs {
@@ -339,38 +360,51 @@ func (c *Context) parseDiffs(f file) error {
 	return nil
 }
 
-func (c *Context) parseVariable(i int, v fileVariable) error {
+// parseVariable adds an entry and returns its origin, "" when it only says that
+// the variable is not set.
+func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 	var value *string
 	if v.Key == nil || len(v.Value) == 0 || json.Unmarshal(v.Value, &value) != nil {
-		return fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
 	}
 	key := *v.Key
 	at := fmt.Sprintf("field \"variables[%d]\": %s", i, key)
 	origin := "project"
-	if IsPredefined(key) {
+	switch {
+	case IsPredefined(key):
 		origin = "predefined"
+	case c.maybeGenerated(key):
+		origin = "pipeline"
 	}
 	if v.Origin != nil {
 		if origin = *v.Origin; !slices.Contains(origins, origin) {
-			return fmt.Errorf("%s: origin: want one of %s", at, strings.Join(origins, ", "))
+			return "", fmt.Errorf("%s: origin: want one of %s", at, strings.Join(origins, ", "))
 		}
 		if origin == "predefined" && !IsPredefined(key) {
-			return fmt.Errorf("%s: origin predefined: it is not a predefined variable", at)
+			return "", fmt.Errorf("%s: origin predefined: it is not a predefined variable", at)
 		}
 	}
+	if p := c.Pipeline; p != nil && (origin == "schedule" && p.Source != "schedule" || origin == "pipeline" && p.Source == "schedule") {
+		return "", fmt.Errorf("%s: origin: a pipeline of source %q has no %s variables", at, p.Source, origin)
+	}
 	if v.Protected != nil && origin != "instance" && origin != "group" && origin != "project" {
-		return fmt.Errorf("%s: protected is not accepted for the origin %s", at, origin)
+		return "", fmt.Errorf("%s: protected is not accepted for the origin %s", at, origin)
 	}
 	if v.Scope != nil && origin != "group" && origin != "project" {
-		return fmt.Errorf("%s: environment_scope is not accepted for the origin %s", at, origin)
+		return "", fmt.Errorf("%s: environment_scope is not accepted for the origin %s", at, origin)
 	}
 	if value == nil && origin != "predefined" {
-		return fmt.Errorf("%s: only a predefined variable may have the value null", at)
+		if origin != "pipeline" || !c.maybeGenerated(key) {
+			return "", fmt.Errorf("%s: only a predefined variable may have the value null", at)
+		}
+		if c.Pipeline.Source == "trigger" && key == generated[0] {
+			return "", fmt.Errorf("%s contradicts the field \"pipeline.source\": the trigger API sets it", at)
+		}
 	}
 	if origin == "predefined" {
 		if want, from := c.Derived(key); want.state != Unknown {
 			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {
-				return fmt.Errorf("%s contradicts the field %q", at, from)
+				return "", fmt.Errorf("%s contradicts the field %q", at, from)
 			}
 		}
 	}
@@ -381,10 +415,13 @@ func (c *Context) parseVariable(i int, v fileVariable) error {
 			c.nulls = map[string]bool{}
 		}
 		c.nulls[key] = true
-		return nil
+		return "", nil
 	}
 	if v.Masked && !maskable.MatchString(*value) {
-		return fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, key)
+		return "", fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, key)
+	}
+	if origin == "pipeline" {
+		key = strings.Trim(key, rubySpace) // Ci::PipelineVariableItem#key=
 	}
 	out := Variable{Name: key, Value: *value, Masked: v.Masked, File: v.File, Origin: origin, Raw: v.Raw}
 	if v.Protected != nil {
@@ -394,5 +431,5 @@ func (c *Context) parseVariable(i int, v fileVariable) error {
 		out.Scope = *v.Scope
 	}
 	c.Variables = append(c.Variables, out)
-	return nil
+	return origin, nil
 }

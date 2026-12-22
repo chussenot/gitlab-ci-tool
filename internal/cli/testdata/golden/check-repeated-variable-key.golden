@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  -: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD
+  -: warning TOOL001: GitLab creates no pipeline with the variables of this context, whatever the configuration: Duplicate variable name: A
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - GitLab creates no pipeline with the variables of this context, whatever the configuration: Duplicate variable name: A
+--- stderr ---

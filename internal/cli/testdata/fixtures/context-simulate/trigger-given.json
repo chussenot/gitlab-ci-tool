@@ -1,0 +1,13 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {
+  "source": "trigger",
+  "branch": "main"
+ },
+ "variables": [
+  {
+   "key": "TRIGGER_PAYLOAD",
+   "value": "{}"
+  }
+ ]
+}

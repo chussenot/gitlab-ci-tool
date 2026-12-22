@@ -1,0 +1,90 @@
+// Upstream: lib/gitlab/ci/pipeline/chain/build/associations.rb
+// Upstream: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
+// Upstream: app/models/ci/pipeline_variable_item.rb
+
+package evalctx
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// variableKey is the format Ci::PipelineVariableItem requires of a key.
+var variableKey = regexp.MustCompile(`\A[a-zA-Z0-9_]+\z`)
+
+// rubySpace is what Ruby's String#strip removes.
+const rubySpace = "\x00\t\n\v\f\r "
+
+// variablesError is the error Build::Associations ends the pipeline's creation
+// with (a config_error) for pipeline variables of these keys, as written; ""
+// when it builds them. The number of variables, their sizes and the user's
+// permission, which GitLab checks there too, are not facts of a context.
+//
+// shortcut: GitLab strips HTML from the message, so with `<` or `&` in a
+// repeated key its text differs; port the sanitizer when a case needs it.
+func variablesError(keys []string) string {
+	count := map[string]int{}
+	var repeated []string
+	for _, k := range keys {
+		if count[k]++; count[k] == 2 {
+			repeated = append(repeated, k)
+		}
+	}
+	if len(repeated) > 0 {
+		// `tally` keeps the order of the first occurrences.
+		slices.SortFunc(repeated, func(a, b string) int { return slices.Index(keys, a) - slices.Index(keys, b) })
+		names := "name"
+		if len(repeated) > 1 {
+			names = "names"
+		}
+		return "Duplicate variable " + names + ": " + strings.Join(repeated, ", ")
+	}
+	for _, k := range keys { // `variables.each(&:validate!)`: the first invalid one raises
+		k = strings.Trim(k, rubySpace)
+		var why []string
+		if strings.TrimFunc(k, unicode.IsSpace) == "" {
+			why = append(why, "Key can't be blank")
+		}
+		if utf8.RuneCountInString(k) > 255 {
+			why = append(why, "Key is too long (maximum is 255 characters)")
+		}
+		if !variableKey.MatchString(k) {
+			why = append(why, "Key can contain only letters, digits and '_'.")
+		}
+		if len(why) > 0 {
+			return "Failed to build pipeline variables: Validation failed: " + strings.Join(why, ", ")
+		}
+	}
+	return ""
+}
+
+// generated are the pipeline variables Ci::PipelineTriggerService adds from
+// the request: the first to every pipeline of the trigger API, the second when
+// a feature flag is on and the request has a JSON body
+// (app/services/ci/pipeline_trigger_service.rb, which upstream-map.yaml cannot
+// list: the sparse checkout has no app/services).
+var generated = []string{"TRIGGER_PAYLOAD", "TRIGGER_REQUEST_BODY"}
+
+// maybeGenerated reports whether name is one the trigger API adds, in a
+// pipeline it can have created: source trigger, or pipeline (a job token; the
+// other pipelines of that source come from a trigger job).
+func (c Context) maybeGenerated(name string) bool {
+	return c.Pipeline != nil && (c.Pipeline.Source == "trigger" || c.Pipeline.Source == "pipeline") && slices.Contains(generated, name)
+}
+
+// NotGiven are the pipeline variables GitLab may have added to the pipeline
+// that no entry gives or says are not set: their values come from a request
+// the context does not hold.
+func (c Context) NotGiven() []string {
+	var out []string
+	for _, name := range generated {
+		if c.maybeGenerated(name) && !c.nulls[name] &&
+			!slices.ContainsFunc(c.Variables, func(v Variable) bool { return v.Name == name && v.Origin == "pipeline" }) {
+			out = append(out, name)
+		}
+	}
+	return out
+}

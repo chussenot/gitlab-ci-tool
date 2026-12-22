@@ -390,6 +390,14 @@ entries:
         lines: 7-14
       - path: app/models/project.rb
         lines: 2894-2911
+      - path: app/models/ci/pipeline.rb
+      - path: app/models/merge_request.rb
+  - go: internal/evalctx/creation.go
+    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (app/services/ci/pipeline_trigger_service.rb, outside the sparse checkout); not the count, size and permission checks"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/build/associations.rb
+      - path: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
+      - path: app/models/ci/pipeline_variable_item.rb
   - go: internal/evalctx/predefined.go
     note: the table of predefined names with the line that sets each; runner variables and EE names are not listed
     upstream:
