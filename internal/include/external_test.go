@@ -55,7 +55,7 @@ func TestNotLocked(t *testing.T) {
 func TestRemoteURLTooLong(t *testing.T) {
 	for n, want := range map[int]diag.Code{15_000: diag.SRCNotLocked, 15_001: diag.TOOLUnsupported} {
 		url := "https://example.com/"
-		url += strings.Repeat("a", n-len(url))
+		url += strings.Repeat("a", n-len(url)-len(".yml")) + ".yml"
 		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + url + "\njob: {script: x}\n"})
 		var got []diag.Code
 		for _, d := range res.Diags.All() {
