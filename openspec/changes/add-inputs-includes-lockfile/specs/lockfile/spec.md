@@ -28,25 +28,29 @@ The lockfile SHALL be `.gitlab-ci-tool.lock` at the repository root: UTF-8 JSON 
 - **THEN** the second run leaves the file byte-identical, `generated_at` included
 
 ### Requirement: A lockfile the tool cannot read is a usage error
-A lockfile that does not parse, lacks a required field, holds an unknown field, repeats a `key`, or has a `lockfile_version` other than `1` SHALL be a usage error naming the file and the problem (exit 3). A format change that an older reader would misread SHALL increment `lockfile_version`.
+A lockfile that does not parse, lacks a required field, holds an unknown field, repeats a `key`, has a `lockfile_version` other than `1`, or holds a `resolved` value that is malformed or contradicts its entry's request SHALL be a usage error naming the file and the problem (exit 3). A format change that an older reader would misread SHALL increment `lockfile_version`.
 
 #### Scenario: Newer version
 - **WHEN** the lockfile has `"lockfile_version": 2`
 - **THEN** `check` says the lockfile version 2 is not supported and exits 3 (golden `check-lockfile-version`)
+
+#### Scenario: Resolved field edited by hand
+- **WHEN** the `resolved.reference` of a component entry is not the text after `@` in its address
+- **THEN** `check` names the entry and the field and exits 3; the value is never used
 
 ### Requirement: lockfile_version and tool identify the format and the writer
 The first top-level field SHALL be `lockfile_version`, the integer `1`. The second SHALL be `tool`, the version string of the tool that wrote the file, as `version` prints it; `tool` is informational and SHALL never be compared.
 
 #### Scenario: Fresh lockfile
 - **WHEN** `lock --allow-network` writes a lockfile
-- **THEN** it starts with `"lockfile_version": 1` and `"tool": "<version>"` (golden `lock-fresh`)
+- **THEN** it starts with `"lockfile_version": 1` and `"tool": "<version>"` (golden `lock-remote`)
 
 ### Requirement: gitlab and context_digest record what the entries were resolved for
 The third top-level field SHALL be `gitlab`, an object with `version` (such as `19.7.0`), `edition` (`ce` or `ee`) and `commit` (40 lowercase hex digits) of the pinned profile. The fourth SHALL be `context_digest`: `sha256:` and 64 lowercase hex digits of the `--context` file re-encoded with sorted keys and no insignificant space, without the `value` of a variable marked `masked`, or null when `lock` ran without one.
 
 #### Scenario: No context
 - **WHEN** `lock --allow-network` runs without `--context`
-- **THEN** the lockfile holds `"context_digest": null` and the pinned `gitlab` object (golden `lock-fresh`)
+- **THEN** the lockfile holds `"context_digest": null` and the pinned `gitlab` object (golden `lock-remote`)
 
 #### Scenario: A masked value is not digested
 - **WHEN** two context files differ only in the value of a masked variable
@@ -95,7 +99,7 @@ A `remote` entry's key field SHALL be the URL; `request` and `resolved` SHALL ho
 - **THEN** the entry has `"outcome": "http-status"` and `"failure": {"status": 404}` (golden `lock-remote-404`)
 
 ### Requirement: A project-file entry pins a file of another project
-A `project-file` entry's key fields SHALL be `<project>@<ref>:<file>`; `request` SHALL hold `project` (downcased), `ref` (as written, `HEAD` when absent) and `file` (leading slashes removed); `resolved` SHALL hold `project` (canonical full path), `sha` (40 hex digits) and `file`; its content SHALL be the file's bytes. Its failures SHALL be `project-not-found`, `ref-not-found`, `file-not-found` and `file-empty`.
+A `project-file` entry's key fields SHALL be `<project>@<ref>:<file>`; `request` SHALL hold `project` (downcased), `ref` (as written, `HEAD` when absent) and `file` (leading slashes removed); `resolved` SHALL hold `project` (canonical full path), `sha` (40 hex digits, 64 in a SHA-256 repository) and `file`; its content SHALL be the file's bytes. Its failures SHALL be `project-not-found`, `ref-not-found`, `file-not-found` and `file-empty`.
 
 #### Scenario: Project file
 - **WHEN** `lock --allow-network` resolves `{project: Group/Lib, ref: v1, file: a.yml}`
@@ -120,18 +124,32 @@ A `project-tree` entry's key fields SHALL be `<project>@<ref>`; `request` SHALL 
 - **THEN** `lock` writes a `project-tree` entry for that project at the file's SHA (golden `lock-project-tree`)
 
 ### Requirement: A component entry pins a component address
-A `component` entry's key field SHALL be the expanded address; `request` SHALL hold `address`; `resolved` SHALL hold `project`, `sha`, `path` (`templates/<name>.yml` or `templates/<name>/template.yml`), `name`, `version` (empty unless a catalog release), `reference` (the text after `@`) and `step`; its content SHALL be the template file. Its failure SHALL be `component-error`, `failure.message` holding GitLab's text after `Component '<address>' - `.
+A `component` entry's key field SHALL be the expanded address; `request` SHALL hold `address`; `resolved` SHALL hold `project`, `sha`, `path` (`templates/<name>.yml` or `templates/<name>/template.yml`), `name`, `version` (empty unless a catalog release or a bundled version), `reference` (the text after `@`) and `step`; its content SHALL be the template file. Its failure SHALL be `component-error`, `failure.message` holding GitLab's text after `Component '<address>' - `.
 
 #### Scenario: Partial version
 - **WHEN** `lock --allow-network` resolves `gitlab.com/group/comp/build@1.2` to release `1.2.3`
 - **THEN** the entry's `resolved` holds `"version": "1.2.3"` and `"reference": "1.2"` (golden `lock-component`)
 
 ### Requirement: A component entry records the step that matched
-A `component` entry's `resolved.step` SHALL be the step of ADR-0013's order that gave the SHA: `catalog` (a published catalog version), `release` (a release whose tag is the reference) or `ref` (any branch, tag or SHA).
+A `component` entry's `resolved.step` SHALL be the step of ADR-0013's order that gave the SHA: `bundle` (a GitLab-maintained component bundled with the instance), `catalog` (a published catalog version), `release` (a release whose tag is the reference) or `ref` (any branch, tag or SHA).
 
 #### Scenario: Reference that is only a branch
 - **WHEN** `lock --allow-network` resolves `gitlab.com/group/comp/build@main` and `main` is neither a catalog version nor a release
 - **THEN** the entry's `resolved` holds `"step": "ref"` and `"version": ""`
+
+### Requirement: A bundled component is locked from the bundle
+`lock` SHALL look a component up in the instance's bundles before its project. A hit SHALL be recorded with step `bundle`, the bundle's SHA, version and entry file; the bundle's other files SHALL be readable in the project at that SHA with the same bytes, else the request is not resolved.
+
+#### Scenario: Bundled component
+- **WHEN** `lock --allow-network` resolves `gitlab.com/components/scan/scan@2` and the instance bundles version `2.1.0`
+- **THEN** the entry's `resolved` holds `"step": "bundle"` and `"version": "2.1.0"`, and `check` composes it with no network (golden `lock-component-bundled`)
+
+### Requirement: A bundle the instance does not show is not guessed
+When the instance does not list its bundles, a GitLab-maintained component at `~latest`, a partial version, or an exact version the instance does not serve SHALL be not resolved (`SRC013`), never resolved from the project.
+
+#### Scenario: Bundles not listed
+- **WHEN** the instance lists no bundle for a GitLab-maintained component at `~latest` and its bundled components flag is not known to be on
+- **THEN** no entry is written, `SRC013` says why, and `lock` exits 2 (golden `lock-component-bundle-unknown`)
 
 ### Requirement: A template entry records the bundled template for drift
 A `template` entry's key field SHALL be the template name; `request` SHALL hold `name`; `resolved` SHALL hold `name`, `path` (the path in the bundle) and `gitlab_version`; its content SHALL be the bundled file. It has no failure: a template not in the bundle is not locked.
@@ -145,7 +163,7 @@ The content of every `found` entry SHALL be stored once, exactly as fetched, in 
 
 #### Scenario: Object edited by hand
 - **WHEN** a store object's bytes no longer match its entry's digest
-- **THEN** a `SRC` diagnostic names the entry and the document, the bytes are not parsed and `check` exits 2 (fixture `include/lock-digest-mismatch`)
+- **THEN** a `SRC` diagnostic names the entry and the document, the bytes are not parsed and `check` exits 2 (golden `check-lock-digest-mismatch`)
 
 #### Scenario: Object missing
 - **WHEN** an entry's store object is absent
@@ -156,14 +174,14 @@ With no lockfile, or no entry for an external request, `check` SHALL emit a `SRC
 
 #### Scenario: Request not locked
 - **WHEN** the entry includes a remote file and the lockfile has no entry for it
-- **THEN** the extended view holds a `SRC` error naming the URL and the command, and `check` exits 2 (fixture `include/remote-not-locked`)
+- **THEN** the extended view holds a `SRC` error naming the URL and the command, and `check` exits 2 (golden `check-remote-not-locked`)
 
 ### Requirement: A recorded failure is a certain GitLab error
 An entry whose `outcome` is a failure SHALL make `check` report GitLab's message for that failure in the GitLab view, as a certain error (exit 1), as the `external-includes` spec gives it per type.
 
 #### Scenario: Recorded missing file
 - **WHEN** the lock records `file-not-found` for `group/lib@main:a.yml`
-- **THEN** the GitLab view holds ``Project `group/lib` file `a.yml` does not exist!`` and `check` exits 1 (fixture `include/project-file-not-found`)
+- **THEN** the GitLab view holds ``Project `group/lib` file `a.yml` does not exist!`` and `check` exits 1 (fixture `include-forms/project-file-absent-at-ref`)
 
 ### Requirement: A stale lockfile warns, and fails under --locked
 A lockfile whose `gitlab` object differs from the pinned profile or whose `context_digest` differs from the current context's, and a `template` entry whose digest differs from the bundle's, SHALL be stale: `check` SHALL emit a `SRC` warning naming what changed and use the locked content (templates: the bundle). With `--locked` it SHALL emit a `SRC` error instead, use no stale entry, and the result SHALL be incomplete.
@@ -206,7 +224,7 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **THEN** no entry is written for the URL, a `SRC` error reports the failure and `lock` exits 2
 
 ### Requirement: lock prunes and writes only on change
-`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and store unchanged but for masked keys, or writing what was resolved when there is none; 3 on a usage or internal error.
+`lock` SHALL drop unused entries and store objects only in a run that resolved every request, and SHALL write only when content, timestamps excluded, changed. Exit: 0 when every request is locked; 1 when a certain GitLab error stops include expansion, writing nothing; 2 when a request stays unresolved, leaving an existing lockfile and store unchanged but for entries no request can match, or writing what was resolved when there is none; 3 on a usage or internal error.
 
 #### Scenario: Unused entry pruned
 - **WHEN** an include is removed from the configuration and `lock --offline` runs
@@ -216,15 +234,19 @@ Requests not kept SHALL be resolved through the `http` source (remote) and the `
 - **WHEN** `lock` runs on an entry with a YAML syntax error
 - **THEN** it prints the error, writes nothing and exits 1
 
-### Requirement: lock drops entries with a masked key
-An entry whose key holds `[MASKED]`, which no request can match, SHALL be dropped and named in the output even when the run is incomplete or a request stays unresolved, every other entry being kept.
+### Requirement: lock drops entries with a masked key or value
+An entry whose key holds `[MASKED]`, or that holds the value of a variable the context marks `masked`, SHALL be dropped, no request being able to match it, and named in the output even when the run is incomplete or a request stays unresolved, every other entry being kept.
 
 #### Scenario: Entry with a masked key
 - **WHEN** the lockfile holds `template [MASKED]xx.gitlab-ci.yml` from an earlier build and `lock` runs with a request it cannot resolve
 - **THEN** that entry and its store object are removed, the other entries are kept, and `lock` exits 2
 
+#### Scenario: Entry holding a value masked since
+- **WHEN** the lockfile holds `template Jobs/Build.gitlab-ci.yml`, the context then marks a variable of value `Jobs/Build` as `masked`, and `lock` runs with a request it cannot resolve
+- **THEN** that entry and its store object are removed and named with the value masked, the other entries are kept, and `lock` exits 2
+
 ### Requirement: The http source is restricted
-The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any loopback, private, link-local, multicast or unspecified address, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
+The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any address the IANA special-purpose registries do not list as globally reachable, NAT64 and 6to4 included, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
 
 #### Scenario: Redirect to another host
 - **WHEN** `https://example.com/ci.yml` redirects to `https://other.example/ci.yml`
@@ -234,9 +256,32 @@ The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect t
 - **WHEN** a remote include points at `http://127.0.0.1/ci.yml`
 - **THEN** `lock --allow-network` refuses it unless `--allow-private-network` is given
 
+#### Scenario: Reserved address
+- **WHEN** a remote include's host resolves to `198.18.0.1`, `240.0.0.1` or `64:ff9b::7f00:1`
+- **THEN** `lock --allow-network` refuses it as it does a private address
+
 ### Requirement: The gitlab source uses an explicit token and never stores it
-The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context, read its token from the environment variable named by `--token-env` (default `GITLAB_TOKEN`), make anonymous requests without one, and never write the token to the lockfile, the store, a diagnostic or standard output. Access SHALL be that of the token's user.
+The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context (`http://` under `--insecure-http`), read its token from the environment variable named by `--token-env` (default `GITLAB_TOKEN`), make anonymous requests without one, and never write the token to the lockfile, the store, a diagnostic or standard output. Access SHALL be that of the token's user.
+
+#### Scenario: Endless pagination
+- **WHEN** a project's file list or a component's version list does not end within 2,000 pages of 100
+- **THEN** the request is not resolved (`SRC013`), no entry is written and `lock` exits 2; the list is never cut short
 
 #### Scenario: Token not leaked
 - **WHEN** `lock --allow-network` runs with a token and a request fails
 - **THEN** neither the diagnostics nor the written files contain the token
+
+### Requirement: Plain HTTP reaches a local GitLab only
+`lock --insecure-http` SHALL call the GitLab server over `http://`. It SHALL be a usage error without both `--allow-network` and `--allow-private-network`. The address dialled, after DNS resolution, SHALL be loopback, private or link-local; any other SHALL be refused before the connection (`SRC013`). The token SHALL be sent to the server only, and the lockfile SHALL NOT record the scheme.
+
+#### Scenario: Local instance without TLS
+- **WHEN** `lock --allow-network --allow-private-network --insecure-http` runs with a `server_fqdn` on loopback that serves plain HTTP
+- **THEN** the project's entries are locked as over HTTPS, and `check --locked` reads them
+
+#### Scenario: Flags missing
+- **WHEN** `lock --insecure-http` runs without `--allow-private-network`
+- **THEN** it names the flags needed, sends nothing and exits 3
+
+#### Scenario: Public address
+- **WHEN** `server_fqdn` resolves to a public address, or to the NAT64 form of one, under `--insecure-http`
+- **THEN** `lock` refuses to connect, reports `SRC013` and writes no entry for the request

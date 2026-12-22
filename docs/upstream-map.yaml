@@ -71,7 +71,7 @@ entries:
       - path: lib/gitlab/ci/config/header/include.rb
       - path: lib/gitlab/ci/config/entry/base_input.rb
   - go: internal/inputs/inputs.go
-    note: "Ci::Inputs::Builder and the four input types, for spec:inputs (internal/interp) and a job's inputs (internal/entry/keyword); a rule with an `if:` is reported unsupported"
+    note: "Ci::Inputs::Builder and the four input types, for spec:inputs (internal/interp) and a job's inputs (internal/entry/keyword); a rule's `if:` is evaluated by internal/expr over the inputs declared before it and the given values"
     upstream:
       - path: lib/ci/inputs/builder.rb
       - path: lib/ci/inputs/base_input.rb
@@ -178,7 +178,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
   - go: internal/include/external.go
-    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String gives TOOL001"
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String and a URL over 15,000 characters give TOOL001"
     upstream:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 93-99
@@ -187,6 +187,8 @@ entries:
         lines: 20-58
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 236-246
+      - path: lib/gitlab/patch/uri.rb
+        lines: 7-11
       - path: lib/gitlab/ci/config/external/file/component.rb
       - path: lib/gitlab/ci/components/instance_path.rb
         lines: 12-14
@@ -322,10 +324,12 @@ entries:
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
   - go: internal/evalctx/evalctx.go
-    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
+    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); CI_SERVER_FQDN is server_fqdn, the other predefined variables are not derived; the rest of the context file is the tool's own"
     upstream:
       - path: app/models/concerns/ci/maskable.rb
         lines: 7-14
+      - path: app/models/project.rb
+        lines: 2894-2911
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:
@@ -665,8 +669,16 @@ entries:
         lines: 112-121
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 123-203
+  - go: internal/source/online/bundle.go
+    note: "InstancePath#fetch_bundled_content through GraphQL (the versions) and the bundled components REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
+    upstream:
+      - path: lib/gitlab/ci/components/instance_path.rb
+      - path: app/models/ci/catalog/bundled_resource.rb
+      - path: app/models/ci/catalog/bundled_resources/version.rb
+      - path: lib/gitlab/ci/catalog/bundle/format.rb
+      - path: lib/api/ci/catalog.rb
   - go: internal/source/online/gitlab.go
-    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly; bundled components are not resolved"
+    note: "the gitlab source of lock --allow-network: File::Project's checks and InstancePath's component resolution in the order of the code at the pin (ADR-0013, option A), answered by GitLab's REST and GraphQL APIs instead of the database and Gitaly"
     upstream:
       - path: lib/gitlab/ci/components/instance_path.rb
       - path: lib/gitlab/ci/config/external/file/project.rb

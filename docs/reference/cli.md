@@ -39,7 +39,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`; `lock` takes only `text`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
@@ -95,9 +95,9 @@ $ gitlab-ci-tool check --format gitlab
 
 `lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
 expansion before every request is known (it writes nothing), 2 when a request stays
-unresolved (with an existing lockfile it writes nothing and keeps the lockfile and the
-store as they are, but for the entries with a masked key [below](#lock); without one it
-writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
+unresolved (with an existing lockfile it keeps the lockfile and the store as they are, but
+for the entries that no request can match because of a masked value [below](#lock); without
+one it writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
 not see), or when `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
@@ -122,7 +122,13 @@ but the token variable of `lock --allow-network`.
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
-`variables` are the configuration variables include locations and `include:rules` read. A
+`variables` are the configuration variables include locations and `include:rules` read.
+`server_fqdn` is the instance's host, with its port when not the protocol's standard one and
+its relative URL root. When the file gives it, it is also the value of the predefined
+variable `CI_SERVER_FQDN`, so `$CI_SERVER_FQDN/group/project/component@1.0` resolves; an
+entry of `variables` with that key wins. When the file does not give it, `gitlab.com` is the
+server `lock` talks to but `CI_SERVER_FQDN` stays unset. No other predefined variable is
+derived: set `CI_SERVER_HOST`, `CI_PROJECT_PATH` and the like in `variables`. A
 `masked` value never appears in an output or a file the tool writes, in any form: an
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
@@ -156,30 +162,48 @@ missing project file, is GitLab's error for it (exit 1). The format is in
 
 | Flag | Meaning |
 |---|---|
-| `--allow-network` | Resolve the requests not already locked: remote URLs over HTTP, project files, trees and components through the API of `https://<server_fqdn>` (the context's, default `gitlab.com`). Without it, a request that needs the network is a `SRC012` error. Templates are always locked from the bundle |
-| `--allow-private-network` | Allow loopback, private, link-local and multicast addresses, which are refused otherwise, after DNS resolution |
+| `--allow-network` | Resolve the requests not already locked: remote URLs over HTTP, project files, trees and components through the API of `https://<server_fqdn>` (`http://` with `--insecure-http`; the context's, default `gitlab.com`). Without it, a request that needs the network is a `SRC012` error. Templates are always locked from the bundle |
+| `--allow-private-network` | Allow loopback, private, link-local, multicast and the other addresses the IANA special-purpose registries reserve (documentation, benchmarking, carrier-grade NAT, …), which are refused otherwise, after DNS resolution. A network that reaches IPv4 through NAT64 (`64:ff9b::/96`) needs it too |
+| `--insecure-http` | Call the GitLab server at `http://<server_fqdn>` instead of `https://`, for a local or internal instance without TLS. The token, if any, is sent unencrypted, so it is refused (usage error, exit 3) without both `--allow-network` and `--allow-private-network`, and a server whose address, after DNS resolution, is not loopback, private (RFC 1918, `fc00::/7`) or link-local is a `SRC013` error: nothing is sent. `remote:` includes keep the scheme of their URL. The lockfile does not record it |
 | `--update` | Resolve every request again instead of keeping the entries whose object verifies |
 | `--token-env NAME` | The environment variable holding the GitLab token (default `GITLAB_TOKEN`); without it, requests are anonymous. The token is sent in the `PRIVATE-TOKEN` header to `server_fqdn` only and written nowhere |
 
 `lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
 GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
 the lockfile only when its content, timestamps excluded, changed. It also drops, and names,
-an entry whose key holds `[MASKED]`, which an earlier build wrote and no request can match,
-even in a run that keeps the other entries because it is incomplete. A redirect to another
-host, a body over `max_yaml_size_bytes`, an HTTP 408, 425, 429 or 5xx, a timeout or a
+an entry that no request can match, with its store object: one that holds a value the context
+now marks `masked`, or one whose key holds `[MASKED]`, which an earlier build wrote. It does
+so even in a run that keeps the other entries because it is incomplete or a request stays
+unresolved. A redirect to another
+host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it
 refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as
 `project-not-found`, GitLab's message for a missing project and a hidden one alike. Proxies
-are not used.
+are not used. `--format json` lists the entries added, updated, kept, pruned and dropped and
+the requests not resolved ([Output formats](output-formats.md#10-lock)); the exit code and
+what is written are the same.
 
 A component is resolved as the token's user, in GitLab's order
 ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md)). When GitLab's
 answer depends on what that user cannot see (a project it cannot see or whose code it
-cannot read, which the API does not tell from a missing project) or the path names a
-GitLab-maintained bundled component, the component is a `SRC013` error, not a guessed
-entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
+cannot read, which the API does not tell from a missing project), the component is a
+`SRC013` error, not a guessed entry. A `~latest`, partial, branch or unreleased-tag reference is locked and reported by
 `check` as the advisory `LINT010`.
+
+GitLab reads a GitLab-maintained component from the bundles its instance holds before it
+looks at the project. `lock` does the same and records the entry with step `bundle`; `check`
+then reads it offline like any other. It is a `SRC013` error when `lock` cannot tell what
+the instance bundles:
+
+| Case | Why |
+|---|---|
+| The instance does not list its bundles (its `ci_catalog_bundled_components` feature flag is off, the default, or not readable), the component is GitLab-maintained, and VERSION is `~latest` or partial, or an exact version the bundled components API does not serve | GitLab may read the bundle or the project. An exact version the API serves is locked |
+| The instance lists the version but does not serve its content, or serves a bundle in another format or with another digest | The content is unknown |
+| The bundled component includes other files (`include: local`) and the token's user cannot read the same files in the project at the bundle's commit | The lockfile pins those files as files of the project |
+
+A component that is not GitLab-maintained is taken as never bundled. A project that lost
+that level keeps its bundles, which `lock` misses if the instance does not list them.
 
 ## diff
 
@@ -249,7 +273,8 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
 - the CI expression constructs the tool does not evaluate, such as a regular expression
-  compared with `==` (`expr`);
+  compared with `==`, and an input rule's `if` that reads an array input or the variable
+  `$inputs` (`expr`);
 - Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
 - a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
   decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
@@ -273,6 +298,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
   template directory once URL-decoded, for example), on which the CI Lint returns no result
   (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
+- a `remote:` URL of more than 15,000 characters, on which GitLab raises and pipeline
+  creation fails with its catch-all error (`include.remote`);
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables (`include.rules`);

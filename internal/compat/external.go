@@ -73,7 +73,7 @@ func parseWorld(text string) (*world, error) {
 	for k, v := range root.Map().All() {
 		key, _ := k.Str()
 		switch key {
-		case "changes":
+		case "changes", "compare_to":
 		case "remote":
 			if err := eachString("remote", v, func(url string, spec *tree.Node) error {
 				r := response{status: 200}

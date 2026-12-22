@@ -1,0 +1,319 @@
+Hashes of an array input, from a default or from JSON, are configuration with Symbol keys where the array is used whole.
+area: inputs
+features: [inputs.types, inputs.defaults, include.inputs, interp.blocks]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - local: ci/inc.yml
+    inputs:
+      list: '[{"if": "$CI_COMMIT_TAG", "when": "never"}, {"when": "manual"}]'
+-- ci/inc.yml --
+spec:
+  inputs:
+    list:
+      type: array
+    dflt:
+      type: array
+      default:
+        - if: $CI_COMMIT_BRANCH
+          when: always
+          variables: {A: b}
+---
+json:
+  script: echo
+  rules: $[[ inputs.list ]]
+default-value:
+  script: echo
+  rules: $[[ inputs.dflt ]]
+spliced:
+  script: echo
+  rules:
+    - $[[ inputs.dflt ]]
+    - $[[ inputs.list ]]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T12:29:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "jobs:json may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action",
+    "jobs:spliced may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "json": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG",
+          "when": "never"
+        },
+        {
+          "when": "manual"
+        }
+      ]
+    },
+    "default-value": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "always",
+          "variables": {
+            "A": "b"
+          }
+        }
+      ]
+    },
+    "spliced": {
+      "script": "echo",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "always",
+          "variables": {
+            "A": "b"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_TAG",
+          "when": "never"
+        },
+        {
+          "when": "manual"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\njson:\n  script: echo\n  rules:\n  - if: \"$CI_COMMIT_TAG\"\n    when: never\n  - when: manual\ndefault-value:\n  script: echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    when: always\n    variables:\n      A: b\nspliced:\n  script: echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    when: always\n    variables:\n      A: b\n  - if: \"$CI_COMMIT_TAG\"\n    when: never\n  - when: manual\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "json",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG",
+          "when": "never"
+        },
+        {
+          "when": "manual"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "default-value",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "always",
+          "variables": {
+            "A": "b"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "spliced",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "always",
+          "variables": {
+            "A": "b"
+          }
+        },
+        {
+          "if": "$CI_COMMIT_TAG",
+          "when": "never"
+        },
+        {
+          "when": "manual"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "json": {
+        "name": {
+          "$sym": "json"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_TAG",
+            "when": "never"
+          },
+          {
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "default-value": {
+        "name": {
+          "$sym": "default-value"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "when": "always",
+            "variables": {
+              "A": "b"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "spliced": {
+        "name": {
+          "$sym": "spliced"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "when": "always",
+            "variables": {
+              "A": "b"
+            }
+          },
+          {
+            "if": "$CI_COMMIT_TAG",
+            "when": "never"
+          },
+          {
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "ci/inc.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "extra": {
+        "inputs": {
+          "list": "[{\"if\": \"$CI_COMMIT_TAG\", \"when\": \"never\"}, {\"when\": \"manual\"}]"
+        }
+      }
+    }
+  ]
+}

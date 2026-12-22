@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -148,6 +148,81 @@ func TestPrivateAddress(t *testing.T) {
 	}
 }
 
+// TestInsecureHTTP: the gitlab source talks http:// to a local address, with
+// the token, through the guarded transport.
+func TestInsecureHTTP(t *testing.T) {
+	f := &fakeGitLab{t: t, routes: map[string]string{
+		"GET /api/v4/projects/group%2Flib":                                 project7,
+		"GET /api/v4/projects/7/repository/commits/v1":                     `{"id":"` + sha1 + `"}`,
+		"GET /api/v4/projects/7/repository/files/a.yml/raw?ref=" + sha1:    "a: 1\n",
+		"GET /api/v4/projects/7/repository/files/away.yml/raw?ref=" + sha1: "301 /elsewhere", // to https://
+	}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	o := Options{ServerFQDN: host, Token: token, MaxBytes: maxBody, AllowPrivate: true, InsecureHTTP: true}
+	if res := resolve(t, New(o), lock.ProjectFile("group/lib", "v1", "a.yml")); res.Outcome != lock.Found || string(res.Content) != "a: 1\n" {
+		t.Errorf("over http: %+v", res)
+	}
+	for _, got := range f.tokens {
+		if got != token {
+			t.Errorf("a request carried Private-Token %q", got)
+		}
+	}
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "away.yml")); err == nil || !strings.Contains(err.Error(), "refused") {
+		t.Errorf("a redirect to another scheme: %v, want it refused", err)
+	}
+	// Without InsecureHTTP the same server is asked over TLS, which it lacks.
+	n := len(f.tokens)
+	o.InsecureHTTP = false
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); err == nil || len(f.tokens) != n {
+		t.Errorf("without InsecureHTTP: %v, want a TLS error and no request", err)
+	}
+	// AllowPrivate is still what allows a local address.
+	o.InsecureHTTP, o.AllowPrivate = true, false
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); !errors.Is(err, ErrPrivateAddress) || len(f.tokens) != n {
+		t.Errorf("InsecureHTTP without AllowPrivate: %v, want ErrPrivateAddress", err)
+	}
+	// 192.0.2.1 is a documentation address: not local, so refused before
+	// any packet leaves.
+	o.ServerFQDN, o.AllowPrivate = "192.0.2.1", true
+	if _, err := New(o).Resolve(context.Background(), lock.ProjectFile("group/lib", "v1", "a.yml")); !errors.Is(err, ErrInsecurePublic) {
+		t.Errorf("an address that is not local: %v, want ErrInsecurePublic", err)
+	}
+}
+
+// TestDialGuard runs the address rule alone: nothing is dialled.
+func TestDialGuard(t *testing.T) {
+	for _, tc := range []struct {
+		address           string
+		private, insecure bool
+		want              error
+	}{
+		{"8.8.8.8:443", false, false, nil},
+		{"8.8.8.8:443", true, false, nil},
+		{"127.0.0.1:80", false, false, ErrPrivateAddress},
+		{"127.0.0.1:80", true, false, nil},
+		{"127.0.0.1:80", false, true, ErrPrivateAddress},
+		{"127.0.0.1:80", true, true, nil},
+		{"[::1]:80", true, true, nil},
+		{"10.1.2.3:80", true, true, nil},
+		{"192.168.1.1:80", true, true, nil},
+		{"[fd00::1]:80", true, true, nil},
+		{"[fe80::1%eth0]:80", true, true, nil},
+		{"8.8.8.8:80", true, true, ErrInsecurePublic},
+		{"8.8.8.8:80", false, true, ErrInsecurePublic},
+		{"[::ffff:8.8.8.8]:80", true, true, ErrInsecurePublic},
+		{"[2001:4860:4860::8888]:80", true, true, ErrInsecurePublic},
+		{"[64:ff9b::808:808]:80", true, true, ErrInsecurePublic}, // 8.8.8.8 through NAT64
+		{"[2002:808:808::1]:80", true, true, ErrInsecurePublic},  // 8.8.8.8 through 6to4
+		{"100.64.0.1:80", true, true, ErrInsecurePublic},         // the carrier's network
+	} {
+		if err := guard(tc.private, tc.insecure)("tcp", tc.address, nil); !errors.Is(err, tc.want) {
+			t.Errorf("guard(private=%v, insecure=%v)(%s) = %v, want %v", tc.private, tc.insecure, tc.address, err, tc.want)
+		}
+	}
+}
+
 func TestPublic(t *testing.T) {
 	for addr, want := range map[string]bool{
 		"8.8.8.8": true, "2001:4860:4860::8888": true,
@@ -155,8 +230,19 @@ func TestPublic(t *testing.T) {
 		"169.254.169.254": false, "fe80::1": false, "fc00::1": false, "224.0.0.1": false, "ff02::1": false,
 		"0.0.0.0": false, "0.1.2.3": false, "::": false,
 		"100.64.0.1": false, "100.127.255.254": false, "::ffff:100.100.1.1": false, "100.63.255.255": true, "100.128.0.1": true,
+		// The rest of the IANA special-purpose registries, with their edges.
+		"192.0.0.1": false, "192.0.0.255": false, "192.0.1.0": true,
+		"192.0.2.1": false, "192.0.3.0": true, "198.51.100.7": false, "198.51.101.0": true, "203.0.113.9": false, "203.0.114.0": true,
+		"198.17.255.255": true, "198.18.0.0": false, "198.19.255.255": false, "198.20.0.0": true,
+		"192.88.99.1": false, "223.255.255.255": true, "240.0.0.1": false, "255.255.255.255": false,
+		"::ffff:8.8.8.8": true, "::ffff:127.0.0.1": false, "::ffff:198.18.0.1": false, "::ffff:240.0.0.1": false,
+		"64:ff9b::7f00:1": false, "64:ff9b::808:808": false, "64:ff9b:1::1": false, "::7f00:1": false,
+		"100::1": false, "2001::1": false, "2001:2::1": false, "2001:20::1": false, "2001:1ff:ffff::1": false, "2001:200::1": true,
+		"2001:db8::1": false, "2001:db7:ffff::1": true, "2001:db9::1": true, "2002:7f00:1::1": false, "2003::1": true,
+		"3fff::1": false, "3fff:fff:ffff::1": false, "3fff:1000::1": true, "2620:4f:8000::1": true,
+		"5f00::1": false, "fdff::1": false, "febf::1": false, "fec0::1": false, "1fff::1": false, "4000::1": false,
 	} {
-		if got := public(net.ParseIP(addr)); got != want {
+		if got := public(netip.MustParseAddr(addr).Unmap()); got != want {
 			t.Errorf("public(%s) = %v, want %v", addr, got, want)
 		}
 	}
@@ -183,7 +269,11 @@ type fakeGitLab struct {
 	routes  map[string]string
 	graphql func(vars map[string]any) string
 	bundle  string
-	tokens  []string
+	// bundleVersions are the versions of bundle, one page each, highest
+	// first; maintained answers hiddenBundle's query.
+	bundleVersions []string
+	maintained     string
+	tokens         []string
 }
 
 func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -200,7 +290,15 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if body.Variables["serverFqdn"] != fqdn {
 				f.t.Errorf("bundle query for server %v", body.Variables["serverFqdn"])
 			}
+			if strings.Contains(body.Query, "versions(") {
+				fmt.Fprint(w, f.bundlePage(body.Variables))
+				return
+			}
 			fmt.Fprint(w, cmp.Or(f.bundle, gqlNoBundle))
+			return
+		}
+		if strings.Contains(body.Query, "verificationLevel") {
+			fmt.Fprint(w, cmp.Or(f.maintained, `{"data":{"ciCatalogResource":{"verificationLevel":"UNVERIFIED"},"metadata":{"featureFlags":[]}}}`))
 			return
 		}
 		if f.graphql == nil {
@@ -355,6 +453,53 @@ func TestProjectTree(t *testing.T) {
 	}
 }
 
+// endless answers every tree page full and every catalog page with a next
+// one, up to stop pages (a server bug, or a hostile server, must not keep lock
+// asking), and counts them.
+type endless struct{ pages, stop int }
+
+func (e *endless) RoundTrip(req *http.Request) (*http.Response, error) {
+	body := `{"id":"` + sha1 + `"}`
+	switch path := req.URL.Path; {
+	case path == "/api/graphql":
+		q, _ := io.ReadAll(req.Body)
+		if strings.Contains(string(q), "ciCatalogBundledResource") {
+			body = gqlNoBundle
+			break
+		}
+		e.pages++
+		body = fmt.Sprintf(`{"data":{"ciCatalogResource":{"versions":{"nodes":[],"pageInfo":{"hasNextPage":%t,"endCursor":"x"}}}}}`, e.pages < e.stop)
+	case strings.HasSuffix(path, "/repository/tree"):
+		e.pages++
+		body = "[]"
+		if e.pages < e.stop {
+			body = "[" + strings.Repeat(`{"path":"a","type":"blob"},`, 99) + `{"path":"a","type":"blob"}]`
+		}
+	case !strings.Contains(path, "/repository/"):
+		body = project7
+	}
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: req}, nil
+}
+
+// TestPaginationBound: past maxPages the request is not resolved, never cut
+// short; maxPages pages are still read.
+func TestPaginationBound(t *testing.T) {
+	for _, req := range []lock.Request{lock.ProjectTree("group/lib", "v1"), lock.Component(fqdn + "/group/lib/build@~latest")} {
+		e := &endless{stop: maxPages + 10}
+		s := New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: e})
+		if _, err := s.Resolve(context.Background(), req); err == nil || !strings.Contains(err.Error(), "pages") {
+			t.Errorf("%s: %v, want an error naming the page limit", req, err)
+		}
+		if e.pages != maxPages {
+			t.Errorf("%s: %d pages were read, want %d", req, e.pages, maxPages)
+		}
+		s = New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: &endless{stop: maxPages}})
+		if _, err := s.Resolve(context.Background(), req); err != nil {
+			t.Errorf("%s with %d pages: %v", req, maxPages, err)
+		}
+	}
+}
+
 func catalog(versions ...string) func(map[string]any) string {
 	return func(vars map[string]any) string {
 		if vars["fullPath"] != "Group/Lib" {
@@ -420,17 +565,12 @@ func TestComponent(t *testing.T) {
 
 	// What GitLab answers depends on what the token's user cannot see: a
 	// project it cannot see (or that does not exist), a repository it cannot
-	// read, a bundled component.
+	// read.
 	for _, address := range []string{"gitlab.example/nobody/lib/build@r1", "gitlab.example/group/guest/build@r1"} {
 		if _, err := s.Resolve(context.Background(), lock.Component(address)); err == nil || !strings.Contains(err.Error(), msgDenied) {
 			t.Errorf("%s: %v, want an error naming both answers", address, err)
 		}
 	}
-	f.bundle = `{"data":{"ciCatalogBundledResource":{"fullPath":"group/lib"}}}`
-	if _, err := s.Resolve(context.Background(), lock.Component("gitlab.example/group/lib/build@r1")); err == nil || !strings.Contains(err.Error(), "bundled") {
-		t.Errorf("a bundled component: %v, want an error", err)
-	}
-	f.bundle = ""
 
 	f.graphql = catalog("v1.0.0", "1.2.0", "1.10.0-rc.1", "2.0.0")
 	for _, tc := range []struct{ ref, version, sha string }{
@@ -488,13 +628,13 @@ func TestGitLabBase(t *testing.T) {
 		"gitlab.com": "https://gitlab.com", "example.com:8443/gitlab/": "https://example.com:8443/gitlab",
 		"evil.example@gitlab.com": "", "gitlab.com?x=1": "", "gitlab.com#x": "", "": "", "a\\b": "",
 	} {
-		got, err := gitLabBase(fqdn)
+		got, err := gitLabBase("https", fqdn)
 		if got != want || (err == nil) != (want != "") {
 			t.Errorf("gitLabBase(%q) = %q, %v; want %q", fqdn, got, err, want)
 		}
 	}
 	_, s := newFake(t, nil)
-	s.gitlab.base, s.gitlab.baseErr = gitLabBase("evil.example@gitlab.com")
+	s.gitlab.base, s.gitlab.baseErr = gitLabBase("https", "evil.example@gitlab.com")
 	if _, err := s.Resolve(context.Background(), lock.ProjectFile("g/p", "", "a.yml")); err == nil {
 		t.Error("a server_fqdn with credentials: want an error")
 	}

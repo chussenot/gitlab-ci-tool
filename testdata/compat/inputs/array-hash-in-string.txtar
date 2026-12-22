@@ -1,0 +1,309 @@
+A Hash inserted in a string has String keys when it comes from a default and Symbol keys when it is given.
+area: inputs
+features: [inputs.types, inputs.defaults, include.inputs, interp.blocks]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - local: ci/inc.yml
+    inputs:
+      list: [{a: 1}]
+-- ci/inc.yml --
+spec:
+  inputs:
+    list:
+      type: array
+    dflt:
+      type: array
+      default: [&x {a: 1}, *x, [{b: {c: null, 2: d, true: "e f"}}]]
+    str:
+      default: [1, {a: [b, {c: d}]}]
+---
+job:
+  script:
+    - echo '$[[ inputs.list ]]'
+    - echo '$[[ inputs.dflt ]]'
+    - echo '$[[ inputs.str ]]'
+    - echo '$[[ inputs.dflt[2][0] ]]'
+    - echo '$[[ inputs.dflt[0].a ]] $[[ inputs.list[0].a ]]'
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T12:29:57Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": [
+        "echo '[{:a=>1}]'",
+        "echo '[{\"a\"=>1}, {\"a\"=>1}, [{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}]]'",
+        "echo '[1, {\"a\"=>[\"b\", {\"c\"=>\"d\"}]}]'",
+        "echo '{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}'",
+        "echo '1 1'"
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script:\n  - echo '[{:a=>1}]'\n  - echo '[{\"a\"=>1}, {\"a\"=>1}, [{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}]]'\n  - echo '[1, {\"a\"=>[\"b\", {\"c\"=>\"d\"}]}]'\n  - echo '{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}'\n  - echo '1 1'\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo '[{:a=>1}]'",
+          "echo '[{\"a\"=>1}, {\"a\"=>1}, [{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}]]'",
+          "echo '[1, {\"a\"=>[\"b\", {\"c\"=>\"d\"}]}]'",
+          "echo '{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}'",
+          "echo '1 1'"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo '[{:a=>1}]'",
+          "echo '[{\"a\"=>1}, {\"a\"=>1}, [{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}]]'",
+          "echo '[1, {\"a\"=>[\"b\", {\"c\"=>\"d\"}]}]'",
+          "echo '{\"b\"=>{\"c\"=>nil, 2=>\"d\", true=>\"e f\"}}'",
+          "echo '1 1'"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "ci/inc.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "extra": {
+        "inputs": {
+          "list": [
+            {
+              "a": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+-- expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T12:29:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": [
+        "echo '[{a: 1}]'",
+        "echo '[{\"a\" => 1}, {\"a\" => 1}, [{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}]]'",
+        "echo '[1, {\"a\" => [\"b\", {\"c\" => \"d\"}]}]'",
+        "echo '{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}'",
+        "echo '1 1'"
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script:\n  - 'echo ''[{a: 1}]'''\n  - echo '[{\"a\" => 1}, {\"a\" => 1}, [{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}]]'\n  - echo '[1, {\"a\" => [\"b\", {\"c\" => \"d\"}]}]'\n  - echo '{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}'\n  - echo '1 1'\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo '[{a: 1}]'",
+          "echo '[{\"a\" => 1}, {\"a\" => 1}, [{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}]]'",
+          "echo '[1, {\"a\" => [\"b\", {\"c\" => \"d\"}]}]'",
+          "echo '{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}'",
+          "echo '1 1'"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo '[{a: 1}]'",
+          "echo '[{\"a\" => 1}, {\"a\" => 1}, [{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}]]'",
+          "echo '[1, {\"a\" => [\"b\", {\"c\" => \"d\"}]}]'",
+          "echo '{\"b\" => {\"c\" => nil, 2 => \"d\", true => \"e f\"}}'",
+          "echo '1 1'"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "local"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "ci/inc.yml",
+      "blob": "http://localhost/gitlab-ci-tool/compat/-/blob/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "raw": "http://localhost/gitlab-ci-tool/compat/-/raw/0123456789abcdef0123456789abcdef01234567/ci/inc.yml",
+      "extra": {
+        "inputs": {
+          "list": [
+            {
+              "a": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

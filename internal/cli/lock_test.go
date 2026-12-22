@@ -3,12 +3,16 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"go/parser"
 	"go/token"
+	"io"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -153,7 +157,8 @@ func TestLockExitCodes(t *testing.T) {
 		want string
 	}{
 		{"empty token-env", templateCI, []string{"lock", "--token-env", ""}, 3, "--token-env"},
-		{"json", templateCI, []string{"lock", "--format", "json"}, 3, `--format "json"`},
+		{"dot", templateCI, []string{"lock", "--format", "dot"}, 3, `--format "dot"`},
+		{"syntax error, json", "build: [\n", []string{"lock", "--format", "json"}, 1, `"summary": "not written: the configuration has an error"`},
 		{"syntax error", "build: [\n", []string{"lock"}, 1, "not written"},
 		{"remote include", "include: https://example.com/ci.yml\nbuild:\n  script: echo\n", []string{"lock"}, 2, "0 entries"},
 	} {
@@ -194,6 +199,29 @@ func TestLockContextDigest(t *testing.T) {
 	}
 	if got := runIn(t, dir, "check"); got.code != 0 || !strings.Contains(got.stdout+got.stderr, "warning SRC009") || !strings.Contains(got.stdout+got.stderr, "context digest") {
 		t.Errorf("check without the context:\n%s", transcript(got))
+	}
+}
+
+// TestLockResolvedEdited: a hand-edited resolved.reference that would hide a
+// floating reference (LINT010) makes the lockfile unreadable (exit 3).
+func TestLockResolvedEdited(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - component: gitlab.com/group/plain/build@main\n")
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	if got := runIn(t, dir, "check"); got.code != 0 || !strings.Contains(got.stdout, "LINT010") {
+		t.Errorf("check before the edit:\n%s", transcript(got))
+	}
+	name := filepath.Join(dir, lock.FileName)
+	edited := strings.Replace(readFile(t, name), `"reference": "main"`, `"reference": "`+shaV1+`"`, 1)
+	if err := os.WriteFile(name, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{"check", "lock"} {
+		if got := runIn(t, dir, cmd); got.code != 3 || !strings.Contains(got.stderr, "resolved.reference") {
+			t.Errorf("%s after the edit:\n%s", cmd, transcript(got))
+		}
 	}
 }
 
@@ -267,16 +295,59 @@ func TestOnlyLockImportsOnline(t *testing.T) {
 	}
 }
 
-// TestLockTokenNotLeaked: whatever lock prints or writes holds no token, on
-// a project include whose request (sent with the token) fails.
+// tokenNet answers as net does and records the requests that carried a
+// Private-Token header, and those that did not.
+type tokenNet struct {
+	net       http.RoundTripper
+	with, not []string
+	bad       []string // requests holding the token outside that header
+	token     string
+}
+
+func (n *tokenNet) RoundTrip(req *http.Request) (*http.Response, error) {
+	what := req.Method + " " + req.URL.String()
+	if req.Header.Get("Private-Token") == n.token {
+		n.with = append(n.with, what)
+	} else {
+		n.not = append(n.not, what)
+	}
+	h := req.Header.Clone()
+	h.Del("Private-Token")
+	var body []byte
+	if req.Body != nil {
+		body, _ = io.ReadAll(req.Body)
+		req.Body = io.NopCloser(bytes.NewReader(body))
+	}
+	if strings.Contains(fmt.Sprint(what, h, string(body)), n.token) {
+		n.bad = append(n.bad, what)
+	}
+	return n.net.RoundTrip(req)
+}
+
+// TestLockTokenNotLeaked: lock sends the token to the GitLab server, in the
+// Private-Token header only, and to no other host; whatever it prints or
+// writes, for the requests that succeed and those that fail, holds no token.
 func TestLockTokenNotLeaked(t *testing.T) {
 	const sentinel = "glpat-SENTINEL-not-to-be-written"
 	t.Setenv("CI_TOOL_TEST_TOKEN", sentinel)
-	dir := writeCI(t, "include:\n  - project: g/p\n    file: a.yml\n"+templateCI[len("include:\n"):])
-	ct := &countingTransport{}
-	got := runEnv(t, dir, Env{Version: "test", Transport: ct}, "lock", "--allow-network", "--token-env", "CI_TOOL_TEST_TOKEN")
-	if ct.n.Load() == 0 || !strings.Contains(got.stderr, "SRC013") {
-		t.Errorf("lock sent no request, or did not report its failure:\n%s", transcript(got))
+	dir := writeCI(t, "include:\n  - remote: https://example.com/ci.yml\n  - project: group/lib\n    ref: v1\n    file: a.yml\n"+
+		"  - component: gitlab.com/group/comp/build@1.2\n  - component: gitlab.com/group/hidden/build@1.0.0\n")
+	rt := &tokenNet{net: lockNet(), token: sentinel}
+	got := runEnv(t, dir, Env{Version: "test", Transport: rt}, "lock", "--allow-network", "--token-env", "CI_TOOL_TEST_TOKEN")
+	if got.code != 2 || !strings.Contains(got.stderr, "SRC013") {
+		t.Errorf("want exit 2 and SRC013 for the hidden project:\n%s", transcript(got))
+	}
+	if want := "GET " + api + "/projects/group%2Flib"; !slices.Contains(rt.with, want) || !slices.Contains(rt.with, "POST https://gitlab.com/api/graphql") {
+		t.Errorf("the token was not sent with %s and the GraphQL queries: %q", want, rt.with)
+	}
+	if want := []string{"GET https://example.com/ci.yml"}; !slices.Equal(rt.not, want) {
+		t.Errorf("requests without the token %q, want %q", rt.not, want)
+	}
+	if rt.bad != nil {
+		t.Errorf("the token is in the URL, the body or another header of %q", rt.bad)
+	}
+	if f, err := lock.Read(dir); err != nil || f == nil || len(f.Entries) != 4 || len(storeObjects(t, dir)) != 4 {
+		t.Errorf("want the remote, the project's two files and the component locked: %+v, %v", f, err)
 	}
 	if strings.Contains(got.stdout+got.stderr, sentinel) {
 		t.Errorf("the token is in the output:\n%s", transcript(got))
@@ -292,6 +363,53 @@ func TestLockTokenNotLeaked(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestLockInsecureHTTP: --insecure-http reads a plain-HTTP GitLab on a local
+// address, with the token, and writes the lockfile an https server would give;
+// without both network flags it is a usage error and sends nothing.
+func TestLockInsecureHTTP(t *testing.T) {
+	const secret = "glpat-SENTINEL-plain-http"
+	t.Setenv("GITLAB_TOKEN", secret)
+	net := lockNet()
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Header.Get("Private-Token") != secret {
+			t.Errorf("%s: Private-Token %q", r.URL, r.Header.Get("Private-Token"))
+		}
+		r.URL.Scheme, r.URL.Host = "https", "gitlab.com" // as the routes name it
+		resp, err := net.RoundTrip(r)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer func() { _ = resp.Body.Close() }()
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	defer srv.Close()
+	dir := writeCI(t, "include:\n  - project: group/lib\n    ref: v1\n    file: a.yml\n")
+	ctx := filepath.Join(dir, "ctx.json")
+	if err := os.WriteFile(ctx, []byte(`{"schema": "gitlab-ci-tool/context/v1", "server_fqdn": "`+strings.TrimPrefix(srv.URL, "http://")+`"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, flags := range [][]string{nil, {"--allow-network"}, {"--allow-private-network"}, {"--offline", "--allow-private-network"}} {
+		got := runIn(t, dir, append([]string{"lock", "--context", ctx, "--insecure-http"}, flags...)...)
+		if got.code != 3 || !strings.Contains(got.stderr, "--insecure-http") || requests != 0 {
+			t.Errorf("--insecure-http with %q: %d requests, want a usage error:\n%s", flags, requests, transcript(got))
+		}
+	}
+	got := runIn(t, dir, "lock", "--context", ctx, "--allow-network", "--allow-private-network", "--insecure-http")
+	if got.code != 0 || requests == 0 {
+		t.Fatalf("lock --insecure-http, %d requests:\n%s", requests, transcript(got))
+	}
+	if data := readFile(t, filepath.Join(dir, lock.FileName)); strings.Contains(data, "http:") || strings.Contains(data, secret) || strings.Contains(got.stdout+got.stderr, secret) {
+		t.Errorf("the scheme or the token is recorded:\n%s", data)
+	}
+	if got := runIn(t, dir, "check", "--context", ctx, "--locked"); got.code != 0 {
+		t.Errorf("check --locked:\n%s", transcript(got))
 	}
 }
 
@@ -336,5 +454,37 @@ func TestLockUnresolvedKeepsPins(t *testing.T) {
 	kept("lock --offline", runIn(t, dir, "lock", "--offline"))
 	if readFile(t, obj) != "altered" {
 		t.Error("lock --offline rewrote the store object")
+	}
+}
+
+// TestServerFQDNVariable: CI_SERVER_FQDN is the context's server_fqdn in a
+// component address, unless the context sets the variable; without a
+// server_fqdn it is an unset variable.
+func TestServerFQDNVariable(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const component = "/group/comp/build@1.2\n"
+	dir := writeCI(t, "include:\n  - component: gitlab.com"+component)
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	writeFiles(t, dir, map[string]string{".gitlab-ci.yml": "include:\n  - component: $CI_SERVER_FQDN" + component})
+	const explicit = `, "variables": [{"key": "CI_SERVER_FQDN", "value": "gitlab.com"}]`
+	for _, tc := range []struct {
+		name, fields string
+		code         int
+		unset        bool
+	}{
+		{"derived", `, "server_fqdn": "gitlab.com"`, 0, false},
+		{"other server", `, "server_fqdn": "gitlab.example.com:8443/git"`, 2, false},
+		{"explicit value wins", `, "server_fqdn": "gitlab.example.com"` + explicit, 0, false},
+		{"no server_fqdn", ``, 2, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1"` + tc.fields + `}`})
+			got := runIn(t, dir, "check", "--context", "ctx.json")
+			if unset := strings.Contains(got.stdout+got.stderr, "LINT008"); got.code != tc.code || unset != tc.unset {
+				t.Errorf("want exit %d, LINT008 %v:\n%s", tc.code, tc.unset, transcript(got))
+			}
+		})
 	}
 }

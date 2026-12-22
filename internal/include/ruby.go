@@ -6,6 +6,7 @@ package include
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"unicode"
@@ -203,8 +204,19 @@ func writeJSON(b *strings.Builder, n *tree.Node) {
 	case tree.KindBool:
 		v, _ := n.Bool()
 		b.WriteString(strconv.FormatBool(v))
-	case tree.KindInt, tree.KindFloat:
+	case tree.KindInt:
 		b.WriteString(tree.KeyString(n))
+	case tree.KindFloat:
+		// Oj in rails mode: NaN and the infinities are null, a whole number that
+		// fits a C long long is written out, the rest is Float#to_s.
+		switch f, _ := n.Float(); {
+		case math.IsNaN(f) || math.IsInf(f, 0):
+			b.WriteString("null")
+		case f == math.Trunc(f) && f >= -1<<63 && f < 1<<63:
+			b.WriteString(strconv.FormatFloat(f, 'f', 1, 64))
+		default:
+			b.WriteString(tree.KeyString(n))
+		}
 	case tree.KindStr, tree.KindSym, tree.KindTmpl, tree.KindBytes:
 		s, _ := n.Text()
 		writeJSONString(b, s)
@@ -237,7 +249,7 @@ func writeJSONMap(b *strings.Builder, entries []tree.Entry) {
 	b.WriteByte('}')
 }
 
-// writeJSONString writes s as the json gem generates it: ", \ and control
+// writeJSONString writes s as Oj generates it: ", \ and control
 // characters escaped, everything else as is.
 func writeJSONString(b *strings.Builder, s string) {
 	b.WriteByte('"')

@@ -81,8 +81,25 @@ $ gitlab-ci-tool lock --allow-network --token-env CI_LOCK_TOKEN
 `GITLAB_TOKEN` is the default. The token is sent only to `server_fqdn`, in the
 `PRIVATE-TOKEN` header, and is written to no file, diagnostic or output. Access is that of
 the token's user. Without a token, a project the anonymous request cannot see is left
-unresolved (`SRC013`) rather than locked as not found, since the pipeline's user may see it. For an instance on a private or loopback address, add
-`--allow-private-network`. `lock` uses no proxy.
+unresolved (`SRC013`) rather than locked as not found, since the pipeline's user may see it.
+`lock` uses no proxy.
+
+For an instance on a private or loopback address, add `--allow-private-network`. If that
+instance has no TLS, add `--insecure-http` too, with its host and port as the `server_fqdn`
+of the context file:
+
+```console
+$ gitlab-ci-tool lock --context ci-context.json --allow-network --allow-private-network --insecure-http
+```
+
+The token then crosses the network unencrypted, so `lock` refuses to call a server whose
+address is not loopback, private or link-local (`SRC013`).
+
+GitLab may read a GitLab-maintained component (`gitlab.com/components/…`) from a bundle its
+instance holds, not from the project. When the instance does not say which versions it
+bundles, `lock` leaves `~latest` and partial versions of such a component unresolved
+(`SRC013`): write an exact version (`@1.2.3`), which it can look up. The cases are in
+[Command line](../reference/cli.md#lock).
 
 ## Check in CI
 
@@ -110,8 +127,9 @@ $ gitlab-ci-tool lock --allow-network
 
 Without `--allow-network`, `lock` only prunes and re-locks templates; a request that needs
 the network is a `SRC012` error and `lock` exits 2. A run that leaves any request
-unresolved (no network, a timeout, an HTTP 429 or 5xx) changes nothing: the lockfile and the store
-stay as they were.
+unresolved (no network, a timeout, an HTTP 429 or 5xx) keeps the lockfile and the store as they
+were, but for the entries that hold a value the context now marks `masked`: `lock` drops those
+and names them.
 
 A lock entry pins what a branch, `~latest` or partial version pointed to when it was
 resolved; GitLab resolves it again on every pipeline. To follow it, resolve every request

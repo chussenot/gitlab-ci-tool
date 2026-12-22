@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/expr"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/untrusted"
@@ -53,7 +54,8 @@ type input struct {
 	name  *tree.Node // the key under spec:inputs
 	label string     // name.to_s
 	typ   string     // array, boolean, number or string
-	spec  *tree.Node // the input's Hash
+	spec  *tree.Node // the input's Hash, with String keys (indifferent)
+	match *tree.Node // RulesEvaluator#matching_rule, nil for none
 	errs  []Failure
 }
 
@@ -64,6 +66,7 @@ type Inputs struct {
 	params  *tree.Node
 	paramsE []Failure
 	ruby34  bool
+	hwia    map[*tree.Map]bool // the specs' Hashes, HashWithIndifferentAccess in GitLab
 }
 
 // New builds the inputs of specs (a Hash of name to spec, or nil) and
@@ -71,7 +74,8 @@ type Inputs struct {
 // does; with nil params it is Builder.new(specs) then validate_input_params!({}),
 // what a job's `inputs:` runs. A point it cannot decide is returned as *Unsure.
 func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
-	in := &Inputs{params: params, ruby34: ruby34}
+	in := &Inputs{params: params, ruby34: ruby34, hwia: map[*tree.Map]bool{}}
+	memo := map[*tree.Node]*tree.Node{}
 	if specs != nil {
 		for name, spec := range specs.Map().All() {
 			label := toS(name, ruby34)
@@ -81,10 +85,16 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 					Text: fmt.Sprintf("unknown input specification for `%s` (valid types: %s)", label, strings.Join(Types, ", ")), Span: spanOf(name)})
 				continue
 			}
-			in.all = append(in.all, &input{name: name, label: label, typ: typ, spec: spec})
+			in.all = append(in.all, &input{name: name, label: label, typ: typ, spec: in.indifferent(spec, memo)})
 		}
 	}
-	for _, it := range in.all {
+	for i, it := range in.all {
+		// GitLab evaluates the rules of every input that has some, for its
+		// default or for its actual value.
+		var err error
+		if it.match, err = in.matchingRule(i); err != nil {
+			return nil, err
+		}
 		if err := it.validateParam(in.param(it), ruby34); err != nil {
 			return nil, err
 		}
@@ -102,6 +112,54 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 	}
 	return in, nil
 }
+
+// indifferent is BaseInput#initialize's spec.with_indifferent_access: each
+// Symbol key of n, of a Hash in it and of a Hash in an Array in it is a String,
+// so a default or an option prints and compares with String keys; other keys, a
+// key's own content and a !reference are left as they are. The params get no
+// such conversion.
+func (in *Inputs) indifferent(n *tree.Node, memo map[*tree.Node]*tree.Node) *tree.Node {
+	if out, ok := memo[n]; ok {
+		return out
+	}
+	out := n
+	switch {
+	case n.IsAlias():
+		if t := in.indifferent(n.Target(), memo); t != n.Target() {
+			out = tree.NewAlias(t, n.Span(), "").WithDerivation(n.Derivation())
+		}
+	case n.Kind() == tree.KindSeq:
+		items, changed := n.ItemSlice(), false
+		for i, it := range items {
+			items[i] = in.indifferent(it, memo)
+			changed = changed || items[i] != it
+		}
+		if changed {
+			out = n.WithItems(items)
+		}
+	case n.Kind() == tree.KindMap:
+		b := tree.NewMapBuilder(n.Len())
+		for k, v := range n.Map().All() {
+			if s, ok := k.Sym(); ok {
+				m := tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()}
+				if k.Tag() == "!!binary" && strings.ContainsFunc(s, func(r rune) bool { return r >= 0x80 }) {
+					k = tree.NewBytes([]byte(s), m) // Symbol#name keeps the encoding
+				} else {
+					k = tree.NewStr(s, m)
+				}
+			}
+			b.Set(k, in.indifferent(v, memo))
+		}
+		out = n.WithMap(b.Freeze())
+		in.hwia[out.Map()] = true
+	}
+	memo[n] = out
+	return out
+}
+
+// Indifferent reports whether the Hash n of a value of Values comes from an
+// input's spec: a Symbol then finds its String keys.
+func (in *Inputs) Indifferent(n *tree.Node) bool { return in.hwia[n.Map()] }
 
 func slicesContainsKey(all []*input, k *tree.Node) bool {
 	for _, it := range all {
@@ -165,10 +223,10 @@ func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
 			if !isKind(r, tree.KindMap) {
 				continue
 			}
-			if _, ok := r.Map().Get("if"); ok {
+			if _, ok := r.Map().GetStr("if"); ok {
 				return false
 			}
-			if d, ok := r.Map().Get("default"); ok {
+			if d, ok := r.Map().GetStr("default"); ok {
 				values = append(values, d)
 			}
 		}
@@ -209,8 +267,11 @@ func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
 // inputType is the type Builder picks for spec (TYPES.find matches?), "" for
 // none.
 func inputType(spec *tree.Node) string {
+	if isNil(spec) {
+		return "string" // of a spec:include file: the header's ComposableHash makes nil a Hash
+	}
 	if !isKind(spec, tree.KindMap) {
-		return "" // a Hash, ComposableHash makes nil one
+		return ""
 	}
 	t, ok := spec.Map().Get("type")
 	if !ok {
@@ -225,15 +286,16 @@ func inputType(spec *tree.Node) string {
 	return ""
 }
 
-func (it *input) get(key string) (*tree.Node, bool) { return it.spec.Map().Get(key) }
+func (it *input) get(key string) (*tree.Node, bool) { return it.spec.Map().GetStr(key) }
 
-// rules is BaseInput#rules: nil unless the spec has a non-nil rules key.
+// rules is BaseInput#rules: nil unless the spec has a non-nil rules key; an
+// empty Array is not nil.
 func (it *input) rules() []*tree.Node {
 	r, ok := it.get("rules")
 	if !ok || isNil(r) {
 		return nil
 	}
-	return r.ItemSlice()
+	return append([]*tree.Node{}, r.ItemSlice()...)
 }
 
 // required is !default_value_present?.
@@ -243,7 +305,7 @@ func (it *input) required() bool {
 	}
 	for _, r := range it.rules() {
 		if isKind(r, tree.KindMap) {
-			if _, ok := r.Map().Get("default"); ok {
+			if _, ok := r.Map().GetStr("default"); ok {
 				return false
 			}
 		}
@@ -251,15 +313,89 @@ func (it *input) required() bool {
 	return true
 }
 
-// matchingRule is RulesEvaluator#matching_rule: the first rule without an
-// `if` (a rule with one is reported TOOL expr by the header).
-func (it *input) matchingRule() *tree.Node {
+// matchingRule is RulesEvaluator#matching_rule for the i-th input: its first
+// rule without an `if` or whose `if` is true. An `if` that does not parse is
+// false (the header reports one of its own inputs, but not of a spec:include
+// file); one the tool cannot evaluate is an *Unsure.
+func (in *Inputs) matchingRule(i int) (*tree.Node, error) {
+	it := in.all[i]
+	list, _ := it.get("rules")
+	if !isNil(list) && !isKind(list, tree.KindSeq) {
+		return nil, &Unsure{Feature: "inputs.defaults", What: "input `rules` that is not an array", Span: spanOf(list)}
+	}
 	for _, r := range it.rules() {
-		if c, ok := r.Map().Get("if"); !ok || !truthy(c) {
-			return r
+		if !isKind(r, tree.KindMap) {
+			return nil, &Unsure{Feature: "inputs.defaults", What: "an input rule that is not a hash", Span: spanOf(r)}
+		}
+		cond, _ := r.Map().GetStr("if")
+		if !truthy(cond) {
+			return r, nil
+		}
+		src, ok := cond.Str()
+		if !ok {
+			return nil, &Unsure{Feature: "expr", What: "an input rule's `if` that is not a string", Span: spanOf(cond)}
+		}
+		var unsure error // the first read the evaluator has no value for
+		matched, err := expr.Truthful(src, expr.Env{
+			Variables: func(name string) (string, bool) {
+				if name == "inputs" && unsure == nil {
+					// The evaluator's variables are {inputs: {...}}: every other one is null.
+					unsure = &Unsure{Feature: "expr", What: "an input rule's `if` reading `$inputs`, the hash of the inputs,", Span: spanOf(cond)}
+				}
+				return "", false
+			},
+			Inputs: func(name string) (expr.Value, bool) {
+				v, err := in.currentInput(i, name)
+				switch {
+				case err != nil:
+				case isNil(v):
+					return expr.Value{}, true
+				case isKind(v, tree.KindStr):
+					s, _ := v.Str()
+					return expr.StringValue(s), true
+				case isKind(v, tree.KindBool):
+					b, _ := v.Bool()
+					return expr.BoolValue(b), true
+				default:
+					if n, ok := number(v); ok {
+						s, _ := inspect.ToS(v, in.ruby34)
+						return expr.NumberValue(n, s), true
+					}
+					err = &Unsure{Feature: "expr", What: fmt.Sprintf("an input rule's `if` reading input `%s`, whose value is not a string, a number, a boolean or null,", name), Span: spanOf(cond)}
+				}
+				if unsure == nil {
+					unsure = err
+				}
+				return expr.Value{}, false
+			},
+		})
+		if unsure != nil {
+			return nil, unsure
+		}
+		if err != nil {
+			return nil, &Unsure{Feature: "expr", What: "an input rule's `if`: " + err.Error(), Span: spanOf(cond)}
+		}
+		if matched {
+			return r, nil
 		}
 	}
-	return nil
+	return nil, nil
+}
+
+// currentInput is current_inputs[name] while the i-th input is resolved
+// (Builder#resolve_inputs): the actual value of an input declared before it,
+// else the value given under that name, uncoerced; nil for neither.
+func (in *Inputs) currentInput(i int, name string) (*tree.Node, error) {
+	for _, it := range in.all[:i] {
+		if n, ok := it.name.Text(); ok && n == name {
+			return it.actualValue(in.param(it), in.ruby34)
+		}
+	}
+	if in.params == nil {
+		return nil, nil
+	}
+	v, _ := in.params.Map().Get(name)
+	return v, nil
 }
 
 // resolvedDefault is BaseInput#resolved_default; nil for Ruby nil.
@@ -268,8 +404,8 @@ func (it *input) resolvedDefault() *tree.Node {
 	if it.rules() == nil {
 		return d
 	}
-	if r := it.matchingRule(); r != nil {
-		if v, ok := r.Map().Get("default"); ok && !isNil(v) {
+	if r := it.match; r != nil {
+		if v, ok := r.Map().GetStr("default"); ok && !isNil(v) {
 			return v
 		}
 	}
@@ -282,8 +418,8 @@ func (it *input) allowedOptions() *tree.Node {
 		o, _ := it.get("options")
 		return o
 	}
-	if r := it.matchingRule(); r != nil {
-		if v, ok := r.Map().Get("options"); ok && truthy(v) {
+	if r := it.match; r != nil {
+		if v, ok := r.Map().GetStr("options"); ok && truthy(v) {
 			return v
 		}
 	}
@@ -427,6 +563,13 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 	if !truthy(allowed) || !truthy(v) {
 		return nil
 	}
+	if it.typ == "array" && !isKind(v, tree.KindSeq) {
+		return nil
+	}
+	if !isKind(allowed, tree.KindSeq) {
+		// Only a spec:include file, which no header checked, has them.
+		return &Unsure{Feature: "inputs.types", What: "input `options` that are not an array", Span: spanOf(allowed)}
+	}
 	opts := allowed.ItemSlice()
 	switch it.typ {
 	case "string":
@@ -453,9 +596,6 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 		}
 		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of the allowed options", s), raw)
 	case "array":
-		if !isKind(v, tree.KindSeq) {
-			return nil
-		}
 		invalid := ArrayMinus(v.ItemSlice(), opts)
 		if len(invalid) == 0 {
 			return nil

@@ -10,7 +10,7 @@
 // it stays text and gets a LINT002 warning. A file with one is interpolated:
 // errors are INP diagnostics, selected and joined as the interpolator does.
 // spec:include is resolved by the caller (Args.Header, internal/include).
-// What the tool cannot decide (spec:include without a caller, rule
+// What the tool cannot decide (spec:include without a caller, some rule
 // conditions, some JSON coercions and regular
 // expressions, the feature flags that change interpolation) is a TOOL
 // diagnostic at error severity: the file is not loaded and the analysis is
@@ -202,7 +202,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 	if err != nil {
 		return result{tool: asUnsure(err)}
 	}
-	t := &template{inputs: values, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
+	t := &template{inputs: values, indifferent: in.Indifferent, component: componentData(a.Component, h.component), vars: a.Variables, unset: a.Unset, ruby34: ruby34, limit: prof.MaxInterpolationBlocks, blocks: map[string]*block{}}
 	root := t.replace(content)
 	switch {
 	case t.tool != nil:

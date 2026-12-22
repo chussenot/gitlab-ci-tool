@@ -22,6 +22,10 @@ import (
 type fakeNet struct {
 	routes  map[string]string
 	catalog map[string]string // full path → GraphQL answer
+	bundles map[string]string // full path → the bundle's one version
+	// maintained are the GitLab-maintained resources whose bundles GraphQL
+	// does not list.
+	maintained map[string]bool
 }
 
 func (f *fakeNet) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -37,9 +41,20 @@ func (f *fakeNet) RoundTrip(req *http.Request) (*http.Response, error) {
 		// The answers GitLab 19.7.0-ee gives without bundles, and for a
 		// project that is not a catalog resource.
 		status, body = http.StatusOK, `{"errors":[{"message":"The resource that you are attempting to access does not exist or you don't have permission to perform this action","locations":[{"line":2,"column":3}],"path":["ciCatalogResource"]}],"data":{"ciCatalogResource":null}}`
+		path := fmt.Sprint(q.Variables["fullPath"])
 		if strings.Contains(q.Query, "ciCatalogBundledResource") {
 			body = `{"data":{"ciCatalogBundledResource":null}}`
-		} else if b, ok := f.catalog[fmt.Sprint(q.Variables["fullPath"])]; ok {
+			if v, ok := f.bundles[path]; ok {
+				body = `{"data":{"ciCatalogBundledResource":{"fullPath":"` + path + `","versions":{"nodes":[{"name":"` + v +
+					`"}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`
+			}
+		} else if strings.Contains(q.Query, "verificationLevel") {
+			level := "UNVERIFIED"
+			if f.maintained[path] {
+				level = "GITLAB_MAINTAINED"
+			}
+			body = `{"data":{"ciCatalogResource":{"verificationLevel":"` + level + `"},"metadata":{"featureFlags":[]}}}`
+		} else if b, ok := f.catalog[path]; ok {
 			body = b
 		}
 	} else if b, ok := f.routes[req.Method+" "+req.URL.String()]; ok {
@@ -62,32 +77,53 @@ const (
 // remoteBody is a 120-byte remote file (the lockfile spec's "Found remote").
 var remoteBody = "remote-job:\n  stage: test\n  script:\n    - echo remote\n" + strings.Repeat("#", 120-55) + "\n"
 
+// bundledScan is the bundled components API's answer for the component scan
+// of components/scan, version 2.1.0, whose template includes a local file.
+func bundledScan() string {
+	doc, _ := json.Marshal(map[string]any{"format_version": 1, "name": "scan", "version": "2.1.0", "sha": shaComp,
+		"entry_path": "templates/scan.yml", "files": map[string]string{
+			"templates/scan.yml": "spec:\n  component: [name, version]\n---\ninclude: /shared.yml\nscan:\n  extends: .shared\n  script: echo $[[ component.name ]] $[[ component.version ]]\n",
+			"shared.yml":         ".shared:\n  image: alpine\n",
+		}})
+	out, _ := json.Marshal(map[string]string{"content": string(doc), "file_sha256": strings.TrimPrefix(lock.Digest(doc), "sha256:")})
+	return string(out)
+}
+
 func lockNet() *fakeNet {
 	return &fakeNet{
+		bundles:    map[string]string{"components/scan": "2.1.0"},
+		maintained: map[string]bool{"components/hidden": true},
 		routes: map[string]string{
-			"GET https://example.com/ci.yml":                                                                  remoteBody,
-			"GET https://example.com/missing.yml":                                                             "404 not found",
-			"GET https://example.com/busy.yml":                                                                "429 slow down",
-			"GET " + api + "/projects/group%2Flib":                                                            `{"id":7,"path_with_namespace":"Group/Lib"}`,
-			"GET " + api + "/projects/7/repository/commits/v1":                                                `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/7/repository/commits/" + shaV1:                                          `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1:                              "include: common.yml\nlib-job:\n  extends: .common\n  script: echo lib\n",
-			"GET " + api + "/projects/7/repository/files/common.yml/raw?ref=" + shaV1:                         ".common:\n  image: alpine\n",
-			"GET " + api + "/projects/group%2Ftree":                                                           `{"id":9,"path_with_namespace":"group/tree"}`,
-			"GET " + api + "/projects/9/repository/commits/HEAD":                                              `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/9/repository/commits/" + shaV1:                                          `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/9/repository/files/a.yml/raw?ref=" + shaV1:                              "include: 'ci/*.yml'\n",
-			"GET " + api + "/projects/9/repository/files/ci%2Fb.yml/raw?ref=" + shaV1:                         "tree-b:\n  script: echo b\n",
-			"GET " + api + "/projects/9/repository/tree?ref=" + shaV1 + "&recursive=true&per_page=100&page=1": `[{"path":"a.yml","type":"blob"},{"path":"ci","type":"tree"},{"path":"ci/b.yml","type":"blob"},{"path":"ci/c.txt","type":"blob"}]`,
-			"GET " + api + "/projects/group%2Fcomp":                                                           `{"id":8,"path_with_namespace":"group/comp"}`,
-			"GET " + api + "/projects/group%2Fplain":                                                          `{"id":10,"path_with_namespace":"group/plain"}`,
-			"GET " + api + "/projects/10/repository/commits/main":                                             `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/10/repository/files/templates%2Fbuild.yml/raw?ref=" + shaV1:             "plain-build:\n  script: echo plain\n",
+			"GET https://example.com/ci.yml":                                                                                                    remoteBody,
+			"GET https://example.com/missing.yml":                                                                                               "404 not found",
+			"GET https://example.com/busy.yml":                                                                                                  "429 slow down",
+			"GET " + api + "/projects/group%2Flib":                                                                                              `{"id":7,"path_with_namespace":"Group/Lib"}`,
+			"GET " + api + "/projects/7/repository/commits/v1":                                                                                  `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/7/repository/commits/" + shaV1:                                                                            `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1:                                                                "include: common.yml\nlib-job:\n  extends: .common\n  script: echo lib\n",
+			"GET " + api + "/projects/7/repository/files/common.yml/raw?ref=" + shaV1:                                                           ".common:\n  image: alpine\n",
+			"GET " + api + "/projects/group%2Ftree":                                                                                             `{"id":9,"path_with_namespace":"group/tree"}`,
+			"GET " + api + "/projects/9/repository/commits/HEAD":                                                                                `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/9/repository/commits/" + shaV1:                                                                            `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/9/repository/files/a.yml/raw?ref=" + shaV1:                                                                "include: 'ci/*.yml'\n",
+			"GET " + api + "/projects/9/repository/files/ci%2Fb.yml/raw?ref=" + shaV1:                                                           "tree-b:\n  script: echo b\n",
+			"GET " + api + "/projects/9/repository/tree?ref=" + shaV1 + "&recursive=true&per_page=100&page=1":                                   `[{"path":"a.yml","type":"blob"},{"path":"ci","type":"tree"},{"path":"ci/b.yml","type":"blob"},{"path":"ci/c.txt","type":"blob"}]`,
+			"GET " + api + "/ci/catalog/bundled_components/component?full_path=components%2Fscan&name=scan&semver=2.1.0&server_fqdn=gitlab.com": bundledScan(),
+			"GET " + api + "/projects/components%2Fscan":                                                                                        `{"id":11,"path_with_namespace":"components/scan"}`,
+			"GET " + api + "/projects/11/repository/commits/" + shaComp:                                                                         `{"id":"` + shaComp + `"}`,
+			"GET " + api + "/projects/11/repository/files/shared.yml/raw?ref=" + shaComp:                                                        ".shared:\n  image: alpine\n",
+			"GET " + api + "/projects/components%2Fhidden":                                                                                      `{"id":12,"path_with_namespace":"components/hidden"}`,
+			"GET " + api + "/projects/group%2Fcomp":                                                                                             `{"id":8,"path_with_namespace":"group/comp"}`,
+			"GET " + api + "/projects/group%2Fplain":                                                                                            `{"id":10,"path_with_namespace":"group/plain"}`,
+			"GET " + api + "/projects/10/repository/commits/main":                                                                               `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/10/repository/files/templates%2Fbuild.yml/raw?ref=" + shaV1:                                               "plain-build:\n  script: echo plain\n",
 			"GET " + api + "/projects/8/repository/files/templates%2Fbuild.yml/raw?ref=" + shaComp: "spec:\n  component: [name, version, reference]\n---\n" +
 				"comp-build:\n  script: echo $[[ component.name ]] $[[ component.version ]] $[[ component.reference ]]\n",
 		},
 		catalog: map[string]string{
 			"group/comp": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"1.2.3","commit":{"sha":"` + shaComp +
+				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
+			"components/hidden": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"1.0.0","commit":{"sha":"` + shaComp +
 				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
 		},
 	}
@@ -116,6 +152,12 @@ func TestLockGoldens(t *testing.T) {
 		// not resolved, whatever GitLab would answer (ADR-0013).
 		{"lock-component-branch", "include:\n  - component: gitlab.com/group/plain/build@main\n", []string{"--allow-network"}, "", nil},
 		{"lock-component-not-visible", "include:\n  - component: gitlab.com/group/hidden/build@1.0.0\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		// A component bundled with the instance (ADR-0013, step 3), and one the
+		// instance may bundle but does not say: not resolved.
+		{"lock-component-bundled", "include:\n  - component: gitlab.com/components/scan/scan@2\n", []string{"--allow-network"}, "scan.script", nil},
+		{"lock-component-bundle-unknown", "include:\n  - component: gitlab.com/components/hidden/scan@~latest\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
+		{"lock-json", "include:\n  - remote: https://example.com/ci.yml\n  - remote: https://example.com/busy.yml\n",
+			[]string{"--allow-network", "--format", "json"}, "", []string{"lock", "--format", "json"}},
 		// Access- and time-dependent answers are not resolved, not locked:
 		// anonymous, a project GitLab may show the pipeline's user; a 429.
 		{"lock-project-not-visible", "include:\n  - project: group/hidden\n    ref: v1\n    file: a.yml\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
@@ -218,5 +260,30 @@ func TestLockMaskedVariables(t *testing.T) {
 	}
 	if string(want) != b.String() {
 		t.Errorf("output differs from %s (run with -update to accept):\n--- want\n%s\n--- got\n%s", golden, want, b.String())
+	}
+}
+
+// TestLockData checks how lock --format json compares the lockfile found
+// with the one left on disk.
+func TestLockData(t *testing.T) {
+	entry := func(url, digest, at string) *lock.Entry {
+		r := lock.Remote(url)
+		return &lock.Entry{Key: r.Key(), Type: r.Type, Request: r, Outcome: lock.Found, Resolved: map[string]string{"url": url}, Digest: digest, ResolvedAt: at}
+	}
+	old := &lock.File{Entries: []*lock.Entry{entry("[MASKED]", "a", "t1"), entry("gone", "a", "t1"), entry("moved", "a", "t1"), entry("same", "a", "t1")}}
+	now := &lock.File{Entries: []*lock.Entry{entry("moved", "b", "t2"), entry("new", "a", "t2"), entry("same", "a", "t2")}}
+	lists := func(d lockData) string {
+		return fmt.Sprint("added ", d.Added, " updated ", d.Updated, " kept ", d.Kept, " pruned ", d.Pruned, " dropped ", d.Dropped)
+	}
+	got := lists(newLockData(old, now, []string{"remote [MASKED]"}, nil, 0, true, ""))
+	if want := "added [remote new] updated [remote moved] kept [remote same] pruned [remote gone] dropped [remote [MASKED]]"; got != want {
+		t.Errorf("rewritten:\n%s\nwant\n%s", got, want)
+	}
+	// Not written: everything is still there, whatever could be dropped.
+	if d := newLockData(old, old, []string{"remote [MASKED]"}, nil, 2, false, ""); len(d.Kept) != 4 || len(d.Dropped)+len(d.Pruned) != 0 {
+		t.Errorf("not written: %s", lists(d))
+	}
+	if d := newLockData(nil, nil, nil, nil, 1, false, ""); len(d.Added)+len(d.Kept) != 0 {
+		t.Errorf("no lockfile: %s", lists(d))
 	}
 }

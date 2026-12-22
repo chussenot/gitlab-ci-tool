@@ -62,3 +62,25 @@ func TestMatch(t *testing.T) {
 		t.Errorf("compare_to: %v", err)
 	}
 }
+
+// TestNULMessage: the message of a glob or path fnmatch refuses shows a
+// masked variable's value, expanded or written, in its MaskSecret form.
+func TestNULMessage(t *testing.T) {
+	const secret = "S3cr3tV4lue"
+	for _, tt := range []struct{ rules, path, want string }{
+		{`[{changes: {paths: ["$DIR/*\0"]}}]`, "a.yml", `File.fnmatch?("ci/*\x00", "a.yml"): fnmatch: string contains null byte`},
+		{`[{changes: {paths: ["$TOKEN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},
+		{`[{exists: {paths: ["$TOKEN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},
+		{`[{changes: {paths: ["S3cr3tV4lue/*\0"]}}]`, "S3cr3tV4lue/a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "[MASKED]xxx/a.yml"): fnmatch: string contains null byte`},
+	} {
+		_, _, err := rules.Match(ruleList(t, tt.rules), rules.Context{
+			Variables:    vars.Collection{{Key: "TOKEN", Value: secret, Masked: true}, {Key: "DIR", Value: "ci"}},
+			Files:        func() ([]string, error) { return []string{tt.path}, nil },
+			ChangedPaths: []string{tt.path},
+		})
+		var u *rules.UnsupportedError
+		if !errors.As(err, &u) || u.What != tt.want {
+			t.Errorf("%s: %v\nwant %s", tt.rules, err, tt.want)
+		}
+	}
+}

@@ -188,10 +188,22 @@ Where the API cannot stand in for GitLab's reads, `lock` records nothing and rep
 request as not resolved (exit 2): a component whose project the token's user cannot see,
 or whose repository it cannot read (the API cannot tell a missing project from an
 invisible one, and GitLab's answer then depends on whether the reference exists), and a
-component path that names a bundled resource. With an administrator's token the first case
+component whose bundle it cannot see (next paragraph). With an administrator's token the first case
 would be decidable, but admin mode can hide projects from such a token too, so `lock` does
 not rely on it. `lock` resolves as the token's user, not as the pipeline's: a token that
 sees more than the pipeline user records a component GitLab would refuse.
+
+*Added 2026-12-22 (gct-f1m.4), read from code, not observed:* `lock` reads step 3 through
+`ciCatalogBundledResource` (the versions) and `GET /ci/catalog/bundled_components/component`
+(the bundle), and records a hit with step `bundle`. A null `ciCatalogBundledResource` is not
+proof of a miss: the field answers null while `ci_catalog_bundled_components` is off, but
+`InstancePath` does not read that flag, and publishing a version of a GitLab-maintained
+resource stores its bundle whatever the flag
+(`app/services/ci/catalog/resources/versions/create_service.rb`). So for a resource whose
+`verificationLevel` is `GITLAB_MAINTAINED`, unless the flag is known to be on, only an exact
+version the API serves is a hit, and anything else that could name a bundled version is not
+resolved. Other resources are never bundled, so a default self-managed instance is
+unaffected.
 
 The probes are kept offline as recorded-shape tests of the `gitlab` source
 (`internal/source/online/online_test.go`) and the `lock-component-*` goldens of

@@ -267,6 +267,11 @@ module OracleStubs
       model_constant('app/models/ci/job_artifact.rb', 'MAX_EXPOSED_AS_LENGTH'))
     ci.const_set(:BuildNeed, Class.new)
     Ci::BuildNeed.const_set(:MAX_JOB_NAME_LENGTH, model_constant('app/models/ci/build_need.rb', 'MAX_JOB_NAME_LENGTH'))
+    # Variables::Collection::Item.fabricate tests an Item against these two classes before
+    # it answers for itself. No record of either exists here: the concern is GitLab's own,
+    # the virtual model (which needs GlobalID and plan limits) is only a name.
+    require File.join(@gitlab_dir, 'app/models/concerns/ci/has_variable.rb')
+    ci.const_set(:PipelineVariableItem, Class.new)
     project = Object.const_defined?(:Project, false) ? Project : Object.const_set(:Project, Class.new)
     project.const_set(:MAX_BUILD_TIMEOUT, model_constant('app/models/project.rb', 'MAX_BUILD_TIMEOUT'))
   end

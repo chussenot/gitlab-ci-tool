@@ -19,48 +19,48 @@ from the `--context` file (`evaluation-context` spec); expressions are evaluated
 
 #### Scenario: Unknown rule key
 - **WHEN** an include has `rules: [{invalid: x}]`
-- **THEN** the GitLab view holds one error that starts with `include:` and names the unknown key `invalid` (fixture `include/rules-unknown-key`)
+- **THEN** the GitLab view holds one error that starts with `include:` and names the unknown key `invalid` (fixture `include-forms/rules-unknown-key`)
 
 #### Scenario: Invalid when
 - **WHEN** an include has `rules: [{when: on_success}]`
-- **THEN** the GitLab view holds one error that starts with `include:` and names `when` (fixture `include/rules-invalid-when`)
+- **THEN** the GitLab view holds one error that starts with `include:` and names `when` (fixture `include-forms/rules-when-on-success`)
 
 ### Requirement: The first matching rule decides whether an include is kept
 An include without `rules` SHALL be kept. Otherwise the first rule whose clauses all match SHALL decide: kept unless its `when` is `never`; no matching rule SHALL drop the include. Rules SHALL be evaluated before wildcard and `file:` expansion and before variable expansion of the location. A dropped include SHALL appear in the include graph as a skipped edge with the rule that decided it, and SHALL not count toward `ci_max_includes`.
 
 #### Scenario: Kept by if
 - **WHEN** the context sets `CI_COMMIT_BRANCH=main` and an include has `rules: [{if: $CI_COMMIT_BRANCH == "main"}]`
-- **THEN** the file is included (fixture `include/rules-if-true`)
+- **THEN** the file is included (fixture `include-forms/rules-if-true`)
 
 #### Scenario: Dropped by when never
 - **WHEN** the first matching rule has `when: never`
-- **THEN** the file is not included and `includes` shows the edge as skipped by `rules[0]` (fixture `include/rules-when-never`, golden `includes-skipped-by-rule`)
+- **THEN** the file is not included and `includes` shows the edge as skipped by `rules[0]` (fixture `include-forms/rules-when-never`, golden `includes-skipped-by-rule`)
 
 #### Scenario: No rule matches
 - **WHEN** no rule's clauses match
-- **THEN** the file is not included (fixture `include/rules-none-match`)
+- **THEN** the file is not included (fixture `include-forms/rules-no-match-skips`)
 
 ### Requirement: When every include of a list is dropped, the include key survives
 If rules drop every location of a non-empty include list, the file's content SHALL be returned with its `include:` key, as for a list that resolved to nothing, and the run SHALL record that includes were fully filtered by rules.
 
 #### Scenario: All filtered at the top level
 - **WHEN** the entry's only include is dropped by its rules
-- **THEN** the merged result still has the `include` key and the root `include` entry is validated (fixture `include/rules-all-filtered`)
+- **THEN** the merged result still has the `include` key and the root `include` entry is validated (no recorded case)
 
 ### Requirement: if is evaluated with the include context's variables
 A rule's `if` SHALL be evaluated by the CI expression language, with Ruby truthiness and RE2 regular expressions, against the raw variables of the current include context: the context file's variables at the top level and in `local`, `project` and `component` subtrees, none in `remote` and `template` subtrees. An unset variable SHALL be null; a parse error SHALL stop processing with `include:<message>`.
 
 #### Scenario: Unset variable
 - **WHEN** no context is given and an include has `rules: [{if: $DEPLOY}]`
-- **THEN** the include is dropped and the extended view holds one `info` diagnostic listing `DEPLOY` as unset (fixture `include/rules-if-unset-variable`)
+- **THEN** the include is dropped and the extended view holds one `info` diagnostic listing `DEPLOY` as unset (fixture `include-forms/rules-if-undefined-variable`)
 
 #### Scenario: Regex match
 - **WHEN** the context sets `CI_COMMIT_TAG=v1.2` and a rule has `if: $CI_COMMIT_TAG =~ /^v\d+/`
-- **THEN** the include is kept (fixture `include/rules-if-regex`)
+- **THEN** the include is kept (fixture `include-forms/rules-if-regex`)
 
 #### Scenario: Syntax error
 - **WHEN** a rule has `if: $A ==`
-- **THEN** the GitLab view holds one error starting with `include:` (fixture `include/rules-if-syntax-error`)
+- **THEN** the GitLab view holds one error starting with `include:` (fixture `include-forms/rules-if-invalid-expression`)
 
 ### Requirement: Expression constructs not implemented are reported
 An expression construct `internal/expr` does not implement SHALL give a `TOOL` diagnostic naming it and its position; the include SHALL be neither kept nor dropped on a guess, and the result SHALL be incomplete.
@@ -74,29 +74,29 @@ An expression construct `internal/expr` does not implement SHALL give a `TOOL` d
 
 #### Scenario: File present
 - **WHEN** the working tree has `Dockerfile` and an include has `rules: [{exists: [Dockerfile]}]`
-- **THEN** the file is included (fixture `include/rules-exists-true`)
+- **THEN** the file is included (fixture `include-forms/rules-exists-present`)
 
 #### Scenario: Extended glob
 - **WHEN** a rule has `exists: ['**/*.{yml,yaml}']` and the tree holds `ci/a.yaml`
-- **THEN** the rule matches (fixture `include/rules-exists-extglob`)
+- **THEN** the rule matches (no recorded case)
 
 #### Scenario: Inside a remote file
 - **WHEN** a locked remote file includes with `rules: [{exists: [Dockerfile]}]`
-- **THEN** the rule does not match (fixture `include/remote-rules-exists-false`)
+- **THEN** the rule does not match (no recorded case)
 
 ### Requirement: exists can read another project's locked tree
 `exists: {project:, ref:}` SHALL read the locked `project-tree` entry of that project and ref; a tree not in the lock SHALL be a `SRC` diagnostic and an incomplete result, and a recorded failure SHALL give GitLab's `rules:exists:project` or `rules:exists:ref` message.
 
 #### Scenario: Tree not locked
 - **WHEN** a rule has `exists: {paths: [a.yml], project: group/lib}` and no tree of `group/lib` is locked
-- **THEN** a `SRC` diagnostic names the tree and `check` exits 2 (fixture `include/rules-exists-project-not-locked`)
+- **THEN** a `SRC` diagnostic names the tree and `check` exits 2 (no recorded case)
 
 ### Requirement: changes is true without diff information
 `changes` SHALL be true when the context gives no changed paths, and otherwise SHALL match its globs against the context's changed paths with the same `File.fnmatch?` flags. `changes:compare_to` SHALL give a `TOOL` and make the result incomplete.
 
 #### Scenario: No diff information
 - **WHEN** no context gives changed paths and a rule has `changes: [src/**/*]`
-- **THEN** the rule matches (fixture `include/rules-changes-no-diff`)
+- **THEN** the rule matches (fixture `include-forms/rules-changes-no-diff`)
 
 #### Scenario: compare_to
 - **WHEN** a rule has `changes: {paths: [a], compare_to: main}`
@@ -107,15 +107,15 @@ A string include SHALL be expanded before it is classified as remote or local. A
 
 #### Scenario: Variable in a local path
 - **WHEN** the context sets `DIR=ci` and the entry includes `{local: '$DIR/a.yml'}`
-- **THEN** `ci/a.yml` is included and the edge records `$DIR/a.yml` and `ci/a.yml` (fixture `include/variables-local`)
+- **THEN** `ci/a.yml` is included and the edge records `$DIR/a.yml` and `ci/a.yml` (fixture `include-forms/variables-local`)
 
 #### Scenario: Unknown variable
 - **WHEN** the entry includes `$NOPE/a.yml` with no such variable
-- **THEN** the location expands to `/a.yml`, its leading slash is removed, and the GitLab view holds ``Local file `a.yml` does not exist!`` (fixture `include/variables-unknown`)
+- **THEN** the location expands to `/a.yml`, its leading slash is removed, and the GitLab view holds ``Local file `a.yml` does not exist!`` (golden `includes-no-context`)
 
 #### Scenario: Hash-form wildcard with a variable
 - **WHEN** the context sets `DIR=ci` and the entry includes `{local: '$DIR/*.yml'}`
-- **THEN** nothing is included, as in GitLab (fixture `include/variables-wildcard-hash-form`)
+- **THEN** nothing is included, as in GitLab (fixture `include-forms/variables-in-wildcard`)
 
 ### Requirement: Location expansion follows ExpandVariables.expand
 Expansion SHALL support `$VAR`, `${VAR}` and `%VAR%`, replace an unknown variable by the empty string, use raw values in a single pass, and expand a file-type variable to its content, so a string include is expanded twice. The include edge SHALL record the location as written and as expanded, with the variables used.

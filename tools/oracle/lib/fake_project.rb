@@ -37,13 +37,15 @@ module OracleFake
     ChangedPath = Struct.new(:path)
 
     # commits: sha => {path => bytes}; refs: branch or tag name => sha; changes: the
-    # paths the push from BEFORE_SHA to SHA changed, nil when the case declares none.
-    def initialize(commits, refs:, default_branch:, full_path:, changes: nil)
+    # paths the push from BEFORE_SHA to SHA changed, nil when the case declares none;
+    # diffs: commit sha => the paths changed between it and SHA.
+    def initialize(commits, refs:, default_branch:, full_path:, changes: nil, diffs: {})
       @commits = commits
       @refs = refs
       @default_branch = default_branch
       @full_path = full_path
       @changes = changes
+      @diffs = diffs
     end
 
     def exists? = true
@@ -73,6 +75,20 @@ module OracleFake
       end
 
       @changes.map { |p| ChangedPath.new(p) }
+    end
+
+    # Gitaly FindMergeBase: a `compare_to` ref the case declares is an ancestor of the
+    # pipeline's commit, so it is the merge base.
+    def merge_base(from, to)
+      return from if to == root_ref_sha && (from == to || @diffs.key?(from))
+
+      raise Unmodelled, "oracle: the merge base of #{from} and #{to} is not declared"
+    end
+
+    # Repository#diff_stats: GitLab's own collection over what Gitaly's DiffStats answers.
+    def diff_stats(left, right)
+      paths = left == right ? [] : @diffs.fetch(left)
+      Gitlab::Git::DiffStatsCollection.new(paths.map { |p| ChangedPath.new(p) })
     end
 
     def blobs_at(items, blob_size_limit: MAX_DATA_DISPLAY_SIZE)
@@ -230,8 +246,10 @@ module OracleFake
   #       commits: {<sha>: {path: content}}
   #   changes: [path, ...]         # the push changed these (a branch update from
   #                                # BEFORE_SHA); absent: a new branch, no diff
+  #   compare_to: {ref: [path]}    # another branch of the case's repository => the paths
+  #                                # changed between it and the pipeline's commit
   class World
-    KEYS = %w[remote projects changes].freeze
+    KEYS = %w[remote projects changes compare_to].freeze
     PROJECT_KEYS = %w[default_branch download_code refs commits].freeze
     REMOTE_KEYS = %w[status body].freeze
 
@@ -245,9 +263,15 @@ module OracleFake
       doc ||= {}
       check_keys('external.yaml', doc, KEYS)
       @changes = doc['changes']&.then { |c| list_of_strings('changes', c) }
+      refs = { DEFAULT_BRANCH => SHA }
+      diffs = mapping('compare_to', doc['compare_to']).to_h do |ref, paths|
+        raise Invalid, "compare_to: #{ref} is the pipeline's own branch" if ref == DEFAULT_BRANCH
+
+        [refs[ref] = Digest::SHA1.hexdigest(ref), list_of_strings("compare_to: #{ref}", paths)]
+      end
       @project = Project.new(
-        Repository.new({ SHA => files }, refs: { DEFAULT_BRANCH => SHA }, default_branch: DEFAULT_BRANCH,
-          full_path: PROJECT_PATH, changes: @changes),
+        Repository.new({ SHA => files }, refs: refs, default_branch: DEFAULT_BRANCH,
+          full_path: PROJECT_PATH, changes: @changes, diffs: diffs),
         entry: entry
       )
       @projects = { PROJECT_PATH => @project }
@@ -343,7 +367,10 @@ module OracleFake
     def wait = self
     def complete? = true
 
+    # HTTParty parses the URL inside the promise, before any connection, and LazyResponse
+    # raises here what it raised: a URI::InvalidURIError nothing above rescues.
     def value
+      URI.parse(@url)
       response = World.current.remote(@url)
       raise Unmodelled, "oracle: a redirect from #{@url} is not modelled" if (300..399).cover?(response.code)
       if @max_bytes.positive? && response.body.bytesize > @max_bytes
@@ -396,10 +423,11 @@ module OracleFake
       strong_memoize(:push_details) { Gitlab::Git::Push.new(project, before_sha, sha, git_ref) }
     end
 
-    # rules:changes:compare_to (Ci::Pipeline#modified_paths_since: a merge base and a
-    # diff): shortcut: not modelled, a case using it cannot be recorded.
+    # Ci::Pipeline#modified_paths_since, for rules:changes:compare_to.
     def modified_paths_since(compare_to_sha)
-      raise Unmodelled, "oracle: changes since #{compare_to_sha} are not modelled"
+      strong_memoize_with(:modified_paths_since, compare_to_sha) do
+        project.repository.diff_stats(project.repository.merge_base(compare_to_sha, sha), sha).paths
+      end
     end
 
     def variables_builder

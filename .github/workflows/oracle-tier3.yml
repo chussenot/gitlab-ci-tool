@@ -31,3 +31,8 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"content":"job:\n  script: echo\n"}' | tee lint.json | jq '{valid, errors, warnings}'
           jq -e '.valid == true' lint.json >/dev/null
+          # Informational: when this flag is off, the instance does not say which component
+          # versions it bundles, and `lock` leaves floating references to them unresolved.
+          auth -X POST https://gitlab.com/api/graphql -H 'Content-Type: application/json' \
+            -d '{"query":"{ metadata { featureFlags(names: [\"ci_catalog_bundled_components\"]) { name enabled } } }"}' \
+            | jq '.data.metadata.featureFlags // "not readable with this token"'

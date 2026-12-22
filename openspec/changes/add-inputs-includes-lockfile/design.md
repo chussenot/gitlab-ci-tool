@@ -51,7 +51,6 @@ Constraints:
 - Child-pipeline analysis, where `artifact:` includes are valid.
 - `rules:changes:compare_to` (needs the git history of the pipeline): `TOOL`.
 - The behaviour of flags that are off at the pin, when turned on: `TOOL`.
-- Bundled components (`Ci::Catalog::BundledResource`): no recording exists; `TOOL` if met.
 
 ## Decisions
 
@@ -178,8 +177,8 @@ equals the pin.
 
 ### D12. Component resolution follows the code at the pin, behind the lock
 
-`lock` resolves a component address as the pin's code does (catalog version, then release
-tag, then any ref, `lib/gitlab/ci/components/instance_path.rb`), through the `gitlab`
+`lock` resolves a component address as the pin's code does (bundled component, then
+catalog version, then release tag, then any ref, `lib/gitlab/ci/components/instance_path.rb`), through the `gitlab`
 source, and records the address as written and the project, SHA, file path, version and
 reference it resolved to. `check` never resolves: it reads the entry. The requirement is
 written so it holds for the expected decision of `gct-3i4` ("follow the code at the pin");

@@ -8,7 +8,7 @@ commands gain the flags of external resolution, and `includes` shows skipped and
 ## MODIFIED Requirements
 
 ### Requirement: Global flags select mode, format and the GitLab profile
-Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE`, `--feature-flag NAME=BOOL`, `--context FILE` (`evaluation-context` spec), `--locked` and `--offline`; `lock` SHALL also accept `--allow-network`, `--allow-private-network` and `--token-env NAME`. An unknown setting or flag name, a malformed value, an unreadable context file, or `--offline` with `--allow-network` SHALL be a usage error.
+Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE`, `--feature-flag NAME=BOOL`, `--context FILE` (`evaluation-context` spec), `--locked` and `--offline`; `lock` SHALL also accept `--allow-network`, `--allow-private-network`, `--insecure-http` and `--token-env NAME`. An unknown setting or flag name, a malformed value, an unreadable context file, or `--offline` with `--allow-network` SHALL be a usage error.
 
 #### Scenario: Lint mode
 - **WHEN** `check --mode lint` runs on an entry with a syntax error
@@ -35,6 +35,13 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 
 ## ADDED Requirements
 
+### Requirement: lock reports its result as JSON
+`lock --format json` SHALL print the envelope of the other commands, its `data` holding the exit code, whether the lockfile was written, the keys of the entries added, updated, kept, pruned and dropped, and each unresolved request with its `SRC` code and reason, each list sorted by key. The format SHALL NOT change what is resolved or written, nor the exit code.
+
+#### Scenario: One request not resolved
+- **WHEN** `lock --allow-network --format json` runs on two remote includes, one of which answers 429
+- **THEN** `data.added` holds the other's key, `data.unresolved` holds its key with `SRC013`, `data.written` is `true` and `lock` exits 2 (golden `lock-json`)
+
 ### Requirement: includes prints the include graph with every edge's source
 `includes` SHALL print the documents and include edges in GitLab's processing order, with each edge's including file, position, index and type, as `--format tree` (default), `dot` or `json`. Each edge SHALL show its location as written and as expanded, its inputs, and where its content came from: the working tree, the template bundle, or the lock entry's key.
 
@@ -44,7 +51,7 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 
 #### Scenario: Locked include
 - **WHEN** the entry includes a locked remote file
-- **THEN** the graph shows the edge with the lock entry's key and digest (golden `includes-locked-remote`)
+- **THEN** the graph shows the edge with the lock entry's key and digest (no recorded case)
 
 ### Requirement: includes shows skipped and unfollowed edges
 An edge dropped by `include:rules` SHALL appear as skipped with the rule that dropped it; an edge not followed SHALL appear with the reason of its `SRC` or `TOOL` diagnostic.

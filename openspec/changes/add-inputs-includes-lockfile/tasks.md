@@ -20,7 +20,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 ## 3. Record fixtures for interpolation and the remaining include forms (gct-x6m)
 
 - [ ] 3.1 Add valid and invalid cases for every scenario of the `interpolation` and `include-inputs` specs, under the fixture ids they name; verify each `header.*`, `inputs.*`, `interp.*` and `spec.include` feature id has both
-  - Open: each feature id has valid and invalid cases, but under other names than the spec's fixture ids, and no recorded case has more than 10 000 blocks, a null option, a component key not listed or an input rule whose `if` selects the default.
+  - Open: each feature id has valid and invalid cases, but under other names than the spec's fixture ids, and no recorded case has more than 10 000 blocks, a null option or a component key not listed.
 - [ ] 3.2 Add cases for every scenario of `include-rules`, `external-includes` and the wildcard requirement of `local-includes`, external-include cases carrying their lockfile and store objects in the txtar and the oracle stubbing its sources from them; verify each `include.*` feature id has valid and invalid cases
   - Open: each feature id has valid and invalid cases, and those that make a request carry their lockfile, but no recorded case has an `exists` glob with braces, a remote URL with a query string, a remote or component file with `include:` or `spec:include`, or a template with a local include.
 
@@ -31,8 +31,8 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 ## 5. Implement interp (gct-wp4)
 
 - [x] 5.1 Port header detection and the `Header::Root`/`Spec`/`Inputs`/`Input`/`Component` entries, and remove the slice-1 header `TOOL`; verify the header scenarios of the `interpolation` spec
-- [ ] 5.2 Port `Ci::Inputs` (builder, the four input types, coercion, options, regex, rules through `internal/expr`) and `Interpolation::Inputs`; verify the input scenarios, flags off at their defaults and `TOOL` when turned on
-  - Open: an input rule's `if` is checked but never evaluated (`internal/interp/inputs.go`, `matchingRule`): the rule is skipped with no `TOOL`, so the scenario "First matching rule" gives `small`, not `large`.
+- [x] 5.2 Port `Ci::Inputs` (builder, the four input types, coercion, options, regex, rules through `internal/expr`) and `Interpolation::Inputs`; verify the input scenarios, flags off at their defaults and `TOOL` when turned on
+  - Done in gct-f1m.19: an input rule's `if` is evaluated by `internal/expr` (`internal/inputs`, `matchingRule`); the `inputs/rules-if-*` cases record it.
 - [x] 5.3 Port `Template`, `Config`, `Block`, `Access`, `Context`, `FunctionsStack` and the five functions with their limits, rendering through `rubycompat/inspect` at the profile's Ruby; verify the block, access, function and limit scenarios byte-exact
 - [x] 5.4 Register the `INP` codes, select and join errors as the interpolator does, and give values `interpolate` and `input-default` derivations; verify `Derivation().Check()` on every value and the `explain-interpolated` golden
 
@@ -71,6 +71,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 - [x] 11.3 Implement the `http`, `gitlab` and `gitrepo` sources and the `lock` command with `--allow-network`, `--offline`, `--allow-private-network` and `--token-env`; verify the `lock-*` goldens, determinism apart from timestamps, and a `/security-review` of the `http` source with its findings closed
   - Done in gct-b79: the `http` and `gitlab` sources (`internal/source/online`, httptest only), `lock` with every flag, determinism, and a review of the `http` source (findings closed: `server_fqdn` validated before the token is sent; redirects to another host refused). Open: the `gitrepo` source, and the `lock-*` goldens of remote, project and component includes, which need gct-t5o's include wiring.
   - Done in gct-t5o: the `lock-remote`, `lock-remote-404`, `lock-project-file`, `lock-project-ref-not-found`, `lock-component`, `lock-project-tree` and `lock-network-disabled` goldens (`internal/cli/lock_golden_test.go`, answered in memory); 100.64.0.0/10 is not a public address. The `gitrepo` source landed with 13.2 (gct-khl).
+  - Done in gct-f1m.4: components bundled with the instance (goldens `lock-component-bundled`, `lock-component-bundle-unknown`; fakes only, no live probe) and `lock --format json` (golden `lock-json`).
 
 ## 12. Implement project, remote, component and artifact includes (gct-t5o)
 

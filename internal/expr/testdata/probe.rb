@@ -53,7 +53,7 @@ VARS = {
   'CI_COMMIT_BRANCH' => 'main', 'SL' => 'a/b', 'SLPAT' => '/a\/b/', 'NL' => "x\na", 'U' => 'ünï',
   'NOTPAT' => 'abc', 'CPAT' => '/\C/', 'GREEK' => 'αβ', 'BIGPAT' => '/\P{^L}{1000}/'
 }.freeze
-INPUTS = { 'foo' => 'x', 'a-b' => 'y', 'on' => true, 'off' => false }.freeze
+INPUTS = { 'foo' => 'x', 'a-b' => 'y', 'on' => true, 'off' => false, 'n' => 3, 'f' => 3.0, 'm' => 2.5, 'z' => 0 }.freeze
 
 STATEMENTS = [
   # include-forms fixtures
@@ -89,6 +89,11 @@ STATEMENTS = [
   '$[[ inputs.a-b ]] == "y"', '$[[ inputs.on ]] == true', '$[[ inputs.on ]] == "true"', '$[[ inputs.off ]]',
   '!$[[ inputs.off ]]', '$[[ inputs.nope ]]', '$[[ inputs.foo ]', '$[[ input.foo ]]', '=', '&', '|', '~',
   'a', '$A == "a" ;', '$A =~ /a/ismU', '"é" == "é"', '$U == "ünï"',
+  # number inputs
+  '$[[ inputs.n ]]', '$[[ inputs.z ]]', '!$[[ inputs.z ]]', '$[[ inputs.z ]] && "x"', '$[[ inputs.n ]] == "3"',
+  '"3" == $[[ inputs.n ]]', '$[[ inputs.n ]] != "3"', '$[[ inputs.n ]] == $[[ inputs.f ]]',
+  '$[[ inputs.n ]] == $[[ inputs.m ]]', '$[[ inputs.n ]] == null', '$[[ inputs.n ]] == true',
+  '$[[ inputs.n ]] =~ /^3$/', '$[[ inputs.f ]] =~ /^3\.0$/', '$[[ inputs.m ]] !~ /^2/', '$[[ inputs.n ]] =~ "a3"',
   # token limit: 99 tokens lex, 100 do not
   "#{'!' * 98}$A", "#{'!' * 99}$A", "$A#{' || $A' * 49}", "$A#{' || $A' * 49} || $A"
 ].freeze
@@ -96,13 +101,15 @@ STATEMENTS = [
 # Expected TOOL in Go: Ruby's answer depends on an object address, or on an
 # RE2 behaviour the tool does not decide.
 TOOL = ['/a/ =~ /b/', '/a/ !~ "x"', '$A =~ /\C/', '$A =~ $CPAT', '$A =~ $BIGPAT'].freeze
-CRASH = ['/a/ == "a"', '/a/ == null', '/a/ != $A', '$A =~ true', '$A !~ true', '/a/ == true'].freeze
+CRASH = ['/a/ == "a"', '/a/ == null', '/a/ != $A', '$A =~ true', '$A !~ true', '/a/ == true',
+         '$A =~ $[[ inputs.n ]]', '$[[ inputs.n ]] == /a/', '/a/ == $[[ inputs.n ]]'].freeze
 
 def enc(value)
   case value
   when nil then { 't' => 'nil' }
   when true, false then { 't' => 'bool', 'v' => value }
   when String then { 't' => 'string', 'v' => value }
+  when Numeric then { 't' => 'number', 'v' => value.to_s }
   when Gitlab::UntrustedRegexp then { 't' => 'regexp', 'v' => value.source }
   else { 't' => "unexpected #{value.class}" }
   end

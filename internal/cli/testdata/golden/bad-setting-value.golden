@@ -41,6 +41,8 @@ Flags of the configuration commands:
 Flags of lock (no other command uses the network):
   --allow-network       resolve requests not locked over the network
   --allow-private-network  allow loopback, private and link-local addresses
+  --insecure-http       call the GitLab server over http://, on a loopback, private or
+                        link-local address only; needs both flags above
   --update              resolve every request again
   --token-env NAME      environment variable holding the GitLab token
                         (default GITLAB_TOKEN; never written anywhere)

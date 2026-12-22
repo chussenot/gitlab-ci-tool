@@ -25,22 +25,22 @@ Every type SHALL check that its location is a string and, except `component`, th
 
 #### Scenario: Remote URL with a query string
 - **WHEN** the entry includes `https://example.com/ci.yml?ref=main`
-- **THEN** the GitLab view holds ``Included file `https://example.com/ci.yml?ref=main` does not have YAML extension!`` (fixture `include/remote-query-string`)
+- **THEN** the GitLab view holds ``Included file `https://example.com/ci.yml?ref=main` does not have YAML extension!`` (no recorded case)
 
 ### Requirement: template includes read the bundle of the pinned GitLab version
 A `template:` location SHALL end with `.gitlab-ci.yml` (``Template file `x` is not a valid location!``) and SHALL be read from the bundle vendored from `lib/gitlab/ci/templates/` at the pin, never from the network. A name not found SHALL fail with ``Included file `x` is empty or does not exist!``. The bundle's upstream commit SHALL equal the pin.
 
 #### Scenario: Template found
 - **WHEN** the entry includes `{template: Jobs/Build.gitlab-ci.yml}`
-- **THEN** the bundled file is included with no network access (fixture `include/template-found`)
+- **THEN** the bundled file is included with no network access (fixture `include-forms/template-subdirectory`)
 
 #### Scenario: Wrong suffix
 - **WHEN** the entry includes `{template: Jobs/Build.yml}`
-- **THEN** the GitLab view holds ``Template file `Jobs/Build.yml` is not a valid location!`` (fixture `include/template-invalid-location`)
+- **THEN** the GitLab view holds ``Template file `Jobs/Build.yml` is not a valid location!`` (no recorded case)
 
 #### Scenario: Unknown template
 - **WHEN** the entry includes `{template: Nope.gitlab-ci.yml}`
-- **THEN** the GitLab view holds ``Included file `Nope.gitlab-ci.yml` is empty or does not exist!`` (fixture `include/template-not-found`)
+- **THEN** the GitLab view holds ``Included file `Nope.gitlab-ci.yml` is empty or does not exist!`` (fixture `include-forms/template-unknown`)
 
 ### Requirement: Templates are looked up as GitLab's template finder does
 A template name SHALL be looked up as `GlobalTemplateFinder#find` does: category directories in GitLab's order, the `SAST` special case, excluded patterns, path traversal refused. A lookup that differs between the CE and EE editions SHALL follow the EE recordings and SHALL be a `TOOL` where none exists. Templates SHALL include templates.
@@ -54,71 +54,71 @@ A `project:` include SHALL expand to one location per `file:` entry, a missing o
 
 #### Scenario: Two files of one project
 - **WHEN** the entry includes `{project: Group/Lib, ref: v1, file: [a.yml, b.yml]}` and both are locked as found
-- **THEN** `a.yml` then `b.yml` of `group/lib` at the locked SHA are merged (fixture `include/project-file-array`)
+- **THEN** `a.yml` then `b.yml` of `group/lib` at the locked SHA are merged (no recorded case)
 
 #### Scenario: Not locked
 - **WHEN** no lock entry exists for the request
-- **THEN** a `SRC` diagnostic names the request, no network request is made and `check` exits 2 (fixture `include/project-not-locked`)
+- **THEN** a `SRC` diagnostic names the request, no network request is made and `check` exits 2 (golden `lock-project-not-visible`)
 
 ### Requirement: A recorded project failure gives GitLab's message
 A lock entry recording `project-not-found`, `ref-not-found`, `file-not-found` or `file-empty` SHALL give GitLab's message for it in the GitLab view, as a certain error: ``Project `p` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined.``, ``Project `p` reference `r` does not exist!``, ``Project `p` file `f` does not exist!``, ``Project `p` file `f` is empty!``.
 
 #### Scenario: Missing ref
 - **WHEN** the lock records `ref-not-found` for `group/lib` at `nope`
-- **THEN** the GitLab view holds ``Project `group/lib` reference `nope` does not exist!`` and `check` exits 1 (fixture `include/project-ref-not-found`)
+- **THEN** the GitLab view holds ``Project `group/lib` reference `nope` does not exist!`` and `check` exits 1 (fixture `include-forms/project-ref-missing`)
 
 ### Requirement: remote includes read locked bytes
 A `remote:` location SHALL be a URL GitLab's URL sanitizer accepts (``Remote file `x` does not have a valid address!``), read from the lock entry of the URL. A recorded HTTP status (a 4xx; 408, 425, 429 and 5xx are never recorded) SHALL give ``Remote file `x` could not be fetched after 1 attempt because of HTTP code `<code>` error!``, a recorded empty body ``Remote file `x` could not be fetched because the response was empty!``.
 
 #### Scenario: HTTP 404 recorded
 - **WHEN** the lock records `http-status` 404 for the URL
-- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` could not be fetched after 1 attempt because of HTTP code `404` error!`` (fixture `include/remote-http-404`)
+- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` could not be fetched after 1 attempt because of HTTP code `404` error!`` (fixture `include-forms/remote-http-404`)
 
 ### Requirement: integrity is checked on the locked bytes and cache has no effect
 `integrity: sha256-<base64>` SHALL be compared with the SHA-256 of the locked bytes of the remote file, a mismatch failing with ``Remote file `x` failed integrity check!``. `cache:` SHALL have no effect offline and SHALL be reported as an `info` diagnostic of the extended view.
 
 #### Scenario: Integrity mismatch
 - **WHEN** a remote include's `integrity` does not match its locked bytes
-- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` failed integrity check!`` and `check` exits 1 (fixture `include/remote-integrity-mismatch`)
+- **THEN** the GitLab view holds ``Remote file `https://example.com/ci.yml` failed integrity check!`` and `check` exits 1 (fixture `include-forms/remote-integrity-mismatch`)
 
 ### Requirement: component includes need a project context
-A `component:` location SHALL be a string; outside a project context (inside a remote or template file) it SHALL fail with `Unable to use components outside of a project context`. A bundled component SHALL be a `TOOL`.
+A `component:` location SHALL be a string; outside a project context (inside a remote or template file) it SHALL fail with `Unable to use components outside of a project context`.
 
 #### Scenario: Component inside a remote file
 - **WHEN** a locked remote file includes a component
-- **THEN** the GitLab view holds `Unable to use components outside of a project context` (fixture `include/remote-component`)
+- **THEN** the GitLab view holds `Unable to use components outside of a project context` (no recorded case)
 
 ### Requirement: component includes read the locked resolution
-A component address SHALL be resolved only by `lock`, following the code at the pin (catalog version, then release tag, then any ref; see bead `gct-3i4`). `check` SHALL read the entry's project, SHA, template path, version and reference; a recorded failure SHALL give the message GitLab gave, as recorded. Nested `local:` includes SHALL resolve in the component's project at its SHA.
+A component address SHALL be resolved only by `lock`, following the code at the pin (bundled component, then catalog version, then release tag, then any ref; see bead `gct-3i4`). `check` SHALL read the entry's project, SHA, template path, version and reference; a recorded failure SHALL give the message GitLab gave, as recorded. Nested `local:` includes SHALL resolve in the component's project at its SHA.
 
 #### Scenario: Component from the lock
 - **WHEN** the entry includes `{component: $CI_SERVER_FQDN/group/comp/build@1.2}` and the lock resolves it to version `1.2.3` at a SHA
-- **THEN** the component's template is included and `$[[ component.version ]]` is `1.2.3` where `spec:component` lists `version` (fixture `include/component-version`)
+- **THEN** the component's template is included and `$[[ component.version ]]` is `1.2.3` where `spec:component` lists `version` (golden `lock-component`)
 
 ### Requirement: artifact includes are reproduced outside child pipelines
 An `artifact:` include in the analysed pipeline SHALL fail with `Including configs from artifacts is only allowed when triggering child pipelines`, a certain error. Analysing a child pipeline, where `artifact:` and `job:` resolve, is out of scope.
 
 #### Scenario: Artifact at the top level
 - **WHEN** the entry includes `{artifact: gen.yml, job: build}`
-- **THEN** the GitLab view holds `Including configs from artifacts is only allowed when triggering child pipelines` and `check` exits 1 (fixture `include/artifact-root-pipeline`)
+- **THEN** the GitLab view holds `Including configs from artifacts is only allowed when triggering child pipelines` and `check` exits 1 (fixture `include-forms/artifact-valid-shape`)
 
 ### Requirement: Each type sets the context of its nested includes
 Nested includes SHALL run in GitLab's context per type: `local` keeps the includer's; `project` uses the target project at its resolved SHA with the pipeline's variables; `component` uses its project and SHA, the pipeline's variables and its component data; `remote` and `template` reset project, SHA and variables. Every edge SHALL record the context it was evaluated in.
 
 #### Scenario: Local include inside a project file
 - **WHEN** a locked project file `group/lib:a.yml` includes `b.yml`
-- **THEN** `b.yml` is read from `group/lib` at the same locked SHA, from its lock entry (fixture `include/project-nested-local`)
+- **THEN** `b.yml` is read from `group/lib` at the same locked SHA, from its lock entry (fixture `include-forms/project-default-ref-nested-local`)
 
 #### Scenario: Local include inside a template
 - **WHEN** a bundled template includes `{local: x.yml}`
-- **THEN** the GitLab view holds an error ending in ``Local file `x.yml` does not have project!`` (fixture `include/template-nested-local`)
+- **THEN** the GitLab view holds an error ending in ``Local file `x.yml` does not have project!`` (no recorded case)
 
 ### Requirement: includes metadata covers every type
 `check --format gitlab` SHALL list every included file, header include files too, in `includes` as the Lint API does: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`, with each type's values and URLs built from the context's `server_fqdn`.
 
 #### Scenario: Template metadata
 - **WHEN** `check --format gitlab` runs on an entry including a template
-- **THEN** its `includes` entry equals the recorded one, `raw` under `https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/` (fixture `include/template-found`)
+- **THEN** its `includes` entry equals the recorded one, `raw` under `https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/` (fixture `include-forms/template-subdirectory`)
 
 ### Requirement: An external include built from a masked variable is not checked
 A remote, project or component include, or a local include of another project, any field of which was expanded from a variable the context marks `masked`, SHALL NOT be read from the lock nor requested; it SHALL be `TOOL001` (feature `include.masked-variable`) naming the include as written, and the result incomplete. So SHALL one whose request holds a masked value literally, the message naming the variable and showing the value masked.
