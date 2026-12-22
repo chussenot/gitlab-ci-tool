@@ -14,6 +14,7 @@ package expr
 
 import (
 	"errors"
+	"math/big"
 	"strconv"
 	"strings"
 	"unicode"
@@ -30,14 +31,16 @@ const (
 	String             // String
 	Bool               // true or false
 	Regexp             // Gitlab::UntrustedRegexp
+	Number             // Integer or Float, only from an input
 )
 
 // Value is a Ruby value of the expression language.
 type Value struct {
 	kind Kind
-	s    string
+	s    string // a String, or a Number's to_s
 	b    bool
 	re   *untrusted.Regexp
+	num  *big.Float
 }
 
 // StringValue is the Ruby String s.
@@ -46,11 +49,14 @@ func StringValue(s string) Value { return Value{kind: String, s: s} }
 // BoolValue is true or false.
 func BoolValue(b bool) Value { return Value{kind: Bool, b: b} }
 
+// NumberValue is the Integer or finite Float n, whose to_s is s.
+func NumberValue(n *big.Float, s string) Value { return Value{kind: Number, num: n, s: s} }
+
 // Kind is v's class.
 func (v Value) Kind() Kind { return v.kind }
 
-// String renders v for messages: nil, true, false, a quoted string, or
-// /source/.
+// String renders v for messages: nil, true, false, a quoted string, a number,
+// or /source/.
 func (v Value) String() string {
 	switch v.kind {
 	case String:
@@ -59,6 +65,8 @@ func (v Value) String() string {
 		return strconv.FormatBool(v.b)
 	case Regexp:
 		return "/" + v.re.Source() + "/"
+	case Number:
+		return v.s
 	}
 	return "nil"
 }
@@ -190,8 +198,13 @@ func equal(l, r Value, off int) (bool, error) {
 	case l.kind == Regexp:
 		// UntrustedRegexp#== calls other.source: NoMethodError.
 		return false, &UnsupportedError{Construct: "a regular expression compared with " + r.String(), Offset: off}
+	case l.kind == Number && r.kind == Regexp:
+		// Numeric#== asks the other operand: UntrustedRegexp#== again.
+		return false, &UnsupportedError{Construct: "a regular expression compared with " + l.String(), Offset: off}
 	case l.kind != r.kind:
 		return false, nil
+	case l.kind == Number:
+		return l.num.Cmp(r.num) == 0, nil // 3 == 3.0
 	}
 	return l.s == r.s && l.b == r.b, nil
 }
@@ -202,6 +215,8 @@ func match(l, r Value, off int) (bool, error) {
 	switch r.kind {
 	case Bool: // true: Pattern.build calls true.gsub, NoMethodError
 		return false, &UnsupportedError{Construct: "=~ or !~ with a boolean right operand", Offset: off}
+	case Number: // Pattern.build calls gsub on it, NoMethodError
+		return false, &UnsupportedError{Construct: "=~ or !~ with a number right operand", Offset: off}
 	case String:
 		// Pattern.build_and_evaluate: a String that is not /pattern/flags, or
 		// that RE2 refuses, stays a String and is searched literally.
@@ -228,7 +243,7 @@ func match(l, r Value, off int) (bool, error) {
 // toS is the left operand's to_s.
 func toS(v Value, off int) (string, error) {
 	switch v.kind {
-	case String:
+	case String, Number:
 		return v.s, nil
 	case Bool:
 		return strconv.FormatBool(v.b), nil

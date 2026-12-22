@@ -34,4 +34,15 @@ func TestNewWithoutParams(t *testing.T) {
 	if _, err := New(hash(sym("n"), number(tree.NewFloat(0.12345678901234567, m))), nil, false); err == nil {
 		t.Fatal("want *Unsure for a 17-digit decimal")
 	}
+	// Rules of a spec:include file, which no header checked: where GitLab
+	// raises a NoMethodError or TypeError, nothing is decided.
+	for name, rules := range map[string]*tree.Node{
+		"not an array":    tree.NewStr("x", m),
+		"not a hash":      tree.NewSeq([]*tree.Node{tree.NewStr("x", m)}, m),
+		"if not a string": tree.NewSeq([]*tree.Node{hash(sym("if"), tree.NewInt(1, m))}, m),
+	} {
+		if in, err := New(hash(sym("n"), hash(sym("rules"), rules)), nil, false); err == nil {
+			t.Errorf("%s: want *Unsure, got errors %+v", name, in.Errors())
+		}
+	}
 }

@@ -264,7 +264,8 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
 - the CI expression constructs the tool does not evaluate, such as a regular expression
-  compared with `==` (`expr`);
+  compared with `==`, and an input rule's `if` that reads an array input or the variable
+  `$inputs` (`expr`);
 - Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
 - a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
   decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
