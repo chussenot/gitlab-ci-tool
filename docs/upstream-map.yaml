@@ -283,6 +283,27 @@ entries:
         lines: 108-122
       - path: lib/gitlab/ci/pipeline/chain/config/process.rb
         lines: 33-40
+  - go: internal/simulate/simulate.go
+    note: "Config::Process on an invalid configuration, EvaluateWorkflowRules, Seed, Populate and the null byte of PopulateMetadata; the other steps of the chain are not simulated"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/config/process.rb
+      - path: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
+      - path: lib/gitlab/ci/pipeline/chain/seed.rb
+      - path: lib/gitlab/ci/pipeline/chain/populate.rb
+      - path: lib/gitlab/ci/pipeline/chain/populate_metadata.rb
+      - path: lib/gitlab/ci/pipeline/seed/pipeline.rb
+      - path: lib/gitlab/ci/pipeline/seed/stage.rb
+  - go: internal/simulate/seed.go
+    note: "inclusion, errors and attributes of the jobs; a null byte in cache:key:files gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/seed/stage.rb
+      - path: lib/gitlab/ci/build/cache.rb
+      - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
+  - go: internal/simulate/sanitize.go
+    note: "the escaping of the pipeline's error; a message with other markup than Psych's <unknown> gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/helpers.rb
   - go: internal/include/ruby.go
     note: Ruby helpers: remove_leading_slashes, VARIABLES_REGEXP.
     upstream:

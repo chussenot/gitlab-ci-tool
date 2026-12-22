@@ -321,7 +321,25 @@ Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 
 Rule evaluation and expressions. Stage: `simulate`.
 
-No code is registered yet: the family is reserved for the slice that implements its stage.
+| Code | Severity | Title | GitLab message |
+|---|---|---|---|
+| `RUL001` | error | Rule that cannot be evaluated | `Failed to parse rule for <job>: <message>` |
+| `RUL002` | error | Needed job not in the pipeline | `'<job>' job needs '<name>' job, but '<name>' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.` |
+| `RUL003` | error | Needed job whose rules cannot be evaluated | `'<job>' job needs '<name>' job, but the rules for '<name>' could not be evaluated: <message>` |
+| `RUL004` | error | Too many needs | `<job>: one job can only need 50 others, but you have listed <n>. See needs keyword documentation for more details` |
+| `RUL005` | error | Variables that cannot be expanded | `<job>: circular variable reference detected: [<names>]` |
+| `RUL006` | error | Null byte in a job | `<job>: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".` |
+| `RUL007` | warning | Fact the context does not give | – |
+| `RUL008` | warning | Workflow rule that cannot be evaluated | – |
+
+- **`RUL001`** (`diag.RULParse`): A clause of a job's rule fails while it is evaluated: `compare_to` names a ref that does not resolve, or a `regexp` is too long once its variables are expanded. GitLab refuses the pipeline when another job of the stage is created. When none is, it creates the job already failed (`rules_parse_failure`), which is not an error. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:320`.
+- **`RUL002`** (`diag.RULNeedMissing`): A created job needs a job that its `rules`, `only` or `except` leave out, and the need is not `optional`. GitLab reads the job's own `needs`, not those of the rule that matched. The related site is what left the other job out. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:203`.
+- **`RUL003`** (`diag.RULNeedUnparsed`): A created job needs a job GitLab keeps only as failed, because its rules could not be evaluated and no other job of its stage is created. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:221`.
+- **`RUL004`** (`diag.RULTooManyNeeds`): A created job's own `needs` lists more jobs than the instance's `ci_needs_size_limit`, 50 by default. Whether the needed jobs are created is then not checked. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:187`.
+- **`RUL005`** (`diag.RULVariableExpansion`): The variables of a created job refer to each other in a circle, or expand to more than 10 MB. Every source counts, the predefined variables and the project's too, but not the `variables` of the rule that matched. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:236`.
+- **`RUL006`** (`diag.RULNullByte`): A value or a key of a created job holds a null byte, which GitLab's database cannot store: usually a double-quoted YAML string with `\0`. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:243`.
+- **`RUL007`** (`diag.RULMissingFact`): A rule, or an include, reads something GitLab knows and the `--context` file does not give: a predefined variable, the changed paths, the diff against a ref. The message names the field to add. What reads it is undecided, neither kept nor dropped, and the result is incomplete. It is not `TOOL001`: the tool can decide once the fact is given. *Incomplete*: later diagnostics are uncertain.
+- **`RUL008`** (`diag.RULWorkflowParse`): A clause of `workflow:rules` fails while it is evaluated. GitLab does not say so: it filters the pipeline with the message it gives when no rule matches. Upstream: `lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb`.
 
 ## `LINT`
 
@@ -347,7 +365,7 @@ Extended-view findings GitLab does not report. Emitted by any stage.
 - **`LINT005`** (`diag.LINTSymlink`): GitLab reads files from the git tree, where a symbolic link is a blob holding the link's target path, so the content is that path, not the target's content.
 - **`LINT006`** (`diag.LINTIncludeCycle`): A file includes itself, directly or through other files. GitLab has no cycle detection: it expands the cycle until the include limit.
 - **`LINT007`** (`diag.LINTDuplicateInclude`): GitLab does not de-duplicate includes: the file is merged again and every inclusion counts towards the include limit.
-- **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.
+- **`LINT008`** (`diag.LINTUnsetVariables`): An include location, an `include:rules` expression or glob, the `expand_vars` interpolation function or, in `simulate`, a rule read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once for the includes and once for the simulation; the result is the one for the context given, and stays complete.
 - **`LINT009`** (`diag.LINTRemoteCache`): `cache:` keeps GitLab from fetching a remote include again for a while. The tool reads the locked body, so the setting changes nothing here; `lock` decides when the body is fetched again.
 - **`LINT010`** (`diag.LINTFloatingComponent`): A component's version is `~latest`, a partial version (`1`, `1.2`), or a branch or tag that resolved as a git ref rather than through a catalog version or a release. GitLab resolves it again on every pipeline, so it can name another commit after `lock` pinned it; the analysis reads the pinned commit, named with the date it was resolved. `lock --update` resolves it again. A full version resolved through the catalog or a release, and a full commit SHA, are not reported (ADR-0013). Upstream: `lib/gitlab/ci/components/instance_path.rb:55-64`.
 
