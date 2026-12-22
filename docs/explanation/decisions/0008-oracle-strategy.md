@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0008: Differential testing uses GitLab's own Ruby code as the primary oracle
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner; amended 2026-12-22)
 - Date: 2026-12-17
 
 ## Context

@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0005: External includes are resolved through explicit sources and a lockfile
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context

@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0007: Target one pinned GitLab version at a time, with explicit feature flags
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
