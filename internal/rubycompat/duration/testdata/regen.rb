@@ -57,6 +57,9 @@ INPUTS = [
   'one-hour', 'five-minutes', '1--2', '1 - 2', 'nineteen', 'seventeen hours', 'forty-five', 'sixty minutes', 'ten-hundred',
   '1 hundred', '3 thousand seconds', '1 million', '123456789012345678901234567890 hours', '1.5 .5', '0.0000001 s',
   '1e20 s', '123456789.123456789 s', "1 h\n", "\t1 h", "1:30\n2:30", "1\n:30", 'x1h',
+  # Float#to_s from 1e15 to 1e16: fixed only with a fraction
+  '999999999999999.0 s', '1000000000000000.0 s', '1234567890123456.8 s', '1234567890123456.0 s', '10000000000000000.0 s',
+  '999999999999999 and 1/1 seconds', '1234567890123456 and 3/4 seconds',
   # empty
   '', ' ', "\n", '   ', ',', 'and', 'and 1 hour', '1 hour and', 'with', 'plus 1', ', 1 hour', '1 hour ,',
   # month/year specifics

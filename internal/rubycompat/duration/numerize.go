@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // numerize is Numerizer.numerize of numerizer 0.2.0: number words to digits
@@ -105,7 +107,7 @@ func numerize(s string) string {
 
 	// Fractions preceded by another number: "1 and 1/2" is 1.5.
 	s = replaceFunc(fractionEval, s, func(m []string) string {
-		return rubyFloat(toF(m[1]) + toF(m[2])/toF(m[3]))
+		return rstr.Float(toF(m[1]) + toF(m[2])/toF(m[3]))
 	})
 
 	for _, bp := range bigPrefix {

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -36,7 +37,7 @@ func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) 
 		return intString(k), false, nil
 	case tree.KindFloat:
 		f, _ := k.Float()
-		return rubyFloat(f), false, nil
+		return rstr.Float(f), false, nil
 	case tree.KindRef:
 		// Object#to_s of GitLab's Reference object, address normalised.
 		return tree.ReferenceToS, false, nil
@@ -100,7 +101,7 @@ func lowerValue(n *tree.Node, ruby34 bool) (*node, error) {
 		case f < 0 && f*2 == f:
 			return plainScalar("-.inf"), nil
 		}
-		return plainScalar(rubyFloat(f)), nil
+		return plainScalar(rstr.Float(f)), nil
 	case tree.KindSym:
 		s, _ := n.Sym()
 		if s == "" {

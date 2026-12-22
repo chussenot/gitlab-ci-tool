@@ -1,11 +1,10 @@
 package tree
 
 import (
-	"math"
 	"strconv"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // KeyString returns the string form of a key, as Ruby's to_s writes it and as
@@ -32,7 +31,7 @@ func KeyStringRuby(n *Node, ruby34 bool) string {
 		}
 		return strconv.FormatInt(v.i, 10)
 	case KindFloat:
-		return rubyFloat(v.f)
+		return rstr.Float(v.f)
 	case KindStr, KindSym, KindBytes, KindTmpl:
 		return v.s
 	case KindRef:
@@ -41,61 +40,6 @@ func KeyStringRuby(n *Node, ruby34 bool) string {
 	// Array#to_s and Hash#to_s are their inspect.
 	s, _ := Inspect(v, ruby34)
 	return s
-}
-
-// rubyFloat formats f as Ruby's Float#to_s does.
-func rubyFloat(f float64) string {
-	switch {
-	case math.IsNaN(f):
-		return "NaN"
-	case math.IsInf(f, 1):
-		return "Infinity"
-	case math.IsInf(f, -1):
-		return "-Infinity"
-	case f == 0:
-		if math.Signbit(f) {
-			return "-0.0"
-		}
-		return "0.0"
-	}
-	sign := ""
-	if f < 0 {
-		sign, f = "-", -f
-	}
-	e := strconv.FormatFloat(f, 'e', -1, 64) // d.ddde±XX
-	mant, exp, _ := strings.Cut(e, "e")
-	digits := strings.Replace(mant, ".", "", 1)
-	x, _ := strconv.Atoi(exp)
-	decpt := x + 1 // value = 0.digits × 10^decpt
-	switch {
-	case decpt > 0 && decpt < 16: // Ruby writes 1e15 as 1.0e+15
-		if len(digits) <= decpt {
-			return sign + digits + strings.Repeat("0", decpt-len(digits)) + ".0"
-		}
-		return sign + digits[:decpt] + "." + digits[decpt:]
-	case decpt <= 0 && decpt > -4:
-		return sign + "0." + strings.Repeat("0", -decpt) + digits
-	}
-	frac := digits[1:]
-	if frac == "" {
-		frac = "0"
-	}
-	es := strconv.Itoa(abs(decpt - 1))
-	if len(es) < 2 {
-		es = "0" + es
-	}
-	esign := "+"
-	if decpt-1 < 0 {
-		esign = "-"
-	}
-	return sign + digits[:1] + "." + frac + "e" + esign + es
-}
-
-func abs(i int) int {
-	if i < 0 {
-		return -i
-	}
-	return i
 }
 
 // Lookup returns the node at path p under root and true, or nil and false
