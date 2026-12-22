@@ -1,5 +1,6 @@
 # Re-records the compatibility corpus in memory against the pinned GitLab code and fails
-# when a committed expectation differs (a hand edit, or drift): testing.md §6. Slow (it
+# when a committed expectation differs (a hand edit, or drift): testing.md §6. Also mines the
+# keyword cases again and fails when that changes one. Slow (it
 # clones GitLab and installs its gems), so it is scheduled, never on a pull request.
 name: oracle-recheck
 
@@ -48,3 +49,15 @@ jobs:
           GITLAB_DIR="$RUNNER_TEMP/gitlab" mise run upstream-check
       - name: record --check
         run: docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record --check testdata/compat
+      # Mining the pin again must give back the committed cases: names, headers and inputs.
+      - name: mine --no-record changes nothing
+        if: matrix.ruby == '3.3.14'
+        run: |
+          docker run --rm -v "$PWD:/work" --entrypoint /opt/gitlab-ci-tool/tools/oracle/mine \
+            gitlab-ci-tool-oracle --no-record --out testdata/compat/keywords
+          git diff -- testdata/compat/keywords
+          changed="$(git status --porcelain -- testdata/compat/keywords)"
+          if [ -n "$changed" ]; then
+            printf 'the miner does not reproduce the committed corpus:\n%s\n' "$changed"
+            exit 1
+          fi

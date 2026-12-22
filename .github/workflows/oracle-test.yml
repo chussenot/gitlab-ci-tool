@@ -1,5 +1,5 @@
 # The Ruby unit tests of the oracle tools (tools/oracle/test/), on a pull request that
-# touches them. No GitLab container and no checkout of GitLab: oracle-tier2.yml does that.
+# touches them or the cases the spec miner generates. No GitLab container and no checkout of GitLab: oracle-tier2.yml does that.
 name: oracle-test
 
 on:
@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - tools/oracle/**
+      - testdata/compat/keywords/**
       - .github/workflows/oracle-test.yml
 
 permissions:
