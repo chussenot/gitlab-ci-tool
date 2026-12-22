@@ -228,7 +228,7 @@ An entry whose key holds `[MASKED]`, which no request can match, SHALL be droppe
 - **THEN** that entry and its store object are removed, the other entries are kept, and `lock` exits 2
 
 ### Requirement: The http source is restricted
-The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any loopback, private, link-local, multicast or unspecified address, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
+The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any address that is not globally reachable by the IANA special-purpose registries (loopback, private, link-local, multicast, unspecified, reserved, documentation, benchmarking, carrier-grade NAT) or is a NAT64 or 6to4 form of an IPv4 address, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
 
 #### Scenario: Redirect to another host
 - **WHEN** `https://example.com/ci.yml` redirects to `https://other.example/ci.yml`

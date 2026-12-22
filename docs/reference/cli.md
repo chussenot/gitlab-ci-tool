@@ -157,7 +157,7 @@ missing project file, is GitLab's error for it (exit 1). The format is in
 | Flag | Meaning |
 |---|---|
 | `--allow-network` | Resolve the requests not already locked: remote URLs over HTTP, project files, trees and components through the API of `https://<server_fqdn>` (the context's, default `gitlab.com`). Without it, a request that needs the network is a `SRC012` error. Templates are always locked from the bundle |
-| `--allow-private-network` | Allow loopback, private, link-local and multicast addresses, which are refused otherwise, after DNS resolution |
+| `--allow-private-network` | Allow loopback, private, link-local, multicast and the other addresses the IANA special-purpose registries reserve (documentation, benchmarking, carrier-grade NAT, …), which are refused otherwise, after DNS resolution. A network that reaches IPv4 through NAT64 (`64:ff9b::/96`) needs it too |
 | `--update` | Resolve every request again instead of keeping the entries whose object verifies |
 | `--token-env NAME` | The environment variable holding the GitLab token (default `GITLAB_TOKEN`); without it, requests are anonymous. The token is sent in the `PRIVATE-TOKEN` header to `server_fqdn` only and written nowhere |
 

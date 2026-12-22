@@ -155,6 +155,17 @@ func TestPublic(t *testing.T) {
 		"169.254.169.254": false, "fe80::1": false, "fc00::1": false, "224.0.0.1": false, "ff02::1": false,
 		"0.0.0.0": false, "0.1.2.3": false, "::": false,
 		"100.64.0.1": false, "100.127.255.254": false, "::ffff:100.100.1.1": false, "100.63.255.255": true, "100.128.0.1": true,
+		// The rest of the IANA special-purpose registries, with their edges.
+		"192.0.0.1": false, "192.0.0.255": false, "192.0.1.0": true,
+		"192.0.2.1": false, "192.0.3.0": true, "198.51.100.7": false, "198.51.101.0": true, "203.0.113.9": false, "203.0.114.0": true,
+		"198.17.255.255": true, "198.18.0.0": false, "198.19.255.255": false, "198.20.0.0": true,
+		"192.88.99.1": false, "223.255.255.255": true, "240.0.0.1": false, "255.255.255.255": false,
+		"::ffff:8.8.8.8": true, "::ffff:127.0.0.1": false, "::ffff:198.18.0.1": false, "::ffff:240.0.0.1": false,
+		"64:ff9b::7f00:1": false, "64:ff9b::808:808": false, "64:ff9b:1::1": false, "::7f00:1": false,
+		"100::1": false, "2001::1": false, "2001:2::1": false, "2001:20::1": false, "2001:1ff:ffff::1": false, "2001:200::1": true,
+		"2001:db8::1": false, "2001:db7:ffff::1": true, "2001:db9::1": true, "2002:7f00:1::1": false, "2003::1": true,
+		"3fff::1": false, "3fff:fff:ffff::1": false, "3fff:1000::1": true, "2620:4f:8000::1": true,
+		"5f00::1": false, "fdff::1": false, "febf::1": false, "fec0::1": false, "1fff::1": false, "4000::1": false,
 	} {
 		if got := public(net.ParseIP(addr)); got != want {
 			t.Errorf("public(%s) = %v, want %v", addr, got, want)

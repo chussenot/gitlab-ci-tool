@@ -7,9 +7,9 @@
 // --allow-network` constructs them (ADR-0005; design D10 of
 // add-inputs-includes-lockfile); every other command reads the lockfile.
 //
-// The rules, for both sources: only http and https; no proxy; a dial to a
-// loopback, private, link-local, multicast or unspecified address is refused
-// unless AllowPrivate; a redirect to another host or scheme is refused; no
+// The rules, for both sources: only http and https; no proxy; a dial to an
+// address that is not public (loopback, private, link-local, multicast,
+// reserved, or NAT64) is refused unless AllowPrivate; a redirect to another host or scheme is refused; no
 // cookies; GitLab's timeouts (open 10 s, read 30 s); a body is cut at a
 // limit. The http source sends no credentials and refuses a URL that holds
 // some; the gitlab source sends Token in PRIVATE-TOKEN and never anywhere else.
@@ -28,7 +28,9 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -132,19 +134,52 @@ func newClient(rt http.RoundTripper, allowPrivate bool) *http.Client {
 	return &http.Client{Transport: rt, Timeout: readTimeout, CheckRedirect: sameOrigin}
 }
 
+// special holds the IPv4 blocks, and the IPv6 blocks of 2000::/3, that the
+// IANA special-purpose address registries do not list as globally reachable.
+// The few reachable addresses inside 192.0.0.0/24 and 2001::/23 (anycast and
+// protocol assignments) are refused with their block.
+var special = prefixes(
+	"0.0.0.0/8",       // this network
+	"10.0.0.0/8",      // private
+	"100.64.0.0/10",   // carrier-grade NAT
+	"127.0.0.0/8",     // loopback
+	"169.254.0.0/16",  // link-local
+	"172.16.0.0/12",   // private
+	"192.0.0.0/24",    // IETF protocol assignments
+	"192.0.2.0/24",    // documentation
+	"192.88.99.0/24",  // 6to4 relay, deprecated
+	"192.168.0.0/16",  // private
+	"198.18.0.0/15",   // benchmarking
+	"198.51.100.0/24", // documentation
+	"203.0.113.0/24",  // documentation
+	"224.0.0.0/4",     // multicast
+	"240.0.0.0/4",     // reserved, limited broadcast
+	"2001::/23",       // IETF protocol assignments: Teredo, benchmarking, ORCHID
+	"2001:db8::/32",   // documentation
+	"2002::/16",       // 6to4: embeds an IPv4 address
+	"3fff::/20",       // documentation
+)
+
+// globalUnicast is the only IPv6 space IANA allocates addresses from. Outside
+// it are loopback, NAT64 (64:ff9b::/96 and 64:ff9b:1::/48, which embed an
+// IPv4 address), discard-only, SRv6, unique local, link-local and multicast.
+var globalUnicast = netip.MustParsePrefix("2000::/3")
+
+func prefixes(list ...string) []netip.Prefix {
+	var out []netip.Prefix
+	for _, s := range list {
+		out = append(out, netip.MustParsePrefix(s))
+	}
+	return out
+}
+
 // public reports whether ip may be dialled without AllowPrivate. The
 // check runs on the address actually dialled, after DNS resolution.
 func public(ip net.IP) bool {
-	if ip4 := ip.To4(); ip4 != nil && (ip4[0] == 0 || // 0.0.0.0/8, "this network"
-		ip4[0] == 100 && ip4[1]&0xc0 == 64) { // 100.64.0.0/10, carrier-grade NAT (RFC 6598)
-		return false
-	}
-	switch {
-	case ip.IsLoopback(), ip.IsPrivate(), ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast(),
-		ip.IsInterfaceLocalMulticast(), ip.IsMulticast(), ip.IsUnspecified():
-		return false
-	}
-	return true
+	a, ok := netip.AddrFromSlice(ip)
+	a = a.Unmap() // ::ffff:a.b.c.d is dialled as a.b.c.d
+	return ok && (a.Is4() || globalUnicast.Contains(a)) &&
+		!slices.ContainsFunc(special, func(p netip.Prefix) bool { return p.Contains(a) })
 }
 
 // sameOrigin refuses a redirect to another scheme or host: the gitlab
