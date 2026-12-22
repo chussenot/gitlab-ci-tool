@@ -45,6 +45,8 @@ type Failure struct {
 type Unsure struct {
 	Feature, What string
 	Span          *prov.Span
+	// Crash: GitLab raises Encoding::CompatibilityError here (diag.YAMLBinaryJoin).
+	Crash bool
 }
 
 func (u *Unsure) Error() string { return u.What }
@@ -119,7 +121,7 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 
 // raises is the point where GitLab raises on a message about the value at.
 func raises(at *tree.Node) *Unsure {
-	return &Unsure{Feature: "yaml.tags", What: "an error that joins a non-ASCII !!binary string and other non-ASCII text (GitLab raises on it)", Span: spanOf(at)}
+	return &Unsure{Feature: "yaml.tags", What: "an error about an input joins a non-ASCII !!binary string and other non-ASCII text", Span: spanOf(at), Crash: true}
 }
 
 // indifferent is BaseInput#initialize's spec.with_indifferent_access: each

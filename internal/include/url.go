@@ -112,10 +112,16 @@ var (
 	querySpace     = strings.NewReplacer("\t", "", "\r", "", "\n", "")
 )
 
+// The errors of remoteURL.raises.
+const (
+	invalidURI    = "URI::InvalidURIError"
+	noRequestPath = "ArgumentError"
+)
+
 // remoteURL is what GitLab's HTTP client makes of a URL before it looks its
 // host up: at most one field is set, and none for a URL it would request.
 type remoteURL struct {
-	raises  bool   // it raises an error nothing rescues
+	raises  string // the Ruby error it raises, which nothing rescues
 	scheme  bool   // HTTParty::UnsupportedURIScheme
 	blocked string // the reason of UrlBlocker::BlockedUrlError
 }
@@ -125,20 +131,20 @@ type remoteURL struct {
 // setting (localhost, a private network) are not told apart from the others.
 func readRemoteURL(s string) remoteURL {
 	if strings.ContainsFunc(s, func(r rune) bool { return r >= utf8.RuneSelf }) {
-		return remoteURL{raises: true}
+		return remoteURL{raises: invalidURI}
 	}
 	m := rfc3986URI.FindStringSubmatch(s)
 	if m == nil {
-		return remoteURL{raises: true}
+		return remoteURL{raises: invalidURI}
 	}
 	scheme, host, port, opaque, query := m[1], m[2], m[3], m[4], m[5]
 	switch {
 	case opaque == "" && badQueryEscape.MatchString(querySpace.Replace(query)):
-		return remoteURL{raises: true}
+		return remoteURL{raises: invalidURI}
 	case scheme != "http" && scheme != "https":
 		return remoteURL{scheme: true}
 	case opaque != "": // Net::HTTP::Get has no path to request
-		return remoteURL{raises: true}
+		return remoteURL{raises: noRequestPath}
 	}
 	if port != "" {
 		if n, err := strconv.Atoi(port); err != nil || n > 65535 {

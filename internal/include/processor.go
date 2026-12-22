@@ -221,6 +221,9 @@ func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
 	locs = p.filter(locs, lvl)
 	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs, lvl)
+	if p.aborted {
+		return nil
+	}
 	files := p.match(locs, lvl)
 	if len(files) == 0 {
 		// Nothing resolved to a file (an unmatched wildcard, a project include
@@ -292,7 +295,7 @@ func (p *processor) verify(files []*file, lvl *level) {
 	for _, f := range files {
 		if f.valid() && f.kind == source.KindTemplate {
 			if _, _, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix)); err != nil {
-				p.templateRaised(f, lvl, err)
+				p.fileCrash(diag.INCTemplatePath, f, lvl, "its path check raises", fmt.Sprintf("%s: %v%s", f.shown, err, chainSuffix(lvl.chain, f.shown)))
 				return
 			}
 		}
@@ -523,6 +526,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 			p.add(d)
 			continue
 		}
+		if d.Code.Info().Crash != "" {
+			p.aborted = true
+			p.add(d.WithRelated(chainRelated(lvl.chain)...))
+			return 0, false
+		}
 		loadFailed = true
 		if d.GitLab != "" && d.Code != diag.INCComponentSpecInclude {
 			// File::Base#load_and_validate_expanded_hash!: "`location`: error";
@@ -662,23 +670,19 @@ func errorClass(err error) string {
 	return "could not be read"
 }
 
-// correlationID stands for the request's correlation id (Labkit) in
-// GitLab's catch-all error, different on every real request: the oracle's
-// fixed one.
-const correlationID = "00000000000000000000000000"
-
-// templateRaised is the exception a template name's path check raises in
-// pass 2: Chain::Config::Process turns it into its catch-all error, the
-// pipeline's only one; the CI Lint, which rescues nothing, has no result.
-func (p *processor) templateRaised(f *file, lvl *level, err error) {
+// crash records that GitLab raises rubyError, which nothing rescues, on the
+// include entry l, and stops the whole tree.
+func (p *processor) crash(code diag.Code, l *location, lvl *level, rubyError, what string) {
 	p.aborted = true
+	p.add(diag.Crash(code, prov.StageIncluded, l.path, spanPtr(l.span), rubyError, what).WithRelated(chainRelated(lvl.chain)...))
+}
+
+// fileCrash is crash on the file f.
+func (p *processor) fileCrash(code diag.Code, f *file, lvl *level, rubyError, what string) {
 	if p.opts.Mode == ModeLint {
 		f.status = EdgeUnsupported
-		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v: GitLab raises, and the CI Lint returns no result", f.shown, err))
-		return
 	}
-	p.add(p.fileDiag(diag.INCTemplatePath, f, lvl, "Undefined error ("+correlationID+")",
-		fmt.Sprintf("%s: %v: GitLab raises, and pipeline creation fails with its catch-all error", f.shown, err)))
+	p.crash(code, f.loc, lvl, rubyError, what)
 }
 
 // fetchTemplate reads an include:template file from the vendored bundle

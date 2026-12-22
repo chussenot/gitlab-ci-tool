@@ -34,6 +34,10 @@ const (
 	// YAMLInvalidUTF8: the content is not valid UTF-8.
 	YAMLInvalidUTF8 Code = "YAML010"
 
+	// YAMLBinaryJoin: GitLab joins a non-ASCII !!binary string and other
+	// non-ASCII text in one string, and crashes. Any stage may emit it.
+	YAMLBinaryJoin Code = "YAML011"
+
 	// SRCNotFound: no file at the location.
 	SRCNotFound Code = "SRC001"
 	// SRCEscapesRoot: the location leads outside the repository root.
@@ -126,6 +130,8 @@ const (
 	INCComponentSpecInclude Code = "INC025"
 	// INCRulesParse: a clause of include:rules raises GitLab's ParseError.
 	INCRulesParse Code = "INC026"
+	// INCRemoteURI: GitLab's HTTP client crashes on a remote include's URL.
+	INCRemoteURI Code = "INC027"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -356,6 +362,14 @@ var registry = []Info{
 		Description: "The content contains bytes that are not valid UTF-8. GitLab's loader does not rescue the resulting error, so what a user sees is not established: the tool reports the condition without a GitLab message, and the analysis is incomplete.",
 		Upstream:    "lib/gitlab/config/loader/multi_doc_yaml.rb",
 		Incomplete:  true,
+	},
+	{
+		Code: YAMLBinaryJoin, Name: "YAMLBinaryJoin", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "GitLab crashes on a non-ASCII `!!binary` string joined with other text",
+		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both or a job name of `parallel:matrix`. Ruby raises `Encoding::CompatibilityError`, which nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "yaml.tags",
 	},
 
 	// SRC: fetching a document, in the include stage. The include stage sets
@@ -591,6 +605,7 @@ var registry = []Info{
 		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "include.template",
 	},
 	{
 		Code: INCRemoteScheme, Name: "INCRemoteScheme", Severity: SeverityError, Stage: prov.StageIncluded,
@@ -619,6 +634,14 @@ var registry = []Info{
 		Description: "A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`.",
 		GitLab:      "include:rules:changes:compare_to is not a valid ref",
 		Upstream:    "lib/gitlab/ci/config/external/rules.rb",
+	},
+	{
+		Code: INCRemoteURI, Name: "INCRemoteURI", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on the URL of a remote include",
+		Description: "This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.remote`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "include.remote",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

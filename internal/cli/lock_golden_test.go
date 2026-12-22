@@ -135,9 +135,10 @@ type roundTrip func(*http.Request) (*http.Response, error)
 func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
 
 // TestLockRefusedURL: a remote URL GitLab refuses before it connects is not
-// requested, even with --allow-network.
+// requested, even with --allow-network. In lint mode, check does not claim the
+// error of a URL on which GitLab crashes.
 func TestLockRefusedURL(t *testing.T) {
-	for url, exit := range map[string]int{
+	for url, lintExit := range map[string]int{
 		"ssh://example.com/x.yml": 1, "git://example.com/x.yml": 1, "ftp://example.com/x.yml": 1, "HTTPS://example.com/x.yml": 1,
 		"https:///x.yml": 1, "https://example.com:65536/x.yml": 1, "https://169.254.169.254/x.yml": 1,
 		"https:x.yml": 2, "ssh://example.com/a b.yml": 2,
@@ -148,8 +149,11 @@ func TestLockRefusedURL(t *testing.T) {
 			return nil, io.ErrUnexpectedEOF
 		})}
 		runEnv(t, dir, env, "lock", "--allow-network")
-		if got := runEnv(t, dir, env, "check"); got.code != exit {
-			t.Errorf("%s: check exits %d, want %d\n%s", url, got.code, exit, transcript(got))
+		if got := runEnv(t, dir, env, "check"); got.code != 1 {
+			t.Errorf("%s: check exits %d, want 1\n%s", url, got.code, transcript(got))
+		}
+		if got := runEnv(t, dir, env, "check", "--format", "gitlab"); got.code != lintExit || strings.Contains(got.stdout, "Undefined error") {
+			t.Errorf("%s: check --format gitlab exits %d, want %d\n%s", url, got.code, lintExit, transcript(got))
 		}
 	}
 }

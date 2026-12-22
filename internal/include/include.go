@@ -206,7 +206,7 @@ func Process(ctx context.Context, opts Options) *Result {
 		opts.External = lock.NewReader("", nil, false)
 	}
 	if opts.Diags == nil {
-		opts.Diags = &diag.List{}
+		opts.Diags = &diag.List{Lint: opts.Mode == ModeLint}
 	}
 	facts := evalctx.New()
 	if opts.Facts != nil {
