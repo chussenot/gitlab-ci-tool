@@ -87,3 +87,43 @@ The brief requires "no hidden network requests", "offline operation where possib
   ties into the GitLab version pinning in [ADR-0007](0007-pin-upstream-gitlab-version.md).
 - `include:rules` evaluation needs the same explicit context as job rules; the evaluation
   context schema is shared ([architecture.md](../architecture.md)).
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Changed by a later decision:
+
+- **What the lockfile records.** [Decision](#decision), point 2, records every include edge with its
+  variables and rule outcome. [ADR-0014](0014-lockfile-format.md), decision 1, replaces this with one
+  entry per external request; edges and rule outcomes are computed again on every run.
+- **A fact the context does not give.** [Decision](#decision), point 3, reports it as `info`. That
+  holds for a variable when the context has no `pipeline` (`LINT008`). Otherwise the
+  [amendment of ADR-0009](0009-scope-config-processing-vs-pipeline-simulation.md#amendment-2026-12-22-what-the-context-file-holds-and-what-a-missing-fact-means-accepted-owner)
+  leaves an include that reads an unknown fact undecided, with exit code 2.
+
+Built differently:
+
+- **More than one interface.** [Decision](#decision), point 1, sends all external content through
+  `source.Resolver`. That interface serves the files of the analysed repository (the checkout, or
+  a commit with `diff --rev`). Project, remote and component includes are read through
+  `lock.Source` (`internal/source/lock`), and templates directly from the bundle
+  (`internal/source/templates.go`). The `http` and `gitlab` sources are one package,
+  `internal/source/online`, which only the `lock` command uses: no other command has
+  `--allow-network`.
+- **The token is optional.** The table of [Decision](#decision), point 1, requires one for the
+  `gitlab` source. Without it, `lock` sends anonymous requests ([lock](../../reference/cli.md#lock)).
+- **What `--locked` adds.** [Decision](#decision), point 2, makes a missing entry or a digest mismatch
+  an error in `--locked` mode. Both are errors in every mode; `--locked` also refuses a stale
+  lockfile or template entry ([Flags](../../reference/cli.md#flags)).
+- **Settings and feature flags are command-line flags.** [Decision](#decision), point 3, puts them in
+  the context file. They are given with `--setting` and `--feature-flag`
+  ([Flags](../../reference/cli.md#flags)); the context file refuses a field for them.
+- **No EE templates.** [Consequences](#consequences) counts the EE `Security/` templates in the
+  bundle. It holds the 134 files of `lib/gitlab/ci/templates/` and nothing from `ee/`
+  (`internal/source/templates`, `NOTICE`).
+- **The date of a resolution is not shown.** [Consequences](#consequences) has the tool say when an
+  include was resolved. `includes` shows the project, commit and file it came from
+  ([includes](../../reference/output-formats.md#4-includes)); the date, `resolved_at`, is only in the
+  lockfile.
