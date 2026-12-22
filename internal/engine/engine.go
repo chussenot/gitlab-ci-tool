@@ -84,6 +84,9 @@ type Result struct {
 	Registry *source.Registry
 	// Graph is the include graph; nil when Stop is StageLoaded.
 	Graph *include.Graph
+	// IncludesFiltered is Config#any_includes_fully_filtered_by_rules?
+	// (include.Result.FullyFilteredByRules).
+	IncludesFiltered bool
 	// Diags holds every diagnostic in GitLab's evaluation order, with the
 	// GitLab-view and certainty marks applied.
 	Diags *diag.List
@@ -254,6 +257,7 @@ func (r *run) stages() {
 		}
 		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph
+		res.IncludesFiltered = inc.FullyFilteredByRules
 		res.Complete = inc.Complete
 		root = inc.Root
 	}) {

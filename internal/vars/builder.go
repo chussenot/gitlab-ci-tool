@@ -216,9 +216,9 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			out := b.entry(v)
 			switch _, state := env.Get(); {
 			case v.Protected && known != evalctx.Given:
-				out.Need = "pipeline.ref_protected"
+				out.Need = NeedRefProtected
 			case v.Scope != "" && v.Scope != "*" && state == evalctx.Unknown:
-				out.Need = "the environment name"
+				out.Need = NeedEnvironment
 			}
 			c = append(c, out)
 		}

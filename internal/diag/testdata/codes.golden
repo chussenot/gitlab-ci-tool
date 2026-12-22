@@ -123,3 +123,11 @@ INC025 INCComponentSpecInclude
 INC026 INCRulesParse
 YAML011 YAMLBinaryJoin
 INC027 INCRemoteURI
+RUL001 RULParse
+RUL002 RULNeedMissing
+RUL003 RULNeedUnparsed
+RUL004 RULTooManyNeeds
+RUL005 RULVariableExpansion
+RUL006 RULNullByte
+RUL007 RULMissingFact
+RUL008 RULWorkflowParse
