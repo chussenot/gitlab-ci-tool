@@ -15,6 +15,11 @@ module OracleBoot
     ENV.fetch('GITLAB_DIR')
   end
 
+  # One of GitLab's initializers, run as shipped.
+  def load_initializer(path)
+    load File.join(gitlab_dir, path)
+  end
+
   def load!
     ENV['RAILS_ENV'] ||= 'production'
     ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
@@ -49,6 +54,9 @@ module OracleBoot
     # config/initializers/chronic_duration.rb (its only line): production raises on a
     # bad duration, which is what makes `timeout: 'a1'` "should be a duration".
     ChronicDuration.raise_exceptions = true
+    # Regexp.timeout = 40: a Ruby regexp of GitLab's own that backtracks without end on a
+    # case's text raises Regexp::TimeoutError instead of hanging the recording.
+    load_initializer('config/initializers/regexp.rb')
     # config/application.rb puts config/locales on the I18n load path: en.yml
     # renames the storage units (64 KiB, not 64 KB) and other default messages.
     I18n.load_path << File.join(gitlab_dir, 'config/locales/en.yml')
@@ -59,6 +67,5 @@ module OracleBoot
 
     require_relative 'stubs'
     OracleStubs.install!(gitlab_dir)
-
   end
 end

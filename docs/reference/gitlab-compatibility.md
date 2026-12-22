@@ -222,6 +222,7 @@ These differences are deliberate. Each will have an entry in
 | Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |
 | `changes:regexp`, `exists:regexp` | GitLab uses Onigmo (Ruby regexps); Go has RE2 only | Patterns outside the common subset produce a `TOOL` diagnostic |
+| Regular expression timeouts | GitLab stops a Ruby regular expression after 40 s (`Regexp.timeout`), or a `changes:regexp` / `exists:regexp` match after 0.05 s; the outcome depends on the server's speed | Never times out: Go's RE2 semantics run in linear time, so the tool gives the answer GitLab would give without the limit. `changes:regexp` and `exists:regexp` are not evaluated (`TOOL001`) |
 
 ## Out of scope
 

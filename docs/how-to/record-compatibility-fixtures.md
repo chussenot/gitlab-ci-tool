@@ -318,6 +318,20 @@ production server eager-loads it and it registers a global YAML `!!omap` handler
 changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
 `spec/lib/gitlab/config/loader/yaml_spec.rb` reproduces).
 
+### Initializers
+
+The bootstrap runs GitLab's own `config/initializers` file where one changes what the CI
+configuration code answers:
+
+- **`regexp.rb`** sets `Regexp.timeout` to 40 seconds. No regular expression of a
+  configuration reaches it: `coverage`, `only`/`except`, `rules:if` patterns and input
+  `regex` are RE2 (`Gitlab::UntrustedRegexp`), and `rules:changes:regexp` and
+  `rules:exists:regexp` carry their own limits (0.05 s a path, 2 s in all). What it bounds
+  is GitLab's own Ruby expressions run over the configuration's text. One that times out
+  raises `Regexp::TimeoutError`, as in GitLab, instead of hanging the recording. The tool
+  has no such limit
+  ([known differences](../reference/gitlab-compatibility.md#known-differences-by-design)).
+
 ### Stand-ins
 
 Only infrastructure is replaced ([`lib/stubs.rb`](../../tools/oracle/lib/stubs.rb),
