@@ -23,7 +23,7 @@ does not change: every new field is optional, and a file without `pipeline` mean
 - **THEN** the tool says that pipelines of this source are not simulated and exits 3 (golden `context-source-not-simulated`)
 
 ### Requirement: The merge_request object gives the merge request's facts
-`pipeline.merge_request` SHALL hold `iid` (integer), `source_branch` and `target_branch` (strings), all required, and MAY hold `event_type` (`detached` or `merged_result`), `title` (string), `draft` (boolean) and `labels` (array of strings). A fact not given SHALL be treated as not known, never as empty. `CI_MERGE_REQUEST_LABELS` SHALL be derived from `labels` only when it holds no label or one: GitLab joins several labels in the order of its database's collation, which the context does not give.
+`pipeline.merge_request` SHALL hold `iid` (integer), `source_branch` and `target_branch` (strings), all required, and MAY hold `event_type` (`detached` or `merged_result`), `title` (string), `draft` (boolean) and `labels` (array of strings). A fact not given SHALL be treated as not known, never as empty.
 
 #### Scenario: Labels not given
 - **WHEN** the merge request has no `labels` field and a rule reads `$CI_MERGE_REQUEST_LABELS`
@@ -32,6 +32,9 @@ does not change: every new field is optional, and a file without `pipeline` mean
 #### Scenario: No labels
 - **WHEN** `labels` is `[]` and a rule has `if: $CI_MERGE_REQUEST_LABELS`
 - **THEN** the clause is false and the decision is made (fixture `rules/if-mr-no-labels`)
+
+### Requirement: Several labels are not joined by the tool
+`CI_MERGE_REQUEST_LABELS` SHALL be derived from `labels` only when it holds no label or one. GitLab joins several labels in the order of its database's collation, which the context does not give, so with two labels or more the variable SHALL be not known unless a `variables` entry gives its value.
 
 #### Scenario: Several labels
 - **WHEN** `labels` holds two labels or more and a rule reads `$CI_MERGE_REQUEST_LABELS`
