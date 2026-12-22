@@ -27,6 +27,15 @@ import (
 // maxBytes caps an API answer and a repository file: Gitaly's blob limit.
 const maxBytes = source.DefaultMaxBytes
 
+// maxPages caps a paginated answer, at 100 items a page: more than the
+// 149,000 tree entries of gitlab-org/gitlab. Past it the request is not
+// resolved; the list is never cut short.
+const maxPages = 2000
+
+func tooManyPages(what string) error {
+	return fmt.Errorf("%s does not end within %d pages of 100", what, maxPages)
+}
+
 // gitLab reads GitLab's REST API (projects, commits, files, tree, releases)
 // and, for catalog versions and bundled components, its GraphQL API, as the
 // token's user. The answers stand in for the database and Gitaly reads of
@@ -199,6 +208,9 @@ func (g *gitLab) projectTree(ctx context.Context, req lock.Request) (*lock.Resol
 	}
 	var paths []string
 	for page := 1; ; page++ {
+		if page > maxPages {
+			return nil, tooManyPages("the tree of " + p.Path)
+		}
 		var items []struct {
 			Path string `json:"path"`
 			Type string `json:"type"`
@@ -402,7 +414,10 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 	}
 	var nodes []catalogNode
 	after := any(nil)
-	for {
+	for page := 1; ; page++ {
+		if page > maxPages {
+			return false, "", "", tooManyPages("the catalog versions of " + fullPath)
+		}
 		var out struct {
 			Data struct {
 				Resource *struct {

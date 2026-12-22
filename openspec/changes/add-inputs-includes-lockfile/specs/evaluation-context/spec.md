@@ -23,7 +23,7 @@ the fields below; slice 5 adds fields for `simulate` under the same versioning r
 
 #### Scenario: Variable used in a location
 - **WHEN** the context gives `{"key": "DIR", "value": "ci"}` and the entry includes `$DIR/a.yml`
-- **THEN** `ci/a.yml` is included (fixture `include/variables-local`)
+- **THEN** `ci/a.yml` is included (fixture `include-forms/variables-local`)
 
 #### Scenario: A value GitLab cannot mask
 - **WHEN** the context gives `{"key": "TOKEN", "value": "ab", "masked": true}`, or a masked value with a character outside `[a-zA-Z0-9_+=/@:.~-]` (GitLab's `Ci::Maskable::REGEX`)
@@ -31,21 +31,21 @@ the fields below; slice 5 adds fields for `simulate` under the same versioning r
 
 #### Scenario: YAML variables are not seen
 - **WHEN** the entry defines `variables: {DIR: ci}` and includes `$DIR/a.yml` with no context
-- **THEN** the location expands to `/a.yml` (fixture `include/variables-yaml-not-used`)
+- **THEN** the location expands to `/a.yml` (fixture `include-forms/variables-file-variable-not-seen`)
 
 ### Requirement: The context gives pipeline inputs and the project
 `inputs` (object, default empty) SHALL hold the pipeline inputs given to the entry's header in `pipeline` mode. `project` (object, optional) SHALL hold the analysed project's `full_path` and `sha`, used as `context_project` and `context_sha` in `includes` metadata.
 
 #### Scenario: Context inputs
 - **WHEN** the context gives `"inputs": {"env": "prod"}`
-- **THEN** the entry's header receives `env` in `pipeline` mode (fixture `interp/pipeline-inputs-wrapper`)
+- **THEN** the entry's header receives `env` in `pipeline` mode (no recorded case)
 
 ### Requirement: The context gives the server name and changed paths
 `server_fqdn` (string, default `gitlab.com`) SHALL be the host, with a non-default port and relative URL root, that component addresses must start with and that metadata URLs use. A `server_fqdn` the file gives SHALL also be the value of the variable `CI_SERVER_FQDN`, at a lower precedence than `variables`; the default SHALL NOT set it. `changed_paths` (array of strings or null, default null) SHALL be the pipeline's changed files, null meaning GitLab has no diff information.
 
 #### Scenario: Server name for components
 - **WHEN** the context gives `"server_fqdn": "gitlab.example.com"` and a component address starts with `gitlab.com/`
-- **THEN** `lock` records a `component-error` outcome for the address, and `check` reports GitLab's message for it (fixture `include/component-wrong-server`)
+- **THEN** `lock` records a `component-error` outcome for the address, and `check` reports GitLab's message for it (fixture `include-forms/component-other-instance`)
 
 #### Scenario: CI_SERVER_FQDN in a component address
 - **WHEN** the context gives `"server_fqdn": "gitlab.com"`, does not set `CI_SERVER_FQDN`, and the entry includes the component `$CI_SERVER_FQDN/group/comp/build@1.2`

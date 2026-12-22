@@ -16,11 +16,11 @@ The `inputs:` of an include entry SHALL be given to that file's interpolation as
 
 #### Scenario: Same file, two inputs
 - **WHEN** the entry includes `job.yml` with `inputs: {name: a}` and again with `inputs: {name: b}`, and `job.yml` defines job `$[[ inputs.name ]]`
-- **THEN** the merged configuration holds jobs `a` and `b` (fixture `interp/include-inputs-twice`)
+- **THEN** the merged configuration holds jobs `a` and `b` (fixture `inputs/include-two-includes-different-inputs`)
 
 #### Scenario: Variables are not expanded in inputs
 - **WHEN** an include passes `inputs: {name: $CI_COMMIT_REF_NAME}` and the context sets the variable
-- **THEN** the input value is the literal text `$CI_COMMIT_REF_NAME` (fixture `interp/include-inputs-not-expanded`)
+- **THEN** the input value is the literal text `$CI_COMMIT_REF_NAME` (fixture `inputs/include-expands-variable-in-input`)
 
 #### Scenario: Inputs on the edge
 - **WHEN** `includes --format json` runs on an entry including `job.yml` with `inputs: {name: a}`
@@ -31,47 +31,47 @@ In `pipeline` mode the `inputs` of the `--context` file SHALL be the inputs of t
 
 #### Scenario: Root header with a context input
 - **WHEN** `.gitlab-ci.yml` declares a required input `env` and the context gives `inputs: {env: prod}`
-- **THEN** the configuration interpolates `prod` in `pipeline` mode (fixture `interp/pipeline-inputs-wrapper`)
+- **THEN** the configuration interpolates `prod` in `pipeline` mode (no recorded case)
 
 #### Scenario: Lint mode gets no inputs
 - **WHEN** the same configuration is checked with `--mode lint`
-- **THEN** the GitLab view holds `` `env` input: required value has not been provided `` (fixture `interp/pipeline-inputs-lint`)
+- **THEN** the GitLab view holds `` `env` input: required value has not been provided `` (fixture `inputs/string-no-default-required`)
 
 ### Requirement: spec:include matches only local, remote and project
 `spec:include` SHALL accept only `local`, `file`, `remote`, `project`, `ref`, `integrity` and `cache`, and its locations SHALL go through the same normaliser, rules filter, location expander and variable expander as `include:`, then a matcher of `local`, `remote` and `project` only, with GitLab's header-include subkey message. Errors SHALL be reported as interpolation errors of the declaring file.
 
 #### Scenario: Template subkey refused
 - **WHEN** `spec:include` holds `{template: Jobs/Build.gitlab-ci.yml}`
-- **THEN** the GitLab view holds an error naming the valid subkeys `` `local`, `remote`, `project` `` for header include (fixture `interp/spec-include-template-refused`)
+- **THEN** the GitLab view holds an error naming the valid subkeys `` `local`, `remote`, `project` `` for header include (no recorded case: `header/spec-include-template` records `header:spec:include:include config contains unknown keys: template` instead)
 
 ### Requirement: A header include file holds only inputs
 An included header file SHALL be loaded but not include-expanded, and SHALL hold only the key `inputs`; other keys SHALL fail with ``Header include file `x` contains unknown keys: `` followed by Ruby's `Array#inspect` of the keys. Header include files SHALL count toward `ci_max_includes` and appear in the include graph and in `includes` metadata.
 
 #### Scenario: Inputs from another file
 - **WHEN** `a.yml` has `spec: {include: [{local: inputs.yml}]}` and `inputs.yml` holds `inputs: {name: {default: x}}`
-- **THEN** `a.yml` interpolates `$[[ inputs.name ]]` as `x` and `inputs.yml` is listed in `includes` (fixture `interp/spec-include-local`)
+- **THEN** `a.yml` interpolates `$[[ inputs.name ]]` as `x` and `inputs.yml` is listed in `includes` (fixture `header/spec-include-local`)
 
 #### Scenario: Unknown key in a header include file
 - **WHEN** `inputs.yml` also holds `include: []`
-- **THEN** the GitLab view holds an error ending in ``Header include file `inputs.yml` contains unknown keys: [:include]`` (fixture `interp/spec-include-unknown-keys`)
+- **THEN** the GitLab view holds an error ending in ``Header include file `inputs.yml` contains unknown keys: [:include]`` (fixture `header/spec-include-nested`)
 
 ### Requirement: Included input definitions merge under the inline ones and never repeat
 The header files' `inputs` SHALL be deep-merged in order, then the inline `spec:inputs`, the inline definitions winning. An input name defined more than once across all of them SHALL fail with `Duplicate input keys found: <a>, <b>. Input keys must be unique across all included files and inline specifications.`
 
 #### Scenario: Duplicate input
 - **WHEN** `inputs.yml` defines `name` and the inline `spec:inputs` also defines `name`
-- **THEN** the GitLab view holds an error ending in `Duplicate input keys found: name. Input keys must be unique across all included files and inline specifications.` (fixture `interp/spec-include-duplicate`)
+- **THEN** the GitLab view holds an error ending in `Duplicate input keys found: name. Input keys must be unique across all included files and inline specifications.` (fixture `header/spec-include-same-input-twice`)
 
 ### Requirement: spec:include resolves in the declaring file's context
 With `ci_spec_include_own_context` on (the pin's default), the locations of `spec:include` SHALL resolve against the project and SHA of the file that declares `spec:`, so a `local:` header include inside a remote or template file SHALL fail with ``Local file `x` does not have project!``. Turning the flag off SHALL give a `TOOL` until the caller's-context behaviour is ported.
 
 #### Scenario: Local header include in a remote file
 - **WHEN** a locked remote file declares `spec: {include: [{local: inputs.yml}]}`
-- **THEN** the GitLab view holds an error ending in ``Local file `inputs.yml` does not have project!`` (fixture `include/remote-spec-include-local`)
+- **THEN** the GitLab view holds an error ending in ``Local file `inputs.yml` does not have project!`` (no recorded case)
 
 ### Requirement: Components cannot use spec:include
 A component whose header has `spec:include` SHALL fail with ``Component `<address>` cannot use `spec:include`. This keyword is not supported in components``.
 
 #### Scenario: Component with spec:include
 - **WHEN** a locked component's header holds `spec:include`
-- **THEN** the GitLab view holds that error (fixture `include/component-spec-include`)
+- **THEN** the GitLab view holds that error (no recorded case)

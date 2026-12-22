@@ -17,7 +17,8 @@ in [ADR-0014](../explanation/decisions/0014-lockfile-format.md).
 UTF-8 JSON, two-space indentation, keys in the order below, entries sorted bytewise by `key`,
 a final newline. An absent optional field is omitted, never `null`, except `context_digest`.
 A lockfile that does not parse, lacks a required field, holds an unknown field, repeats a
-`key` or has another `lockfile_version` is a usage error (exit 3).
+`key`, has another `lockfile_version`, or holds a malformed `resolved` value or one that
+contradicts its entry's request ([Entry types](#entry-types)) is a usage error (exit 3).
 
 | Field | Value |
 |---|---|
@@ -60,7 +61,7 @@ entry an earlier build wrote with `[MASKED]` in its key matches no request: `loc
 with its store object, even when the run is incomplete.
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
-attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, and a
+attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, a list longer than `lock` reads, and a
 project an anonymous request cannot see or whose repository it cannot read are never
 recorded: the request is not resolved (`SRC013`). With a token, `project-not-found` is
 recorded for a project the token's user cannot see or read, since GitLab's message is the
@@ -76,6 +77,14 @@ anyone.
 | `project-tree` | `<project>@<ref>` | `project`, `ref` | `project`, `sha` | The tree's blob paths, sorted bytewise, one per line | `project-not-found`, `ref-not-found` |
 | `component` | The expanded address | `address` | `project`, `sha`, `path`, `name`, `version` (empty unless a catalog release or a bundled version), `reference` (the text after `@`), `step` | The template file | `component-error` (`failure.message`: GitLab's text after ``Component '<address>' - ``) |
 | `template` | Template name | `name` | `name`, `path` (in the bundle), `gitlab_version` | The bundled file | None: a template not in the bundle is not locked |
+
+In `resolved`, `url`, `file`, `name` and `reference` are what the request says; `project` is a
+full path, the request's in any case (a component's may differ: its project may have moved);
+`sha` is 40 lowercase hex digits, 64 in a SHA-256 repository; `path` is one of the two paths
+of the component's name, or the template's in the bundle; `version` is a semantic version;
+`gitlab_version` is the file's `gitlab.version`. `lock` does not record a server's answer that
+breaks these rules (`SRC013`). A well-formed value only the server can confirm, such as a
+`sha` or a `step`, is not detected when edited by hand: review the lockfile's changes.
 
 A `project-tree` entry is written when a file of another project includes a wildcard path.
 A component's `step` is the step of [ADR-0013](../explanation/decisions/0013-component-version-resolution.md)
