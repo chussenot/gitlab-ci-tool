@@ -203,7 +203,8 @@ resource stores its bundle whatever the flag
 `verificationLevel` is `GITLAB_MAINTAINED`, unless the flag is known to be on, only an exact
 version the API serves is a hit, and anything else that could name a bundled version is not
 resolved. Other resources are never bundled, so a default self-managed instance is
-unaffected.
+unaffected. *Corrected the same day (gct-84x):* a resource that was GitLab-maintained keeps
+its bundles, see [below](#bundle-and-catalog-on-the-publishing-instance-2026-12-22-gct-84x).
 
 The probes are kept offline as recorded-shape tests of the `gitlab` source
 (`internal/source/online/online_test.go`) and the `lock-component-*` goldens of
@@ -221,6 +222,92 @@ The probes as first planned:
 | A release on tag `r`, then the tag deleted and recreated elsewhere; `@r` | Release row SHA wins |
 | Catalog project; publish `1.0.0`, `1.1.0`, `2.0.0-rc.1`, `v1.2.0`; `@1`, `@~latest`, `@3` with a branch `3` | Partial/latest selection, prerelease exclusion, `v` handling, fall-through |
 | Rename the project; old path | Redirect followed |
+
+### Bundle and catalog on the publishing instance (2026-12-22, gct-84x)
+
+*Experiment; `lock` is unchanged. Changing it needs the owner's decision.*
+
+Question: on the instance that publishes a GitLab-maintained resource, can `lock` resolve
+`~latest` and partial versions through the catalog when `ci_catalog_bundled_components` is
+off? **No, not through the catalog alone**: the two tables select different versions in the
+states below, and GitLab uses the bundle.
+
+Method: the tier-2 instance (19.7.0-ee, `e550935b139`, server FQDN `localhost`). Each
+resource had a twin with the same releases, never GitLab-maintained, which shows the
+catalog's answer. `verification_level` was set on the catalog resource from the Rails
+runner; releases were published, deleted and republished through the API. Answers are
+`POST /projects/:id/ci/lint`; the template names its own version, echoes `component.sha`,
+`version` and `reference`, and has an `include: local`. The flags were off unless stated.
+
+| State of the GitLab-maintained resource | Request | GitLab's answer (bundle first) | Catalog's answer (twin) | Basis |
+|---|---|---|---|---|
+| Every version published while maintained: `1.0.0`, `v1.1.0`, `2.0.0-rc.1`, `v1.2.0`, `1.2.1`, `3.0.0` | `~latest`, `1`, `1.0`, `1.1`, `1.2`, `3` | `3.0.0`, `1.2.1`, `1.0.0`, `v1.1.0`, `1.2.1`, `3.0.0` | The same versions, content and nested include | Observed |
+| Same | `2` (only a prerelease), `9` | `content not found` | Same | Observed |
+| Same | `1.1.0`, `1.2.0`, `v1.0.0`, `v2.0.0-rc.1` (the tag differs by its `v`) | The bundled version | `content not found` | Observed: **differ** |
+| `1.0.0`, `2.0.0` published before it was maintained, nothing since | `~latest`, `1`, `2` | The catalog's: there is no bundle | Same | Observed |
+| Then `1.1.0`, `v1.2.0`, `1.3.0-rc.1` published while maintained | `~latest` | `v1.2.0` | `2.0.0` | Observed: **differ** |
+| Same | `1`, `1.0`, `2` | `v1.2.0`; `1.0.0` and `2.0.0` by falling back to the catalog | Same | Observed |
+| Same, after the backfill's service ran on each version | `~latest` | `2.0.0` | `2.0.0` | Observed: agree again |
+| Release `3.0.0` deleted | `~latest`, `3` | `3.0.0`: the bundle stays | `1.2.1`; `content not found` | Observed: **differ** |
+| Tag `v1.2.0` deleted (its release goes too) | `v1.2.0` | The bundled version | `content not found` | Observed: **differ** |
+| `3.0.0` republished on another commit | `~latest`, `3.0.0` | The new commit: the bundle is overwritten | Same | Observed |
+| `v4.0.0` then `4.0.0` published | `~latest`, `4`, `v4.0.0` | `4.0.0`: one bundle per semver, the last published | `v4.0.0` for all three | Observed: **differ** |
+| `5.0.0` then `v5.0.0` published | `~latest`, `5`, `5.0.0` | `v5.0.0` | `5.0.0` for all three; the order of a tie is not defined | Observed: **differ** |
+
+No twin was needed for these: the catalog's answer was read from GraphQL.
+
+| State | Request | GitLab's answer | Basis |
+|---|---|---|---|
+| Level set back to unverified, then `2.0.0` published | `~latest` | `1.1.0`, the last bundled; the catalog's latest is `2.0.0` | Observed: **differ** |
+| Removed from the catalog | `~latest`, `1.0.0` | The bundled versions, not the non-catalog error | Observed: **differ** |
+| Project renamed, then `1.2.0` published | `~latest` by the old path | `1.1.0`: old bundles stay under the old path. The new path gives `1.2.0` | Observed: **differ** |
+| Project deleted | `~latest` | The bundled version | Observed (deletion scheduled, not yet final) |
+| Project made private | `~latest` | The bundled version. A new release is refused: `Catalog resource is not public` | Observed |
+| Both flags on | A subset of the first table | Unchanged: the flags do not affect resolution | Observed |
+
+What each API shows:
+
+| API | Flag off | Flag on | Basis |
+|---|---|---|---|
+| GraphQL `ciCatalogBundledResource` | Null for every path | Every bundle, those of the renamed, private, removed, deleted and unverified projects included. `latestVersionName` can be a prerelease, so it is not `~latest` | Observed |
+| `GET /ci/catalog/bundled_components/component` | One exact version, `v` ignored; 404 for `~latest` and partials | Not probed; it reads no flag | Observed; read from code |
+| `GET /ci/catalog/bundled_components` | **Lists every bundled component with its version and digest, without a token** | The same | Observed |
+| Both REST calls, for a project now renamed, private, removed, deleted or unverified | 404, or absent from the list, although GitLab still resolves the bundle | List: the same | Observed |
+
+Read from code, not observed: the REST calls also omit a component row with no digest, which
+include resolution would still use (`list_service.rb`, `fetch_service.rb` in
+`app/services/ci/catalog/bundled_resources/`; `lib/gitlab/ci/catalog/bundle/reader.rb`). The
+backfill task fills in missing digests and bundles
+(`lib/tasks/ci/backfill_catalog_bundles_task.rb`); nothing in the API says whether an
+operator ran it. No code path found at the pin removes a bundle when a release, a resource
+or a project goes away.
+
+**A wrong lock today.** The note above says other resources are never bundled. That is false
+for one that was GitLab-maintained and no longer is. Against the instance above, flag off,
+`lock` recorded `2.0.0` (step `catalog`) for `~latest` of the unverified resource, where
+GitLab used `1.1.0`. For the resource removed from the catalog it recorded the `~latest`
+error, where GitLab used the bundle. No API answer reveals either state while the flag is
+off.
+
+**Recommendation to the owner.** Do not resolve through the catalog. Keep the refusal, or
+replace it by reading the bundle list, which needs no flag:
+
+1. Only if the resource is `GITLAB_MAINTAINED`, its project is public, and the address is the
+   project's current path: otherwise the list omits bundles that GitLab uses.
+2. Read `GET /ci/catalog/bundled_components` to the last page, and select the highest
+   version that matches, without prereleases: B. Select C the same way from the catalog.
+3. If B exists and is equal to or higher than C by semver, record **the bundle's** content
+   and SHA, never the catalog's: they differ for a `v` tie or a deleted release.
+4. If C is higher than B, or there is no B, keep exit 2. Either C predates the maintained
+   level (GitLab uses B) or its bundle has no digest (GitLab uses C); `lock` cannot tell.
+
+Residual risk of that rule: a version whose release was deleted, whose bundle has no digest
+and which is higher than B would be missed. The list has no filter by path, so its cost grows with the
+instance (at most 100 rows a page). The wrong lock above is separate and stays either way.
+
+Not tested: gitlab.com itself (whether it serves the list, its size, whether the backfill
+ran), rows without a digest, a Cells instance that syncs its bundles, and the final removal
+of a deleted project.
 
 ## Decision drivers
 
