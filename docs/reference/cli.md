@@ -388,7 +388,13 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - the CI expression constructs the tool does not evaluate, such as a regular expression
   compared with `==`, and an input rule's `if` that reads an array input or the variable
   `$inputs` (`expr`);
-- Onigmo regular expressions in `rules:changes` and `rules:exists` (`rules.regexp`);
+- a `regexp` of `rules:changes` or `rules:exists`, which GitLab gives to Ruby's engine, that
+  uses more than the constructs Ruby and Go read alike: ASCII literals, `.`, `^`, `$`, `\A`,
+  `\z`, `\d`, `\w`, plain classes such as `[a-z]`, groups, alternation and quantifiers. A
+  look-around, a back-reference, `\s`, `\b`, an inline flag or a class inside a class is
+  reported at every use, matched or not; in `include:rules`, so is a pattern whose work could
+  come near GitLab's time limit, and a path that is not UTF-8 or ends in a newline
+  (`rules.regexp`);
 - a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
   decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
   groups, or a pattern so large (more than 100,000 bytes, or repetitions of large classes
@@ -428,9 +434,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   slash after `http:` or `https:`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
-- the `include:rules` clause `changes:regexp` (`rules.changes`),
-  and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
-  other variables, or a clause holding a non-ASCII `!!binary` string (`include.rules`);
+- the `include:rules` clauses `exists:project` and a null `changes:compare_to`, which compares
+  with the default branch, or a clause holding a non-ASCII `!!binary` string
+  (`include.rules`);
 - an `include:local` that is a list or a hash holding a `!reference`, which GitLab refuses with
   a message that holds a Ruby object address (`include.local`), and a non-ASCII `!!binary`
   wildcard, `project`, `file`, `ref`, `remote` or `component`;

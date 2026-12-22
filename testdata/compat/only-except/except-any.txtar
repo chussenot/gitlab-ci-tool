@@ -1,0 +1,441 @@
+One policy of `except` that holds is enough to drop the job; without `only`, the default one applies too.
+area: only-except
+features: [simulate, only-except]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["docs/a.md"]}
+-- .gitlab-ci.yml --
+first: {script: x, except: {refs: [main], variables: [$NOT_SET]}}
+second: {script: x, except: {refs: [develop], variables: [$CI_COMMIT_BRANCH]}}
+changes: {script: x, except: {changes: ["docs/*"]}}
+none: {script: x, except: {refs: [develop], variables: [$NOT_SET], changes: ["src/*"]}}
+only-and-except: {script: x, only: [main], except: {changes: ["docs/*"]}}
+-- docs/a.md --
+# A
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T21:21:05Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "first": {
+      "script": "x",
+      "except": {
+        "refs": [
+          "main"
+        ],
+        "variables": [
+          "$NOT_SET"
+        ]
+      }
+    },
+    "second": {
+      "script": "x",
+      "except": {
+        "refs": [
+          "develop"
+        ],
+        "variables": [
+          "$CI_COMMIT_BRANCH"
+        ]
+      }
+    },
+    "changes": {
+      "script": "x",
+      "except": {
+        "changes": [
+          "docs/*"
+        ]
+      }
+    },
+    "none": {
+      "script": "x",
+      "except": {
+        "refs": [
+          "develop"
+        ],
+        "variables": [
+          "$NOT_SET"
+        ],
+        "changes": [
+          "src/*"
+        ]
+      }
+    },
+    "only-and-except": {
+      "script": "x",
+      "only": [
+        "main"
+      ],
+      "except": {
+        "changes": [
+          "docs/*"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\nfirst:\n  script: x\n  except:\n    refs:\n    - main\n    variables:\n    - \"$NOT_SET\"\nsecond:\n  script: x\n  except:\n    refs:\n    - develop\n    variables:\n    - \"$CI_COMMIT_BRANCH\"\nchanges:\n  script: x\n  except:\n    changes:\n    - docs/*\nnone:\n  script: x\n  except:\n    refs:\n    - develop\n    variables:\n    - \"$NOT_SET\"\n    changes:\n    - src/*\nonly-and-except:\n  script: x\n  only:\n  - main\n  except:\n    changes:\n    - docs/*\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "first",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "refs": [
+          "main"
+        ],
+        "variables": [
+          "$NOT_SET"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "second",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "refs": [
+          "develop"
+        ],
+        "variables": [
+          "$CI_COMMIT_BRANCH"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "changes": [
+          "docs/*"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "none",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "refs": [
+          "develop"
+        ],
+        "variables": [
+          "$NOT_SET"
+        ],
+        "changes": [
+          "src/*"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-and-except",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "main"
+        ]
+      },
+      "except": {
+        "changes": [
+          "docs/*"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "first": {
+        "name": {
+          "$sym": "first"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "refs": [
+            "main"
+          ],
+          "variables": [
+            "$NOT_SET"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "second": {
+        "name": {
+          "$sym": "second"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "refs": [
+            "develop"
+          ],
+          "variables": [
+            "$CI_COMMIT_BRANCH"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes": {
+        "name": {
+          "$sym": "changes"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "changes": [
+            "docs/*"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "none": {
+        "name": {
+          "$sym": "none"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "refs": [
+            "develop"
+          ],
+          "variables": [
+            "$NOT_SET"
+          ],
+          "changes": [
+            "src/*"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only-and-except": {
+        "name": {
+          "$sym": "only-and-except"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "main"
+          ]
+        },
+        "except": {
+          "changes": [
+            "docs/*"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "none",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}
