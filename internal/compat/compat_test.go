@@ -249,7 +249,7 @@ func TestParseCaseErrors(t *testing.T) {
 		"duplicate feature": "d\narea: a\nfeatures: [x, x]\nsource: hand-written\n",
 		"features scalar":   "d\narea: a\nfeatures: x\nsource: hand-written\n",
 		"case.yaml key":     archive("-- case.yaml --\nentyr: x\n"),
-		"case.yaml mode":    archive("-- case.yaml --\nmode: dry_run\n"),
+		"case.yaml mode":    archive("-- case.yaml --\nmode: simulate\n"),
 		"case.yaml map":     archive("-- case.yaml --\nsettings: x\n"),
 		"unclean path":      archive("-- ../x.yml --\n1\n"),
 		"recording junk":    archive(rec("{")),

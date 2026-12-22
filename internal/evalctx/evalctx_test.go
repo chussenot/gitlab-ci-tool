@@ -2,6 +2,8 @@ package evalctx
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -164,5 +166,28 @@ func TestVariableStates(t *testing.T) {
 	// Without a pipeline nothing is unknown but what protection hides.
 	if _, got := c.WithoutPipeline().Variable("CI_COMMIT_MESSAGE").Get(); got != Absent {
 		t.Errorf("without a pipeline: %d", got)
+	}
+}
+
+// The recorded cases that show which predefined variables GitLab sets (one per
+// kind of pipeline) probe every name of the table: a name added here is
+// recorded too.
+func TestRecordedProbesNameTheWholeTable(t *testing.T) {
+	files, err := filepath.Glob("../../testdata/compat/variables/predefined-names-*.txtar")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no probe: %v", err)
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, names := range []map[string]bool{configNames, jobNames} {
+			for n := range names {
+				if !strings.Contains(string(data), "\n"+n+": {script: ") {
+					t.Errorf("%s does not probe %s", f, n)
+				}
+			}
+		}
 	}
 }

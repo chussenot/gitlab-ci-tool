@@ -1,0 +1,535 @@
+A scoped variable is read by the rules of a job whose environment it matches; the exact name wins over a pattern, and a pattern over `*`.
+area: variables
+features: [simulate, variables.precedence]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "variables": [
+   {"key": "URL", "value": "https://example.com", "origin": "project", "environment_scope": "prod/*"},
+   {"key": "REGION", "value": "eu", "origin": "project"},
+   {"key": "LITERAL", "value": "1", "origin": "project", "environment_scope": "pre_prod"},
+   {"key": "TIER", "value": "exact", "origin": "project", "environment_scope": "prod/eu"},
+   {"key": "TIER", "value": "any", "origin": "project", "environment_scope": "*"},
+   {"key": "TIER", "value": "pattern", "origin": "project", "environment_scope": "prod/*"}]}
+-- .gitlab-ci.yml --
+no-environment-scoped: {script: x, rules: [{if: $URL}]}
+no-environment: {script: x, rules: [{if: $TIER == "any"}]}
+exact: {script: x, environment: prod/eu, rules: [{if: $TIER == "exact"}]}
+pattern: {script: x, environment: prod/us, rules: [{if: $TIER == "pattern"}]}
+other: {script: x, environment: staging, rules: [{if: $TIER == "any"}]}
+name-with-a-variable: {script: x, environment: prod/$REGION, rules: [{if: $TIER == "exact"}]}
+underscore-is-literal: {script: x, environment: preXprod, rules: [{if: $LITERAL}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "certificate_based_clusters": false,
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_variables_lazy_persisted_environment": false,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T19:44:28Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "no-environment-scoped": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$URL"
+        }
+      ]
+    },
+    "no-environment": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$TIER == \"any\""
+        }
+      ]
+    },
+    "exact": {
+      "script": "x",
+      "environment": "prod/eu",
+      "rules": [
+        {
+          "if": "$TIER == \"exact\""
+        }
+      ]
+    },
+    "pattern": {
+      "script": "x",
+      "environment": "prod/us",
+      "rules": [
+        {
+          "if": "$TIER == \"pattern\""
+        }
+      ]
+    },
+    "other": {
+      "script": "x",
+      "environment": "staging",
+      "rules": [
+        {
+          "if": "$TIER == \"any\""
+        }
+      ]
+    },
+    "name-with-a-variable": {
+      "script": "x",
+      "environment": "prod/$REGION",
+      "rules": [
+        {
+          "if": "$TIER == \"exact\""
+        }
+      ]
+    },
+    "underscore-is-literal": {
+      "script": "x",
+      "environment": "preXprod",
+      "rules": [
+        {
+          "if": "$LITERAL"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nno-environment-scoped:\n  script: x\n  rules:\n  - if: \"$URL\"\nno-environment:\n  script: x\n  rules:\n  - if: $TIER == \"any\"\nexact:\n  script: x\n  environment: prod/eu\n  rules:\n  - if: $TIER == \"exact\"\npattern:\n  script: x\n  environment: prod/us\n  rules:\n  - if: $TIER == \"pattern\"\nother:\n  script: x\n  environment: staging\n  rules:\n  - if: $TIER == \"any\"\nname-with-a-variable:\n  script: x\n  environment: prod/$REGION\n  rules:\n  - if: $TIER == \"exact\"\nunderscore-is-literal:\n  script: x\n  environment: preXprod\n  rules:\n  - if: \"$LITERAL\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "no-environment-scoped",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$URL"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "no-environment",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TIER == \"any\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "exact",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "prod/eu",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TIER == \"exact\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "prod/eu",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pattern",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "prod/us",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TIER == \"pattern\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "prod/us",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "other",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "staging",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TIER == \"any\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "staging",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "name-with-a-variable",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "prod/$REGION",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TIER == \"exact\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "prod/$REGION",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "underscore-is-literal",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "preXprod",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$LITERAL"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "preXprod",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "no-environment-scoped": {
+        "name": {
+          "$sym": "no-environment-scoped"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$URL"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "no-environment": {
+        "name": {
+          "$sym": "no-environment"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TIER == \"any\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "exact": {
+        "name": {
+          "$sym": "exact"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TIER == \"exact\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "prod/eu",
+          "action": "start"
+        },
+        "environment_name": "prod/eu",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pattern": {
+        "name": {
+          "$sym": "pattern"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TIER == \"pattern\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "prod/us",
+          "action": "start"
+        },
+        "environment_name": "prod/us",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "other": {
+        "name": {
+          "$sym": "other"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TIER == \"any\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "staging",
+          "action": "start"
+        },
+        "environment_name": "staging",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "name-with-a-variable": {
+        "name": {
+          "$sym": "name-with-a-variable"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TIER == \"exact\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "prod/$REGION",
+          "action": "start"
+        },
+        "environment_name": "prod/$REGION",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "underscore-is-literal": {
+        "name": {
+          "$sym": "underscore-is-literal"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$LITERAL"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "preXprod",
+          "action": "start"
+        },
+        "environment_name": "preXprod",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "no-environment",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "exact",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "pattern",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "other",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "name-with-a-variable",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

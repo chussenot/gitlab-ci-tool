@@ -165,8 +165,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (12 of 13 cases pass) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (12 of 18 cases pass) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
