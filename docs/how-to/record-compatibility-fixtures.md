@@ -373,7 +373,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 |---|---|---|
 | `Gitlab::CurrentSettings` | Needs the `application_settings` table | Column defaults from `db/structure.sql` overlaid by `ApplicationSettingImplementation.defaults`, then `case.yaml` `settings`. A setting with no known default raises |
 | `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
-| `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops |
+| `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops; `Labkit::Fields::CLASS_NAME`, read while a log line is built, is defined |
 | `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
 | `Gitlab::ErrorTracking` | Sentry | Records the exception. The case then fails to record, unless GitLab surfaced the exception's message as an error of the result: `Config#expand_config` tracks a `DataTooLargeError` (`The provided YAML is too big`, `The parsed YAML is too big`) and raises it again as a `ConfigError`, which `YamlProcessor` returns as the user-visible error |
 | `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |

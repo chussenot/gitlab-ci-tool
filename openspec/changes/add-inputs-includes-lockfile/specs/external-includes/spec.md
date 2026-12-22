@@ -25,7 +25,7 @@ Every type SHALL check that its location is a string and, except `component`, th
 
 #### Scenario: Remote URL with a query string
 - **WHEN** the entry includes `https://example.com/ci.yml?ref=main`
-- **THEN** the GitLab view holds ``Included file `https://example.com/ci.yml?ref=main` does not have YAML extension!`` (no recorded case)
+- **THEN** the GitLab view holds ``Included file `https://example.com/ci.yml?ref=main` does not have YAML extension!`` (fixture `include-forms/remote-url-query`)
 
 ### Requirement: template includes read the bundle of the pinned GitLab version
 A `template:` location SHALL end with `.gitlab-ci.yml` (``Template file `x` is not a valid location!``) and SHALL be read from the bundle vendored from `lib/gitlab/ci/templates/` at the pin, never from the network. A name not found SHALL fail with ``Included file `x` is empty or does not exist!``. The bundle's upstream commit SHALL equal the pin.
@@ -36,7 +36,7 @@ A `template:` location SHALL end with `.gitlab-ci.yml` (``Template file `x` is n
 
 #### Scenario: Wrong suffix
 - **WHEN** the entry includes `{template: Jobs/Build.yml}`
-- **THEN** the GitLab view holds ``Template file `Jobs/Build.yml` is not a valid location!`` (no recorded case)
+- **THEN** the GitLab view holds ``Template file `Jobs/Build.yml` is not a valid location!`` (fixture `include-forms/template-wrong-suffix`)
 
 #### Scenario: Unknown template
 - **WHEN** the entry includes `{template: Nope.gitlab-ci.yml}`
@@ -54,7 +54,7 @@ A `project:` include SHALL expand to one location per `file:` entry, a missing o
 
 #### Scenario: Two files of one project
 - **WHEN** the entry includes `{project: Group/Lib, ref: v1, file: [a.yml, b.yml]}` and both are locked as found
-- **THEN** `a.yml` then `b.yml` of `group/lib` at the locked SHA are merged (no recorded case)
+- **THEN** `a.yml` then `b.yml` of `group/lib` at the locked SHA are merged (fixture `include-forms/project-two-files`)
 
 #### Scenario: Not locked
 - **WHEN** no lock entry exists for the request
@@ -86,7 +86,7 @@ A `component:` location SHALL be a string; outside a project context (inside a r
 
 #### Scenario: Component inside a remote file
 - **WHEN** a locked remote file includes a component
-- **THEN** the GitLab view holds `Unable to use components outside of a project context` (no recorded case)
+- **THEN** the GitLab view holds `Unable to use components outside of a project context` (fixture `include-forms/component-in-remote`)
 
 ### Requirement: component includes read the locked resolution
 A component address SHALL be resolved only by `lock`, following the code at the pin (bundled component, then catalog version, then release tag, then any ref; see bead `gct-3i4`). `check` SHALL read the entry's project, SHA, template path, version and reference; a recorded failure SHALL give the message GitLab gave, as recorded. Nested `local:` includes SHALL resolve in the component's project at its SHA.
@@ -111,7 +111,7 @@ Nested includes SHALL run in GitLab's context per type: `local` keeps the includ
 
 #### Scenario: Local include inside a template
 - **WHEN** a bundled template includes `{local: x.yml}`
-- **THEN** the GitLab view holds an error ending in ``Local file `x.yml` does not have project!`` (no recorded case)
+- **THEN** the GitLab view holds an error ending in ``Local file `x.yml` does not have project!`` (no recorded case: no template bundled at the pin has a `local:` include)
 
 ### Requirement: includes metadata covers every type
 `check --format gitlab` SHALL list every included file, header include files too, in `includes` as the Lint API does: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha`, with each type's values and URLs built from the context's `server_fqdn`.

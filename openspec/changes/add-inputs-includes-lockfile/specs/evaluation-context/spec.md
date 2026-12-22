@@ -38,7 +38,7 @@ the fields below; slice 5 adds fields for `simulate` under the same versioning r
 
 #### Scenario: Context inputs
 - **WHEN** the context gives `"inputs": {"env": "prod"}`
-- **THEN** the entry's header receives `env` in `pipeline` mode (no recorded case)
+- **THEN** the entry's header receives `env` in `pipeline` mode (no recorded case: a case cannot give pipeline inputs; `TestContextInputs` in `internal/engine`)
 
 ### Requirement: The context gives the server name and changed paths
 `server_fqdn` (string, default `gitlab.com`) SHALL be the host, with a non-default port and relative URL root, that component addresses must start with and that metadata URLs use. A `server_fqdn` the file gives SHALL also be the value of the variable `CI_SERVER_FQDN`, at a lower precedence than `variables`; the default SHALL NOT set it. `changed_paths` (array of strings or null, default null) SHALL be the pipeline's changed files, null meaning GitLab has no diff information.
