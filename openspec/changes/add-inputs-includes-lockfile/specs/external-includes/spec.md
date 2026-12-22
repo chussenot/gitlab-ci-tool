@@ -121,7 +121,11 @@ Nested includes SHALL run in GitLab's context per type: `local` keeps the includ
 - **THEN** its `includes` entry equals the recorded one, `raw` under `https://gitlab.com/gitlab-org/gitlab/-/raw/master/lib/gitlab/ci/templates/` (fixture `include/template-found`)
 
 ### Requirement: An external include built from a masked variable is not checked
-A remote, project or component include, or a local include of another project, any field of which was expanded from a variable the context marks `masked`, SHALL NOT be read from the lock nor requested; it SHALL be `TOOL001` (feature `include.masked-variable`) naming the include as written, and the result incomplete.
+A remote, project or component include, or a local include of another project, any field of which was expanded from a variable the context marks `masked`, SHALL NOT be read from the lock nor requested; it SHALL be `TOOL001` (feature `include.masked-variable`) naming the include as written, and the result incomplete. So SHALL one whose request holds a masked value literally, the message naming the variable and showing the value masked.
+
+#### Scenario: Masked value written literally
+- **WHEN** `check`, `lock` and `lock --allow-network` run on `project: acme-group/proj`, `acme-group` being the value of the masked `NS`
+- **THEN** each exits 2 with `TOOL001` naming `NS`, no request is sent and no entry is written for the include
 
 #### Scenario: Nested includes of a masked project
 - **WHEN** `project: Grp/$TOKEN`, `TOKEN` masked, names a file that includes a local file

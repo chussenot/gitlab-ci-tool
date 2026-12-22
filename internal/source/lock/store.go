@@ -51,7 +51,8 @@ func readRooted(dir, name string, limit int64) ([]byte, error) {
 
 // Write writes f and the store objects of its found entries to dir, taking
 // their bytes from objects (digest -> content) and leaving in place an
-// object that already verifies, then removes every store object f does not
+// object that already verifies, or that an entry of old kept without its
+// bytes names, then removes every store object f does not
 // reference. The lockfile itself is written only when it differs from old
 // (Equal): an unchanged lockfile keeps its bytes, timestamps included. It
 // reports whether the lockfile was written.
@@ -71,6 +72,9 @@ func Write(dir string, f, old *File, objects map[string][]byte) (bool, error) {
 			continue
 		}
 		b, ok := objects[e.Digest]
+		if o := old.Entry(e.Key); !ok && o != nil && o.Digest == e.Digest {
+			continue // kept as it is, damaged object included
+		}
 		if !ok {
 			return false, fmt.Errorf("lock: no content for %s", e.Key)
 		}

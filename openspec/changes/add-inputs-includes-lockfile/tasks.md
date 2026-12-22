@@ -14,24 +14,27 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 2. Decide how component versions are resolved (gct-3i4)
 
-- [ ] 2.1 Record what the code at the pin does for each address form (full version, partial version, `~latest`, tag, branch, SHA, non-catalog project) with oracle evidence, and the owner's decision, as an ADR or an amendment to ADR-0005; verify the `component` lock entry fields of the `lockfile` spec hold the decided resolution
-- [ ] 2.2 Close the component questions of research/includes.md §11; verify design D12's open question is answered
+- [x] 2.1 Record what the code at the pin does for each address form (full version, partial version, `~latest`, tag, branch, SHA, non-catalog project) with oracle evidence, and the owner's decision, as an ADR or an amendment to ADR-0005; verify the `component` lock entry fields of the `lockfile` spec hold the decided resolution
+- [x] 2.2 Close the component questions of research/includes.md §11; verify design D12's open question is answered
 
 ## 3. Record fixtures for interpolation and the remaining include forms (gct-x6m)
 
 - [ ] 3.1 Add valid and invalid cases for every scenario of the `interpolation` and `include-inputs` specs, under the fixture ids they name; verify each `header.*`, `inputs.*`, `interp.*` and `spec.include` feature id has both
+  - Open: each feature id has valid and invalid cases, but under other names than the spec's fixture ids, and no recorded case has more than 10 000 blocks, a null option, a component key not listed or an input rule whose `if` selects the default.
 - [ ] 3.2 Add cases for every scenario of `include-rules`, `external-includes` and the wildcard requirement of `local-includes`, external-include cases carrying their lockfile and store objects in the txtar and the oracle stubbing its sources from them; verify each `include.*` feature id has valid and invalid cases
+  - Open: each feature id has valid and invalid cases, and those that make a request carry their lockfile, but no recorded case has an `exists` glob with braces, a remote URL with a query string, a remote or component file with `include:` or `spec:include`, or a template with a local include.
 
 ## 4. Port Ruby to_s / inspect (gct-jjk)
 
-- [ ] 4.1 Port `to_s` and `inspect` for the values interpolation renders (nil, booleans, Integer, Float, String, Symbol, Array, Hash, `!reference`) at Ruby 3.3 and 3.4 into `rubycompat/inspect`; verify a table test recorded from Ruby 3.4.13 and 3.3.14 through the oracle
+- [x] 4.1 Port `to_s` and `inspect` for the values interpolation renders (nil, booleans, Integer, Float, String, Symbol, Array, Hash, `!reference`) at Ruby 3.3 and 3.4 into `rubycompat/inspect`; verify a table test recorded from Ruby 3.4.13 and 3.3.14 through the oracle
 
 ## 5. Implement interp (gct-wp4)
 
-- [ ] 5.1 Port header detection and the `Header::Root`/`Spec`/`Inputs`/`Input`/`Component` entries, and remove the slice-1 header `TOOL`; verify the header scenarios of the `interpolation` spec
+- [x] 5.1 Port header detection and the `Header::Root`/`Spec`/`Inputs`/`Input`/`Component` entries, and remove the slice-1 header `TOOL`; verify the header scenarios of the `interpolation` spec
 - [ ] 5.2 Port `Ci::Inputs` (builder, the four input types, coercion, options, regex, rules through `internal/expr`) and `Interpolation::Inputs`; verify the input scenarios, flags off at their defaults and `TOOL` when turned on
-- [ ] 5.3 Port `Template`, `Config`, `Block`, `Access`, `Context`, `FunctionsStack` and the five functions with their limits, rendering through `rubycompat/inspect` at the profile's Ruby; verify the block, access, function and limit scenarios byte-exact
-- [ ] 5.4 Register the `INP` codes, select and join errors as the interpolator does, and give values `interpolate` and `input-default` derivations; verify `Derivation().Check()` on every value and the `explain-interpolated` golden
+  - Open: an input rule's `if` is checked but never evaluated (`internal/interp/inputs.go`, `matchingRule`): the rule is skipped with no `TOOL`, so the scenario "First matching rule" gives `small`, not `large`.
+- [x] 5.3 Port `Template`, `Config`, `Block`, `Access`, `Context`, `FunctionsStack` and the five functions with their limits, rendering through `rubycompat/inspect` at the profile's Ruby; verify the block, access, function and limit scenarios byte-exact
+- [x] 5.4 Register the `INP` codes, select and join errors as the interpolator does, and give values `interpolate` and `input-default` derivations; verify `Derivation().Check()` on every value and the `explain-interpolated` golden
 
 ## 6. Implement include:inputs and spec:include (gct-5ij)
 
@@ -40,8 +43,8 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 7. Implement expr and vars far enough for include:rules (gct-nxr)
 
-- [ ] 7.1 Port the expression lexer, parser and evaluator with Ruby truthiness and RE2 regexp literals into `internal/expr` (L1, in `internal/archtest`), `TOOL` for every construct not ported; verify the expression cases used by include and input rules
-- [ ] 7.2 Port `ExpandVariables.expand`/`expand_existing` and the variable collection the include context needs into `internal/vars`, with masking; verify the expansion table of research/rules-expressions-variables.md §4.1 and the masked-variable scenario
+- [x] 7.1 Port the expression lexer, parser and evaluator with Ruby truthiness and RE2 regexp literals into `internal/expr` (L1, in `internal/archtest`), `TOOL` for every construct not ported; verify the expression cases used by include and input rules
+- [x] 7.2 Port `ExpandVariables.expand`/`expand_existing` and the variable collection the include context needs into `internal/vars`, with masking; verify the expansion table of research/rules-expressions-variables.md §4.1 and the masked-variable scenario
 
 ## 8. Implement include:rules, variables in locations and the context file (gct-jde)
 
@@ -51,13 +54,13 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 
 ## 9. Port File.fnmatch and check include wildcards (gct-80f)
 
-- [ ] 9.1 Port `File.fnmatch` with `FNM_PATHNAME | FNM_DOTMATCH | FNM_EXTGLOB` into `rubycompat/fnmatch` for `rules:exists` and `rules:changes` (design D7); verify a table test recorded from Ruby
-- [ ] 9.2 Check the slice-1 wildcard expansion against the wildcard requirement of the `local-includes` spec, and extend it to locked `project-tree` entries; verify the `include.local.wildcard` cases still pass
+- [x] 9.1 Port `File.fnmatch` with `FNM_PATHNAME | FNM_DOTMATCH | FNM_EXTGLOB` into `rubycompat/fnmatch` for `rules:exists` and `rules:changes` (design D7); verify a table test recorded from Ruby
+- [x] 9.2 Check the slice-1 wildcard expansion against the wildcard requirement of the `local-includes` spec, and extend it to locked `project-tree` entries; verify the `include.local.wildcard` cases still pass
 
 ## 10. Implement include:template from a vendored bundle (gct-fyu)
 
 - [x] 10.1 Vendor `lib/gitlab/ci/templates/` at the pin as an embedded `templates` source with its upstream path and commit, and port `GlobalTemplateFinder#find` (categories, `SAST`, exclusions, traversal), EE differences from recordings; verify the `include.template` cases offline and a test that the bundle's commit equals the pin
-- [ ] 10.2 Give templates the reset nested context and their `includes` metadata; verify the 17 corpus templates that include templates pass at O3
+- [x] 10.2 Give templates the reset nested context and their `includes` metadata; verify the 17 corpus templates that include templates pass at O3
 
 ## 11. Implement the lockfile, external sources and the lock command (gct-b79)
 

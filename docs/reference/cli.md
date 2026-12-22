@@ -96,9 +96,9 @@ $ gitlab-ci-tool check --format gitlab
 `lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
 expansion before every request is known (it writes nothing), 2 when a request stays
 unresolved (with an existing lockfile it writes nothing and keeps the lockfile and the
-store as they are; without one it writes what it resolved), when the analysis is incomplete
-(it keeps the earlier pins it did not see), or when
-`--locked` meets a stale lockfile (it writes nothing), and 3 as above.
+store as they are, but for the entries with a masked key [below](#lock); without one it
+writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
+not see), or when `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
 or not they differ; whether they differ is in its output.
@@ -127,11 +127,13 @@ their JSON types (a number stays a number); `--mode lint` ignores them, as CI Li
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
 is reported not checked (`TOOL001`, feature `include.masked-variable`, exit 2), named as
-written; a local include still resolves, and every name the tool prints for it (messages,
-`includes`, `dump --provenance`) is the location expanded with the masked value in GitLab's
-`MaskSecret` form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked
-variable names each file it matched by that pattern; `where-used` still finds such a file by
-its path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
+written. An external include in which a masked value appears literally, with no variable,
+gets the same verdict from `check` and `lock`, and its message shows the value masked. A
+local include still resolves, and every name the tool prints for it (messages, `includes`,
+`dump --provenance`) is the location expanded with the masked value in GitLab's `MaskSecret`
+form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked variable
+names each file it matched by that pattern; `where-used` still finds such a file by its
+path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
 and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
 message names the variable, not its value. `changed_paths` is the push's changed files for
 `rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),
@@ -161,7 +163,9 @@ missing project file, is GitLab's error for it (exit 1). The format is in
 
 `lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
 GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
-the lockfile only when its content, timestamps excluded, changed. A redirect to another
+the lockfile only when its content, timestamps excluded, changed. It also drops, and names,
+an entry whose key holds `[MASKED]`, which an earlier build wrote and no request can match,
+even in a run that keeps the other entries because it is incomplete. A redirect to another
 host, a body over `max_yaml_size_bytes`, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -13,6 +15,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/online"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // runLock is `lock [FILE]`: run the analysis up to include expansion, serve
@@ -23,7 +26,7 @@ import (
 // Exit codes: 0 every request is locked; 1 a certain GitLab error stops
 // include expansion before every request is known (nothing is written); 2 a
 // request stays unresolved (an existing lockfile and its store are left as
-// they are; without one, what was resolved is written), the analysis is
+// they are, but for entries no request can match; without one, what was resolved is written), the analysis is
 // incomplete (earlier pins of requests not seen are kept), or --locked meets
 // a stale lockfile (nothing is written); 3 usage or internal error.
 func runLock(inv *invocation) (int, error) {
@@ -58,8 +61,11 @@ func runLock(inv *invocation) (int, error) {
 		now = time.Now
 	}
 	var sess *lock.Session
+	var dropped []string // the keys of the old entries no request can match
 	c.newSource = func(lf *lock.File, ectx evalctx.Context, prof gitlabversion.Profile) lock.Source {
-		sess = &lock.Session{Dir: c.dir, Old: lf, Now: now, Keep: lf != nil && !update && c.stale(lf) == ""}
+		var old *lock.File
+		old, dropped = dropMasked(lf, inv.secrets.holds)
+		sess = &lock.Session{Dir: c.dir, Old: old, Now: now, Keep: lf != nil && !update && c.stale(lf) == "", Masked: inv.secrets.holds}
 		if allowNetwork {
 			sess.Resolver = online.New(online.Options{ServerFQDN: ectx.ServerFQDN, Token: os.Getenv(tokenEnv),
 				AllowPrivate: allowPrivate, MaxBytes: prof.MaxYAMLSizeBytes, Transport: inv.env.Transport})
@@ -114,8 +120,19 @@ func runLock(inv *invocation) (int, error) {
 	}
 	// A request that could not be resolved again (no network, a transport
 	// error) must not cost an existing pin: prune only after a run that
-	// resolved every request.
+	// resolved every request. An entry whose key an earlier build masked is no
+	// pin: it goes, and nothing else does.
 	if n := sess.Unresolved(); n > 0 && s.lockFile != nil {
+		if slices.ContainsFunc(s.lockFile.Entries, maskedKey) {
+			f := *sess.Old
+			f.Tool, f.GeneratedAt = version(inv), now().UTC().Format(time.RFC3339)
+			if _, err := lock.Write(c.dir, inv.secrets.scrubLock(&f), s.lockFile, nil); err != nil {
+				return 0, failf("writing %s: %v", lock.FileName, err)
+			}
+			printDropped(inv, dropped)
+			fmt.Fprintf(inv.stdout, "%s: %d requests could not be resolved; the other entries and store objects are kept\n", lock.FileName, n)
+			return diag.ExitIncomplete, nil
+		}
 		fmt.Fprintf(inv.stdout, "%s: not written: %d requests could not be resolved; the existing entries and store objects are kept\n", lock.FileName, n)
 		return diag.ExitIncomplete, nil
 	}
@@ -130,12 +147,42 @@ func runLock(inv *invocation) (int, error) {
 	if err != nil {
 		return 0, failf("writing %s: %v", lock.FileName, err)
 	}
+	printDropped(inv, dropped)
 	state := "unchanged"
 	if written {
 		state = "written"
 	}
 	fmt.Fprintf(inv.stdout, "%s: %d entries, %s\n", lock.FileName, len(f.Entries), state)
 	return code, nil
+}
+
+// maskedKey reports an entry whose key holds the MaskSecret form of a masked
+// value, as an earlier build wrote it: no request can match it.
+func maskedKey(e *lock.Entry) bool { return strings.Contains(e.Key, vars.MaskedString) }
+
+// dropMasked returns f without the entries no request can match, those with
+// a maskedKey and those that hold a masked value, and the keys dropped.
+func dropMasked(f *lock.File, holds func(*lock.Entry) bool) (*lock.File, []string) {
+	if f == nil {
+		return nil, nil
+	}
+	c := *f
+	c.Entries = nil
+	var dropped []string
+	for _, e := range f.Entries {
+		if maskedKey(e) || holds(e) {
+			dropped = append(dropped, e.Key)
+		} else {
+			c.Entries = append(c.Entries, e)
+		}
+	}
+	return &c, dropped
+}
+
+func printDropped(inv *invocation, keys []string) {
+	for _, k := range keys {
+		fmt.Fprintf(inv.stdout, "%s: dropped an entry no request can match: %s\n", lock.FileName, k)
+	}
 }
 
 // lockErrorDiag is the SRC diagnostic of a failed lock.Source Get.

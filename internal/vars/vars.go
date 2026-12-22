@@ -131,8 +131,9 @@ func nameLen(s string) int {
 	return i
 }
 
-// maskedString is MaskSecret::MASKED_STRING.
-const maskedString = "[MASKED]"
+// MaskedString is MaskSecret::MASKED_STRING, which starts the masked form of
+// every value of its length or more, so of every value GitLab masks.
+const MaskedString = "[MASKED]"
 
 // Mask is External::Context#mask_variables_from(s): the value of each masked
 // variable, in collection order, replaced as MaskSecret.mask! does.
@@ -142,8 +143,8 @@ func Mask(s string, c Collection) string {
 			continue
 		}
 		mask := strings.Repeat("x", len(v.Value))
-		if len(v.Value) >= len(maskedString) {
-			mask = maskedString + mask[len(maskedString):]
+		if len(v.Value) >= len(MaskedString) {
+			mask = MaskedString + mask[len(MaskedString):]
 		}
 		s = strings.ReplaceAll(s, v.Value, mask)
 	}

@@ -226,6 +226,8 @@ lockfile is new.
   and `~latest` and require a full version or SHA in the lockfile) would change only `lock`'s
   resolution and what it refuses; the `lockfile` and `external-includes` requirements hold
   for all three.
+  Answered on 2026-12-18: the owner accepted following the code at the pin
+  ([ADR-0013](../../../docs/explanation/decisions/0013-component-version-resolution.md), option A).
 - **ADR-0014 acceptance (owner).** The lockfile format, the separate store and keying by
   request were accepted by the owner on 2026-12-18.
 - **Context file scope.** Slice 5 extends the `--context` schema (`simulate`); its versioning
