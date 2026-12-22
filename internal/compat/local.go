@@ -18,6 +18,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -47,6 +48,7 @@ import (
 //     jobs the engine's Result#builds, observation point O3) or 1 (invalid,
 //     the GitLab view's errors: the entry stage's, the normaliser's or the
 //     first logical error; stages and jobs null).
+//   - A dry_run case's pipeline is computed when internal/simulate decides it.
 //
 // A case's variables are the context's variables (GitLab's config_variables)
 // and external.yaml's `changes` its changed paths; its feature flags are
@@ -85,13 +87,6 @@ func blockedFeatures(res *engine.Result) []string {
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
 	unsupported := Observed{Unsupported: true}
-	if c.Mode == ModeDryRun {
-		// Nothing decides yet which jobs a pipeline has. When internal/simulate
-		// does (gct-dqc), run it here on engineOptions and claim FieldPipeline
-		// besides the fields below.
-		unsupported.Blocked = []string{"simulate"}
-		return unsupported
-	}
 	external, cleanup, err := c.LockedSource()
 	if err != nil {
 		unsupported.Blocked = []string{"case.external"}
@@ -104,7 +99,16 @@ func (LocalEngine) Run(c *Case) Observed {
 		return unsupported
 	}
 	res := engine.Run(context.Background(), opts)
-	prof := opts.Profile
+	obs := observe(res, opts.Profile)
+	if c.Mode == ModeDryRun {
+		obs.simulate(res, opts)
+	}
+	return obs
+}
+
+// observe claims what the engine computed.
+func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
+	unsupported := Observed{Unsupported: true}
 	blocked := blockedBy(res.Diags)
 	for _, f := range blockedFeatures(res) { // the entry stage's own TOOLs
 		if !slices.Contains(blocked, f) {
@@ -238,6 +242,43 @@ func (LocalEngine) Run(c *Case) Observed {
 		}
 	}
 	return obs
+}
+
+// simulate claims the pipeline (O4) when internal/simulate decides it, and
+// otherwise names what it is blocked by: a feature of a TOOL diagnostic, or
+// `case.context.<fact>` for each fact context.json does not give.
+func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
+	before := res.Diags.Len()
+	files := opts.Context.ExistingFiles
+	if files == nil {
+		files, _ = opts.Resolver.(source.Lister).ListLocal(context.Background()) // MemFS has no error
+	}
+	plan := simulate.Run(res, simulate.Options{Context: *opts.Context, Label: "--context", Files: func() ([]string, error) {
+		return slices.Sorted(slices.Values(files)), nil
+	}})
+	for _, name := range plan.Missing {
+		o.Blocked = append(slices.Clip(o.Blocked), "case.context."+name)
+	}
+	for _, d := range res.Diags.All()[before:] {
+		if d.Feature != "" && !slices.Contains(o.Blocked, d.Feature) {
+			o.Blocked = append(slices.Clip(o.Blocked), d.Feature)
+		}
+	}
+	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Message == "" {
+		return
+	}
+	p := &Pipeline{Outcome: plan.Outcome}
+	if plan.Message != "" {
+		p.Errors = []string{plan.Message}
+	}
+	for _, j := range plan.Jobs {
+		if plan.Outcome == simulate.Created && *j.Created {
+			p.Jobs = append(p.Jobs, PipelineJob{Name: j.Name, Stage: j.Stage, When: j.When.Text, AllowFailure: j.AllowFailure != nil && j.AllowFailure.Text == "true", FailureReason: j.FailureReason})
+		}
+	}
+	o.Pipeline = p
+	o.Implemented |= FieldPipeline
+	o.Unsupported = false
 }
 
 // Context is the evaluation context the case stands for: its variables

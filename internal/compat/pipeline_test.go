@@ -1,6 +1,7 @@
 package compat
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -99,14 +100,65 @@ func TestComparePipeline(t *testing.T) {
 	}
 }
 
-// Nothing simulates yet: a dry_run case is neither passed nor failed, and
-// names what it waits for.
-func TestDryRunCaseIsNotImplemented(t *testing.T) {
-	arc := archive(dryRun + pushCtx + pipelineRec(`{"outcome":"created","errors":[],"jobs":[]}`))
-	o := writeTree(t, map[string]string{"cases/a.txtar": strings.Replace(arc, "features: [", "features: [simulate, ", 1)})
-	_, m := statusOf(t, o, LocalEngine{})
-	if r := m["a.txtar"]; r.Status != StatusNotImplemented || !slices.Equal(r.BlockedBy, []string{"simulate"}) {
-		t.Errorf("%+v", r)
+// A decided pipeline is compared with the recording; one that reads a fact
+// context.json does not give is not, and the fact is named.
+func TestDryRunCaseUndecided(t *testing.T) {
+	for rule, want := range map[string]struct {
+		pipeline *Pipeline
+		blocked  []string
+	}{
+		"$CI_COMMIT_BRANCH":  {&Pipeline{Outcome: "created", Jobs: []PipelineJob{{Name: "a", Stage: "test", When: "always"}}}, nil},
+		"$CI_COMMIT_MESSAGE": {nil, []string{"case.context.CI_COMMIT_MESSAGE"}},
+	} {
+		c, err := ParseCase(strings.Replace(archive(dryRun+pushCtx+pipelineRec(`{"outcome":"created","errors":[],"jobs":[]}`)),
+			"a: 1\n", "a:\n  script: x\n  rules:\n    - if: "+rule+"\n      when: always\n", 1), testPin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := LocalEngine{}.Run(c)
+		if !reflect.DeepEqual(o.Pipeline, want.pipeline) || o.Implemented.Has(FieldPipeline) != (want.pipeline != nil) || !slices.Equal(o.Blocked, want.blocked) {
+			t.Errorf("%s: pipeline %+v, claimed %v, blocked by %q", rule, o.Pipeline, o.Implemented.Has(FieldPipeline), o.Blocked)
+		}
+	}
+}
+
+// TestPipelineParity is observation point O4: every recorded pipeline is the
+// one internal/simulate gives, or the case is not checked, for a reason logged
+// here. TestCompatReplay fails on a difference; this keeps the count of cases
+// compared from shrinking.
+func TestPipelineParity(t *testing.T) {
+	o, err := DefaultOptions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(o, LocalEngine{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	total, passed, reasons := 0, 0, map[string]int{}
+	for _, r := range rep.Cases {
+		if data := mustRead(t, filepath.Join(o.Root, r.Case)); !strings.Contains(data, "mode: "+ModeDryRun+"\n") {
+			continue
+		}
+		total++
+		if r.Status == StatusPass {
+			passed++
+			continue
+		}
+		t.Logf("%s: %s, %d reasons", r.Case, r.Status, len(r.BlockedBy))
+		for _, why := range r.BlockedBy {
+			reasons[why]++
+		}
+		if len(r.BlockedBy) == 0 {
+			t.Errorf("%s: %s with no reason", r.Case, r.Status)
+		}
+	}
+	for _, why := range slices.Sorted(maps.Keys(reasons)) {
+		t.Logf("not checked: %s: %d", why, reasons[why])
+	}
+	t.Logf("O4: %d of %d recorded pipelines compared equal", passed, total)
+	if passed < 106 || total-passed > 11 {
+		t.Errorf("%d of %d recorded pipelines pass, want at least 106 and at most 11 not checked", passed, total)
 	}
 }
 
