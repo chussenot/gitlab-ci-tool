@@ -1,7 +1,8 @@
 # Spike gct-djd: both routes, side by side
 
-Written by `compare.rb`. `lint`, `service` and `real` are the three ways to ask route B
-([README](README.md)). `same`: same outcome and jobs, each with the same stage, `when`,
+Written on 2026-12-22 by the spike's `compare.rb` (in the Git history; [README](README.md)).
+Three ways to ask route B: `lint` is the CI Lint API, `service` GitLab's pipeline creation service
+with `dry_run`, `real` the pipeline GitLab created for the event. `same`: same outcome and jobs, each with the same stage, `when`,
 `allow_failure`, failure reason and tags. `workflow:rules` shows as the outcome
 `filtered_by_workflow_rules`; `none, agrees`: GitLab kept no pipeline, as route A says.
 

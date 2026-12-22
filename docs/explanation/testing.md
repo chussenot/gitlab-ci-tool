@@ -206,7 +206,12 @@ Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
 5. **Message catalogue**: extract every literal error and warning template from the mapped
    Ruby files; report added, removed or reworded messages.
 6. Calibrate tier 1 against tier 2 (Docker) on the full corpus; any difference is a
-   harness bug and blocks re-pinning.
+   harness bug and blocks re-pinning. Two comparisons, both weekly
+   (`.github/workflows/oracle-tier2.yml`): `tools/oracle/tier2 compare` sends the `lint` and
+   `pipeline` cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline
+   creation service which jobs each `dry_run` case has. How to run them on a container of your
+   own, and how to remove what they leave there:
+   [Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2).
 
 ## 7. Performance
 
