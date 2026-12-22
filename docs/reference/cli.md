@@ -166,7 +166,7 @@ GitLab, another `--context`), drops the entries and objects no request uses, and
 the lockfile only when its content, timestamps excluded, changed. It also drops, and names,
 an entry whose key holds `[MASKED]`, which an earlier build wrote and no request can match,
 even in a run that keeps the other entries because it is incomplete. A redirect to another
-host, a body over `max_yaml_size_bytes`, an HTTP 408, 425, 429 or 5xx, a timeout or a
+host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it
 refuses, is a `SRC013` error too: the pipeline's user may see it. With one, it is locked as

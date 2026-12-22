@@ -61,7 +61,7 @@ entry an earlier build wrote with `[MASKED]` in its key matches no request: `loc
 with its store object, even when the run is incomplete.
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
-attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, and a
+attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, a list longer than `lock` reads, and a
 project an anonymous request cannot see or whose repository it cannot read are never
 recorded: the request is not resolved (`SRC013`). With a token, `project-not-found` is
 recorded for a project the token's user cannot see or read, since GitLab's message is the

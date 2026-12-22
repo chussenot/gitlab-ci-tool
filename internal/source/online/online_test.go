@@ -366,6 +366,53 @@ func TestProjectTree(t *testing.T) {
 	}
 }
 
+// endless answers every tree page full and every catalog page with a next
+// one, up to stop pages (a server bug, or a hostile server, must not keep lock
+// asking), and counts them.
+type endless struct{ pages, stop int }
+
+func (e *endless) RoundTrip(req *http.Request) (*http.Response, error) {
+	body := `{"id":"` + sha1 + `"}`
+	switch path := req.URL.Path; {
+	case path == "/api/graphql":
+		q, _ := io.ReadAll(req.Body)
+		if strings.Contains(string(q), "ciCatalogBundledResource") {
+			body = gqlNoBundle
+			break
+		}
+		e.pages++
+		body = fmt.Sprintf(`{"data":{"ciCatalogResource":{"versions":{"nodes":[],"pageInfo":{"hasNextPage":%t,"endCursor":"x"}}}}}`, e.pages < e.stop)
+	case strings.HasSuffix(path, "/repository/tree"):
+		e.pages++
+		body = "[]"
+		if e.pages < e.stop {
+			body = "[" + strings.Repeat(`{"path":"a","type":"blob"},`, 99) + `{"path":"a","type":"blob"}]`
+		}
+	case !strings.Contains(path, "/repository/"):
+		body = project7
+	}
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: req}, nil
+}
+
+// TestPaginationBound: past maxPages the request is not resolved, never cut
+// short; maxPages pages are still read.
+func TestPaginationBound(t *testing.T) {
+	for _, req := range []lock.Request{lock.ProjectTree("group/lib", "v1"), lock.Component(fqdn + "/group/lib/build@~latest")} {
+		e := &endless{stop: maxPages + 10}
+		s := New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: e})
+		if _, err := s.Resolve(context.Background(), req); err == nil || !strings.Contains(err.Error(), "pages") {
+			t.Errorf("%s: %v, want an error naming the page limit", req, err)
+		}
+		if e.pages != maxPages {
+			t.Errorf("%s: %d pages were read, want %d", req, e.pages, maxPages)
+		}
+		s = New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: &endless{stop: maxPages}})
+		if _, err := s.Resolve(context.Background(), req); err != nil {
+			t.Errorf("%s with %d pages: %v", req, maxPages, err)
+		}
+	}
+}
+
 func catalog(versions ...string) func(map[string]any) string {
 	return func(vars map[string]any) string {
 		if vars["fullPath"] != "Group/Lib" {

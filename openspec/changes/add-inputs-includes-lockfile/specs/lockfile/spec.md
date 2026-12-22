@@ -228,7 +228,7 @@ An entry whose key holds `[MASKED]`, which no request can match, SHALL be droppe
 - **THEN** that entry and its store object are removed, the other entries are kept, and `lock` exits 2
 
 ### Requirement: The http source is restricted
-The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any address that is not globally reachable by the IANA special-purpose registries (loopback, private, link-local, multicast, unspecified, reserved, documentation, benchmarking, carrier-grade NAT) or is a NAT64 or 6to4 form of an IPv4 address, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
+The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect to another host, and any address the IANA special-purpose registries do not list as globally reachable, NAT64 and 6to4 included, unless `--allow-private-network` is given; send no credentials or cookies; stop reading a body at `max_yaml_size_bytes`; and time out as GitLab does (open 10 s, read 30 s). A refused or failed fetch SHALL be a `SRC` error, never an entry.
 
 #### Scenario: Redirect to another host
 - **WHEN** `https://example.com/ci.yml` redirects to `https://other.example/ci.yml`
@@ -238,8 +238,16 @@ The `http` source SHALL accept only `http` and `https` URLs; refuse a redirect t
 - **WHEN** a remote include points at `http://127.0.0.1/ci.yml`
 - **THEN** `lock --allow-network` refuses it unless `--allow-private-network` is given
 
+#### Scenario: Reserved address
+- **WHEN** a remote include's host resolves to `198.18.0.1`, `240.0.0.1` or `64:ff9b::7f00:1`
+- **THEN** `lock --allow-network` refuses it as it does a private address
+
 ### Requirement: The gitlab source uses an explicit token and never stores it
 The `gitlab` source SHALL talk to `https://<server_fqdn>` of the context, read its token from the environment variable named by `--token-env` (default `GITLAB_TOKEN`), make anonymous requests without one, and never write the token to the lockfile, the store, a diagnostic or standard output. Access SHALL be that of the token's user.
+
+#### Scenario: Endless pagination
+- **WHEN** a project's file list or a component's version list does not end within 2,000 pages of 100
+- **THEN** the request is not resolved (`SRC013`), no entry is written and `lock` exits 2; the list is never cut short
 
 #### Scenario: Token not leaked
 - **WHEN** `lock --allow-network` runs with a token and a request fails
