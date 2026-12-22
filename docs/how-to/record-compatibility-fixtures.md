@@ -356,7 +356,8 @@ configuration code answers:
   HTTP client does: HTTParty parses the URL before it connects. The `URI::InvalidURIError`
   is no HTTP error, so nothing in `File::Remote` or `YamlProcessor` rescues it, and pipeline
   creation answers its catch-all `Undefined error (…)`, recorded in
-  `include-forms/remote-url-too-long`. The CI Lint has no result there, so such a case
+  `include-forms/remote-url-too-long`. The CI Lint has no result there (it answers HTTP 500,
+  observed on tier 2 on 2026-12-22 for every case of this kind), so such a case
   cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way
   (a space, a character outside ASCII, a stray `%`: `include-forms/remote-url-*`), unless
   Addressable refuses it first (a port that is not a number, a space in the host): that is the

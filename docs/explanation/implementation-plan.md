@@ -212,6 +212,11 @@ fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`)
   The other URLs that client cannot parse (a space, a character outside ASCII, a stray `%`)
   take the same route and are reported the same way (bead `gct-k5b`,
   `include-forms/remote-url-*`).
+  Observed on the tier-2 instance on 2026-12-22, by hand, for the 13 cases of this kind: the
+  CI Lint API answers HTTP 500 for each, a URL of exactly 15,000 characters is fetched, and
+  the seven `remote-url-*` cases with a definite error get the recorded message. Whether the
+  tool should report these as a certain error, as it does for a template name that fails the
+  path check (`INC022`), is an open owner decision (bead `gct-gs2`).
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
