@@ -179,10 +179,28 @@ root-pipeline error; and `diff`. Still reported as not checked (exit 2): the typ
 job's `inputs:` keyword (bead `gct-f1m.3`); the `include:rules` clauses
 `changes:compare_to`, `changes:regexp`, `exists:regexp` and `exists:project`; interpolation
 under non-default feature flags; and any external include with no verified lock entry.
-Not built yet: `lock --format json` and the lookup of the components an instance bundles
-(`gct-f1m.4`, `gct-f1m.5`; `lock` records them as `content not found`), and the tool-side
-advisory [ADR-0013](decisions/0013-component-version-resolution.md) calls for on floating
-component references (`~latest`, partial versions, branches): none is emitted.
+An include whose location uses a masked variable is never requested nor locked, and is
+reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted
+2026-12-22). `check` reports a floating component reference (`~latest`, a partial version, a
+branch or an unreleased tag) with the advisory `LINT010`
+([ADR-0013](decisions/0013-component-version-resolution.md)). Not built yet:
+`lock --format json` and a hit on the components an instance bundles (`gct-f1m.4`; `lock`
+reports such a path as not resolved).
+
+Slice 4 closes with two cases that stay not checked as documented limits, not as later work
+(owner decision, 2026-12-22, bead `gct-f1m.13`):
+
+- `include-forms/rules-changes-compare-to-invalid` (`rules.changes`). GitLab rejects a
+  `compare_to` that names no commit in the project's repository. The evaluation context
+  holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
+  a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
+  model, which is a data-model change and an ADR; a valid `compare_to` would stay not
+  checked either way, because the diff is not modelled.
+- `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
+  at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
+  because the true size can come out larger than the estimate; at the limit itself it cannot
+  prove the verdict, so it does not give one. It joins the two slice 3 cases of the same
+  limit.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

@@ -130,9 +130,10 @@ The field-by-field format is specified in the `lockfile` capability of the OpenS
 - `lockfile_version` must be incremented, and a reader for the previous version kept or a
   migration given, whenever a field changes meaning.
 
-## Amendment 2026-12-18: an include built from a masked variable is never locked (pending owner confirmation)
+## Amendment 2026-12-18: an include built from a masked variable is never locked (accepted 2026-12-22, owner)
 
-The owner has not confirmed this amendment yet. It replaces an earlier one of the same day,
+The owner accepted this amendment on 2026-12-22. It covers a template named by a masked
+variable too. It replaces an earlier one of the same day,
 which wrote GitLab's `MaskSecret` form into `key`, `request` and `resolved`: three reviews
 found the value escaping that mask in forms it takes on the way (a leading slash removed, a
 component path split into project and name, the server's canonical case of a project path,
