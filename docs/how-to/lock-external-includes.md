@@ -127,9 +127,10 @@ $ gitlab-ci-tool lock --allow-network
 
 Without `--allow-network`, `lock` only prunes and re-locks templates; a request that needs
 the network is a `SRC012` error and `lock` exits 2. A run that leaves any request
-unresolved (no network, a timeout, an HTTP 429 or 5xx) keeps the lockfile and the store as they
+unresolved (no network, a timeout, an HTTP 429 or 5xx), or that a configuration error stops, keeps the lockfile and the store as they
 were, but for the entries that hold a value the context now marks `masked`: `lock` drops those
-and names them.
+and names them. With `--locked` and a stale lockfile it writes nothing, and names them in an
+error instead.
 
 A lock entry pins what a branch, `~latest` or partial version pointed to when it was
 resolved; GitLab resolves it again on every pipeline. To follow it, resolve every request

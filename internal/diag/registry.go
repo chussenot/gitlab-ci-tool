@@ -412,7 +412,7 @@ var registry = []Info{
 	{
 		Code: SRCLockStaleRefused, Name: "SRCLockStaleRefused", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Stale lockfile refused",
-		Description: "With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete.",
+		Description: "With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete. `lock --locked`, which then writes nothing, also names under this code each entry it leaves on disk that no request can match because of a masked value.",
 		Incomplete:  true,
 	},
 	{

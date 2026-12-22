@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -522,5 +523,73 @@ func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
 			t.Errorf("want %q:\n%s", want, transcript(got))
 		}
 		noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+	}
+}
+
+// TestLockMaskedValueWhenNotWriting: the two other runs that write no new
+// lockfile. A certain configuration error still drops an entry that holds a
+// value masked since, with its store object, and keeps the others; --locked
+// on a stale lockfile writes nothing, and names each such entry in an error.
+func TestLockMaskedValueWhenNotWriting(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const good = "include:\n  - remote: https://example.com/ci.yml\n  - template: Jobs/Build.gitlab-ci.yml\njob:\n  script: echo\n"
+	const left = "template [MASKED]xx.gitlab-ci.yml: no request can match this entry"
+	for _, format := range []string{"text", "json"} {
+		locked := func(t *testing.T) string {
+			dir := writeCI(t, good)
+			writeMaskedContext(t, dir, "NS", "acme-group")
+			if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+				t.Fatalf("lock:\n%s", transcript(got))
+			}
+			return dir
+		}
+		for name, ci := range map[string]string{
+			"syntax error":  "job: [\n",
+			"include error": "include: ci.txt\njob:\n  script: echo\n",
+		} {
+			t.Run(name+"/"+format, func(t *testing.T) {
+				dir := locked(t)
+				writeFiles(t, dir, map[string]string{".gitlab-ci.yml": ci})
+				before := readFile(t, filepath.Join(dir, lock.FileName))
+				if got := runIn(t, dir, "lock", "--context", "ctx.json", "--format", format); got.code != 1 || readFile(t, filepath.Join(dir, lock.FileName)) != before {
+					t.Errorf("nothing masked: want exit 1 and the lockfile untouched:\n%s", transcript(got))
+				}
+				writeMaskedContext(t, dir, "NS", "Jobs/Build")
+				got := runIn(t, dir, "lock", "--context", "ctx.json", "--format", format)
+				f, err := lock.Read(dir)
+				if got.code != 1 || err != nil || len(f.Entries) != 1 || f.Entries[0].Key != "remote https://example.com/ci.yml" {
+					t.Errorf("want exit 1 and the remote pin only: %+v, %v\n%s", f, err, transcript(got))
+				} else if objs := storeObjects(t, dir); len(objs) != 1 || "sha256:"+objs[0] != f.Entries[0].Digest {
+					t.Errorf("store: %v", objs)
+				}
+				want := "dropped an entry no request can match: template [MASKED]"
+				if format == "json" {
+					want = "\"dropped\": [\n      \"template [MASKED]"
+				}
+				if !strings.Contains(got.stdout, want) {
+					t.Errorf("want %q:\n%s", want, transcript(got))
+				}
+				noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+			})
+		}
+		t.Run("locked/"+format, func(t *testing.T) {
+			dir := locked(t)
+			before, objs := readFile(t, filepath.Join(dir, lock.FileName)), storeObjects(t, dir)
+			writeMaskedContext(t, dir, "NS", "Jobs/Build", "NEW", "other-value") // a new variable: stale
+			got := runIn(t, dir, "lock", "--locked", "--context", "ctx.json", "--format", format)
+			out := got.stdout + got.stderr
+			if got.code != 2 || !strings.Contains(out, "SRC010") || !strings.Contains(out, left) || strings.Contains(out, "https://example.com/ci.yml: no request") {
+				t.Errorf("want exit 2 and an SRC010 for the template entry only:\n%s", transcript(got))
+			}
+			if readFile(t, filepath.Join(dir, lock.FileName)) != before || !slices.Equal(storeObjects(t, dir), objs) {
+				t.Error("lock --locked wrote on a stale lockfile")
+			}
+			if l := leaks("Jobs/Build", out); l != nil {
+				t.Errorf("output holds %q:\n%s", l, transcript(got))
+			}
+			// The command the error names removes the value.
+			got = runIn(t, dir, "lock", "--context", "ctx.json", "--format", format)
+			noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+		})
 	}
 }

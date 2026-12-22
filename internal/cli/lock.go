@@ -25,11 +25,12 @@ import (
 // (the lockfile spec of add-inputs-includes-lockfile).
 //
 // Exit codes: 0 every request is locked; 1 a certain GitLab error stops
-// include expansion before every request is known (nothing is written); 2 a
-// request stays unresolved (an existing lockfile and its store are left as
-// they are, but for entries no request can match; without one, what was resolved is written), the analysis is
-// incomplete (earlier pins of requests not seen are kept), or --locked meets
-// a stale lockfile (nothing is written); 3 usage or internal error.
+// include expansion before every request is known (an existing lockfile and
+// its store are left as they are, but for entries no request can match); 2 a
+// request stays unresolved (likewise; without a lockfile, what was resolved is
+// written), the analysis is incomplete (earlier pins of requests not seen are
+// kept), or --locked meets a stale lockfile (nothing at all is written: an
+// error names each entry no request can match); 3 usage or internal error.
 func runLock(inv *invocation) (int, error) {
 	fs := newFlagSet("lock")
 	c := &config{cmd: "lock"}
@@ -100,6 +101,25 @@ func runLock(inv *invocation) (int, error) {
 		fmt.Fprintf(inv.stdout, "%s: %s\n", lock.FileName, summary)
 		return code, nil
 	}
+	// keepOld is the outcome of a run that must not cost an existing pin: the
+	// lockfile and store stay, but for the entries no request can match
+	// (dropMasked), which are no pins and may hold a masked value.
+	keepOld := func(code int, why string) (int, error) {
+		if len(dropped) == 0 {
+			if s.lockFile != nil {
+				why += "; the existing entries and store objects are kept"
+			}
+			return report(code, s.lockFile, false, "not written: "+why)
+		}
+		f := *sess.Old
+		f.Tool, f.GeneratedAt = version(inv), now().UTC().Format(time.RFC3339)
+		kept := inv.secrets.scrubLock(&f)
+		written, err := lock.Write(c.dir, kept, s.lockFile, nil)
+		if err != nil {
+			return 0, failf("writing %s: %v", lock.FileName, err)
+		}
+		return report(code, kept, written, why+"; the other entries and store objects are kept")
+	}
 	// --locked: a stale lockfile or template entry is an error, as for
 	// check; lock writes nothing rather than resolve it again.
 	refused := ""
@@ -123,6 +143,10 @@ func runLock(inv *invocation) (int, error) {
 	if refused != "" {
 		s.res.Diags.Add(diag.New(diag.SRCLockStaleRefused, prov.Path{}, nil).WithStage(prov.StageIncluded).
 			WithMessagef("%s; run gitlab-ci-tool lock without --locked to resolve it again", refused))
+		for _, k := range dropped {
+			s.res.Diags.Add(diag.New(diag.SRCLockStaleRefused, prov.Path{}, nil).WithStage(prov.StageIncluded).
+				WithMessagef("%s: no request can match this entry, which may hold a masked value, and --locked leaves it and its store object on disk; run gitlab-ci-tool lock without --locked to remove them", k))
+		}
 		return report(diag.ExitIncomplete, s.lockFile, false, "not written: stale under --locked")
 	}
 	certain, incomplete := false, false
@@ -136,24 +160,13 @@ func runLock(inv *invocation) (int, error) {
 	// A recorded failure outcome is itself a certain GitLab error, and is
 	// what lock is for: it only stops lock when no entry explains it.
 	if certain && sess.Failures() == 0 {
-		return report(diag.ExitInvalid, s.lockFile, false, "not written: the configuration has an error")
+		return keepOld(diag.ExitInvalid, "the configuration has an error")
 	}
 	// A request that could not be resolved again (no network, a transport
 	// error) must not cost an existing pin: prune only after a run that
-	// resolved every request. An entry no request can match (dropMasked) is no
-	// pin, and may hold a masked value: it goes, and nothing else does.
+	// resolved every request.
 	if n := sess.Unresolved(); n > 0 && s.lockFile != nil {
-		if len(dropped) > 0 {
-			f := *sess.Old
-			f.Tool, f.GeneratedAt = version(inv), now().UTC().Format(time.RFC3339)
-			kept := inv.secrets.scrubLock(&f)
-			written, err := lock.Write(c.dir, kept, s.lockFile, nil)
-			if err != nil {
-				return 0, failf("writing %s: %v", lock.FileName, err)
-			}
-			return report(diag.ExitIncomplete, kept, written, fmt.Sprintf("%d requests could not be resolved; the other entries and store objects are kept", n))
-		}
-		return report(diag.ExitIncomplete, s.lockFile, false, fmt.Sprintf("not written: %d requests could not be resolved; the existing entries and store objects are kept", n))
+		return keepOld(diag.ExitIncomplete, fmt.Sprintf("%d requests could not be resolved", n))
 	}
 	code := diag.ExitValid
 	if incomplete || sess.Unresolved() > 0 {

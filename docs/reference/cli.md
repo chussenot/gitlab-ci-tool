@@ -43,7 +43,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
-| `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again |
+| `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 
 Standard output carries only the result. In text mode the diagnostics of every command
@@ -94,11 +94,11 @@ $ gitlab-ci-tool check --format gitlab
 | 3 | Usage error (the usage is printed on standard error), a missing entry file, a path or job that does not exist, a lockfile that does not parse or has another `lockfile_version`, a command or format not implemented in this slice, or an internal error |
 
 `lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
-expansion before every request is known (it writes nothing), 2 when a request stays
-unresolved (with an existing lockfile it keeps the lockfile and the store as they are, but
-for the entries that no request can match because of a masked value [below](#lock); without
-one it writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
-not see), or when `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
+expansion before every request is known (it keeps an existing lockfile and its store as they
+are, but for the entries that no request can match because of a masked value
+[below](#lock)), 2 when a request stays unresolved (likewise; without a lockfile it writes
+what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
+not see), or when `--locked` meets a stale lockfile (it writes nothing at all), and 3 as above.
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
 or not they differ; whether they differ is in its output.
@@ -173,8 +173,10 @@ GitLab, another `--context`), drops the entries and objects no request uses, and
 the lockfile only when its content, timestamps excluded, changed. It also drops, and names,
 an entry that no request can match, with its store object: one that holds a value the context
 now marks `masked`, or one whose key holds `[MASKED]`, which an earlier build wrote. It does
-so even in a run that keeps the other entries because it is incomplete or a request stays
-unresolved. A redirect to another
+so even in a run that keeps the other entries because it is incomplete, a request stays
+unresolved or the configuration has an error. Only `--locked` on a stale lockfile leaves
+such an entry on disk: it names each one in a `SRC010` error and exits 2; run `lock` without
+`--locked` to remove them. A redirect to another
 host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it
