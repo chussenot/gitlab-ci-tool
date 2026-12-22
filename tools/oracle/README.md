@@ -31,4 +31,5 @@ Setup, recording, the stubs and their limits:
 | `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |
 | `tier2`, `lib/tier2.rb` | Tier 2: the corpus through a real GitLab EE container's CI Lint API, compared with the recordings (how-to, "Calibrate against a real GitLab") |
 | `test/tier2_test.rb` | Unit tests of its comparison: `ruby tools/oracle/test/tier2_test.rb` |
+| `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs all three |
 | `Dockerfile` | The same, pinned, as a container |
