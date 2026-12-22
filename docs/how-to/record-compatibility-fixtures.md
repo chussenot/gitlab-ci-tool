@@ -299,8 +299,9 @@ and sends each case to `POST /projects/:id/ci/lint`. Only Ruby's standard librar
 and a free port are needed.
 
 ```sh
-tools/oracle/tier2 run                  # up, compare, down; about 10 minutes
+tools/oracle/tier2 run                  # up, compare, calibrate, down; about 12 minutes
 tools/oracle/tier2 up                   # or keep the container: up, compare [--filter SUBSTR] [--limit N], down
+tools/oracle/tier2 calibrate            # the dry_run cases, on a container that is up: see below
 ruby tools/oracle/test/tier2_test.rb    # the comparison's own tests: no Docker
 ```
 
@@ -329,7 +330,7 @@ the cases each applied to. Anything else is unexplained.
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
-| `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. Not compared yet |
+| `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. `calibrate` compares it ([below](#calibrate-the-pipeline-creation-cases)) |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml`, and `external.yaml`, are not applied to the instance: not compared |
 | `skip-undefined-error` | The recording is pipeline creation's catch-all error (`Undefined error (…)`); the CI Lint API answers HTTP 500 there: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
@@ -347,6 +348,61 @@ No licence is installed, as in tier 1, and a fresh instance has the same flag de
 neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
 is fixed in the harness; never a silent tolerance. The tier-3 sentinel (gitlab.com) is not
 built yet: what it needs is in ADR-0008, "Access".
+
+### Calibrate the pipeline creation cases
+
+`mode: dry_run` recordings come from small stand-ins for GitLab's models, and a stand-in can be
+wrong without failing. `tools/oracle/tier2 calibrate` asks a real GitLab the same questions:
+
+```sh
+tools/oracle/tier2 calibrate                          # every dry_run case; about a minute and a half
+tools/oracle/tier2 calibrate --filter variables/      # some of them
+tools/oracle/tier2 calibrate --cases DIR --out DIR    # cases of your own, recorded first
+```
+
+It needs `git`, and the container running; not `tier2 up`'s token or project, so it also works on
+a container that other work uses (`--name`, default `gct-tier2`). It builds each case's
+`context.json` as a project of its own in the private group `gctcal`: a Git history in which the
+previous commit and the compared refs differ from the head by the paths the context names,
+variables, protected refs, and a schedule, trigger, merge request or cluster. The history is
+restored from a bundle, as an import does, so no push event and no pipeline is made. Then it calls
+`Ci::CreatePipelineService` with `dry_run`, an internal interface of GitLab (accepted in
+[ADR-0008](../explanation/decisions/0008-oracle-strategy.md)), all in one `gitlab-rails runner`.
+
+Compared, exactly and in order: the outcome, the messages, and each job's name, stage, `when`,
+`allow_failure` and `failure_reason`. The last lines are each difference (`different:`), each case
+that could not be asked because of an error (`failed:`), each case left out (`not buildable:`, with
+the reason) and the count. They are also in `calibration.txt` in the output directory. A difference
+or a failure exits 1. There is no list of explained differences: a difference is a wrong stand-in
+(`lib/dry_run.rb`), or a fact that the context does not say.
+
+Nothing outside the group changes: the questions are asked in a read-only database session. What
+belongs to the whole instance is given to the runner's own process only:
+
+- **Instance variables** are rows in memory. Which of them a job sees, and their precedence, are
+  GitLab's code; reading them from the database is not exercised.
+- **Feature flags**: a case's `feature_flags`, and `certificate_based_clusters` for
+  `kubernetes_active: true`, without which GitLab ignores every cluster.
+
+What it cannot be asked, or answers differently for a reason that is not a stand-in:
+
+- A case with `external.yaml` (the recorder fakes what is outside the repository), with `settings`,
+  or whose files name the recorder's own project path or commit is listed as not buildable.
+- Merged results pipelines and the environment scope of a group variable need a licence. The
+  recorder refuses them, so no such case exists.
+- `GITLAB_USER_EMAIL` is the address of the instance's `root`, which GitLab generates; the
+  recorder's is `admin@example.com`.
+- A case with group variables gets a subgroup, so that no other case sees them. There,
+  `CI_PROJECT_ROOT_NAMESPACE` is not `CI_PROJECT_NAMESPACE`.
+
+The group stays, and a second run reuses it: a changed case gets a new project, an unchanged one
+keeps its own. Remove it when you are done, and after a change to
+`tools/oracle/lib/tier2_dry_run_service.rb`, which builds it:
+
+```sh
+docker exec gct-tier2 gitlab-rails runner \
+  'Groups::DestroyService.new(Group.find_by_full_path("gctcal"), User.find_by_username("root")).execute'
+```
 
 ## Mine cases from GitLab's specs
 

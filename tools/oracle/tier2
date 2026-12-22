@@ -6,8 +6,11 @@
 #
 #   tier2 up        start the container, wait until ready, create a root token and a project
 #   tier2 compare   lint every case, compare, report (exit 1 on an unexplained difference)
+#   tier2 calibrate ask GitLab's pipeline creation service about every recorded `dry_run` case,
+#                   compare, report (exit 1 on a difference). Needs only a running container:
+#                   its state goes in the group gctcal, and stays
 #   tier2 down      remove the container
-#   tier2 run       up, compare, down
+#   tier2 run       up, compare, calibrate, down
 #
 # Options: --image REF --name NAME --port N --state DIR --out DIR --cases DIR --filter SUBSTR
 #          --limit N --ready-timeout SECS
@@ -24,6 +27,7 @@ require 'optparse'
 require 'securerandom'
 require 'time'
 require_relative 'lib/tier2'
+require_relative 'lib/tier2_dry_run'
 
 ROOT = File.expand_path('../..', __dir__)
 # gitlab/gitlab-ee:19.7.0-ee.0, the image of the pinned tag v19.7.0-ee. Re-pin with it.
@@ -44,6 +48,8 @@ OMNIBUS_CONFIG = <<~RUBY.lines.map(&:strip).join('; ')
   postgresql['shared_buffers'] = '256MB'
   postgresql['max_connections'] = 100
 RUBY
+# The group `calibrate` builds its projects in.
+CALIBRATION_GROUP = 'gctcal'
 
 $stdout.sync = true
 Fail = Class.new(StandardError)
@@ -196,15 +202,19 @@ ensure
   api.call(:put, '/application/settings', saved) if saved
 end
 
+def case_paths(opts)
+  paths = Dir.glob(File.join(opts[:cases], '**/*.txtar')).sort
+  paths = paths.select { |p| p.include?(opts[:filter]) } if opts[:filter]
+  opts[:limit] ? paths.first(opts[:limit]) : paths
+end
+
 def compare(opts)
   token = File.read(token_file(opts)).strip
   pid = File.read(project_file(opts)).strip
   api = Api.new(opts[:port], token)
   FileUtils.mkdir_p(opts[:out])
 
-  paths = Dir.glob(File.join(opts[:cases], '**/*.txtar')).sort
-  paths = paths.select { |p| p.include?(opts[:filter]) } if opts[:filter]
-  paths = paths.first(opts[:limit]) if opts[:limit]
+  paths = case_paths(opts)
   tree = repo_tree(api, pid) # what the project's head holds now (contents unknown: first write updates)
 
   diffs = []
@@ -233,6 +243,56 @@ def compare(opts)
 
   report(opts, paths.size, compared, diffs, explained, skipped)
   diffs.empty?
+end
+
+# --- calibrate ----------------------------------------------------------------------
+
+# One runner for all cases: it takes more than a minute to boot.
+def ask_service(opts, plans)
+  script = "GROUP = '#{CALIBRATION_GROUP}'\nPLANS_BASE64 = '#{[JSON.generate(plans)].pack('m0')}'\n" +
+           File.read(File.join(__dir__, 'lib/tier2_dry_run_service.rb'))
+  out, status = Open3.capture2e('docker', 'exec', '-i', opts[:name], 'gitlab-rails', 'runner', '-', stdin_data: script)
+  line = out.lines.find { |l| l.start_with?('RESULT ') }
+  raise Fail, "gitlab-rails runner exited #{status.exitstatus}: #{out.lines.last(8).join}" unless status.success? && line
+
+  JSON.parse(line.delete_prefix('RESULT ').unpack1('m'))
+end
+
+def calibrate(opts)
+  FileUtils.mkdir_p(opts[:out])
+  cases = case_paths(opts).map { |path| Tier2.load_case(path, opts[:cases]) }.select { |k| k.mode == 'dry_run' }
+  raise Fail, 'no dry_run case' if cases.empty?
+
+  plans = {}
+  not_buildable = {}
+  failed = {}
+  cases.each do |kase|
+    plans[kase.name] = Tier2DryRun.plan(kase)
+  rescue Tier2DryRun::NotBuildable => e
+    not_buildable[kase.name] = e.message
+  rescue OracleContext::Refused => e
+    failed[kase.name] = "context.json: #{e.message}"
+  end
+  answers = plans.empty? ? {} : ask_service(opts, plans)
+  plans.each_key { |name| answers.fetch(name)['failed']&.then { |why| failed[name] = why } }
+  answered = cases.select { |k| plans.key?(k.name) && !failed.key?(k.name) }
+  diffs = answered.flat_map { |k| Tier2DryRun.compare(k, answers[k.name]) }
+  report_calibration(opts, cases.size, answered.size, diffs, not_buildable, failed)
+  diffs.empty? && failed.empty?
+end
+
+def report_calibration(opts, total, compared, diffs, not_buildable, failed)
+  different = diffs.map(&:case_name).uniq.size
+  line = "tier 2, pipeline creation: #{total} dry_run cases, #{compared} compared, #{compared - different} equal, " \
+         "#{different} different, #{not_buildable.size} not buildable, #{failed.size} failed"
+  details = diffs.map { |d| "different: #{d.case_name}: #{d.field}: recorded=#{JSON.generate(d.tier1)} service=#{JSON.generate(d.tier2)}" } +
+            failed.map { |name, why| "failed: #{name}: #{why}" } +
+            not_buildable.map { |name, why| "not buildable: #{name}: #{why}" }
+  puts details, line
+  File.write(File.join(opts[:out], 'calibration.txt'), "#{[line, *details].join("\n")}\n")
+  File.write(ENV['GITHUB_STEP_SUMMARY'], "### Pipeline creation\n\n#{[line, *details].map { |l| "- #{l}\n" }.join}", mode: 'a') if ENV['GITHUB_STEP_SUMMARY']
+  level = diffs.empty? && failed.empty? ? 'notice' : 'error'
+  puts "::#{level} title=tier 2, pipeline creation::#{Tier2.escape([line, *details.first(5).map { |d| Tier2.short(d, 300) }].join("\n"))}"
 end
 
 def report(opts, total, compared, diffs, explained, skipped)
@@ -264,14 +324,15 @@ begin
   when 'up' then up(opts)
   when 'down' then down(opts)
   when 'compare' then exit(compare(opts) ? 0 : 1)
+  when 'calibrate' then exit(calibrate(opts) ? 0 : 1)
   when 'run'
     begin
       up(opts)
-      exit(compare(opts) ? 0 : 1)
+      exit([compare(opts), calibrate(opts)].all? ? 0 : 1)
     ensure
       down(opts)
     end
-  else abort 'usage: tier2 (up | compare | down | run) [options]'
+  else abort 'usage: tier2 (up | compare | calibrate | down | run) [options]'
   end
 rescue Fail => e
   puts "::error title=tier 2 infrastructure::#{Tier2.escape(e.message)}"
