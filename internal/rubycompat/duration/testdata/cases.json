@@ -1413,6 +1413,49 @@
       }
     },
     {
+      "input": "999999999999999.0 s",
+      "result": {
+        "int": "999999999999999"
+      }
+    },
+    {
+      "input": "1000000000000000.0 s",
+      "result": {
+        "int": "1000000000000000"
+      }
+    },
+    {
+      "input": "1234567890123456.8 s",
+      "result": {
+        "float": "1234567890123456.8"
+      }
+    },
+    {
+      "input": "1234567890123456.0 s",
+      "result": {
+        "int": "1234567890123456"
+      }
+    },
+    {
+      "input": "10000000000000000.0 s",
+      "result": {
+        "int": "10000000000000000"
+      }
+    },
+    {
+      "input": "999999999999999 and 1/1 seconds",
+      "error": {
+        "class": "ChronicDuration::DurationParseError",
+        "message": "An invalid word \"e+\" was used in the string to be parsed."
+      }
+    },
+    {
+      "input": "1234567890123456 and 3/4 seconds",
+      "result": {
+        "float": "1234567890123456.8"
+      }
+    },
+    {
       "input": "",
       "result": {
         "nil": true

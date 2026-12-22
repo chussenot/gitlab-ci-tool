@@ -1,8 +1,8 @@
 // Package rstr reproduces Ruby 3.4's #inspect for Strings and Symbols, byte for
 // byte: rb_str_inspect, the binary (ASCII-8BIT) form, Symbol#inspect and the
-// way Hash#inspect writes a Symbol key. It is the part of rubycompat/inspect
-// that needs no tree, so that internal/tree can render Ruby values exactly
-// without importing a package that imports it.
+// way Hash#inspect writes a Symbol key; and Float#to_s. It is the part of
+// rubycompat/inspect that needs no tree, so that internal/tree can render Ruby
+// values exactly without importing a package that imports it.
 //
 // It assumes Encoding.default_external is UTF-8, as on a GitLab server. The
 // printable-character test uses Go's unicode tables; it was checked against

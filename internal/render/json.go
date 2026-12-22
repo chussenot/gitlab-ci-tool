@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -76,7 +77,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		case math.IsInf(f, -1):
 			sb.WriteString(`{"$float": "-inf"}`)
 		default:
-			sb.WriteString(rubyFloat(f))
+			sb.WriteString(rstr.Float(f))
 		}
 	case tree.KindSym:
 		s, _ := n.Sym()
