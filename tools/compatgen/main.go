@@ -30,7 +30,8 @@ const (
 	endMarker   = "<!-- END GENERATED: compat-matrix -->"
 )
 
-type feature struct{ id, title, planned string }
+// capped, when set, says why the feature is never better than Partial.
+type feature struct{ id, title, planned, capped string }
 
 type group struct {
 	heading  string
@@ -38,7 +39,8 @@ type group struct {
 }
 
 // parseCatalogue reads features.txt: "## heading" opens a group, other lines
-// are "id | title | planned".
+// are "id | title | planned", with an optional
+// "| never complete: why".
 func parseCatalogue(text string) ([]group, error) {
 	var groups []group
 	seen := map[string]bool{}
@@ -54,10 +56,15 @@ func parseCatalogue(text string) ([]group, error) {
 				return nil, fmt.Errorf("features.txt:%d: feature before the first ## heading", n)
 			}
 			parts := strings.Split(line, " | ")
-			if len(parts) != 3 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" || strings.TrimSpace(parts[2]) == "" {
+			capped, ok := "", true
+			if len(parts) == 4 {
+				capped, ok = strings.CutPrefix(strings.TrimSpace(parts[3]), "never complete: ")
+				parts = parts[:3]
+			}
+			if !ok || len(parts) != 3 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" || strings.TrimSpace(parts[2]) == "" {
 				return nil, fmt.Errorf("features.txt:%d: want \"id | title | planned\", got %q", n, line)
 			}
-			f := feature{strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]), strings.TrimSpace(parts[2])}
+			f := feature{strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]), strings.TrimSpace(parts[2]), capped}
 			if seen[f.id] {
 				return nil, fmt.Errorf("features.txt:%d: duplicate feature id %q", n, f.id)
 			}
@@ -167,6 +174,19 @@ func status(cases []caseResult) string {
 	return "Partial (" + strings.Join(notes, "; ") + ")"
 }
 
+// capStatus keeps a feature that no recording can show whole at Partial.
+func capStatus(s, why string) string {
+	switch {
+	case why == "":
+		return s
+	case s == "Implemented":
+		return "Partial (every case passes; " + why + ")"
+	case strings.HasPrefix(s, "Partial ("):
+		return strings.TrimSuffix(s, ")") + "; " + why + ")"
+	}
+	return "Partial (" + why + ")"
+}
+
 // render produces the text between the markers.
 func render(groups []group, cases []caseResult) (string, error) {
 	known := map[string]bool{}
@@ -195,7 +215,7 @@ func render(groups []group, cases []caseResult) (string, error) {
 		var b strings.Builder
 		fmt.Fprintf(&b, "### %s\n\n| Feature id | Feature | Status | Planned |\n|---|---|---|---|\n", g.heading)
 		for _, f := range g.features {
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", f.id, f.title, status(byFeature[f.id]), f.planned)
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", f.id, f.title, capStatus(status(byFeature[f.id]), f.capped), f.planned)
 		}
 		parts = append(parts, b.String())
 	}

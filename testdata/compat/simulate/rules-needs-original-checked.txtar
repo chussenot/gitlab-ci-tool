@@ -1,6 +1,6 @@
 The matching rule replaces a need on a dropped job by one on a created job: GitLab still reports the need the job itself names.
 area: simulate
-features: [simulate]
+features: [simulate, needs.pruning]
 source: hand-written
 -- case.yaml --
 mode: dry_run

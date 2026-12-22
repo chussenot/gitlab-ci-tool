@@ -23,9 +23,9 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 3. Record the simulation fixtures (gct-g29)
 
-- [ ] 3.1 Record the fixtures the specs name under `rules/`, `workflow-rules/`, `only-except/`, `variables/` and `simulate/`, each with its context file; verify each names feature ids and a source
-- [ ] 3.2 Add the feature ids missing from `tools/compatgen/features.txt` (needs pruning) and the coverage test; verify each simulation feature id has cases in at least two contexts with different answers
-- [ ] 3.3 List the scenarios the oracle cannot record; verify each has a golden instead and its spec scenario says so
+- [x] 3.1 Record the fixtures the specs name under `rules/`, `workflow-rules/`, `only-except/`, `variables/` and `simulate/`, each with its context file; verify each names feature ids and a source
+- [x] 3.2 Add the feature ids missing from `tools/compatgen/features.txt` (needs pruning) and the coverage test; verify each simulation feature id has cases in at least two contexts with different answers
+- [x] 3.3 List the scenarios the oracle cannot record; verify each has a golden instead and its spec scenario says so
 
 ## 4. Complete evalctx and the --context file (gct-0uw)
 
@@ -47,11 +47,11 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 7. Complete rules: job rules, only/except, workflow:rules (gct-q5k)
 
-- [ ] 7.1 Evaluate job `rules` with all clauses and attributes, the undecided and failed outcomes included; verify the `job-rules` scenarios
-- [ ] 7.2 Evaluate `changes:compare_to` from the context, and the `regexp` subset of design D8 for `include:rules` too; verify a table test of the subset recorded from Ruby, and `TOOL` for each excluded construct
-- [ ] 7.3 Port the four policies and the default `only`; verify the `only-except` scenarios
-- [ ] 7.4 Evaluate `workflow:rules` in its own context; verify the `workflow-rules` scenarios
-- [ ] 7.5 Verify that every decision names the rule, the clause and the values read, by a test over every simulation fixture
+- [x] 7.1 Evaluate job `rules` with all clauses and attributes, the undecided and failed outcomes included; verify the `job-rules` scenarios
+- [x] 7.2 Evaluate `changes:compare_to` from the context, and the `regexp` subset of design D8 for `include:rules` too; verify a table test of the subset recorded from Ruby, and `TOOL` for each excluded construct
+- [x] 7.3 Port the four policies and the default `only`; verify the `only-except` scenarios
+- [x] 7.4 Evaluate `workflow:rules` in its own context; verify the `workflow-rules` scenarios
+- [x] 7.5 Verify that every decision names the rule, the clause and the values read, by a test over every simulation fixture
 
 ## 8. Implement simulate and its command (gct-dqc)
 

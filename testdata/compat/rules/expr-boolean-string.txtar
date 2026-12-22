@@ -1,0 +1,302 @@
+A boolean is compared with a string by its text.
+area: rules
+features: [simulate, expr]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "variables": [{"key": "A", "value": "true", "origin": "project"}, {"key": "B", "value": "1", "origin": "project"}]}
+-- .gitlab-ci.yml --
+is-true: {script: x, rules: [{if: '$A == true'}]}
+not-false: {script: x, rules: [{if: '$A != false'}]}
+one: {script: x, rules: [{if: '$B == true'}]}
+always: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T20:52:33Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "is-true": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$A == true"
+        }
+      ]
+    },
+    "not-false": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$A != false"
+        }
+      ]
+    },
+    "one": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$B == true"
+        }
+      ]
+    },
+    "always": {
+      "script": "x"
+    }
+  },
+  "merged_yaml": "---\nis-true:\n  script: x\n  rules:\n  - if: \"$A == true\"\nnot-false:\n  script: x\n  rules:\n  - if: \"$A != false\"\none:\n  script: x\n  rules:\n  - if: \"$B == true\"\nalways:\n  script: x\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "is-true",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A == true"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "not-false",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A != false"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "one",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$B == true"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "always",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "is-true": {
+        "name": {
+          "$sym": "is-true"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A == true"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "not-false": {
+        "name": {
+          "$sym": "not-false"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A != false"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "one": {
+        "name": {
+          "$sym": "one"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$B == true"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "always": {
+        "name": {
+          "$sym": "always"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "is-true",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "not-false",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "always",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

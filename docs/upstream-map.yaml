@@ -244,13 +244,28 @@ entries:
       - path: lib/gitlab/ci/config/external/file/project.rb
         lines: 14-27
   - go: internal/rules/rules.go
-    note: "include:rules evaluation: if, changes and exists; changes:compare_to read from the context's diffs; regexp globs, exists:project and globs reading variables that refer to others give TOOL"
+    note: "include:rules, workflow:rules and job rules: the rule that matches and, for a job, the attributes it sets; the needs of a job, a job that fails to parse its rules and the messages of the pipeline are the caller's"
     upstream:
       - path: lib/gitlab/ci/config/external/rules.rb
+      - path: lib/gitlab/ci/build/rules.rb
       - path: lib/gitlab/ci/build/rules/rule.rb
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
+  - go: internal/rules/clauses.go
+    note: "changes:compare_to read from the context's diffs; a null compare_to, exists:project and a regexp outside internal/rubycompat/onigmo give TOOL"
+    upstream:
       - path: lib/gitlab/ci/build/rules/rule/clause/if.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb
+  - go: internal/rules/policy.go
+    note: "only and except; ActiveSupport's pluralize is written out for the pipeline sources the context takes; a null kubernetes policy, on which GitLab crashes, gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/build/policy.rb
+      - path: lib/gitlab/ci/build/policy/refs.rb
+      - path: lib/gitlab/ci/build/policy/variables.rb
+      - path: lib/gitlab/ci/build/policy/changes.rb
+      - path: lib/gitlab/ci/build/policy/kubernetes.rb
   - go: internal/include/merge.go
     note: deep_merge! order and include deletion, with provenance.
     upstream:
@@ -305,6 +320,11 @@ entries:
         lines: 66-70
       - path: lib/gitlab/ci/build/policy/changes.rb
         lines: 15-19
+  - go: internal/rubycompat/onigmo
+    note: "the subset of Ruby's regular expressions (Onigmo, not in the checkout) that Go's regexp reads alike; the files are GitLab's callers, with their limits of time. Recorded from Ruby 3.3.14 and 3.4.13 by internal/rubycompat/onigmo/testdata/probe.rb; what is outside the subset, or could take GitLab's limit of time, is not answered"
+    upstream:
+      - path: lib/gitlab/ci/build/rules/rule/clause.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb
   - go: internal/rubycompat/duration
     note: "the gems gitlab_chronic_duration 0.13.0 and numerizer 0.2.0 are not in the checkout (GitLab's Gemfile.lock pins them); the files are GitLab's configuration of the gem and its CI-side caller. Parse is exact; Output only for the default-options call of entry/timeout.rb"
     upstream:
@@ -345,6 +365,11 @@ entries:
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/variables/collection/sort.rb
       - path: lib/gitlab/ci/variables/collection/item.rb
+  - go: internal/vars/yaml.go
+    note: "transform_to_array on the variables of a composed configuration, and what a seed reads of the build attributes for its variables"
+    upstream:
+      - path: lib/gitlab/ci/variables/helpers.rb
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
   - go: internal/vars/builder.go
     note: "scoped_variables_for_pipeline_seed, the workflow context and yaml_variables inheritance; only_workload_variables, EE and runner variables are not ported"
     upstream:

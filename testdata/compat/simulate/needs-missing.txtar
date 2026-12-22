@@ -1,6 +1,6 @@
 A job needs one its rules dropped: seeding fails and no pipeline is created.
 area: simulate
-features: [simulate]
+features: [simulate, needs.pruning]
 source: hand-written
 -- case.yaml --
 mode: dry_run

@@ -207,6 +207,16 @@ variables are set, empty or absent, one job per name. `TestPredefinedVariablesIn
 answer from the tool wherever the context decides it. So a name added to the table is added to
 the nine cases, and recorded.
 
+Each simulation feature of `tools/compatgen/features.txt` needs a pair of cases: the same
+repository files in two contexts for which GitLab answers differently
+(`TestSimulationFeaturesHaveTwoContexts`, `internal/compat`).
+
+The table leaves these contexts unrecordable, so what they decide is tested by goldens or unit
+tests only: a merged results pipeline and the `environment_scope` of a group variable (both
+need a licence); another project path or instance URL (so a nested group, a port, a relative
+root, and capitals, `_` or `.` in the path slugs); a push to a branch with an open merge
+request.
+
 ### What may be read and committed from `ee/`
 
 GitLab's `ee/` directory is under the EE licence (decision gct-czm: excluded;

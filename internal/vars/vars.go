@@ -9,7 +9,7 @@
 // of every output. What include locations and include:rules read is
 // evalctx's IncludeVariables.
 //
-// It is layer L1: it imports prov and evalctx (L0), never rules.
+// It is layer L1: it imports prov, tree and evalctx (L0), never rules.
 package vars
 
 import (

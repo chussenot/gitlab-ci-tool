@@ -1,6 +1,6 @@
 Each `when` a job of a created pipeline can have, from the job or from its rule, with its allow_failure.
 area: simulate
-features: [simulate]
+features: [simulate, rules.job]
 source: hand-written
 -- case.yaml --
 mode: dry_run

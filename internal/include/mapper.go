@@ -392,10 +392,8 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		if len(res.Errors) > 0 || len(res.Tools) > 0 {
 			continue
 		}
-		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.Facts.ChangedPaths, Unset: p.noteUnset}
+		rctx := rules.Context{Facts: *p.opts.Facts, Variables: lvl.vars, Unset: p.noteUnset}
 		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
-		// CI Lint evaluates compare_to too, at the commit it reads.
-		rctx.Diff = p.opts.Facts.Diff
 		switch {
 		case lvl.project != "":
 			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }
@@ -404,30 +402,30 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		case !lvl.noProject:
 			rctx.Files = p.listFiles
 		}
-		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
+		// CI Lint evaluates compare_to too, at the commit it reads.
+		decided := rules.Include(l.path, res.Value(), rctx)
 		var u *rules.UnsupportedError
 		var undecided *rules.UndecidedError
 		var invalid *rules.ParseError
 		switch {
-		case errors.As(err, &undecided):
+		case errors.As(decided.Err, &undecided):
 			p.undecided(l, lvl, undecided.Fact, spanPtr(undecided.At.Span()))
 			continue
-		case errors.As(err, &invalid):
+		case errors.As(decided.Err, &invalid):
 			// External::Rules#evaluate: InvalidIncludeRulesError.
 			p.add(diag.New(diag.INCRulesParse, l.path.Key("rules"), spanPtr(invalid.At.Span())).
 				WithStage(prov.StageIncluded).WithGitLab("include:" + invalid.Message).
 				WithMessage("include:" + invalid.Message).WithRelated(chainRelated(lvl.chain)...))
 			continue
-		case errors.As(err, &u):
+		case errors.As(decided.Err, &u):
 			d := diag.Unsupported(u.Feature, prov.StageIncluded, l.path, spanPtr(u.At.Span())).
 				WithMessage(u.What + " is not evaluated: the include is neither kept nor dropped")
 			p.add(d)
 			continue
-		case err != nil:
-			panic(err) // rules returns only its three errors
-		case rules.Pass(idx, when):
+		case decided.Decision.Outcome == prov.OutcomeIncluded:
 			out = append(out, l)
 		default:
+			idx, _ := decided.Decision.MatchedRule()
 			p.leftEdge(l, idx, lvl, EdgeSkipped)
 		}
 	}
