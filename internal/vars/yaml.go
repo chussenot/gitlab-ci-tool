@@ -17,8 +17,9 @@ func FromYAML(n *tree.Node, source string) []Variable {
 		return nil
 	}
 	var out []Variable
-	add := func(name string, value, raw *tree.Node) {
-		v := Variable{Key: name, Source: source}
+	// data is the value itself, or the Hash that holds it.
+	add := func(name string, data, value, raw *tree.Node) {
+		v := Variable{Key: name, Source: source, Origin: data.Derivation()}
 		if value != nil {
 			text := tree.TextOf(value, false) // the entries made it a String
 			v.Value, v.Origin = text.String(), value.Derivation()
@@ -36,14 +37,14 @@ func FromYAML(n *tree.Node, source string) []Variable {
 	case tree.KindMap:
 		for k, data := range n.Map().All() {
 			if data.Kind() != tree.KindMap {
-				add(tree.KeyString(k), data, nil)
+				add(tree.KeyString(k), data, data, nil)
 				continue
 			}
-			add(tree.KeyString(k), get(data, "value"), get(data, "raw"))
+			add(tree.KeyString(k), data, get(data, "value"), get(data, "raw"))
 		}
 	case tree.KindSeq:
 		for _, data := range n.ItemSlice() {
-			add(tree.KeyString(get(data, "key")), get(data, "value"), get(data, "raw"))
+			add(tree.KeyString(get(data, "key")), data, get(data, "value"), get(data, "raw"))
 		}
 	}
 	return out

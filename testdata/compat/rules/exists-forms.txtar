@@ -1,0 +1,1192 @@
+The forms of an `exists` pattern: a file, a directory, an extension, the files of the root alone, any depth, a regexp.
+area: rules
+features: [simulate, rules.exists, rules.regexp]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+file: {script: x, rules: [{exists: [src/a.rb]}]}
+directory: {script: x, rules: [{exists: [src/]}]}
+directory-without-slash: {script: x, rules: [{exists: [src]}]}
+part-of-directory: {script: x, rules: [{exists: [sr/]}]}
+extension: {script: x, rules: [{exists: ["**/*.rb"]}]}
+extension-alone: {script: x, rules: [{exists: [.rb]}]}
+extension-alone-with-directory: {script: x, rules: [{exists: [.rb, no/file]}]}
+root-glob: {script: x, rules: [{exists: ["*file"]}]}
+root-glob-of-deeper-file: {script: x, rules: [{exists: ["*.rb"]}]}
+root-braces: {script: x, rules: [{exists: ["{Makefile,Dockerfile}"]}]}
+one-level: {script: x, rules: [{exists: ["*/*.rb"]}]}
+one-level-of-deeper-file: {script: x, rules: [{exists: ["*/*.md"]}]}
+any-depth: {script: x, rules: [{exists: ["**/index.md"]}]}
+hidden: {script: x, rules: [{exists: ["*lint*"]}]}
+regexp: {script: x, rules: [{exists: {regexp: '(^|/)index\.md$'}}]}
+regexp-no-match: {script: x, rules: [{exists: {regexp: '^index'}}]}
+second-pattern: {script: x, rules: [{exists: [Makefile, "docs/**/*"]}]}
+-- Dockerfile --
+FROM scratch
+-- src/a.rb --
+1
+-- docs/en/index.md --
+# Index
+-- .lint.yml --
+a: 1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T21:21:05Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "file": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "src/a.rb"
+          ]
+        }
+      ]
+    },
+    "directory": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "src/"
+          ]
+        }
+      ]
+    },
+    "directory-without-slash": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "src"
+          ]
+        }
+      ]
+    },
+    "part-of-directory": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "sr/"
+          ]
+        }
+      ]
+    },
+    "extension": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "**/*.rb"
+          ]
+        }
+      ]
+    },
+    "extension-alone": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            ".rb"
+          ]
+        }
+      ]
+    },
+    "extension-alone-with-directory": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            ".rb",
+            "no/file"
+          ]
+        }
+      ]
+    },
+    "root-glob": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "*file"
+          ]
+        }
+      ]
+    },
+    "root-glob-of-deeper-file": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "*.rb"
+          ]
+        }
+      ]
+    },
+    "root-braces": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "{Makefile,Dockerfile}"
+          ]
+        }
+      ]
+    },
+    "one-level": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "*/*.rb"
+          ]
+        }
+      ]
+    },
+    "one-level-of-deeper-file": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "*/*.md"
+          ]
+        }
+      ]
+    },
+    "any-depth": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "**/index.md"
+          ]
+        }
+      ]
+    },
+    "hidden": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "*lint*"
+          ]
+        }
+      ]
+    },
+    "regexp": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "(^|/)index\\.md$"
+          }
+        }
+      ]
+    },
+    "regexp-no-match": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^index"
+          }
+        }
+      ]
+    },
+    "second-pattern": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "Makefile",
+            "docs/**/*"
+          ]
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nfile:\n  script: x\n  rules:\n  - exists:\n    - src/a.rb\ndirectory:\n  script: x\n  rules:\n  - exists:\n    - src/\ndirectory-without-slash:\n  script: x\n  rules:\n  - exists:\n    - src\npart-of-directory:\n  script: x\n  rules:\n  - exists:\n    - sr/\nextension:\n  script: x\n  rules:\n  - exists:\n    - \"**/*.rb\"\nextension-alone:\n  script: x\n  rules:\n  - exists:\n    - \".rb\"\nextension-alone-with-directory:\n  script: x\n  rules:\n  - exists:\n    - \".rb\"\n    - no/file\nroot-glob:\n  script: x\n  rules:\n  - exists:\n    - \"*file\"\nroot-glob-of-deeper-file:\n  script: x\n  rules:\n  - exists:\n    - \"*.rb\"\nroot-braces:\n  script: x\n  rules:\n  - exists:\n    - \"{Makefile,Dockerfile}\"\none-level:\n  script: x\n  rules:\n  - exists:\n    - \"*/*.rb\"\none-level-of-deeper-file:\n  script: x\n  rules:\n  - exists:\n    - \"*/*.md\"\nany-depth:\n  script: x\n  rules:\n  - exists:\n    - \"**/index.md\"\nhidden:\n  script: x\n  rules:\n  - exists:\n    - \"*lint*\"\nregexp:\n  script: x\n  rules:\n  - exists:\n      regexp: \"(^|/)index\\\\.md$\"\nregexp-no-match:\n  script: x\n  rules:\n  - exists:\n      regexp: \"^index\"\nsecond-pattern:\n  script: x\n  rules:\n  - exists:\n    - Makefile\n    - docs/**/*\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "file",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "src/a.rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "directory",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "src/"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "directory-without-slash",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "src"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "part-of-directory",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "sr/"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "extension",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "**/*.rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "extension-alone",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              ".rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "extension-alone-with-directory",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              ".rb",
+              "no/file"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "root-glob",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "*file"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "root-glob-of-deeper-file",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "*.rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "root-braces",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "{Makefile,Dockerfile}"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "one-level",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "*/*.rb"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "one-level-of-deeper-file",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "*/*.md"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "any-depth",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "**/index.md"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "hidden",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "*lint*"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "regexp",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "regexp": "(^|/)index\\.md$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "regexp-no-match",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^index"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "second-pattern",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "Makefile",
+              "docs/**/*"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "file": {
+        "name": {
+          "$sym": "file"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "src/a.rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "directory": {
+        "name": {
+          "$sym": "directory"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "src/"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "directory-without-slash": {
+        "name": {
+          "$sym": "directory-without-slash"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "src"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "part-of-directory": {
+        "name": {
+          "$sym": "part-of-directory"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "sr/"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "extension": {
+        "name": {
+          "$sym": "extension"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "**/*.rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "extension-alone": {
+        "name": {
+          "$sym": "extension-alone"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                ".rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "extension-alone-with-directory": {
+        "name": {
+          "$sym": "extension-alone-with-directory"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                ".rb",
+                "no/file"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "root-glob": {
+        "name": {
+          "$sym": "root-glob"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "*file"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "root-glob-of-deeper-file": {
+        "name": {
+          "$sym": "root-glob-of-deeper-file"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "*.rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "root-braces": {
+        "name": {
+          "$sym": "root-braces"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "{Makefile,Dockerfile}"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "one-level": {
+        "name": {
+          "$sym": "one-level"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "*/*.rb"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "one-level-of-deeper-file": {
+        "name": {
+          "$sym": "one-level-of-deeper-file"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "*/*.md"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "any-depth": {
+        "name": {
+          "$sym": "any-depth"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "**/index.md"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "hidden": {
+        "name": {
+          "$sym": "hidden"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "*lint*"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "regexp": {
+        "name": {
+          "$sym": "regexp"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "regexp": "(^|/)index\\.md$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "regexp-no-match": {
+        "name": {
+          "$sym": "regexp-no-match"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "regexp": "^index"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "second-pattern": {
+        "name": {
+          "$sym": "second-pattern"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "Makefile",
+                "docs/**/*"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "file",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "directory",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "extension",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "root-glob",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "root-braces",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "one-level",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "any-depth",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "hidden",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "regexp",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "second-pattern",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

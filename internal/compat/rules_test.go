@@ -48,7 +48,7 @@ func TestRulesDecisions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cases < 33 || jobs < 800 {
+	if cases < 117 || jobs < 1200 {
 		t.Errorf("%d cases and %d jobs compared", cases, jobs)
 	}
 	t.Logf("%d cases, %d jobs compared", cases, jobs)
@@ -128,11 +128,11 @@ func checkRules(t *testing.T, c *Case) int {
 			}
 		}
 		rec, inPipeline := recorded[name]
-		switch out := r.Decision.Outcome; {
-		case out == prov.OutcomeUndecided:
+		switch out := r.Decision.Outcome; out {
+		case prov.OutcomeUndecided:
 			t.Logf("left out: %s is undecided: %v", name, r.Err)
 			continue
-		case out == prov.OutcomeFailed:
+		case prov.OutcomeFailed:
 			// GitLab creates the job as failed, or refuses the pipeline.
 			failed++
 			if want.Outcome == "created" && (!inPipeline || rec.FailureReason != "rules_parse_failure") {
@@ -141,7 +141,7 @@ func checkRules(t *testing.T, c *Case) int {
 			if want.Outcome == "config_error" && !slices.ContainsFunc(want.Errors, func(e string) bool { return strings.Contains(e, r.Err.Error()) }) {
 				t.Errorf("%s failed with %q, GitLab says %q", name, r.Err, want.Errors)
 			}
-		case out == prov.OutcomeExcluded:
+		case prov.OutcomeExcluded:
 			if inPipeline {
 				t.Errorf("%s is excluded, GitLab creates it: %+v", name, r.Decision)
 			}

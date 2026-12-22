@@ -198,6 +198,7 @@ func TestUndecided(t *testing.T) {
 func TestNULMessage(t *testing.T) {
 	const secret = "S3cr3tV4lue"
 	for _, tt := range []struct{ rules, path, want string }{
+		{`[{changes: {regexp: '$TOKEN(?!x)'}}]`, "a.yml", "rules:changes:regexp with a construct outside the subset, in a pattern holding a masked value,"},
 		{`[{changes: {paths: ["$DIR/*\0"]}}]`, "a.yml", `File.fnmatch?("ci/*\x00", "a.yml"): fnmatch: string contains null byte`},
 		{`[{changes: {paths: ["$TOKEN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},
 		{`[{changes: {paths: ["$IN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},

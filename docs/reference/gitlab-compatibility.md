@@ -77,7 +77,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (54 of 57 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (56 of 58 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
@@ -168,9 +168,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Not implemented | slice 5 |
 | `expr` | `rules:if` expression language | Partial (167 of 177 cases pass) | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (12 of 28 cases pass) | slice 5 |
-| `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 31 cases pass) | slice 5 |
+| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (1 of 7 cases pass) | slice 5 |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (2 of 6 cases pass) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
@@ -228,7 +228,7 @@ These differences are deliberate. Each will have an entry in
 | Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |
 | `changes:regexp`, `exists:regexp` | GitLab uses Onigmo (Ruby regexps); Go has RE2 only | Patterns outside the common subset produce a `TOOL` diagnostic |
-| Regular expression timeouts | GitLab stops a Ruby regular expression after 40 s (`Regexp.timeout`), or a `changes:regexp` / `exists:regexp` match after 0.05 s; the outcome depends on the server's speed | Never times out: Go's RE2 semantics run in linear time, so the tool gives the answer GitLab would give without the limit. `changes:regexp` and `exists:regexp` are not evaluated (`TOOL001`) |
+| Regular expression timeouts | GitLab stops a Ruby regular expression after 40 s (`Regexp.timeout`), or a `changes:regexp` / `exists:regexp` match after 0.05 s; the outcome depends on the server's speed | Never times out: Go's RE2 semantics run in linear time, so the tool gives the answer GitLab would give without the limit. A `changes:regexp` or `exists:regexp` whose work could come near its limit is not evaluated (`TOOL001`) |
 
 ## Out of scope
 

@@ -125,9 +125,9 @@ func (t *trace) expand(s string, at *tree.Node) (out, shown string, err error) {
 
 // reach reports the first variable that is not known among name and those its
 // value refers to.
-// shortcut: a value that is not known could close a circular reference, on
-// which GitLab expands nothing at all; worth a report when a context can say
-// that a variable exists and not its value.
+// shortcut: a value that is not known and not reached (a commit message holding
+// "$X") could close a circular reference, on which GitLab expands nothing at
+// all; to be reported once the context can say which of them hold no reference.
 func (t *trace) reach(name string, at *tree.Node, seen map[string]bool) error {
 	if seen[name] {
 		return nil
@@ -275,7 +275,7 @@ func (t *trace) regexp(r *tree.Node, scope string, paths []string, at *tree.Node
 	if err := t.e.binary(r, feature); err != nil {
 		return false, err
 	}
-	pattern, _, err := t.expand(textOf(r), at)
+	pattern, shown, err := t.expand(textOf(r), at)
 	if err != nil {
 		return false, err
 	}
@@ -288,11 +288,15 @@ func (t *trace) regexp(r *tree.Node, scope string, paths []string, at *tree.Node
 	}
 	re, err := onigmo.Compile(pattern)
 	if err != nil {
-		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp with " + err.Error(), At: at}
+		construct := err.Error()
+		if shown != pattern { // it could quote a part of a masked value
+			construct = "a construct outside the subset, in a pattern holding a masked value,"
+		}
+		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp with " + construct, At: at}
 	}
 	matched, ok := re.MatchAny(paths)
 	if !ok {
-		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp on a path that is not UTF-8 or ends in a newline, or on work GitLab's time limit could stop,", At: at}
+		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp on paths GitLab's time limit could stop it on, or that are not UTF-8 or end in a newline,", At: at}
 	}
 	for _, i := range matched {
 		t.Files = append(t.Files, paths[i])

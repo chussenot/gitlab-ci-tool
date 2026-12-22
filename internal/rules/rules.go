@@ -23,6 +23,7 @@
 package rules
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -190,7 +191,8 @@ func (e *evaluation) end(outcome string) Result {
 // fail is the result of a decision err ended.
 func (e *evaluation) fail(err error) Result {
 	outcome := prov.OutcomeUndecided
-	if _, ok := err.(*ParseError); ok {
+	var parse *ParseError
+	if errors.As(err, &parse) {
 		outcome = prov.OutcomeFailed
 	}
 	r := e.end(outcome)
