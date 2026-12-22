@@ -1,0 +1,7 @@
+exit: 2
+--- stdout ---
+shape.yml
+  → local: $CI_COMMIT_TITLE.yml (include[1], line 6) not followed: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped
+  → message.yml (include[0], line 2)
+--- stderr ---
+shape.yml:6:5: warning TOOL001: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped

@@ -28,9 +28,9 @@ answer on ADR-0015.
 
 ## 4. Complete evalctx and the --context file (gct-0uw)
 
-- [ ] 4.1 Read the new fields, with the usage errors of the `evaluation-context` spec, keeping slice-4 files valid; verify the `context-*` goldens, a round trip, and that every slice-4 context test still passes
-- [ ] 4.2 Expose each fact as given, known to be absent, or not known; verify the `changed_paths` scenarios for push, tag and schedule
-- [ ] 4.3 Give `include:rules` the diffs and the undecided state (`include-rules` delta); verify `includes-compare-to` and `check-undecided-include`
+- [x] 4.1 Read the new fields, with the usage errors of the `evaluation-context` spec, keeping slice-4 files valid; verify the `context-*` goldens, a round trip, and that every slice-4 context test still passes
+- [x] 4.2 Expose each fact as given, known to be absent, or not known; verify the `changed_paths` scenarios for push, tag and schedule
+- [x] 4.3 Give `include:rules` the diffs and the undecided state (`include-rules` delta); verify `includes-compare-to` and `check-undecided-include`
 
 ## 5. Complete vars: precedence, ordering and expansion (gct-lup)
 

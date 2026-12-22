@@ -1,0 +1,8 @@
+include:
+  - local: message.yml
+    rules:
+      - changes:
+          paths: [a]
+          compare_to: main
+job:
+  script: echo

@@ -1,0 +1,16 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "existing_files": [
+  "Dockerfile"
+ ],
+ "pipeline": {
+  "source": "push",
+  "tag": "v1"
+ },
+ "variables": [
+  {
+   "key": "CI_COMMIT_MESSAGE",
+   "value": "fix"
+  }
+ ]
+}

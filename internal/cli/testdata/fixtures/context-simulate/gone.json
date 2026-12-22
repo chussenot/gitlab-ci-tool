@@ -1,0 +1,16 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {
+  "source": "push",
+  "branch": "main"
+ },
+ "diffs": {
+  "main": null
+ },
+ "variables": [
+  {
+   "key": "CI_COMMIT_MESSAGE",
+   "value": "fix"
+  }
+ ]
+}

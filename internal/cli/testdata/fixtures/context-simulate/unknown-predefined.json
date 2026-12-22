@@ -1,0 +1,10 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "variables": [
+  {
+   "key": "CI_COMIT_BRANCH",
+   "value": "x",
+   "origin": "predefined"
+  }
+ ]
+}

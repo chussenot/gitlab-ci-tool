@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context unknown-predefined.json: field "variables[0]": CI_COMIT_BRANCH: origin predefined: it is not a predefined variable
+Run 'gitlab-ci-tool help' for the usage.

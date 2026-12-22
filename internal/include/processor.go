@@ -45,6 +45,9 @@ type processor struct {
 	reported map[string]bool
 	// counted is the expandset's size: the edges but the skipped ones.
 	counted int
+	// loadUnknown is a variable of unknown value expand_vars read in the
+	// file being loaded, "" for none.
+	loadUnknown string
 	// unset lists, once each in first-read order, the variables read but
 	// not set.
 	unset []string
@@ -493,12 +496,24 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if !p.opts.Profile.FeatureFlag("ci_spec_include_own_context") {
 			hdrLvl = lvl
 		}
-		args := p.args(f.loc.get("inputs"), hdrLvl, lvl.vars)
+		args := p.args(f.loc.get("inputs"), hdrLvl, lvl)
 		args.Component = child.component
 		if f.kind == source.KindComponent {
 			args.ComponentAddress = f.shown
 		}
+		outer := p.loadUnknown
+		p.loadUnknown = ""
 		node, ds = al.LoadArgs(doc, args)
+		unknown := p.loadUnknown
+		p.loadUnknown = outer
+		if unknown != "" {
+			// expand_vars read it: the content and its errors rest on a
+			// guess, so none is reported.
+			f.status = EdgeUnsupported
+			p.add(diag.Unsupported("include.variables", prov.StageIncluded, f.loc.path, spanPtr(f.loc.span)).WithRelated(chainRelated(lvl.chain)...).
+				WithMessagef("the context does not give %s, which expand_vars reads in %s: it was not merged", unknown, f.shown))
+			return 0, false
+		}
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}
@@ -555,10 +570,16 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 }
 
 // args is what a file is loaded with: the include's inputs, its
-// spec:include, resolved in lvl, and its yaml_context's variables vs.
-func (p *processor) args(inputs *tree.Node, lvl *level, vs vars.Collection) interp.Args {
+// spec:include, resolved in lvl, and its yaml_context's variables, from's.
+func (p *processor) args(inputs *tree.Node, lvl, from *level) interp.Args {
 	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
-		Variables: vs, Unset: p.noteUnset}
+		Variables: from.vars, Unset: func(name string) {
+			if p.undetermined(from, name) {
+				p.loadUnknown = name
+				return
+			}
+			p.noteUnset(name)
+		}}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of

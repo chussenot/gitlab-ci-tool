@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  .gitlab-ci.yml:4:13: warning TOOL001: the context does not give CI_COMMIT_MESSAGE, which this include reads: it is neither kept nor dropped
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - the context does not give CI_COMMIT_MESSAGE, which this include reads: it is neither kept nor dropped
+--- stderr ---

@@ -158,6 +158,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC023` | error | Remote include over ssh or git | `` Remote file `<location>` could not be fetched after 3 attempts because of HTTP error! `` |
 | `INC024` | error | Remote include URL is blocked | `Remote file could not be fetched because URL is blocked: <reason>!` |
 | `INC025` | error | Component uses `spec:include` | `` Component `<address>` cannot use `spec:include`. This keyword is not supported in components `` |
+| `INC026` | error | `include:rules` cannot be evaluated | `include:rules:changes:compare_to is not a valid ref` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -184,6 +185,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC023`** (`diag.INCRemoteScheme`): GitLab's address check accepts the schemes `ssh` and `git`, but its HTTP client requests `http` and `https` URLs only. It refuses the URL three times, without a connection. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:162`.
 - **`INC024`** (`diag.INCRemoteBlocked`): GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:166`.
 - **`INC025`** (`diag.INCComponentSpecInclude`): The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`. Upstream: `lib/gitlab/ci/config/external/file/component.rb:85`.
+- **`INC026`** (`diag.INCRulesParse`): A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`. Upstream: `lib/gitlab/ci/config/external/rules.rb`.
 
 ## `EXT`
 

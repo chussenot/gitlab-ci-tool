@@ -239,10 +239,14 @@ func (r *run) stages() {
 			External: r.opts.External,
 		}
 		if c := r.opts.Context; c != nil {
-			for _, v := range c.Variables {
+			facts := *c
+			if r.opts.Mode == include.ModeLint {
+				facts = c.WithoutPipeline()
+			}
+			for _, v := range facts.IncludeVariables() {
 				io.Variables = append(io.Variables, vars.Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File})
 			}
-			io.ChangedPaths = c.ChangedPaths
+			io.Facts = &facts
 			in, err := pipelineInputs(c.Inputs)
 			if err != nil {
 				panic(err) // evalctx.Parse accepted it as JSON: an internal error
