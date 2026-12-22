@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -195,9 +196,6 @@ func TestLintEqualsRecordings(t *testing.T) {
 			t.Fatalf("%s: %v", file, err)
 		}
 		switch {
-		case c.Path == "logic/binary-stage-both.txtar":
-			skipped["two stages with one text"]++ // the recording cannot tell whose jobs are whose
-			continue
 		case c.Expected == nil:
 			skipped["not recorded"]++
 			continue
@@ -396,7 +394,7 @@ func lintJobsFromRecording(rec compat.Value) compat.Value {
 			}
 			jobs = append(jobs, compat.NewObject(
 				compat.Member{Key: "name", Value: dig(b, false, "name")},
-				compat.Member{Key: "stage", Value: stage},
+				compat.Member{Key: "stage", Value: symsAsStrings(stage)},
 				compat.Member{Key: "before_script", Value: dig(b, true, "options", "before_script")},
 				compat.Member{Key: "script", Value: dig(b, true, "options", "script")},
 				compat.Member{Key: "after_script", Value: dig(b, true, "options", "after_script")},
@@ -413,11 +411,15 @@ func lintJobsFromRecording(rec compat.Value) compat.Value {
 	return compat.NewArray(jobs...)
 }
 
-// symsAsStrings is v as to_json prints it: a Symbol is a String.
+// symsAsStrings is v as to_json prints it: a Symbol and a binary String are
+// Strings.
 func symsAsStrings(v compat.Value) compat.Value {
 	switch v.Kind {
 	case compat.Sym:
-		return compat.NewString(v.Str)
+		return compat.NewString(keyText(v.Str))
+	case compat.Bytes:
+		raw, _ := base64.StdEncoding.DecodeString(v.Str)
+		return compat.NewString(string(raw))
 	case compat.Array:
 		items := make([]compat.Value, len(v.Items))
 		for i, it := range v.Items {
@@ -427,7 +429,7 @@ func symsAsStrings(v compat.Value) compat.Value {
 	case compat.Object:
 		members := make([]compat.Member, len(v.Members))
 		for i, m := range v.Members {
-			members[i] = compat.Member{Key: m.Key, Value: symsAsStrings(m.Value)}
+			members[i] = compat.Member{Key: keyText(m.Key), Value: symsAsStrings(m.Value)}
 		}
 		v.Members = members
 	}
@@ -466,4 +468,12 @@ func TestUnrenderable(t *testing.T) {
 			}
 		})
 	}
+}
+
+// keyText is a recorded key as to_json prints it.
+func keyText(key string) string {
+	if raw, ok := compat.BinaryKey(key); ok {
+		return string(raw)
+	}
+	return key
 }

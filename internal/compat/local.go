@@ -211,16 +211,13 @@ func (LocalEngine) Run(c *Case) Observed {
 		if res.Builds == nil {
 			break
 		}
-		jobs, ok := treeValue(res.Builds, prof)
-		if !ok {
+		sn, _ := res.Composed().Get("stages")
+		stages, ok1 := treeValue(sn, prof)
+		jobs, ok2 := treeValue(res.Builds, prof)
+		if !ok1 || !ok2 {
 			return unsupported
 		}
-		sn, _ := res.Composed().Get("stages")
-		obs.Stages = []string{}
-		for _, s := range sn.ItemSlice() {
-			t, _ := s.Text()
-			obs.Stages = append(obs.Stages, t)
-		}
+		obs.Stages = stages
 		obs.Implemented |= FieldStages | FieldJobs
 		obs.Jobs = jobs
 	case diag.ExitInvalid:

@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T17:45:51Z"
+    "recorded_at": "2026-12-22T18:45:25Z"
   },
   "valid": false,
   "errors": [
@@ -57,7 +57,9 @@ job:
         {
           "if": "$X",
           "needs": [
-            "é"
+            {
+              "$bytes": "w6k="
+            }
           ]
         }
       ]
@@ -107,7 +109,9 @@ job:
             "needs": {
               "job": [
                 {
-                  "name": "é",
+                  "name": {
+                    "$bytes": "w6k="
+                  },
                   "artifacts": true,
                   "optional": false
                 }

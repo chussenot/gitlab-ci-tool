@@ -5,6 +5,10 @@ require 'base64'
 # Ruby values to the oracle's JSON value model (docs/reference/fixture-format.md):
 # hashes keep their order, keys become strings, and what JSON cannot carry becomes a
 # single-key tagged object. Every string, keys included, goes through `text`.
+#
+# `value` is for configuration values: a non-ASCII binary String is not the UTF-8 one with
+# the same bytes, so it is tagged. `text` is for what GitLab writes for a reader (errors,
+# warnings, yaml_error, merged_yaml): always a JSON string.
 module OracleEncode
   INT64 = (-(2**63))..((2**63) - 1)
 
@@ -24,7 +28,7 @@ module OracleEncode
     when nil, true, false then obj
     when Hash then object(obj)
     when Array then obj.map { |v| value(v) }
-    when Symbol then { '$sym' => obj.to_s }
+    when Symbol then { '$sym' => key(obj) }
     when String then string(obj)
     when Integer then INT64.cover?(obj) ? obj : { '$bigint' => obj.to_s }
     when Float
@@ -50,17 +54,21 @@ module OracleEncode
   end
 
   # Keys are stringified the way `deep_stringify_keys` (and so merged_yaml) does.
-  # A non-ASCII binary one is not the UTF-8 key with the same bytes: "$bytes:<base64>".
+  # A non-ASCII binary one, like a binary Symbol, is "$bytes:<base64>".
   def key(obj)
     str = obj.to_s
-    return "$bytes:#{Base64.strict_encode64(str)}" if str.encoding == Encoding::BINARY && !str.ascii_only?
+    return "$bytes:#{Base64.strict_encode64(str)}" if binary?(str)
 
     text(utf8(str))
   end
 
   def string(str)
     utf = utf8(str)
-    utf.nil? ? { '$bytes' => Base64.strict_encode64(str.b) } : text(utf)
+    binary?(str) || utf.nil? ? { '$bytes' => Base64.strict_encode64(str.b) } : text(utf)
+  end
+
+  def binary?(str)
+    str.encoding == Encoding::BINARY && !str.ascii_only?
   end
 
   # A message or key with object addresses normalised (OBJECT_ADDRESS).

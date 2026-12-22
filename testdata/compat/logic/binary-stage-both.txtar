@@ -39,7 +39,7 @@ b:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T17:45:51Z"
+    "recorded_at": "2026-12-22T18:45:25Z"
   },
   "valid": true,
   "errors": [],
@@ -49,7 +49,9 @@ b:
     "stages": [
       ".pre",
       "é",
-      "é",
+      {
+        "$bytes": "w6k="
+      },
       ".post"
     ],
     "job": {
@@ -58,14 +60,18 @@ b:
     },
     "b": {
       "script": "echo",
-      "stage": "é"
+      "stage": {
+        "$bytes": "w6k="
+      }
     }
   },
   "merged_yaml": "---\nstages:\n- \".pre\"\n- é\n- !binary |-\n  w6k=\n- \".post\"\njob:\n  script: echo\n  stage: é\nb:\n  script: echo\n  stage: !binary |-\n    w6k=\n",
   "stages": [
     ".pre",
     "é",
-    "é",
+    {
+      "$bytes": "w6k="
+    },
     ".post"
   ],
   "jobs": [
@@ -94,7 +100,9 @@ b:
     },
     {
       "stage_idx": 2,
-      "stage": "é",
+      "stage": {
+        "$bytes": "w6k="
+      },
       "name": "b",
       "allow_failure": false,
       "when": "on_success",
@@ -120,7 +128,9 @@ b:
     "stages": [
       ".pre",
       "é",
-      "é",
+      {
+        "$bytes": "w6k="
+      },
       ".post"
     ],
     "jobs": {
@@ -149,7 +159,9 @@ b:
         "name": {
           "$sym": "b"
         },
-        "stage": "é",
+        "stage": {
+          "$bytes": "w6k="
+        },
         "job_variables": {},
         "root_variables_inheritance": true,
         "only": {

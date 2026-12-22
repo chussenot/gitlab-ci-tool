@@ -44,6 +44,8 @@ func TestMergedJSONTags(t *testing.T) {
 	add("f", tree.NewFloat(1e20, syn()))
 	add("bytes", tree.NewBytes([]byte{0xff, 0}, syn()))
 	add("utf8bytes", tree.NewBytes([]byte("abc"), syn()))
+	add("textbytes", tree.NewBytes([]byte("é"), syn()))
+	add("symbytes", tree.ToSym(tree.NewBytes([]byte("é"), syn()), syn()))
 	add("big", tree.NewBigInt(new(big.Int).Lsh(big.NewInt(1), 70), syn()))
 	add("esc", tree.NewStr("a\"b\\c\n\x01é", syn()))
 	add("empty", tree.NewSeq(nil, syn()))
@@ -60,6 +62,8 @@ func TestMergedJSONTags(t *testing.T) {
   "f": 1.0e+20,
   "bytes": {"$bytes": "/wA="},
   "utf8bytes": "abc",
+  "textbytes": {"$bytes": "w6k="},
+  "symbytes": {"$sym": "$bytes:w6k="},
   "big": {"$bigint": "1180591620717411303424"},
   "esc": "a\"b\\c\n\u0001é",
   "empty": [],

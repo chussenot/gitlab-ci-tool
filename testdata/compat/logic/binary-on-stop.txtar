@@ -39,7 +39,7 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T17:45:51Z"
+    "recorded_at": "2026-12-22T18:45:25Z"
   },
   "valid": false,
   "errors": [
@@ -52,7 +52,9 @@ job:
       "script": "echo",
       "environment": {
         "name": "a",
-        "on_stop": "é"
+        "on_stop": {
+          "$bytes": "w6k="
+        }
       }
     },
     "é": {
@@ -91,7 +93,9 @@ job:
         },
         "environment": {
           "name": "a",
-          "on_stop": "é"
+          "on_stop": {
+            "$bytes": "w6k="
+          }
         },
         "environment_name": "a",
         "script": [
