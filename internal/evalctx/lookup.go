@@ -148,8 +148,8 @@ func (c Context) Diff(ref string) Fact[[]string] {
 	return None[[]string]()
 }
 
-// WithoutPipeline is c as lint mode reads it: CI Lint has no pipeline and no
-// push to diff.
+// WithoutPipeline is c as lint mode reads it: CI Lint simulates no pipeline
+// and has no push to diff. The diffs stay: it evaluates compare_to.
 func (c Context) WithoutPipeline() Context {
 	c.Pipeline, c.ChangedPaths = nil, None[[]string]()
 	return c

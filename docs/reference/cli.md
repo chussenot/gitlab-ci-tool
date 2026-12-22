@@ -179,12 +179,13 @@ sets it.
 no diff (`changes` then holds), `[]` that nothing changed. When it is left out, there is no
 diff without a `pipeline`, for a tag, and for the sources `web`, `api`, `trigger` and
 `schedule` (an array is then a usage error); otherwise it is not known. `--mode lint` ignores
-it, as CI Lint has no push.
+`changed_paths`, as CI Lint has no push.
 
 `diffs` maps a ref, as `changes:compare_to` names it after expansion, to the files changed
 since the merge base with it, or to `null` when the ref does not resolve, which is GitLab's
 error `rules:changes:compare_to is not a valid ref` (`INC026`). A ref that is not listed is
-not known. `existing_files` are the files `exists` matches in the analysed project; without
+not known. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
+it reads, so for that commit's own branch give an empty list. `existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
 ### variables
@@ -394,7 +395,7 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   with no slash after `http:` or `https:`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
-- the `include:rules` clause `changes:regexp`, and `changes:compare_to` in `lint` mode (`rules.changes`),
+- the `include:rules` clause `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables, or a clause holding a non-ASCII `!!binary` string (`include.rules`);
 - an `include:local` that is a list or a hash holding a `!reference`, which GitLab refuses with
