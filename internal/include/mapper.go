@@ -48,9 +48,6 @@ type location struct {
 	// context does not determine, "" for none: the include is then neither
 	// kept nor dropped.
 	undecided string
-	// raises: a non-ASCII !!binary value met other non-ASCII text in an
-	// expansion, on which Ruby raises.
-	raises bool
 }
 
 // written is the location of a file of kind as written, before variable
@@ -335,11 +332,12 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	// shortcut: the expanded location keeps the written value's derivation
 	// (prov has no variable-expansion op); it reaches only include metadata.
 	text := tree.TextOf(n, false)
-	if text.IsBinary() {
+	if text.IsBinary() && !p.aborted {
 		for _, r := range refs {
 			v, _ := lvl.vars.Get(r.Name)
 			if _, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, ""); !ok {
-				l.raises = true
+				p.crash(diag.YAMLBinaryJoin, l, lvl, "Encoding::CompatibilityError", "an include location joins a non-ASCII !!binary string and the non-ASCII value of a variable")
+				break
 			}
 		}
 	}
@@ -378,6 +376,11 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 			continue
 		}
 		res := entry.Run(keyword.IncludeRules, r, entry.Options{Profile: p.opts.Profile, Path: l.path.Key("rules")})
+		if res.Crash != nil {
+			p.aborted = true
+			p.add(res.Crash.WithStage(prov.StageIncluded).WithRelated(chainRelated(lvl.chain)...))
+			return nil
+		}
 		if len(res.Errors) > 0 {
 			d := res.Errors[0]
 			p.add(d.WithStage(prov.StageIncluded).WithGitLab("include:" + d.GitLab).

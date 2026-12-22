@@ -9,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -279,6 +280,38 @@ func TestEntryAndLogicStages(t *testing.T) {
 				if c.name == "include error first" && d.Code.Mnemonic() == "KEY" {
 					t.Errorf("KEY diagnostic after an include error: %v", d)
 				}
+			}
+		})
+	}
+}
+
+// TestCrash: where GitLab crashes, in any stage, pipeline creation has its
+// catch-all error alone, whatever was found before; the CI Lint has no result,
+// so nothing is certain there.
+func TestCrash(t *testing.T) {
+	const bin = `!!binary "w6k="`
+	for name, src := range map[string]string{
+		"header unknown key":     "spec: {" + bin + ": 1, é: 1}\n---\nj: {script: x}\n",
+		"spec:include URL":       "spec: {include: ['https://example.com/a b.yml']}\n---\nj: {script: x}\n",
+		"include:rules":          "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
+		"extends":                "j: {script: x, extends: [" + bin + ", é]}\n",
+		"entry error before":     "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
+		"job inputs":             "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
+		"stage 7, matrix":        "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
+		"stage 8, after warning": "a: {script: x, rules: [{when: always}], needs: []}\né: {script: x, needs: [" + bin + "]}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte(src), "a.yml": []byte("k: {script: x}\n")}
+			r := run(t, fs, engine.Options{})
+			if view := r.Diags.GitLabView(); len(view) != 1 || view[0].GitLab != "Undefined error (00000000000000000000000000)" || !strings.Contains(view[0].Message, "GitLab itself crashes here") {
+				t.Errorf("GitLab view %v of %v", view, r.Diags.All())
+			}
+			if !r.Failed() || r.Merged() != nil || !r.Complete || r.ExitCode != diag.ExitInvalid {
+				t.Errorf("failed=%v merged=%v complete=%v exit=%d", r.Failed(), r.Merged(), r.Complete, r.ExitCode)
+			}
+			r = run(t, fs, engine.Options{Mode: include.ModeLint})
+			if r.Complete || r.ExitCode != diag.ExitIncomplete || strings.Contains(strings.Join(gitlabErrors(r), ""), "Undefined error") {
+				t.Errorf("lint: complete=%v exit=%d %v", r.Complete, r.ExitCode, r.Diags.All())
 			}
 		})
 	}

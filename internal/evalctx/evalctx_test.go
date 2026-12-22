@@ -169,6 +169,27 @@ func TestVariableStates(t *testing.T) {
 	}
 }
 
+// GitLab joins the labels in the order of its database's collation: with two
+// or more the tool is certain only of a value the file gives.
+func TestMergeRequestLabels(t *testing.T) {
+	for _, tc := range []struct {
+		labels, entry, want string
+		state               State
+	}{
+		{labels: `["b"]`, want: "b", state: Given},
+		{labels: `["b", "a"]`, state: Unknown},
+		{labels: `["b", "a"]`, entry: `, "variables": [{"key": "CI_MERGE_REQUEST_LABELS", "value": "a,b", "origin": "predefined"}]`, want: "a,b", state: Given},
+	} {
+		c, err := Parse([]byte(head + `"pipeline": {"source": "merge_request_event", "merge_request": {"iid": 1, "source_branch": "f", "target_branch": "m", "labels": ` + tc.labels + `}}` + tc.entry + `}`))
+		if err != nil {
+			t.Fatalf("%s%s: %v", tc.labels, tc.entry, err)
+		}
+		if got, state := c.Variable("CI_MERGE_REQUEST_LABELS").Get(); got != tc.want || state != tc.state {
+			t.Errorf("%s%s: %q, state %d; want %q, state %d", tc.labels, tc.entry, got, state, tc.want, tc.state)
+		}
+	}
+}
+
 // Every row of the table names its Ruby line; with a checkout of the pin
 // (GITLAB_DIR), the line holds the name.
 func TestPredefinedTable(t *testing.T) {

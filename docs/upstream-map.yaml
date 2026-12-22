@@ -276,7 +276,7 @@ entries:
       - path: lib/expand_variables.rb
         lines: 6-6
   - go: internal/include/url.go
-    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies; then HTTParty's scheme check and UrlBlocker's checks up to the DNS lookup. What it refuses after the lookup or by an instance setting (localhost, private networks) is not reproduced."
+    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies; then HTTParty's scheme check and UrlBlocker's checks up to the DNS lookup. What it refuses after the lookup or by an instance setting (localhost, private networks) is not reproduced. Recorded against this code by internal/include/testdata/probe.rb."
     upstream:
       - path: lib/gitlab/url_sanitizer.rb
         lines: 60-79

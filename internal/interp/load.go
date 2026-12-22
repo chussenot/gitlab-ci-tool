@@ -103,6 +103,8 @@ func Load(doc *source.Document, args Args, prof gitlabversion.Profile) (*tree.No
 	}
 	res := interpolate(hdr, content, args, prof)
 	switch {
+	case res.tool != nil && res.tool.Crash:
+		return nil, append(ds, diag.Crash(diag.YAMLBinaryJoin, prov.StageLoaded, prov.Path{}, res.tool.Span, "Encoding::CompatibilityError", res.tool.What))
 	case res.tool != nil:
 		d := diag.Unsupported(res.tool.Feature, prov.StageLoaded, prov.Path{}, res.tool.Span).
 			WithMessage(fmt.Sprintf("%s is not checked (unsupported feature %s): the file is not loaded and the analysis is incomplete from here", res.tool.What, res.tool.Feature))

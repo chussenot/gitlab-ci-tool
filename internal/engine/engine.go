@@ -122,7 +122,8 @@ func (r *Result) Snapshot(s prov.Stage) (*tree.Node, bool) {
 }
 
 // Failed reports that GitLab's Config raised: a stage 1–5 error is in the
-// GitLab view (Diags.Fatal), or the entry stage raised (an InheritError). The
+// GitLab view (Diags.Fatal), the entry stage raised (an InheritError), or
+// GitLab crashed in any stage (diag.Info.Crash). The
 // configuration then has that one error and no merged value, stages, jobs or
 // include metadata.
 func (r *Result) Failed() bool {
@@ -130,7 +131,7 @@ func (r *Result) Failed() bool {
 		return true
 	}
 	d, ok := r.Diags.Fatal()
-	return ok && d.Stage <= prov.StageMerged
+	return ok && (d.Stage <= prov.StageMerged || d.Code.Info().Crash != "")
 }
 
 // Merged returns GitLab's merged configuration (Config#to_hash, the source of
@@ -182,7 +183,7 @@ func Run(ctx context.Context, opts Options) *Result {
 	if opts.Entry == "" {
 		opts.Entry = include.DefaultEntry
 	}
-	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{}}}
+	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{Lint: opts.Mode == include.ModeLint}}}
 	r.stages()
 	res := r.res
 	res.Complete = !r.internal && !res.Diags.Incomplete() && res.Complete
@@ -312,11 +313,14 @@ func (r *run) stages() {
 	if !r.guard(prov.StageComposed, func() {
 		er = entry.Run(keyword.Root, root, entry.Options{Profile: r.prof})
 		res.Entry = er
-		// Errors, warnings, then TOOL: List.Add marks what follows a TOOL
+		// The crash, errors, warnings, then TOOL: List.Add marks what follows a TOOL
 		// uncertain, and the entry result has marked its own.
 		res.Diags.AddAll(er.Diagnostics()...)
 		res.gitlabMerged = keyword.InPlace(root, er)
 	}) {
+		return
+	}
+	if er.Crash != nil {
 		return
 	}
 	comp := keyword.Composed(er)
@@ -350,8 +354,8 @@ func (r *run) stages() {
 	}
 	if at := nr.Raised; at != nil {
 		sp := at.Span()
-		res.Diags.Add(diag.Unsupported("yaml.tags", prov.StageNormalized, jobsEntry.Path(), &sp).
-			WithMessage("GitLab raises on a job name or need built from a non-ASCII !!binary string and other non-ASCII text"))
+		res.Diags.Add(diag.Crash(diag.YAMLBinaryJoin, prov.StageNormalized, jobsEntry.Path(), &sp, "Encoding::CompatibilityError",
+			"a job name or need of parallel:matrix joins a non-ASCII !!binary string and other non-ASCII text"))
 		return
 	}
 	res.Normalized = nr

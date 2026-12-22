@@ -630,7 +630,7 @@ func (c *checker) diags() {
 		if d.Reported && stopped {
 			add("in the GitLab view after GitLab stopped: %s", d)
 		}
-		if d.Reported && d.IsError() && diag.StopsAtFirst(d.Stage) {
+		if d.Fatal() {
 			stoppers++
 			stopped = true
 			if stoppers == 1 && (!hasFatal || fatal.String() != d.String()) {

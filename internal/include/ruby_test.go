@@ -1,6 +1,8 @@
 package include
 
 import (
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -104,7 +106,7 @@ func TestURIParses(t *testing.T) {
 		"https://[::1]/c.yml": true, "https://[1:2:3:4:5:6:1.2.3.4]/c.yml": true, "https://[v1.a:b]/c.yml": true,
 		"https://[1::2::3]/c.yml": false, "https://[12345::]/c.yml": false, "https://[::1.2.3.256]/c.yml": false, "https://[zz]/c.yml": false,
 	} {
-		if got := !readRemoteURL(in).raises; got != want {
+		if got := readRemoteURL(in).raises == ""; got != want {
 			t.Errorf("readRemoteURL(%q) parses: %v", in, got)
 		}
 	}
@@ -114,11 +116,11 @@ func TestURIParses(t *testing.T) {
 // UrlBlocker up to the DNS lookup, the same on both Rubies.
 func TestReadRemoteURL(t *testing.T) {
 	const port, host, meta = "Port is invalid", "Hostname or IP address invalid", "Requests to cloud metadata endpoints are not allowed"
-	raises, scheme := remoteURL{raises: true}, remoteURL{scheme: true}
+	raises, scheme := remoteURL{raises: invalidURI}, remoteURL{scheme: true}
 	for in, want := range map[string]remoteURL{
 		"ssh://x:99999/c.yml": scheme, "ssh:///c.yml": scheme, "git:?c.yml": scheme, "git:": scheme, "git://": scheme,
 		"ssh:c.yml?%zz": scheme, "ssh://169.254.169.254/x.yml": scheme, "ssh://x/c.yml?%zz": raises, "git:?a%zz.yml": raises,
-		"http:c.yml": raises, "https:c.yml?a": raises,
+		"http:c.yml": {raises: noRequestPath}, "https:c.yml?a": {raises: noRequestPath},
 		"https:/c.yml": {blocked: host}, "https:///c.yml": {blocked: host}, "https://:80/c.yml": {blocked: host}, "https://@/c.yml": {blocked: host},
 		"https://%41x/c.yml": {blocked: host}, "https://-x/c.yml": {blocked: host}, "https://a%41/c.yml": {}, "https://x?c.yml": {},
 		"https://:65536/c.yml": {blocked: port}, "https://x:065536/c.yml": {blocked: port}, "https://u:p@x:99999999999999999999999/c.yml": {blocked: port},
@@ -131,6 +133,49 @@ func TestReadRemoteURL(t *testing.T) {
 	} {
 		if got := readRemoteURL(in); got != want {
 			t.Errorf("readRemoteURL(%q) = %+v, want %+v", in, got, want)
+		}
+	}
+}
+
+// TestRecordedURLs replays testdata/recorded.json, what GitLab's address check
+// and its HTTP client, up to the DNS lookup, answered (testdata/probe.rb).
+// Only a URL the address check accepts reaches the client.
+func TestRecordedURLs(t *testing.T) {
+	raw, err := os.ReadFile("testdata/recorded.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		URL    string
+		Pad    int
+		Valid  bool
+		Answer string
+	}
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) < 500 {
+		t.Errorf("only %d recorded URLs", len(rows))
+	}
+	for _, r := range rows {
+		url := r.URL + strings.Repeat("a", r.Pad)
+		if got := validURL(url); got != r.Valid {
+			t.Errorf("validURL(%q + %d) = %v", r.URL, r.Pad, got)
+		}
+		if !r.Valid {
+			continue
+		}
+		got := "request"
+		switch u := readRemoteURL(url); {
+		case u.raises != "":
+			got = "raises: " + u.raises
+		case u.scheme:
+			got = "scheme"
+		case u.blocked != "":
+			got = "blocked: " + u.blocked
+		}
+		if got != r.Answer {
+			t.Errorf("readRemoteURL(%q + %d): %s, GitLab: %s", r.URL, r.Pad, got, r.Answer)
 		}
 	}
 }

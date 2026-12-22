@@ -136,8 +136,8 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 		if _, ok := tree.Join(texts, ""); ok {
 			return false
 		}
-		r.report(diag.Unsupported("yaml.tags", prov.StageExtended, prov.KeyPath(self, "extends"), spanPtr(ns[0].node.Span())).
-			WithMessagef("%s extends %s: GitLab raises on this error, whose message joins a non-ASCII !!binary string and other non-ASCII text", self, showKeys(ns)).
+		r.report(diag.Crash(diag.YAMLBinaryJoin, prov.StageExtended, prov.KeyPath(self, "extends"), spanPtr(ns[0].node.Span()), "Encoding::CompatibilityError",
+			fmt.Sprintf("%s extends %s: the error about it joins a non-ASCII !!binary string and other non-ASCII text", self, showKeys(ns))).
 			WithDeriv(ns[0].node.Derivation()))
 		return true
 	}

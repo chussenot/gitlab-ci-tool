@@ -180,8 +180,12 @@ func (c Context) mergeRequest(name, refField string) (Fact[string], string) {
 			return Fact[string]{}, at + "labels"
 		case len(labels) == 0: // `if labels.present?`
 			return None[string](), at + "labels"
+		case len(labels) > 1:
+			// label_names is `labels.order('title ASC')`: the order is the one of the
+			// instance's database collation, which no field of the context gives.
+			return Fact[string]{}, ""
 		}
-		return Value(strings.Join(labels, ",")), at + "labels"
+		return Value(labels[0]), at + "labels"
 	}
 	return Fact[string]{}, ""
 }

@@ -33,6 +33,13 @@ does not change: every new field is optional, and a file without `pipeline` mean
 - **WHEN** `labels` is `[]` and a rule has `if: $CI_MERGE_REQUEST_LABELS`
 - **THEN** the clause is false and the decision is made (fixture `rules/if-mr-no-labels`)
 
+### Requirement: Several labels are not joined by the tool
+`CI_MERGE_REQUEST_LABELS` SHALL be derived from `labels` only when it holds no label or one. GitLab joins several labels in the order of its database's collation, which the context does not give, so with two labels or more the variable SHALL be not known unless a `variables` entry gives its value.
+
+#### Scenario: Several labels
+- **WHEN** `labels` holds two labels or more and a rule reads `$CI_MERGE_REQUEST_LABELS`
+- **THEN** the decision is undecided and names `CI_MERGE_REQUEST_LABELS`, unless a `variables` entry gives its value (golden `simulate-undecided-label-order`)
+
 ### Requirement: The project object gives the default branch and the cluster
 `project` SHALL also accept `default_branch` (string), the value of `CI_DEFAULT_BRANCH`, and `kubernetes_active` (boolean), the fact `only:kubernetes` reads. Both are optional.
 

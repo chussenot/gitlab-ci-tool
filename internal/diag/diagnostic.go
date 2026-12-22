@@ -117,6 +117,17 @@ func Unsupported(feature string, stage prov.Stage, path prov.Path, span *prov.Sp
 	return d
 }
 
+// correlationID stands for the request's correlation id (Labkit) in GitLab's
+// catch-all error, different on every real request: the oracle's fixed one.
+const correlationID = "00000000000000000000000000"
+
+// Crash returns a diagnostic of code c (one with Info.Crash), met by stage at
+// path and span: what makes GitLab raise rubyError, which nothing rescues.
+func Crash(c Code, stage prov.Stage, path prov.Path, span *prov.Span, rubyError, what string) Diagnostic {
+	return New(c, path, span).WithStage(stage).WithGitLab("Undefined error ("+correlationID+")").
+		WithMessagef("%s: GitLab itself crashes here (%s): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500", what, rubyError)
+}
+
 // Internal returns a TOOLInternal diagnostic for err, met by stage. Its
 // message is the error's text.
 func Internal(stage prov.Stage, err error) Diagnostic {
@@ -195,9 +206,9 @@ func (d Diagnostic) IsError() bool { return d.Severity == SeverityError }
 
 // Fatal reports whether d stops GitLab: an error of the GitLab view
 // (Reported) found by a stage that raises on its first error (see
-// StopsAtFirst).
+// StopsAtFirst), or on which GitLab crashes.
 func (d Diagnostic) Fatal() bool {
-	return d.Reported && d.IsError() && StopsAtFirst(d.Stage)
+	return d.Reported && d.IsError() && (StopsAtFirst(d.Stage) || d.Code.Info().Crash != "")
 }
 
 // String returns a one-line summary for debugging and test output:

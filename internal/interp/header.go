@@ -248,6 +248,10 @@ type header struct {
 func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 	res := entry.Run(headerRoot, doc, entry.Options{Profile: prof, Key: "header"})
 	var h header
+	if res.Crash != nil {
+		h.tools = []diag.Diagnostic{res.Crash.WithStage(prov.StageLoaded)}
+		return h
+	}
 	for _, d := range res.Errors {
 		text := d.GitLab
 		if underRules(d.Path) {
