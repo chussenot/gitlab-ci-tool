@@ -9,8 +9,17 @@
 # An image records and checks its own Ruby's answers only: record the default Ruby's
 # first. Keep RUBY_VERSION one of the pinned Rubies and GITLAB_COMMIT equal to the pin;
 # the oracle refuses to run otherwise.
+#
+# Each Ruby's base is pinned by digest (the multi-platform index), so a re-pushed tag
+# changes nothing here. BuildKit pulls only the stage RUBY_VERSION names; a Ruby with no
+# stage fails the build. To bump a digest, or to add a Ruby at a re-pin, take the
+# `Digest:` that this prints, then run `mise run oracle-check`:
+#
+#   docker buildx imagetools inspect ruby:<version>-slim-bookworm
 ARG RUBY_VERSION=3.3.14
-FROM ruby:${RUBY_VERSION}-slim-bookworm
+FROM ruby:3.3.14-slim-bookworm@sha256:744c94e7385039298982293fbca6c837213440f3e9e684bd7449c37feafbfa82 AS ruby-3.3.14
+FROM ruby:3.4.13-slim-bookworm@sha256:1485de241ece6ca3bab3b2c89c5ada167037b49c2e0ffa69e444bd2edba9c97c AS ruby-3.4.13
+FROM ruby-${RUBY_VERSION}
 
 ARG GITLAB_COMMIT=e550935b1397d0dc9aac49ed0f18e585e5732e27
 

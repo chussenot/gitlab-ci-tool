@@ -45,7 +45,7 @@ Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the 
 image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
 Without a local Ruby, use the container, one image per Ruby (built from the repository
-root; `RUBY_VERSION` defaults to 3.3.14; **not built or tested yet**). An image has one Ruby, so it records or checks
+root; `RUBY_VERSION` defaults to 3.3.14). An image has one Ruby, so it records or checks
 that Ruby's answers only and says the other was not found:
 
 ```sh
@@ -53,6 +53,15 @@ docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
 docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitlab-ci-tool-oracle:ruby-3.4.13 .
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat              # first
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle:ruby-3.4.13 record testdata/compat
+```
+
+The Dockerfile pins each Ruby's base image by digest, one `FROM` line per Ruby, so a
+re-pushed tag does not change the image. To move to a newer base, or to a new Ruby at a
+re-pin, put the `Digest:` this prints in that Ruby's `FROM` line, then run
+`mise run oracle-check`:
+
+```sh
+docker buildx imagetools inspect ruby:3.3.14-slim-bookworm
 ```
 
 ## 2. Write a case
