@@ -1,0 +1,1861 @@
+A job needs 51 jobs, one over the limit.
+area: simulate
+features: [simulate, needs.pruning]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+stages: [build, test]
+a: {stage: build, script: x, parallel: 51}
+b: {stage: test, script: x, needs: [a]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T20:52:33Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "a": {
+      "stage": "build",
+      "script": "x",
+      "parallel": 51
+    },
+    "b": {
+      "stage": "test",
+      "script": "x",
+      "needs": [
+        "a"
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script: x\n  parallel: 51\nb:\n  stage: test\n  script: x\n  needs:\n  - a\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 1/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 2/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 2
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 3/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 3
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 4/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 4
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 5/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 5
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 6/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 6
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 7/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 7
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 8/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 8
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 9/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 9
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 10/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 10
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 11/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 11
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 12/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 12
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 13/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 13
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 14/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 14
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 15/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 15
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 16/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 16
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 17/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 17
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 18/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 18
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 19/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 19
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 20/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 20
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 21/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 21
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 22/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 22
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 23/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 23
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 24/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 24
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 25/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 25
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 26/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 26
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 27/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 27
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 28/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 28
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 29/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 29
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 30/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 30
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 31/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 31
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 32/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 32
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 33/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 33
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 34/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 34
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 35/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 35
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 36/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 36
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 37/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 37
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 38/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 38
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 39/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 39
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 40/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 40
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 41/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 41
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 42/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 42
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 43/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 43
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 44/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 44
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 45/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 45
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 46/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 46
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 47/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 47
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 48/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 48
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 49/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 49
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 50/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 50
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a 51/51",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51,
+          "total": 51
+        },
+        "instance": 51
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "a 1/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 2/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 3/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 4/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 5/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 6/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 7/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 8/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 9/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 10/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 11/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 12/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 13/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 14/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 15/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 16/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 17/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 18/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 19/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 20/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 21/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 22/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 23/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 24/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 25/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 26/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 27/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 28/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 29/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 30/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 31/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 32/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 33/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 34/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 35/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 36/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 37/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 38/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 39/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 40/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 41/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 42/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 43/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 44/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 45/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 46/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 47/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 48/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 49/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 50/51",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "a 51/51",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "number": 51
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "a",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "b: one job can only need 50 others, but you have listed 51. See needs keyword documentation for more details"
+    ],
+    "jobs": []
+  }
+}

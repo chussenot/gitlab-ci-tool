@@ -56,10 +56,23 @@ func TestCatalogue(t *testing.T) {
 		"## g\na | b\n":                "want",
 		"## g\na | b | c\na | d | e\n": "duplicate",
 		"## g\na |  | c\n":             "want",
+		"## g\na | b | c | d\n":        "want",
 	}
 	for in, want := range bad {
 		if _, err := parseCatalogue(in); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", in, err)
+		}
+	}
+}
+
+func TestCapStatus(t *testing.T) {
+	for in, want := range map[string]string{
+		"Implemented":                 "Partial (every case passes; why)",
+		"Partial (1 of 2 cases pass)": "Partial (1 of 2 cases pass; why)",
+		"Not implemented":             "Partial (why)",
+	} {
+		if got := capStatus(in, "why"); got != want || capStatus(in, "") != in {
+			t.Errorf("%q: got %q, want %q", in, got, want)
 		}
 	}
 }
@@ -75,13 +88,19 @@ func TestRenderEmpty(t *testing.T) {
 	for _, g := range groups {
 		total += len(g.features)
 	}
-	if got := strings.Count(body, "| Not implemented |"); got != total || total < 50 {
+	capped := 0
+	for _, g := range groups {
+		for _, f := range g.features {
+			if f.capped != "" {
+				capped++
+			}
+		}
+	}
+	if got := strings.Count(body, "| Not implemented |"); got != total-capped || total < 50 || strings.Count(body, "| Partial (") != capped {
 		t.Fatalf("%d of %d features are Not implemented", got, total)
 	}
-	for _, s := range []string{"Partial (", "| Implemented |"} {
-		if strings.Contains(body, s) {
-			t.Errorf("unexpected %q", s)
-		}
+	if strings.Contains(body, "| Implemented |") {
+		t.Error("a feature without a case is Implemented")
 	}
 }
 

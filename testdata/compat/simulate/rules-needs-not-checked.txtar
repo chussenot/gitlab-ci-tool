@@ -1,6 +1,6 @@
 The matching rule adds a need on a dropped job: GitLab checks the needs of the job only, so there is no error.
 area: simulate
-features: [simulate]
+features: [simulate, needs.pruning]
 source: hand-written
 -- case.yaml --
 mode: dry_run

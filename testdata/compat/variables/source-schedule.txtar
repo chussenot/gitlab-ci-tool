@@ -1,0 +1,545 @@
+`CI_PIPELINE_SOURCE` of a pipeline of source schedule.
+area: variables
+features: [simulate, variables.precedence]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "schedule", "branch": "main"}}
+-- .gitlab-ci.yml --
+push: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "push"}]}
+web: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "web"}]}
+api: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "api"}]}
+trigger: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "trigger"}]}
+schedule: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "schedule"}]}
+pipeline: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "pipeline"}]}
+webide: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "webide"}]}
+merge_request_event: {script: x, rules: [{if: $CI_PIPELINE_SOURCE == "merge_request_event"}]}
+triggered: {script: x, rules: [{if: $CI_PIPELINE_TRIGGERED == "true"}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T20:52:40Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "push": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"push\""
+        }
+      ]
+    },
+    "web": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"web\""
+        }
+      ]
+    },
+    "api": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"api\""
+        }
+      ]
+    },
+    "trigger": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"trigger\""
+        }
+      ]
+    },
+    "schedule": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"schedule\""
+        }
+      ]
+    },
+    "pipeline": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"pipeline\""
+        }
+      ]
+    },
+    "webide": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"webide\""
+        }
+      ]
+    },
+    "merge_request_event": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        }
+      ]
+    },
+    "triggered": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_TRIGGERED == \"true\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\npush:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\nweb:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"web\"\napi:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"api\"\ntrigger:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"trigger\"\nschedule:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"schedule\"\npipeline:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"pipeline\"\nwebide:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"webide\"\nmerge_request_event:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\ntriggered:\n  script: x\n  rules:\n  - if: $CI_PIPELINE_TRIGGERED == \"true\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "push",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"push\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "web",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"web\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "api",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"api\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "trigger",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"trigger\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "schedule",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"schedule\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pipeline",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"pipeline\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "webide",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"webide\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "merge_request_event",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "triggered",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_PIPELINE_TRIGGERED == \"true\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "push": {
+        "name": {
+          "$sym": "push"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"push\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "web": {
+        "name": {
+          "$sym": "web"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"web\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "api": {
+        "name": {
+          "$sym": "api"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"api\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "trigger": {
+        "name": {
+          "$sym": "trigger"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"trigger\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "schedule": {
+        "name": {
+          "$sym": "schedule"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"schedule\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pipeline": {
+        "name": {
+          "$sym": "pipeline"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"pipeline\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "webide": {
+        "name": {
+          "$sym": "webide"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"webide\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "merge_request_event": {
+        "name": {
+          "$sym": "merge_request_event"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "triggered": {
+        "name": {
+          "$sym": "triggered"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_PIPELINE_TRIGGERED == \"true\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "schedule",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

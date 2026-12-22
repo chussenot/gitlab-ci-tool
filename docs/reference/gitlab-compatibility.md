@@ -22,7 +22,7 @@ A feature is in one of five states:
 | State | Meaning |
 |---|---|
 | **Implemented** | Every compatibility fixture for the feature passes against recorded GitLab results; the feature has at least one valid and one invalid case; there is no known difference. |
-| **Partial** | Some fixtures pass, or known differences exist. The differences are listed. |
+| **Partial** | Some fixtures pass, or known differences exist (they are listed), or the feature holds something no recording can show (the reason is given). |
 | **Composition matches, validation pending** | Every case's compared fields (`merged`, `includes`, `yaml_error`) match the recorded GitLab results, but the recordings hold fields that need keyword validation (`valid`, `errors`, `warnings`, `stages`, `jobs`), which the tool does not compare yet. Nothing compared differs; the feature is not complete. |
 | **Not implemented** | The tool emits a `TOOL` diagnostic when it meets the feature and reports the analysis as incomplete (exit code 2). It never guesses. |
 | **Out of scope** | Not reproducible offline, or not configuration processing (see the end of this page). |
@@ -166,13 +166,18 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
-| `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (12 of 18 cases pass) | slice 5 |
+| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Not implemented | slice 5 |
+| `expr` | `rules:if` expression language | Partial (167 of 177 cases pass) | slice 5 (`include.rules` needs part of it in slice 4) |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (12 of 28 cases pass) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
+| `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Not implemented | slice 5 |
+| `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
+| `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
+| `simulate.merged-results` | Merged results pipelines | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
 
 ### Real-world corpus
 
