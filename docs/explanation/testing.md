@@ -118,7 +118,8 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
   A valid configuration records `valid`, `stages`, `jobs` and the rest. Since slice 3 the tool
   computes all of them, `stages` and `jobs` (GitLab's `Result#builds`, O3) included; a case it
   does not claim in full names its reason (`blocked_by`).
-- **Partial**: some cases pass, or known differences exist (listed).
+- **Partial**: some cases pass, or known differences exist (listed). A feature that `features.txt`
+  marks `never complete` holds something no recording can show: it is Partial whatever its cases say.
 - **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
   the feature (it does not silently approximate).
 

@@ -1,6 +1,6 @@
 A default branch that is not main: a push to main is not one to it.
 area: rules
-features: [simulate]
+features: [simulate, rules.job]
 source: hand-written
 -- case.yaml --
 mode: dry_run

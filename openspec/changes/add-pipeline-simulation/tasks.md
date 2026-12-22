@@ -23,9 +23,9 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 3. Record the simulation fixtures (gct-g29)
 
-- [ ] 3.1 Record the fixtures the specs name under `rules/`, `workflow-rules/`, `only-except/`, `variables/` and `simulate/`, each with its context file; verify each names feature ids and a source
-- [ ] 3.2 Add the feature ids missing from `tools/compatgen/features.txt` (needs pruning) and the coverage test; verify each simulation feature id has cases in at least two contexts with different answers
-- [ ] 3.3 List the scenarios the oracle cannot record; verify each has a golden instead and its spec scenario says so
+- [x] 3.1 Record the fixtures the specs name under `rules/`, `workflow-rules/`, `only-except/`, `variables/` and `simulate/`, each with its context file; verify each names feature ids and a source
+- [x] 3.2 Add the feature ids missing from `tools/compatgen/features.txt` (needs pruning) and the coverage test; verify each simulation feature id has cases in at least two contexts with different answers
+- [x] 3.3 List the scenarios the oracle cannot record; verify each has a golden instead and its spec scenario says so
 
 ## 4. Complete evalctx and the --context file (gct-0uw)
 
