@@ -1,6 +1,6 @@
 // Package lock is the lockfile of external includes and its content store
 // (docs/explanation/decisions/0014-lockfile-format.md, the lockfile capability
-// of openspec/changes/add-inputs-includes-lockfile).
+// of openspec/specs).
 //
 // It is in layer L1, under source, and performs the lockfile's file I/O; it
 // never uses the network. The network sources live in internal/source/online,
