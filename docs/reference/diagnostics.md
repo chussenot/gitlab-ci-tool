@@ -157,6 +157,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC022` | error | Template name fails the path check | `Undefined error (<correlation id>)` |
 | `INC023` | error | Remote include over ssh or git | `` Remote file `<location>` could not be fetched after 3 attempts because of HTTP error! `` |
 | `INC024` | error | Remote include URL is blocked | `Remote file could not be fetched because URL is blocked: <reason>!` |
+| `INC025` | error | Component uses `spec:include` | `` Component `<address>` cannot use `spec:include`. This keyword is not supported in components `` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -182,6 +183,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC022`** (`diag.INCTemplatePath`): A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
 - **`INC023`** (`diag.INCRemoteScheme`): GitLab's address check accepts the schemes `ssh` and `git`, but its HTTP client requests `http` and `https` URLs only. It refuses the URL three times, without a connection. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:162`.
 - **`INC024`** (`diag.INCRemoteBlocked`): GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported. Upstream: `lib/gitlab/ci/config/external/file/remote.rb:166`.
+- **`INC025`** (`diag.INCComponentSpecInclude`): The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`. Upstream: `lib/gitlab/ci/config/external/file/component.rb:85`.
 
 ## `EXT`
 

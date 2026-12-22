@@ -1,0 +1,106 @@
+A component whose spec:include is null is refused: the key counts, not its value.
+area: include-forms
+features: [include.component, header.spec, spec.include]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - component: localhost/my-group/components/build@main
+job:
+  script: echo
+-- external.yaml --
+projects:
+  my-group/components:
+    refs:
+      main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: |
+          spec:
+            include:
+          ---
+          build:
+            script: echo
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "component localhost/my-group/components/build@main",
+      "type": "component",
+      "request": {
+        "address": "localhost/my-group/components/build@main"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/components",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "",
+        "reference": "main",
+        "step": "ref"
+      },
+      "digest": "sha256:95c5207512eaa9fd811d29e29bab87c47c6c3e8293de0a0c65131c1ff8ecce97",
+      "size": 43,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/95c5207512eaa9fd811d29e29bab87c47c6c3e8293de0a0c65131c1ff8ecce97 --
+spec:
+  include:
+---
+build:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_cache_component_includes": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:49:28Z"
+  },
+  "valid": false,
+  "errors": [
+    "Component `localhost/my-group/components/build@main` cannot use `spec:include`. This keyword is not supported in components"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

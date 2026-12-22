@@ -119,3 +119,4 @@ LINT010 LINTFloatingComponent
 INC022 INCTemplatePath
 INC023 INCRemoteScheme
 INC024 INCRemoteBlocked
+INC025 INCComponentSpecInclude

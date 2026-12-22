@@ -122,6 +122,8 @@ const (
 	INCRemoteScheme Code = "INC023"
 	// INCRemoteBlocked: GitLab's URL blocker refuses a remote include's URL.
 	INCRemoteBlocked Code = "INC024"
+	// INCComponentSpecInclude: a component file's header has spec:include.
+	INCComponentSpecInclude Code = "INC025"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -601,6 +603,13 @@ var registry = []Info{
 		Description: "GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported.",
 		GitLab:      "Remote file could not be fetched because URL is blocked: <reason>!",
 		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:166",
+	},
+	{
+		Code: INCComponentSpecInclude, Name: "INCComponentSpecInclude", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Component uses `spec:include`",
+		Description: "The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`.",
+		GitLab:      "Component `<address>` cannot use `spec:include`. This keyword is not supported in components",
+		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:85",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

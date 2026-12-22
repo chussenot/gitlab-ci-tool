@@ -495,6 +495,9 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		}
 		args := p.args(f.loc.get("inputs"), hdrLvl, lvl.vars)
 		args.Component = child.component
+		if f.kind == source.KindComponent {
+			args.ComponentAddress = f.shown
+		}
 		node, ds = al.LoadArgs(doc, args)
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
@@ -506,8 +509,9 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 			continue
 		}
 		loadFailed = true
-		if d.GitLab != "" {
-			// File::Base#load_and_validate_expanded_hash!: "`location`: error".
+		if d.GitLab != "" && d.Code != diag.INCComponentSpecInclude {
+			// File::Base#load_and_validate_expanded_hash!: "`location`: error";
+			// File::Component's own check runs before it and has no prefix.
 			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.shown, d.GitLab))
 		}
 		d = d.WithRelated(chainRelated(lvl.chain)...)

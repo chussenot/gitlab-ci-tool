@@ -88,9 +88,8 @@
 // root-pipeline error.
 //
 // The rules clauses internal/rules does not evaluate (changes:compare_to,
-// regexp globs, exists:project) and spec:include in a component each produce
-// a TOOL001 diagnostic with their feature id, and the include is skipped: the
-// result is then incomplete.
+// regexp globs, exists:project) each produce a TOOL001 diagnostic with their
+// feature id, and the include is skipped: the result is then incomplete.
 //
 // # Inputs and spec:include
 //
@@ -101,7 +100,8 @@
 // edges of the declaring file, counted towards ci_max_includes, loaded but
 // not include-expanded, and hold only inputs. Its error is the declaring
 // file's interpolation error, so it carries that file's "`location`: "
-// prefix.
+// prefix. A component file with spec:include is refused before its header is
+// checked (INC025), with a message that has no prefix.
 //
 // # Provenance
 //

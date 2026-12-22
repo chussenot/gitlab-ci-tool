@@ -1,0 +1,130 @@
+A component whose content document is empty has no header: its spec:include is not refused, and spec is a job.
+area: include-forms
+features: [include.component, header.spec, spec.include]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - component: localhost/my-group/components/build@main
+job:
+  script: echo
+-- external.yaml --
+projects:
+  my-group/components:
+    refs:
+      main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: |
+          spec:
+            include:
+              - local: inputs.yml
+          ---
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "component localhost/my-group/components/build@main",
+      "type": "component",
+      "request": {
+        "address": "localhost/my-group/components/build@main"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/components",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "",
+        "reference": "main",
+        "step": "ref"
+      },
+      "digest": "sha256:358ca42f1943789a337a003499a7298ee9d3685a48638e8d106b3b66b7b5f37c",
+      "size": 45,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/358ca42f1943789a337a003499a7298ee9d3685a48638e8d106b3b66b7b5f37c --
+spec:
+  include:
+    - local: inputs.yml
+---
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_cache_component_includes": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:49:28Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs spec config should implement the script:, run:, or trigger: keyword"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "spec": {
+      "include": [
+        {
+          "local": "inputs.yml"
+        }
+      ]
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\nspec:\n  include:\n  - local: inputs.yml\njob:\n  script: echo\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": [
+    {
+      "type": {
+        "$sym": "component"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "localhost/my-group/components/build@main",
+      "blob": "http://localhost/my-group/components/-/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/templates/build.yml",
+      "raw": null,
+      "extra": {}
+    }
+  ]
+}
