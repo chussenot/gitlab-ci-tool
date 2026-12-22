@@ -188,21 +188,27 @@ branch or an unreleased tag) with the advisory `LINT010`
 records a component read from the bundles of an instance, and reports it as not resolved when
 the instance does not say what it bundles (`gct-f1m.4`).
 
-Slice 4 closes with two cases that stay not checked as documented limits, not as later work
-(owner decision, 2026-12-22, bead `gct-f1m.13`):
+Slice 4 closes with four cases that stay not checked as documented limits, not as later work
+(owner decisions, 2026-12-22: the first and third with bead `gct-f1m.13`, the second and
+fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`):
 
 - `include-forms/rules-changes-compare-to-invalid` (`rules.changes`). GitLab rejects a
   `compare_to` that names no commit in the project's repository. The evaluation context
   holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
   a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
-  model, which is a data-model change and an ADR; a valid `compare_to`
-  (`include-forms/rules-changes-compare-to`) stays not checked either way, because the diff
-  is not modelled.
+  model, which is a data-model change and an ADR.
+- `include-forms/rules-changes-compare-to` (`rules.changes`). With a valid `compare_to`,
+  GitLab compares against the merge base with that ref. The evaluation context has no
+  second ref and no diff against it, for the same reason as the case above.
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
   because the true size can come out larger than the estimate; at the limit itself it cannot
   prove the verdict, so it does not give one. It joins the two slice 3 cases of the same
   limit.
+- `include-forms/remote-url-too-long` (`include.remote`). GitLab's HTTP client refuses a URL
+  of more than 15,000 characters before it connects, nothing rescues the error, and pipeline
+  creation answers its catch-all error with a correlation id that differs on every run. The
+  answer cannot be reproduced byte for byte, so the tool reports the include as not checked.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
