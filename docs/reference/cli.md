@@ -376,8 +376,10 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
-- a configuration on which GitLab raises because it joins a non-ASCII `!!binary` string and
-  other non-ASCII text in one string, such as an error message naming both (`yaml.tags`).
+- in `lint` mode, a configuration on which GitLab crashes because it joins a non-ASCII
+  `!!binary` string and other non-ASCII text in one string, such as an error message naming
+  both (`yaml.tags`): the CI Lint returns no result; in `pipeline` mode it is GitLab's
+  catch-all error (`YAML011`), unless the tool cannot tell whether GitLab gets that far.
   Everywhere else such a string is compared as Ruby compares it: it is never equal to the
   text with the same bytes, so `needs: [!!binary "w6k="]` does not name the job `é`;
 - a header's `spec:include` of a file the tool does not resolve, such as one whose location
@@ -390,13 +392,13 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 - in `lint` mode, a `template:` name that fails GitLab's path check (it climbs out of the
   template directory once URL-decoded, for example), on which the CI Lint returns no result
   (`include.template`); in `pipeline` mode it is GitLab's catch-all error (`INC022`);
-- a `remote:` URL of more than 15,000 characters, on which GitLab raises and pipeline
-  creation fails with its catch-all error (`include.remote`). A `remote:` URL that Ruby's
-  `URI.parse` refuses ends the same way: a character outside ASCII, a space outside the query,
+- in `lint` mode, a `remote:` URL on which GitLab's HTTP client crashes, so that the CI Lint
+  returns no result (`include.remote`); in `pipeline` mode it is GitLab's catch-all error
+  (`INC027`). Such a URL has more than 15,000 characters, or Ruby's `URI.parse` refuses it: a character outside ASCII, a space outside the query,
   white space around the URL (the final newline of a block scalar included), a `%`
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
-  unescaped `@` in the credentials, or a bracketed host that is no IP address. So does one
-  with no slash after `http:` or `https:`;
+  unescaped `@` in the credentials, or a bracketed host that is no IP address. Or it has no
+  slash after `http:` or `https:`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
 - the `include:rules` clause `changes:regexp` (`rules.changes`),

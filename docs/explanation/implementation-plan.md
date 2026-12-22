@@ -205,30 +205,32 @@ evaluation model, a data-model change and an ADR. The context file decides them 
 with it, or `null` when the ref does not resolve; a ref it does not list is not known, and
 the include is then left undecided (exit 2). That choice is an amendment to
 [ADR-0009](decisions/0009-scope-config-processing-vs-pipeline-simulation.md), which the
-owner accepted on 2026-12-22 (bead `gct-8ny`). Two limits remain:
+owner accepted on 2026-12-22 (bead `gct-8ny`). One limit remains:
 
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
   because the true size can come out larger than the estimate; at the limit itself it cannot
   prove the verdict, so it does not give one. It joins the two slice 3 cases of the same
   limit.
-- `include-forms/remote-url-too-long` (`include.remote`). GitLab's HTTP client refuses a URL
-  of more than 15,000 characters before it connects, nothing rescues the error, and pipeline
-  creation answers its catch-all error with a correlation id that differs on every run. The
-  answer cannot be reproduced byte for byte, so the tool reports the include as not checked.
-  The other URLs that client cannot parse (a space, a character outside ASCII, a stray `%`)
-  take the same route and are reported the same way (bead `gct-k5b`,
-  `include-forms/remote-url-*`), as are `http:` and `https:` with no slash after them (bead
-  `gct-tzt`).
-  Observed on the tier-2 instance on 2026-12-22, by hand, for the 13 cases of this kind
-  recorded by `gct-k5b`: the CI Lint API answers HTTP 500 for each, a URL of exactly 15,000
-  characters is fetched, and the seven `remote-url-*` cases with a definite error get the
-  recorded message. The two cases `gct-tzt` added were compared the same way by its worker.
-  The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
-  GitLab crashes on as a certain error, as it already does for a template name that fails
-  the path check (`INC022`). That covers these 16 URLs and the ten configurations that join
-  a non-ASCII `!!binary` string with other non-ASCII text. Until it is built (bead `gct-q2z`)
-  they stay not checked, and this limit stands.
+The fourth case, `include-forms/remote-url-too-long`, is compared since bead `gct-q2z`.
+GitLab's HTTP client refuses a URL of more than 15,000 characters before it connects, nothing
+rescues the error, and pipeline creation answers its catch-all error with a correlation id
+that differs on every run. The other URLs that client cannot parse (a space, a character
+outside ASCII, a stray `%`) take the same route (bead `gct-k5b`,
+`include-forms/remote-url-*`), as do `http:` and `https:` with no slash after them (bead
+`gct-tzt`).
+Observed on the tier-2 instance on 2026-12-22, by hand, for the 13 cases of this kind
+recorded by `gct-k5b`: the CI Lint API answers HTTP 500 for each, a URL of exactly 15,000
+characters is fetched, and the seven `remote-url-*` cases with a definite error get the
+recorded message. The two cases `gct-tzt` added were compared the same way by its worker.
+
+The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
+GitLab crashes on as a certain error, as it already did for a template name that fails
+the path check (`INC022`). In `pipeline` mode the error is GitLab's catch-all message with the
+id written as zeros, and the extended view names the Ruby error: `INC027` for these 16 URLs,
+`YAML011` for the ten configurations that join a non-ASCII `!!binary` string with other
+non-ASCII text. In `lint` mode both stay not checked (exit 2), because the CI Lint returns no
+result there.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

@@ -51,7 +51,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (55 of 68 cases pass) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (65 of 68 cases pass) | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Partial (17 of 18 cases pass) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
@@ -81,7 +81,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
-| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (38 of 54 cases pass) | slice 4 |
+| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Implemented | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Implemented | slice 4 |
 | `include.artifact` | `artifact:` + `job:` (child pipelines) | Implemented | slice 4 (recorded artifact only) |
 
