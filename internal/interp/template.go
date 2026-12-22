@@ -54,18 +54,21 @@ type block struct {
 // template is Interpolation::Template over the content document, with its
 // Config (the walk) and Context (the inputs) folded in.
 type template struct {
-	inputs    *tree.Node // the context's inputs Hash
-	component *tree.Node // the context's component data, sliced
-	vars      vars.Collection
-	unset     func(name string)
-	ruby34    bool
-	limit     int // MAX_BLOCKS
+	inputs *tree.Node // the context's inputs Hash
+	// indifferent reports a Hash a Symbol finds String keys in.
+	indifferent func(*tree.Node) bool
+	component   *tree.Node // the context's component data, sliced
+	vars        vars.Collection
+	unset       func(name string)
+	ruby34      bool
+	limit       int // MAX_BLOCKS
 
 	blocks  map[string]*block
 	order   []*block
 	errs    []failure // Template's own
 	cfgErrs []failure // Config's
 	visited int
+	inKey   bool    // the walk is in a Hash key
 	stop    bool    // the walk was abandoned (break, or a raised limit)
 	tool    *unsure // a point the tool cannot decide
 }
@@ -146,7 +149,10 @@ func (t *template) replaceMap(n *tree.Node) *tree.Node {
 	changed := false
 	b := tree.NewMapBuilder(n.Len())
 	for k, v := range n.Map().All() {
+		outer := t.inKey
+		t.inKey = true
 		nk := t.replace(k)
+		t.inKey = outer
 		if t.stop {
 			return nil
 		}
@@ -235,7 +241,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 	}
 	if len(blocks) == 1 && len(s) == len(blocks[0].text) {
 		v := blocks[0].value
-		return inputs.Retarget(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
+		return t.whole(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
 	}
 	var out strings.Builder
 	pos := 0
@@ -260,6 +266,56 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 	}
 	out.WriteString(s[pos:])
 	return tree.NewStr(out.String(), tree.Meta{Span: n.Span(), Style: n.Style(), Deriv: interpolated(n, blocks)})
+}
+
+// whole is the value v with meta m, where a block is all of a String, after
+// deep_symbolize_keys: the String keys of its Hashes (from an input's spec or
+// from JSON) are Symbols, but in a Hash key, which it does not enter. What v
+// holds from a JSON text, whose derivation is the text's, gets m's.
+func (t *template) whole(v *tree.Node, m tree.Meta) *tree.Node {
+	text := v.Derivation()
+	if text.Op() == prov.OpInputDefault {
+		text = text.Inputs()[0]
+	}
+	memo := map[*tree.Node]*tree.Node{}
+	var inner func(n *tree.Node) *tree.Node
+	content := func(n *tree.Node) *tree.Node { // n with its items or entries placed
+		switch n.Kind() {
+		case tree.KindSeq:
+			items := n.ItemSlice()
+			for i, it := range items {
+				items[i] = inner(it)
+			}
+			return n.WithItems(items)
+		case tree.KindMap:
+			b := tree.NewMapBuilder(n.Len())
+			for k, x := range n.Map().All() {
+				if s, ok := k.Text(); ok && !t.inKey {
+					k = tree.NewSym(s, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
+				}
+				if k.Derivation() == text {
+					k = k.WithDerivation(m.Deriv)
+				}
+				b.Set(k, inner(x))
+			}
+			return n.WithMap(b.Freeze())
+		}
+		return n
+	}
+	inner = func(n *tree.Node) *tree.Node {
+		if out, ok := memo[n]; ok {
+			return out
+		}
+		var out *tree.Node
+		if n.IsAlias() {
+			out = tree.NewAlias(inner(n.Target()), n.Span(), "").WithDerivation(n.Derivation())
+		} else if out = content(n); n.Derivation() == text {
+			out = out.WithDerivation(m.Deriv)
+		}
+		memo[n] = out
+		return out
+	}
+	return inputs.Retarget(content(v), m)
 }
 
 // interpolated is the derivation of a value interpolated at template n.
@@ -431,7 +487,11 @@ func (t *template) key(memo *tree.Node, seg, content string, a *accessed) *tree.
 			return t.component
 		}
 	} else if isKind(memo, tree.KindMap) {
-		if v, ok := memo.Map().Get(seg); ok {
+		v, ok := memo.Map().Get(seg)
+		if !ok && t.indifferent(memo) {
+			v, ok = memo.Map().GetStr(seg)
+		}
+		if ok {
 			return v
 		}
 	}
