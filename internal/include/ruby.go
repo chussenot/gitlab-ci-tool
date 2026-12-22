@@ -8,8 +8,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -42,145 +40,16 @@ func removeLeadingSlashesString(s string) string {
 // literal of a number or boolean, a Symbol's name, and the inspect form of an
 // Array or a Hash (Ruby 3.4's when ruby34 is set, else Ruby 3.3's).
 func rubyToS(n *tree.Node, ruby34 bool) string {
-	if n == nil {
-		return ""
-	}
-	switch n.Kind() {
-	case tree.KindNull:
-		return ""
-	case tree.KindSeq, tree.KindMap:
-		return rubyInspect(n, ruby34)
-	}
-	return tree.KeyString(n)
+	return tree.TextOf(n, ruby34).String()
 }
 
-// rubyInspect is Ruby's inspect: `[1, "x", :s]` for an Array, and for a Hash
-// Ruby 3.4's `{a: 1, "b c": 2, "k" => nil}` when ruby34 is set, else Ruby
-// 3.3's `{:a=>1, :"b c"=>2, "k"=>nil}`.
+// rubyInspect is Ruby's inspect (tree.Inspect); "nil" for a nil n.
 func rubyInspect(n *tree.Node, ruby34 bool) string {
 	if n == nil {
 		return "nil"
 	}
-	switch n.Kind() {
-	case tree.KindNull:
-		return "nil"
-	case tree.KindStr, tree.KindTmpl:
-		s, _ := n.Text()
-		return rubyInspectString(s)
-	case tree.KindBytes:
-		b, _ := n.Bytes()
-		return rubyInspectString(string(b))
-	case tree.KindSym:
-		s, _ := n.Sym()
-		if rubySimpleSymbol(s) {
-			return ":" + s
-		}
-		return ":" + rubyInspectString(s)
-	case tree.KindSeq:
-		parts := make([]string, 0, n.Len())
-		for _, it := range n.Items() {
-			parts = append(parts, rubyInspect(it, ruby34))
-		}
-		return "[" + strings.Join(parts, ", ") + "]"
-	case tree.KindMap:
-		parts := make([]string, 0, n.Len())
-		for k, v := range n.Map().All() {
-			if s, ok := k.Sym(); ok && ruby34 {
-				if rubySimpleSymbol(s) {
-					parts = append(parts, s+": "+rubyInspect(v, ruby34))
-				} else {
-					parts = append(parts, rubyInspectString(s)+": "+rubyInspect(v, ruby34))
-				}
-				continue
-			}
-			sep := "=>"
-			if ruby34 {
-				sep = " => "
-			}
-			parts = append(parts, rubyInspect(k, ruby34)+sep+rubyInspect(v, ruby34))
-		}
-		if len(parts) == 0 {
-			return "{}"
-		}
-		return "{" + strings.Join(parts, ", ") + "}"
-	case tree.KindRef:
-		return n.String()
-	}
-	return tree.KeyString(n)
-}
-
-// rubySimpleSymbol reports whether a Symbol inspects without quotes: an
-// identifier, optionally ending in ? or !.
-func rubySimpleSymbol(s string) bool {
-	if s == "" {
-		return false
-	}
-	body := strings.TrimRight(s, "?!")
-	if len(s)-len(body) > 1 || body == "" {
-		return false
-	}
-	for i, r := range body {
-		if r == '_' || unicode.IsLetter(r) || r >= utf8.RuneSelf || (i > 0 && unicode.IsDigit(r)) {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
-// rubyInspectString is String#inspect for a UTF-8 string.
-func rubyInspectString(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for i := 0; i < len(s); {
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == utf8.RuneError && size == 1 {
-			fmt.Fprintf(&b, "\\x%02X", s[i])
-			i++
-			continue
-		}
-		switch r {
-		case '"':
-			b.WriteString(`\"`)
-		case '\\':
-			b.WriteString(`\\`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\t':
-			b.WriteString(`\t`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\f':
-			b.WriteString(`\f`)
-		case '\v':
-			b.WriteString(`\v`)
-		case '\a':
-			b.WriteString(`\a`)
-		case '\b':
-			b.WriteString(`\b`)
-		case 0x1b:
-			b.WriteString(`\e`)
-		case '#':
-			// "#{", "#$" and "#@" are escaped so the result reads back.
-			if i+1 < len(s) && (s[i+1] == '{' || s[i+1] == '$' || s[i+1] == '@') {
-				b.WriteString(`\#`)
-			} else {
-				b.WriteByte('#')
-			}
-		default:
-			switch {
-			case r < 0x20 || r == 0x7f:
-				fmt.Fprintf(&b, "\\x%02X", r)
-			case unicode.IsPrint(r):
-				b.WriteRune(r)
-			default:
-				fmt.Fprintf(&b, "\\u%04X", r)
-			}
-		}
-		i += size
-	}
-	b.WriteByte('"')
-	return b.String()
+	s, _ := tree.Inspect(n, ruby34)
+	return s
 }
 
 // rubyToJSON is ActiveSupport's to_json of a value, as the Matcher prints an
@@ -230,6 +99,8 @@ func writeJSON(b *strings.Builder, n *tree.Node) {
 		b.WriteByte(']')
 	case tree.KindMap:
 		writeJSONMap(b, n.Map().Entries())
+	case tree.KindRef:
+		writeJSON(b, tree.ReferenceObject(n))
 	default:
 		writeJSONString(b, tree.KeyString(n))
 	}
@@ -291,12 +162,9 @@ func rubyBlank(n *tree.Node) bool {
 	case tree.KindBool:
 		v, _ := n.Bool()
 		return !v
-	case tree.KindStr, tree.KindTmpl:
+	case tree.KindStr, tree.KindTmpl, tree.KindBytes:
 		s, _ := n.Text()
 		return rubyBlankString(s)
-	case tree.KindBytes:
-		b, _ := n.Bytes()
-		return len(b) == 0
 	case tree.KindSym:
 		s, _ := n.Sym()
 		return s == ""

@@ -112,6 +112,9 @@ func (LocalEngine) Run(c *Case) Observed {
 			return unsupported
 		}
 	}
+	if slices.Contains(blocked, "yaml.tags") {
+		return unsupported // GitLab raises: it has no merged configuration either
+	}
 
 	if res.Failed() {
 		obs := Observed{

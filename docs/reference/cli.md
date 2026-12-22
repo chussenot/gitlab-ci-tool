@@ -288,12 +288,16 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
-  the tool does not reproduce (a binary string, a `!reference`, a decimal of more than 15
-  digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
+  the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
+  interpolation function or inserted in a larger string, a `!reference`, a decimal of more
+  than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
-- a visible job named by a non-ASCII `!!binary` string (`yaml.tags`);
+- a configuration on which GitLab raises because it joins a non-ASCII `!!binary` string and
+  other non-ASCII text in one string, such as an error message naming both (`yaml.tags`).
+  Everywhere else such a string is compared as Ruby compares it: it is never equal to the
+  text with the same bytes, so `needs: [!!binary "w6k="]` does not name the job `é`;
 - a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
   component (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
   missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
@@ -312,7 +316,10 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   unescaped `@` in the credentials, or a bracketed host that is no IP address;
 - the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
-  other variables (`include.rules`);
+  other variables, or a clause holding a non-ASCII `!!binary` string (`include.rules`);
+- an `include:local` that is a list or a hash holding a `!reference`, which GitLab refuses with
+  a message that holds a Ruby object address (`include.local`), and a non-ASCII `!!binary`
+  wildcard, `project`, `file`, `ref`, `remote` or `component`;
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked

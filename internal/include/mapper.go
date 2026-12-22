@@ -43,6 +43,9 @@ type location struct {
 	orig []param
 	// refs are the variable references the expansions met, in order.
 	refs []vars.Ref
+	// raises: a non-ASCII !!binary value met other non-ASCII text in an
+	// expansion, on which Ruby raises.
+	raises bool
 }
 
 // written is the location of a file of kind as written, before variable
@@ -320,7 +323,16 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	}
 	// shortcut: the expanded location keeps the written value's derivation
 	// (prov has no variable-expansion op); it reaches only include metadata.
-	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
+	text := tree.TextOf(n, false)
+	if text.IsBinary() {
+		for _, r := range refs {
+			v, _ := lvl.vars.Get(r.Name)
+			if _, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, ""); !ok {
+				l.raises = true
+			}
+		}
+	}
+	return text.WithText(e).Str(tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
 }
 
 // noteUnset records a variable read but not set, once.
@@ -437,6 +449,10 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 			s, ok := rubyString(l.get("local"))
 			if !ok || !strings.Contains(s, "*") {
 				out = append(out, l)
+				continue
+			}
+			if tree.TextOf(l.get("local"), false).IsBinary() {
+				p.unsupported("include.local.wildcard", l, "a wildcard in a non-ASCII !!binary string is not expanded")
 				continue
 			}
 			out = append(out, p.expandWildcard(l, removeLeadingSlashesString(s), lvl)...)

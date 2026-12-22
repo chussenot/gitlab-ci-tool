@@ -106,8 +106,7 @@ func buildAttributes(stages, job *tree.Node) *tree.Node {
 	h.set("stage", stage)
 	h.set("tag_list", get(job, "tags"))
 	if n := get(job, "name"); n != nil {
-		s, _ := n.Text()
-		h.set("name", tree.NewStr(s, derived(n)))
+		h.set("name", tree.ToStr(n, derived(n)))
 	}
 	h.set("allow_failure", get(job, "ignore"))
 	if w := get(job, "when"); truthy(w) {

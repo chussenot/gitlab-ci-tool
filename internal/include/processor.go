@@ -566,6 +566,14 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 			fmt.Sprintf("%s is included from a template or remote file, which has no project to read it from", f.shown)))
 		return nil, false
 	}
+	if tree.TextOf(f.loc.get("local"), false).IsBinary() {
+		// File::Local looks the blob up under its binary path, and the blobs
+		// read are keyed by their UTF-8 one.
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Local file `%s` does not exist!", f.shown),
+			fmt.Sprintf("%s: a non-ASCII !!binary location never names a file", f.shown)))
+		return nil, false
+	}
 	if lvl.project != "" {
 		return p.fetchForeignLocal(f, lvl)
 	}

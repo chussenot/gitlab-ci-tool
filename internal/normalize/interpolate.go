@@ -19,10 +19,10 @@ var matrixExpr = regexp.MustCompile(`(\$\[\[\s*matrix\.([a-zA-Z0-9_-]+)\s*\]\])`
 // $[[ matrix.NAME ]] replaced by NAME's value among vars, or needs itself,
 // unchanged, when nothing matched or a name is missing (the errors are then
 // recorded for job).
-func (nz *normalizer) interpolate(job string, vars, needs *tree.Node) *tree.Node {
+func (nz *normalizer) interpolate(job tree.RubyString, vars, needs *tree.Node) *tree.Node {
 	var errs []Error
 	out := nz.interpolateValue(vars, needs, func(at *tree.Node, name string) {
-		errs = append(errs, Error{Job: job, Message: fmt.Sprintf("%s job: '%s' does not exist in matrix configuration", job, name), At: at})
+		errs = append(errs, Error{Job: job.String(), Message: fmt.Sprintf("%s job: '%s' does not exist in matrix configuration", job, name), At: at})
 	})
 	if len(errs) > 0 {
 		nz.res.Errors = append(nz.res.Errors, errs...)
@@ -35,7 +35,7 @@ func (nz *normalizer) interpolate(job string, vars, needs *tree.Node) *tree.Node
 // itself when nothing changed.
 func (nz *normalizer) interpolateValue(vars, n *tree.Node, missing func(*tree.Node, string)) *tree.Node {
 	switch n.Kind() {
-	case tree.KindStr:
+	case tree.KindStr, tree.KindBytes:
 		return nz.interpolateString(vars, n, missing)
 	case tree.KindMap:
 		b := n.Map().Builder()
@@ -61,19 +61,17 @@ func (nz *normalizer) interpolateValue(vars, n *tree.Node, missing func(*tree.No
 			return n.WithItems(items)
 		}
 	}
-	// shortcut: a binary String (KindBytes) is not interpolated; a needs name is never one in practice.
 	return n
 }
 
 // interpolateString is MatrixInterpolator#interpolate_string.
 func (nz *normalizer) interpolateString(vars, n *tree.Node, missing func(*tree.Node, string)) *tree.Node {
-	s, _ := n.Str()
-	matches := matrixExpr.FindAllStringSubmatch(s, -1)
+	result := nz.toS(n)
+	matches := matrixExpr.FindAllStringSubmatch(result.String(), -1)
 	if len(matches) == 0 {
 		return n
 	}
 	inputs := []*prov.Derivation{n.Derivation()}
-	result := s
 	for _, m := range matches {
 		v, ok := mapOf(vars).GetStr(m[2])
 		if !ok {
@@ -81,9 +79,10 @@ func (nz *normalizer) interpolateString(vars, n *tree.Node, missing func(*tree.N
 			continue
 		}
 		inputs = append(inputs, v.Derivation())
-		result = gsub(result, m[1], nz.toS(v))
+		repl := nz.toS(v)
+		result = nz.join(n, "", result, repl).WithText(gsub(result.String(), m[1], repl.String()))
 	}
-	return tree.NewStr(result, tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: prov.New(prov.Spec{
+	return result.Str(tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: prov.New(prov.Spec{
 		Op: prov.OpNormalize, Stage: prov.StageNormalized, Inputs: inputs,
 		Detail: prov.NormalizeDetail{Entry: "Interpolation::MatrixInterpolator"},
 	})})

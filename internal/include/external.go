@@ -33,6 +33,11 @@ import (
 // URL after it. local: and project: locations are Strings already
 // (remove_leading_slashes calls to_s).
 func (p *processor) validateLocation(f *file, lvl *level) {
+	if feature, msg := p.unreproducible(f); msg != "" {
+		f.status = EdgeUnsupported
+		p.unsupported(feature, f.loc, msg)
+		return
+	}
 	_, isString := rubyString(f.loc.get(f.kind.String()))
 	if f.kind == source.KindLocal || f.kind == source.KindProject {
 		isString = true
@@ -65,6 +70,35 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 			fmt.Sprintf("Remote file `%s` does not have a valid address!", f.shown),
 			fmt.Sprintf("%s is not a valid http or https URL", f.shown)))
 	}
+}
+
+// unreproducible says why GitLab's answer for the location of f cannot be
+// told, "" when it can.
+func (p *processor) unreproducible(f *file) (feature, msg string) {
+	feature = "include." + f.kind.String()
+	if f.loc.raises {
+		return "yaml.tags", fmt.Sprintf("%s: GitLab raises on a non-ASCII !!binary location expanded with other non-ASCII text", f.shown)
+	}
+	keys := []string{f.kind.String()}
+	if f.kind == source.KindProject {
+		keys = append(keys, "file", "ref")
+	}
+	for _, key := range keys {
+		v := f.loc.get(key)
+		if v == nil {
+			continue
+		}
+		if _, ok := tree.Inspect(v, p.opts.Profile.RubyAtLeast("3.4")); !ok && v.Kind() != tree.KindRef {
+			return feature, fmt.Sprintf("a list or a hash holding a !reference in `include:%s`: GitLab refuses it with a message that holds a Ruby object address", key)
+		}
+		switch f.kind {
+		case source.KindProject, source.KindRemote, source.KindComponent:
+			if tree.TextOf(v, false).IsBinary() {
+				return feature, fmt.Sprintf("the `include:%s` %s is a non-ASCII !!binary string, which GitLab compares and sends as binary", key, f.shown)
+			}
+		}
+	}
+	return "", ""
 }
 
 // childLevel is the context f's own includes run in (expand_context_attrs):

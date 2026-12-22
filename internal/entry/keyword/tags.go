@@ -28,24 +28,11 @@ var Tags = &entry.Def{
 			if !isKind(c, tree.KindSeq) {
 				return
 			}
-			if len(parseTags(joinTags(c))) >= tagsLimit {
+			if s, ok := v.Join("config", c.ItemSlice()); ok && len(parseTags(s)) >= tagsLimit {
 				v.Add("config", "must be less than the limit of 50 tags")
 			}
 		}),
 	},
-}
-
-// joinTags is Array#join(', '): nested arrays joined too, items by to_s.
-func joinTags(seq *tree.Node) string {
-	parts := make([]string, 0, seq.Len())
-	for _, it := range seq.Items() {
-		if isKind(it, tree.KindSeq) {
-			parts = append(parts, joinTags(it))
-		} else {
-			parts = append(parts, toS(it))
-		}
-	}
-	return strings.Join(parts, ", ")
 }
 
 // parseTags is Parser#parse on a string: quoted tags first (double, then

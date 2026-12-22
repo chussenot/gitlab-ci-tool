@@ -164,6 +164,9 @@ func TestLintEqualsRecordings(t *testing.T) {
 			t.Fatalf("%s: %v", file, err)
 		}
 		switch {
+		case c.Path == "logic/binary-stage-both.txtar":
+			skipped["two stages with one text"]++ // the recording cannot tell whose jobs are whose
+			continue
 		case c.Expected == nil:
 			skipped["not recorded"]++
 			continue
