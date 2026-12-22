@@ -193,7 +193,7 @@ func Slugify(s string) string {
 			return r
 		}
 		return '-'
-	}, strings.ToLower(s))
+	}, strings.ToLower(strings.ReplaceAll(s, "İ", "i̇"))) // Ruby's full mapping: İ keeps its dot
 	return strings.Trim(s[:min(63, len(s))], "-")
 }
 

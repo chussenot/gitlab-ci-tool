@@ -640,6 +640,46 @@
       "in": "group/sub/My.Project",
       "slug": "group-sub-my-project",
       "group": "group/sub/My.Project"
+    },
+    {
+      "in": "İstanbul",
+      "slug": "i-stanbul",
+      "group": "İstanbul"
+    },
+    {
+      "in": "ǅ",
+      "slug": "",
+      "group": "ǅ"
+    },
+    {
+      "in": "ß-Straße",
+      "slug": "stra-e",
+      "group": "ß-Straße"
+    },
+    {
+      "in": "ΟΔΟΣ",
+      "slug": "",
+      "group": "ΟΔΟΣ"
+    },
+    {
+      "in": "KK",
+      "slug": "kk",
+      "group": "KK"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbb",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "group": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbb"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bcdefgh",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+      "group": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bcdefgh"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaİx",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaai",
+      "group": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaİx"
     }
   ],
   "mask": [

@@ -47,7 +47,8 @@ SORTS = {
 }.freeze
 
 NAMES = ['job', 'Feature/Login_Page.v2', '--a--', 'é Ünï', "#{'a' * 62}-b", 'test 1/3', 'test: [linux, amd64]',
-  'build 2 3', 'deploy:prod', 'rspec [a] 1/2', 'x\t1 2', ' 1/2', 'group/sub/My.Project'].freeze
+  'build 2 3', 'deploy:prod', 'rspec [a] 1/2', 'x\t1 2', ' 1/2', 'group/sub/My.Project',
+  'İstanbul', 'ǅ', 'ß-Straße', 'ΟΔΟΣ', "K\u212A", "#{'a' * 62}-#{'b' * 7}", "#{'a' * 61}😀bcdefgh", "#{'a' * 62}İx"].freeze
 
 VARIABLES = [
   { key: 'A', value: '1' }, { key: 'B', value: '$A' }, { key: 'E', value: '' }, { key: 'DIR', value: 'ci' },
