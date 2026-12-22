@@ -332,6 +332,16 @@ configuration code answers:
   has no such limit
   ([known differences](../reference/gitlab-compatibility.md#known-differences-by-design)).
 
+- **`initializers_before_autoloader/oj.rb`** puts Oj in rails mode, and
+  **`active_support_json.rb`** makes `to_json` use it. The CI configuration code reaches Oj
+  in three places. The JSON-schema validator (`image:` and `services:` executor options,
+  `run:`, `environment:kubernetes`) and the parsing of non-string `spec:inputs` values go
+  through `Gitlab::Json`, which passes the mode on every call, so the default changes
+  nothing there. The include Matcher prints an entry
+  with no known subkey with `location.to_json`, which is Oj only through the second
+  initializer; without it the JSON gem answers, and writes some floats otherwise (`1e+16`
+  for `10000000000000000.0`, recorded in `include/invalid-entry-unknown-subkey-floats`).
+
 ### Stand-ins
 
 Only infrastructure is replaced ([`lib/stubs.rb`](../../tools/oracle/lib/stubs.rb),
