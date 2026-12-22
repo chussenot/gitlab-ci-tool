@@ -82,10 +82,18 @@ func recordedMergedYAML(t *testing.T, archive string, pin compat.Pin) (string, b
 	return m.Str, true
 }
 
-// hasDiff reports whether ctx gives changed paths.
+// hasDiff reports whether ctx gives changed paths, or the diff of a ref
+// other than the two every case's repository has.
 func hasDiff(ctx evalctx.Context) bool {
-	_, state := ctx.ChangedPaths.Get()
-	return state == evalctx.Given
+	if _, state := ctx.ChangedPaths.Get(); state == evalctx.Given {
+		return true
+	}
+	for ref := range ctx.Diffs {
+		if ref != "main" && ref != "HEAD" {
+			return true
+		}
+	}
+	return false
 }
 
 // writeContext writes ctx as a --context file and returns its path.
@@ -96,11 +104,15 @@ func writeContext(t *testing.T, ctx evalctx.Context) string {
 		Value string `json:"value"`
 	}
 	f := struct {
-		Schema       string     `json:"schema"`
-		Variables    []variable `json:"variables"`
-		ChangedPaths []string   `json:"changed_paths"`
-	}{Schema: evalctx.Schema}
+		Schema       string              `json:"schema"`
+		Variables    []variable          `json:"variables"`
+		ChangedPaths []string            `json:"changed_paths"`
+		Diffs        map[string][]string `json:"diffs"`
+	}{Schema: evalctx.Schema, Diffs: map[string][]string{}}
 	f.ChangedPaths, _ = ctx.ChangedPaths.Get()
+	for ref, d := range ctx.Diffs { // the file cannot say that no other ref resolves
+		f.Diffs[ref], _ = d.Get()
+	}
 	for _, v := range ctx.Variables {
 		f.Variables = append(f.Variables, variable{v.Name, v.Value})
 	}

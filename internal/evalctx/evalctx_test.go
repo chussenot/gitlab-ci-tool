@@ -132,6 +132,10 @@ func TestChangedPathsStates(t *testing.T) {
 		if _, got := c.Diff("main").Get(); got != Unknown {
 			t.Errorf("%s: unlisted diff %d", pipeline, got)
 		}
+		c.RefsComplete = true
+		if _, got := c.Diff("main").Get(); got != Absent {
+			t.Errorf("%s: unlisted diff of a complete list %d", pipeline, got)
+		}
 	}
 }
 

@@ -140,8 +140,13 @@ func (c Context) IncludeVariables() []Variable {
 
 // Diff is the changes against ref, as compare_to names it after expansion:
 // Absent when the ref does not resolve, Unknown when the context does not
-// list it.
-func (c Context) Diff(ref string) Fact[[]string] { return c.Diffs[ref] }
+// list it (Absent then too, when RefsComplete).
+func (c Context) Diff(ref string) Fact[[]string] {
+	if f, ok := c.Diffs[ref]; ok || !c.RefsComplete {
+		return f
+	}
+	return None[[]string]()
+}
 
 // WithoutPipeline is c as lint mode reads it: CI Lint has no pipeline and no
 // push to diff.

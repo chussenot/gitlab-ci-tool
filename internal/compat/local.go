@@ -21,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // LocalEngine is the real engine (internal/engine: stages 1–5, the entry
@@ -261,7 +262,32 @@ func (c *Case) Context() (evalctx.Context, error) {
 		}
 		ectx.ChangedPaths = evalctx.Value(append([]string{}, n.list...))
 	}
-	return ectx, nil
+	// The oracle's repository (tools/oracle/lib/fake_project.rb) resolves its
+	// own branch, HEAD and the refs compare_to declares, and nothing else.
+	// shortcut: the pipeline's own commit SHA is not listed, add it when a case compares to it.
+	ectx.RefsComplete = true
+	ectx.Diffs = map[string]evalctx.Fact[[]string]{"main": evalctx.Value([]string{}), "HEAD": evalctx.Value([]string{})}
+	if strings.TrimSpace(c.External) == "" {
+		return ectx, nil
+	}
+	doc, _ := yamlx.Construct([]byte(c.External), yamlx.Options{})
+	if doc == nil {
+		return ectx, nil // parseWorld reports it
+	}
+	refs, _ := field(doc.Raw(), "compare_to")
+	err := eachString("compare_to", refs, func(ref string, paths *tree.Node) error {
+		list := []string{}
+		for _, p := range paths.ItemSlice() {
+			s, ok := p.Str()
+			if !ok {
+				return fmt.Errorf("external.yaml: compare_to: %s: want a list of paths", ref)
+			}
+			list = append(list, s)
+		}
+		ectx.Diffs[ref] = evalctx.Value(list)
+		return nil
+	})
+	return ectx, err
 }
 
 // blockedBy names what keeps a run from a certain, complete result: the

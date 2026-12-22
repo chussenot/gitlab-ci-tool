@@ -92,6 +92,10 @@ type Context struct {
 	// Diffs are the changes against other refs, for changes:compare_to; a
 	// ref not listed is unknown (Diff).
 	Diffs map[string]Fact[[]string]
+	// RefsComplete: Diffs lists every ref of the repository, so a ref it does
+	// not list does not resolve. The context file cannot say so; the compat
+	// harness does, as the oracle's repository holds only what a case declares.
+	RefsComplete bool
 	// ExistingFiles are the repository's files at the pipeline's commit; nil
 	// when not given, the working tree's then.
 	ExistingFiles []string
