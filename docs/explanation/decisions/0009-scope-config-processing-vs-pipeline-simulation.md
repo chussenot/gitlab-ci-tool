@@ -96,3 +96,21 @@ Decision:
 - A released context format is a public contract: a field can be added later, not changed.
 - Until `simulate` exists, only include locations, `include:rules` and `expand_vars` read
   these facts.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **What `--context` does.** [Decision](#decision) gives `explain --context push-main.yaml` as a way to
+  invoke layer 2. `--context` is an input of every configuration command, and the file is JSON
+  ([Context file](../../reference/cli.md#context-file)). It supplies facts to layer 1, for include
+  locations, `include:rules` and `expand_vars`, and starts no simulation.
+
+Not built:
+
+- The `simulate` command of the [Decision](#decision): it answers that it is not implemented and
+  exits 3. It is part of slice 5 of the [implementation plan](../implementation-plan.md).
+- Recording a context from a real pipeline ([Consequences](#consequences)): the user writes the file.

@@ -58,3 +58,26 @@ Two facts from Phase 0:
 - Compatibility statements are always "compatible with GitLab X.Y at commit Z for the
   features listed", which is honest and testable.
 - A scheduled upstream-drift job is needed (see [testing.md](../testing.md)).
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **No date in the pin.** [Decision](#decision), point 2, records one. `gitlab-pin.yaml` and
+  `internal/gitlabversion` hold the version, tag, commit, edition and Ruby versions.
+- **Where the emulated version is shown.** [Decision](#decision), point 2, has the output show it. The
+  `version` command and the lockfile do; the results of the other commands do not
+  ([Version](../../reference/cli.md#version)).
+- **The table is written by hand.** [Decision](#decision), point 3, calls it generated. The flags and
+  settings, with their defaults at the pin, are Go code in `internal/gitlabversion/profile.go`,
+  and no generator exists.
+- **Overrides are command-line flags.** [Decision](#decision), point 3, puts them in the context file.
+  They are `--setting` and `--feature-flag` ([Flags](../../reference/cli.md#flags)); the context file
+  refuses `settings:` and `feature_flags:`.
+
+Not built:
+
+- The scheduled upstream-drift job of [Consequences](#consequences).
