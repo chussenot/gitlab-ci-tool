@@ -59,7 +59,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
 | `header.spec` | `spec:` header validation | Partial (174 of 175 cases pass) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (74 of 80 cases pass; 6 of 80 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Implemented | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Implemented | slice 4 |
@@ -141,7 +141,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.coverage` | `coverage:` regular expression | Partial (17 of 21 cases pass; 4 of 21 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
 | `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented | slice 3 |
 | `keyword.id-tokens` | `id_tokens:` | Implemented | slice 3 |
-| `keyword.inputs` | Job `inputs:` | Partial (11 of 17 cases pass; 6 of 17 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 (structure), slice 4 (typing) |
+| `keyword.inputs` | Job `inputs:` | Implemented | slice 3 (structure), slice 4 (typing) |
 | `keyword.trigger` | `trigger:` (`include`, `project`, `strategy`, `forward`) | Implemented | slice 3 |
 | `keyword.parallel` | `parallel:` number and `matrix` entry validation | Implemented | slice 3 |
 | `keyword.schema` | Keys GitLab checks against a JSON schema: `run`, `image:docker`/`kubernetes`, `services:docker`/`kubernetes`, `environment:kubernetes` | Implemented | slice 3 |

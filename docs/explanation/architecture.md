@@ -123,6 +123,7 @@ internal/
   yamlx/                     MultiDocYaml split, Psych constructor, symbolisation, limits, Psych-format errors
     libyaml/                 vendored libyaml port (MIT), events + marks with byte offsets
   interp/                    spec: header, inputs, $[[ ]] interpolation and functions
+  inputs/                    Ci::Inputs::Builder: input types, coercion, options and regex, for spec:inputs and job inputs
   source/                    Resolver interface; worktree, gitrepo, templates, lock, http, gitlab; lockfile
   include/                   mapper (normalize, rules filter, expand, match, verify), recursion, limits, merge order, graph
   extends/                   extends resolution
@@ -172,7 +173,7 @@ L5  cli
 L4  explain · render · simulate
 L3  engine
 L2  include · extends · reference · edgestages · inject · entry/keyword · normalize · logic · interp
-L1  source · rules · entry · expr · vars · yamlx
+L1  source · rules · entry · expr · inputs · vars · yamlx
 L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml · jsonschema
 ```
 
@@ -188,6 +189,8 @@ L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/li
   has an upstream counterpart in `docs/upstream-map.yaml`. A second L2-to-L2 edge, `include`
   to `entry/keyword`, lets `include` validate `include:rules` with `Entry::Include::Rules`
   while it maps an include list, as `External::Rules` does before `Config` composes the root.
+- `inputs` is L1 because two stage packages run `Ci::Inputs::Builder`: `interp` on
+  `spec:inputs` and `entry/keyword` on a job's `inputs:`. It imports L0 only.
 
 ## 5. Core data model
 

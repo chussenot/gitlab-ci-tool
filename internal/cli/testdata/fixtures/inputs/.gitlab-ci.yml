@@ -3,4 +3,4 @@ a:
   inputs:
     n:
       type: number
-      default: 1
+      default: 0.12345678901234567

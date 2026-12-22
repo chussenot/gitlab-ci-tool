@@ -115,6 +115,21 @@ A string value SHALL be matched against `regex` with RE2 semantics, unanchored; 
 - **WHEN** a string input `x` with `regex: ^v\d+$` is given `x1`
 - **THEN** the GitLab view holds `` `x` input: provided value does not match required RegEx pattern `` (fixture `interp/input-regex-mismatch`)
 
+### Requirement: A job's inputs are typed as spec inputs are
+A job's `inputs:` SHALL be built by the builder of `spec:inputs`, with no value given: each default is checked against its type, `options` and `regex`, and each message reported as `jobs:<job> inputs <message>`, its ` input:` becoming `:`. This replaces the `TOOL` diagnostic slice 3 gave every job defining `inputs` (capability `entry-job-options`); a default the builder cannot decide SHALL stay a `TOOL` diagnostic of feature `inputs.types`.
+
+#### Scenario: Typed default
+- **WHEN** job `job` has `inputs: {n: {type: number, default: 1}}`
+- **THEN** the configuration is valid and no `TOOL` diagnostic is reported (fixture `keywords/kw-inputs-job-type-valid`)
+
+#### Scenario: Wrong default
+- **WHEN** job `job` has `inputs: {number_input: {type: number, default: not_a_number}}`
+- **THEN** the GitLab view holds `` jobs:job inputs `number_input`: default value is not a number `` (fixture `keywords/keyword-other-d7458c21`)
+
+#### Scenario: Default not decided
+- **WHEN** job `a` has `inputs: {n: {type: number, default: 0.12345678901234567}}`
+- **THEN** a `TOOL` diagnostic names the JSON coercion of the value, and `check` exits 2 (golden `check-inputs`)
+
 ### Requirement: Input rules select options and defaults
 An input with `rules` SHALL take the `options` and `default` of the first rule whose `if` is true, a rule without `if` matching always; `if` SHALL be evaluated by the expression language over the other inputs. An expression construct the tool does not implement SHALL give a `TOOL` naming it and make the result incomplete.
 

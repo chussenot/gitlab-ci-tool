@@ -7,6 +7,7 @@ package keyword
 
 import (
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -15,17 +16,14 @@ const jobInputUpstream = "lib/gitlab/ci/config/entry/job_input.rb"
 // inputAllowedOptions is BaseInput::ALLOWED_OPTIONS_LIMIT.
 const inputAllowedOptions = 50
 
-// inputTypes is Ci::Inputs::Builder.input_types.
-var inputTypes = []string{"array", "boolean", "number", "string"}
-
 // inputAttr reads an attribute BaseInput declares with prefix: :input.
 func inputAttr(name string) func(n *entry.Node) *tree.Node {
 	return func(n *entry.Node) *tree.Node { return n.Attr(name) }
 }
 
 // JobInput is Entry::JobInput, one input of a job's `inputs:`. Only its
-// structure is checked; the checks of a default against its type belong to
-// the input typing of a later slice.
+// structure is checked here; Job's composed validation checks a default
+// against its type (jobInputsBuilt).
 var JobInput = &entry.Def{
 	Name:     "JobInput",
 	Upstream: jobInputUpstream,
@@ -42,7 +40,7 @@ var JobInput = &entry.Def{
 		entry.Validates("key", entry.Alphanumeric()),
 		entry.Validates("input_description", entry.Alphanumeric()).AllowNil(),
 		entry.Validates("input_regex", entry.Type(entry.ClassString)).AllowNil(),
-		entry.Validates("input_type", entry.AllowedValues(inputTypes...)).AllowNil(),
+		entry.Validates("input_type", entry.AllowedValues(inputs.Types...)).AllowNil(),
 		entry.Validates("input_options", entry.Type(entry.ClassArray)).AllowNil(),
 		entry.Validate(func(v *entry.V) {
 			o := v.Attr("input_options")

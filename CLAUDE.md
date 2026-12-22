@@ -79,8 +79,8 @@ interpolation, every include form, `include:rules`, external includes read from 
 lockfile `.gitlab-ci-tool.lock`), validates the entries (stage 6), expands `parallel`
 (stage 7), runs the logical checks (stage 8) and builds GitLab's `Result#builds`, compared
 at O3; it has `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `lock`, `diff`
-and `version`; what it does not reproduce yet (job-level `inputs:` typing, some
-`include:rules` clauses, unlocked external includes) is reported as not checked (exit 2).
+and `version`; what it does not reproduce yet (some `include:rules` clauses, unlocked
+external includes) is reported as not checked (exit 2).
 
 - Design: `docs/explanation/architecture.md`, `docs/explanation/provenance.md`.
 - Decisions: `docs/explanation/decisions/` (an ADR is required for a change to the
