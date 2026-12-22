@@ -185,20 +185,34 @@ read the `pipeline` it recorded: every job the case is about should be told apar
 created or not, or by its `when`. A variable's value is not recorded, so test it in a rule.
 
 The recorder puts GitLab in the context, field by field, or refuses the case and names the field
-(`tools/oracle/lib/context.rb`). It never ignores one:
+(`tools/oracle/lib/context.rb`). It never ignores one. It also refuses every file the tool refuses:
+both readers are tested on one table of contexts, `internal/evalctx/testdata/contexts.json`. Add a
+row there when you change what either accepts.
 
 | Field | In the recorder |
 |---|---|
 | `server_fqdn`, `project.full_path`, `project.sha` | Refused unless `localhost`, `gitlab-ci-tool/compat` and `0123456789abcdef0123456789abcdef01234567`. Give them when a rule reads a variable that follows from them: the recorder knows them, the tool does not |
 | `project.default_branch`, `project.kubernetes_active` | Honoured; `main` and false when absent. With an active cluster, a job that has an `environment` is an error: what the cluster adds to it is not modelled |
-| `pipeline.source`, `branch`, `tag` | Honoured |
+| `pipeline.source`, `branch`, `tag` | Honoured, for the sources the tool simulates. A `trigger` pipeline has a trigger whose short token is `abcd`; a `pipeline` one is created by the trigger API with a job token, so it has no `CI_UPSTREAM_*` variable |
 | `pipeline.ref_protected` | Honoured; when absent, the default branch is protected and nothing else is |
-| `pipeline.merge_request` | Honoured, in one project. `event_type: merged_result` is refused: it needs a licence. `draft` must agree with `title` |
-| `changed_paths` | Honoured for a branch push and a merge request; `null` is a new branch. A list is refused elsewhere, because GitLab has no diff there. Reading what the case does not give is an error |
-| `diffs` | Honoured, `null` included; the same for a ref that is read and not given |
+| `pipeline.merge_request` | Honoured, in one project. `event_type: merged_result` is refused: it needs a licence. `draft` must agree with `title`. What the case does not give has a value all the same: the title `A change` (`Draft: A change` when `draft` is true), no draft, no label, `detached`. The tool calls those facts not known, so give the ones a rule reads |
+| `changed_paths` | Honoured for a branch push and a merge request; `null` is a new branch, and refused for a merge request. A list is refused elsewhere, because GitLab has no diff there. A `changes` that reads what the case does not give is an error, but a variable that follows from it is not: without the field, a push has a `CI_COMMIT_BEFORE_SHA` that is not zeros (it is zeros with `null`), and a merge request has a `CI_MERGE_REQUEST_DIFF_ID` and a `CI_MERGE_REQUEST_DIFF_BASE_SHA` (both are unset with `[]`) |
+| `diffs` | Honoured, `null` included; reading a ref that is not given is an error. A key is the ref exactly as `compare_to` writes it after its variables are expanded. In the recorder `develop` and `refs/heads/develop` are one branch, so either key serves both and different lists are refused; the tool looks up the name as written, so give every name the configuration uses, with the same list |
 | `existing_files` | Refused unless it is the case's repository files: leave it out |
 | `inputs` | Honoured |
-| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs or belongs to a job |
+| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs, belongs to a job or names no predefined variable. An invalid or repeated key of a `pipeline` variable is GitLab's to refuse: the outcome is `config_error` |
+
+Three things the recorder decides, which no field says:
+
+- With the source `trigger` or `pipeline` it adds the pipeline variable `TRIGGER_PAYLOAD`, as
+  `Ci::PipelineTriggerService` does, unless an entry gives it or, for `pipeline`, says `null`. The
+  value is the recorder's own (`{"id": "1", "ref": …, "variables": {…}}`): test that it is set, or
+  give it. `TRIGGER_REQUEST_BODY` is not added; with its feature flag on, the case must give it or
+  say `null`.
+- No environment exists yet, so `CI_ENVIRONMENT_TIER` and `CI_ENVIRONMENT_URL` are set only when
+  the job writes `deployment_tier` and `url`. In a real project GitLab falls back to those of the
+  environment of that name.
+- `GITLAB_USER_EMAIL` is `admin@example.com`, the recorder's own value.
 
 The cases `variables/predefined-names-<kind>` show, for each kind of pipeline, which predefined
 variables are set, empty or absent, one job per name. `TestPredefinedVariablesInEachContextKind`
@@ -392,6 +406,11 @@ What it cannot be asked, or answers differently for a reason that is not a stand
   recorder refuses them, so no such case exists.
 - `GITLAB_USER_EMAIL` is the address of the instance's `root`, which GitLab generates; the
   recorder's is `admin@example.com`.
+- `TRIGGER_PAYLOAD`: that the trigger API adds it, and when, is read from GitLab's Ruby, not
+  observed. `calibrate` gives the creation service the variable the recorder adds; it does not call
+  the trigger service, which would start a pipeline.
+- The user may set pipeline variables in each project, so GitLab's refusal of a user who may not is
+  neither recorded nor compared.
 - A case with group variables gets a subgroup, so that no other case sees them. There,
   `CI_PROJECT_ROOT_NAMESPACE` is not `CI_PROJECT_NAMESPACE`.
 
