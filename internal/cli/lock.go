@@ -140,10 +140,10 @@ func runLock(inv *invocation) (int, error) {
 	}
 	// A request that could not be resolved again (no network, a transport
 	// error) must not cost an existing pin: prune only after a run that
-	// resolved every request. An entry whose key an earlier build masked is no
-	// pin: it goes, and nothing else does.
+	// resolved every request. An entry no request can match (dropMasked) is no
+	// pin, and may hold a masked value: it goes, and nothing else does.
 	if n := sess.Unresolved(); n > 0 && s.lockFile != nil {
-		if slices.ContainsFunc(s.lockFile.Entries, maskedKey) {
+		if len(dropped) > 0 {
 			f := *sess.Old
 			f.Tool, f.GeneratedAt = version(inv), now().UTC().Format(time.RFC3339)
 			kept := inv.secrets.scrubLock(&f)

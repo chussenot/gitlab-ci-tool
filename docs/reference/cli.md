@@ -95,9 +95,9 @@ $ gitlab-ci-tool check --format gitlab
 
 `lock` exits 0 when every request is locked, 1 when a certain GitLab error stops include
 expansion before every request is known (it writes nothing), 2 when a request stays
-unresolved (with an existing lockfile it writes nothing and keeps the lockfile and the
-store as they are, but for the entries with a masked key [below](#lock); without one it
-writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
+unresolved (with an existing lockfile it keeps the lockfile and the store as they are, but
+for the entries that no request can match because of a masked value [below](#lock); without
+one it writes what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
 not see), or when `--locked` meets a stale lockfile (it writes nothing), and 3 as above.
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
@@ -171,8 +171,10 @@ missing project file, is GitLab's error for it (exit 1). The format is in
 `lock` keeps an entry whose object verifies unless the lockfile is stale (another pinned
 GitLab, another `--context`), drops the entries and objects no request uses, and rewrites
 the lockfile only when its content, timestamps excluded, changed. It also drops, and names,
-an entry whose key holds `[MASKED]`, which an earlier build wrote and no request can match,
-even in a run that keeps the other entries because it is incomplete. A redirect to another
+an entry that no request can match, with its store object: one that holds a value the context
+now marks `masked`, or one whose key holds `[MASKED]`, which an earlier build wrote. It does
+so even in a run that keeps the other entries because it is incomplete or a request stays
+unresolved. A redirect to another
 host, a body over `max_yaml_size_bytes`, a file or version list over 2,000 pages of 100, an HTTP 408, 425, 429 or 5xx, a timeout or a
 connection error is a `SRC013` error and never an entry; any other HTTP 4xx is locked as
 GitLab's error. Without a token, a project the API does not show, or whose repository it
