@@ -1,0 +1,323 @@
+# Spike gct-djd: the configurations both routes answer, each in one or more contexts.
+#
+# config             the .gitlab-ci.yml
+# files              the other files of the repository (at least a README is added)
+# variables          project CI/CD variables; group_variables: those of the project's group
+# contexts: <name>:  one pipeline to ask about; every key is optional
+#   source           a Ci::Pipeline source (push)
+#   ref              the branch or, with `tag: true`, the tag (main)
+#   changes          paths this push changed (the previous commit is `before`), or, for a
+#                    merge request, the paths of its diff. Absent: the push created the ref
+#   compare_to       ref => paths changed between it and the pipeline's commit
+#   variables        given when the pipeline was run, or by the trigger or the schedule
+#   merge_request    title, labels: attributes of the merge request (feature -> main)
+#
+# `tags: ["X=$X"]` shows a variable's value: GitLab expands runner tags with the same
+# variables as `rules:if`, and leaves an undefined one as written.
+
+- name: 01-if-variables
+  variables: {PROJECT_VAR: "yes", PATTERN: "/^y/"}
+  config: |
+    variables: {ROOT: root, REF: "$PROJECT_VAR"}
+    defined: {script: "true", rules: [{if: $PROJECT_VAR}]}
+    equal: {script: "true", rules: [{if: '$PROJECT_VAR == "yes"'}]}
+    different: {script: "true", rules: [{if: '$PROJECT_VAR != "yes"'}]}
+    regexp: {script: "true", rules: [{if: '$PROJECT_VAR =~ /^Y/i'}]}
+    regexp-in-variable: {script: "true", rules: [{if: '$PROJECT_VAR =~ $PATTERN'}]}
+    undefined: {script: "true", rules: [{if: $NOPE}]}
+    is-null: {script: "true", rules: [{if: '$NOPE == null'}]}
+    yaml-variable: {script: "true", rules: [{if: '$ROOT == "root" && $PROJECT_VAR'}]}
+    not-expanded: {script: "true", rules: [{if: '$REF == "yes"'}]}
+  contexts:
+    push: {}
+
+- name: 02-if-source
+  config: |
+    source-push: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "push"'}]}
+    source-schedule: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "schedule"'}]}
+    source-trigger: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_PIPELINE_TRIGGERED'}]}
+    source-api: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "api"'}]}
+    source-web: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "web"'}]}
+    source-mr: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "merge_request_event"'}]}
+    on-default-branch: {script: "true", rules: [{if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'}]}
+    on-branch: {script: "true", rules: [{if: $CI_COMMIT_BRANCH}]}
+    on-tag: {script: "true", rules: [{if: $CI_COMMIT_TAG}]}
+    on-protected: {script: "true", rules: [{if: '$CI_COMMIT_REF_PROTECTED == "true"'}]}
+    on-label: {script: "true", rules: [{if: '$CI_MERGE_REQUEST_LABELS =~ /urgent/'}]}
+    given-variable: {script: "true", rules: [{if: '$GIVEN == "1"'}]}
+  contexts:
+    push: {}
+    push-branch: {ref: feature}
+    push-tag: {ref: v1.0, tag: true}
+    schedule: {source: schedule, variables: {GIVEN: "1"}}
+    trigger: {source: trigger, variables: {GIVEN: "1"}}
+    api: {source: api, variables: {GIVEN: "1"}}
+    web: {source: web, variables: {GIVEN: "1"}}
+    merge-request: {source: merge_request_event, ref: feature, changes: [src/a.go], merge_request: {title: "Add a", labels: [urgent]}}
+
+- name: 03-changes
+  files: {docs/index.md: "# docs\n", src/lib/b.go: "package lib\n"}
+  config: |
+    go: {script: "true", rules: [{changes: ["src/**/*.go"]}]}
+    docs: {script: "true", rules: [{changes: ["docs/*"]}]}
+    go-since-main:
+      script: "true"
+      rules: [{changes: {paths: ["src/**/*.go"], compare_to: main}}]
+    docs-since-main:
+      script: "true"
+      rules: [{changes: {paths: ["docs/*"], compare_to: main}}]
+  contexts:
+    push: {}
+    push-update: {changes: [src/lib/b.go]}
+    push-branch: {ref: feature, compare_to: {main: [docs/index.md]}}
+    schedule: {source: schedule}
+    merge-request: {source: merge_request_event, ref: feature, changes: [docs/index.md], compare_to: {main: [docs/index.md]}}
+
+- name: 04-exists
+  files: {Dockerfile: "FROM scratch\n", infra/net/main.tf: "\n"}
+  variables: {DIR: infra}
+  config: |
+    docker: {script: "true", rules: [{exists: [Dockerfile]}]}
+    terraform: {script: "true", rules: [{exists: ["**/*.tf"]}]}
+    in-directory: {script: "true", rules: [{exists: ["$DIR/**/*"]}]}
+    missing: {script: "true", rules: [{exists: [package.json]}]}
+    not-if-missing: {script: "true", rules: [{exists: [package.json], when: never}, {when: on_success}]}
+  contexts:
+    push: {}
+
+- name: 05-only-except
+  variables: {PROJECT_VAR: "yes"}
+  files: {src/a.go: "package a\n"}
+  config: |
+    no-keyword: {script: "true"}
+    only-main: {script: "true", only: [main]}
+    only-tags: {script: "true", only: [tags]}
+    only-regexp: {script: "true", only: [/^feat.*/]}
+    only-schedules: {script: "true", only: [schedules]}
+    only-mr: {script: "true", only: [merge_requests]}
+    except-schedules: {script: "true", except: [schedules]}
+    only-variables: {script: "true", only: {variables: [$PROJECT_VAR]}}
+    only-changes: {script: "true", only: {changes: ["src/*"]}}
+    except-changes: {script: "true", except: {changes: ["src/*"]}}
+  contexts:
+    push: {}
+    push-update: {changes: [docs/index.md]}
+    push-tag: {ref: v1.0, tag: true}
+    schedule: {source: schedule}
+    merge-request: {source: merge_request_event, ref: feature, changes: [src/a.go]}
+
+- name: 06-workflow-stops
+  config: |
+    workflow:
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        - if: $CI_COMMIT_TAG
+          when: never
+        - if: '$CI_COMMIT_BRANCH == "release"'
+    test: {script: "true"}
+  contexts:
+    push: {}
+    push-tag: {ref: v1.0, tag: true}
+    push-release: {ref: release}
+    merge-request: {source: merge_request_event, ref: feature, changes: [src/a.go]}
+
+- name: 07-when
+  config: |
+    manual: {script: "true", when: manual}
+    manual-in-rule: {script: "true", rules: [{when: manual}]}
+    manual-in-rule-may-fail: {script: "true", rules: [{when: manual, allow_failure: true}]}
+    job-when-kept: {script: "true", when: manual, rules: [{if: $CI_COMMIT_BRANCH}]}
+    delayed: {script: "true", when: delayed, start_in: 1 hour}
+    delayed-in-rule: {script: "true", rules: [{if: $CI_COMMIT_BRANCH, when: delayed, start_in: 2 minutes}]}
+    never: {script: "true", rules: [{when: never}]}
+    never-then-always: {script: "true", rules: [{if: $CI_COMMIT_BRANCH, when: never}, {when: always}]}
+    always: {script: "true", rules: [{when: always}]}
+    on-failure: {script: "true", when: on_failure}
+  contexts:
+    push: {}
+
+- name: 08-needs-missing
+  config: |
+    stages: [build, test]
+    build: {stage: build, script: "true", rules: [{if: $CI_COMMIT_TAG}]}
+    other: {stage: build, script: "true"}
+    test: {stage: test, script: "true", needs: [build]}
+    lint: {stage: test, script: "true", needs: [{job: build, optional: true}, other]}
+  contexts:
+    push: {}
+    push-tag: {ref: v1.0, tag: true}
+
+- name: 09-variable-precedence
+  variables: {IN_PROJECT: project, IN_GROUP_AND_PROJECT: project}
+  group_variables: {IN_GROUP: group, IN_GROUP_AND_PROJECT: group}
+  config: |
+    variables:
+      IN_ROOT: root
+      IN_JOB: root
+      IN_WORKFLOW: root
+      IN_RULE: root
+      IN_PROJECT: root
+      IN_GROUP: root
+      IN_GROUP_AND_PROJECT: root
+      GIVEN: root
+      CI_COMMIT_BRANCH: root
+    workflow:
+      rules:
+        - variables: {IN_WORKFLOW: workflow}
+    show:
+      variables: {IN_JOB: job, IN_WORKFLOW: "$IN_ROOT", IN_PROJECT: job}
+      script: "true"
+      tags: ["root=$IN_ROOT", "job=$IN_JOB", "workflow=$IN_WORKFLOW", "rule=$IN_RULE", "project=$IN_PROJECT",
+             "group=$IN_GROUP", "group-project=$IN_GROUP_AND_PROJECT", "given=$GIVEN", "branch=$CI_COMMIT_BRANCH"]
+      rules: [{variables: {IN_RULE: rule}}]
+    workflow-variable-wins: {script: "true", rules: [{if: '$IN_WORKFLOW == "workflow"'}]}
+    project-variable-wins: {script: "true", rules: [{if: '$IN_PROJECT == "project"'}]}
+    given-variable-wins: {script: "true", rules: [{if: '$GIVEN == "run"'}]}
+    yaml-over-predefined: {script: "true", rules: [{if: '$CI_COMMIT_BRANCH == "root"'}]}
+  contexts:
+    push: {}
+    api: {source: api, variables: {GIVEN: run}}
+
+- name: 10-all-filtered
+  config: |
+    test: {script: "true", rules: [{if: $CI_COMMIT_TAG}]}
+    only-pre: {stage: .pre, script: "true"}
+  contexts:
+    push: {}
+    push-tag: {ref: v1.0, tag: true}
+
+# Which predefined variables exist, are empty or have a value: the comparison ignores the values,
+# which name the project, the commit and the instance.
+- name: 11-predefined-variables
+  config: |
+    probe-1:
+      script: "true"
+      rules: [{when: on_success}]
+      tags: ["CI=$CI", "CI_API_GRAPHQL_URL=$CI_API_GRAPHQL_URL", "CI_COMMIT_AUTHOR=$CI_COMMIT_AUTHOR",
+             "CI_COMMIT_BEFORE_SHA=$CI_COMMIT_BEFORE_SHA", "CI_COMMIT_BRANCH=$CI_COMMIT_BRANCH",
+             "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA=$CI_COMMIT_DEFAULT_BRANCH_BASE_SHA",
+             "CI_COMMIT_DESCRIPTION=$CI_COMMIT_DESCRIPTION", "CI_COMMIT_MESSAGE=$CI_COMMIT_MESSAGE",
+             "CI_COMMIT_MESSAGE_IS_TRUNCATED=$CI_COMMIT_MESSAGE_IS_TRUNCATED",
+             "CI_COMMIT_REF_NAME=$CI_COMMIT_REF_NAME", "CI_COMMIT_REF_PROTECTED=$CI_COMMIT_REF_PROTECTED",
+             "CI_COMMIT_REF_SLUG=$CI_COMMIT_REF_SLUG", "CI_COMMIT_SHA=$CI_COMMIT_SHA",
+             "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA", "CI_COMMIT_TAG=$CI_COMMIT_TAG",
+             "CI_COMMIT_TAG_MESSAGE=$CI_COMMIT_TAG_MESSAGE", "CI_COMMIT_TIMESTAMP=$CI_COMMIT_TIMESTAMP",
+             "CI_COMMIT_TITLE=$CI_COMMIT_TITLE", "CI_COMMIT_USER_LOGIN=$CI_COMMIT_USER_LOGIN",
+             "CI_CONFIG_PATH=$CI_CONFIG_PATH", "CI_CONFIG_REF_URI=$CI_CONFIG_REF_URI",
+             "CI_DEFAULT_BRANCH=$CI_DEFAULT_BRANCH", "CI_DEFAULT_BRANCH_SLUG=$CI_DEFAULT_BRANCH_SLUG",
+             "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX=$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX",
+             "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX=$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX",
+             "CI_DEPENDENCY_PROXY_SERVER=$CI_DEPENDENCY_PROXY_SERVER", "CI_DEPLOY_FREEZE=$CI_DEPLOY_FREEZE",
+             "CI_ENVIRONMENT_ACTION=$CI_ENVIRONMENT_ACTION", "CI_ENVIRONMENT_NAME=$CI_ENVIRONMENT_NAME",
+             "CI_ENVIRONMENT_TIER=$CI_ENVIRONMENT_TIER", "CI_ENVIRONMENT_URL=$CI_ENVIRONMENT_URL",
+             "CI_GITLAB_FIPS_MODE=$CI_GITLAB_FIPS_MODE", "CI_JOB_GROUP_NAME=$CI_JOB_GROUP_NAME",
+             "CI_JOB_MANUAL=$CI_JOB_MANUAL", "CI_JOB_NAME=$CI_JOB_NAME",
+             "CI_JOB_NAME_SLUG=$CI_JOB_NAME_SLUG", "CI_JOB_STAGE=$CI_JOB_STAGE", "CI_JOB_TAGS=$CI_JOB_TAGS",
+             "CI_KUBERNETES_ACTIVE=$CI_KUBERNETES_ACTIVE",
+             "CI_MERGE_REQUEST_ASSIGNEES=$CI_MERGE_REQUEST_ASSIGNEES",
+             "CI_MERGE_REQUEST_DESCRIPTION=$CI_MERGE_REQUEST_DESCRIPTION",
+             "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED=$CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED",
+             "CI_MERGE_REQUEST_DIFF_BASE_SHA=$CI_MERGE_REQUEST_DIFF_BASE_SHA",
+             "CI_MERGE_REQUEST_DIFF_ID=$CI_MERGE_REQUEST_DIFF_ID",
+             "CI_MERGE_REQUEST_DRAFT=$CI_MERGE_REQUEST_DRAFT"]
+    probe-2:
+      script: "true"
+      rules: [{when: on_success}]
+      tags: ["CI_MERGE_REQUEST_EVENT_TYPE=$CI_MERGE_REQUEST_EVENT_TYPE", "CI_MERGE_REQUEST_ID=$CI_MERGE_REQUEST_ID",
+             "CI_MERGE_REQUEST_IID=$CI_MERGE_REQUEST_IID",
+             "CI_MERGE_REQUEST_LABELS=$CI_MERGE_REQUEST_LABELS",
+             "CI_MERGE_REQUEST_MILESTONE=$CI_MERGE_REQUEST_MILESTONE",
+             "CI_MERGE_REQUEST_PIPELINE_BASE_SHA=$CI_MERGE_REQUEST_PIPELINE_BASE_SHA",
+             "CI_MERGE_REQUEST_PROJECT_ID=$CI_MERGE_REQUEST_PROJECT_ID",
+             "CI_MERGE_REQUEST_PROJECT_PATH=$CI_MERGE_REQUEST_PROJECT_PATH",
+             "CI_MERGE_REQUEST_PROJECT_URL=$CI_MERGE_REQUEST_PROJECT_URL",
+             "CI_MERGE_REQUEST_REF_PATH=$CI_MERGE_REQUEST_REF_PATH",
+             "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME=$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME",
+             "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED=$CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED",
+             "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA=$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA",
+             "CI_MERGE_REQUEST_SOURCE_PROJECT_ID=$CI_MERGE_REQUEST_SOURCE_PROJECT_ID",
+             "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH=$CI_MERGE_REQUEST_SOURCE_PROJECT_PATH",
+             "CI_MERGE_REQUEST_SOURCE_PROJECT_URL=$CI_MERGE_REQUEST_SOURCE_PROJECT_URL",
+             "CI_MERGE_REQUEST_SQUASH_ON_MERGE=$CI_MERGE_REQUEST_SQUASH_ON_MERGE",
+             "CI_MERGE_REQUEST_TARGET_BRANCH_NAME=$CI_MERGE_REQUEST_TARGET_BRANCH_NAME",
+             "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED=$CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED",
+             "CI_MERGE_REQUEST_TARGET_BRANCH_SHA=$CI_MERGE_REQUEST_TARGET_BRANCH_SHA",
+             "CI_MERGE_REQUEST_TITLE=$CI_MERGE_REQUEST_TITLE", "CI_NODE_INDEX=$CI_NODE_INDEX",
+             "CI_NODE_TOTAL=$CI_NODE_TOTAL", "CI_OPEN_MERGE_REQUESTS=$CI_OPEN_MERGE_REQUESTS",
+             "CI_PAGES_DOMAIN=$CI_PAGES_DOMAIN", "CI_PAGES_HOSTNAME=$CI_PAGES_HOSTNAME",
+             "CI_PIPELINE_CREATED_AT=$CI_PIPELINE_CREATED_AT", "CI_PIPELINE_ID=$CI_PIPELINE_ID",
+             "CI_PIPELINE_IID=$CI_PIPELINE_IID", "CI_PIPELINE_NAME=$CI_PIPELINE_NAME",
+             "CI_PIPELINE_SCHEDULE_DESCRIPTION=$CI_PIPELINE_SCHEDULE_DESCRIPTION",
+             "CI_PIPELINE_SOURCE=$CI_PIPELINE_SOURCE", "CI_PIPELINE_TRIGGERED=$CI_PIPELINE_TRIGGERED",
+             "CI_PIPELINE_URL=$CI_PIPELINE_URL",
+             "CI_PROJECT_CLASSIFICATION_LABEL=$CI_PROJECT_CLASSIFICATION_LABEL",
+             "CI_PROJECT_DESCRIPTION=$CI_PROJECT_DESCRIPTION", "CI_PROJECT_ID=$CI_PROJECT_ID",
+             "CI_PROJECT_NAME=$CI_PROJECT_NAME", "CI_PROJECT_NAMESPACE=$CI_PROJECT_NAMESPACE",
+             "CI_PROJECT_NAMESPACE_ID=$CI_PROJECT_NAMESPACE_ID",
+             "CI_PROJECT_NAMESPACE_SLUG=$CI_PROJECT_NAMESPACE_SLUG", "CI_PROJECT_PATH=$CI_PROJECT_PATH",
+             "CI_PROJECT_PATH_SLUG=$CI_PROJECT_PATH_SLUG",
+             "CI_PROJECT_REPOSITORY_LANGUAGES=$CI_PROJECT_REPOSITORY_LANGUAGES",
+             "CI_PROJECT_ROOT_NAMESPACE=$CI_PROJECT_ROOT_NAMESPACE"]
+    probe-3:
+      script: "true"
+      rules: [{when: on_success}]
+      tags: ["CI_PROJECT_ROOT_NAMESPACE_SLUG=$CI_PROJECT_ROOT_NAMESPACE_SLUG", "CI_PROJECT_TITLE=$CI_PROJECT_TITLE",
+             "CI_PROJECT_TOPICS=$CI_PROJECT_TOPICS", "CI_PROJECT_URL=$CI_PROJECT_URL",
+             "CI_PROJECT_VISIBILITY=$CI_PROJECT_VISIBILITY", "CI_REGISTRY=$CI_REGISTRY",
+             "CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE", "CI_RELEASE_DESCRIPTION=$CI_RELEASE_DESCRIPTION",
+             "CI_RELEASE_NAME=$CI_RELEASE_NAME", "CI_SERVER_FQDN=$CI_SERVER_FQDN",
+             "CI_SERVER_HOST=$CI_SERVER_HOST", "CI_SERVER_NAME=$CI_SERVER_NAME",
+             "CI_SERVER_PORT=$CI_SERVER_PORT", "CI_SERVER_PROTOCOL=$CI_SERVER_PROTOCOL",
+             "CI_SERVER_REVISION=$CI_SERVER_REVISION", "CI_SERVER_SHELL_SSH_HOST=$CI_SERVER_SHELL_SSH_HOST",
+             "CI_SERVER_SHELL_SSH_PORT=$CI_SERVER_SHELL_SSH_PORT", "CI_SERVER_URL=$CI_SERVER_URL",
+             "CI_SERVER_VERSION=$CI_SERVER_VERSION", "CI_SERVER_VERSION_MAJOR=$CI_SERVER_VERSION_MAJOR",
+             "CI_SERVER_VERSION_MINOR=$CI_SERVER_VERSION_MINOR",
+             "CI_SERVER_VERSION_PATCH=$CI_SERVER_VERSION_PATCH",
+             "CI_TEMPLATE_REGISTRY_HOST=$CI_TEMPLATE_REGISTRY_HOST", "CI_TRACEPARENT=$CI_TRACEPARENT",
+             "CI_TRACESTATE=$CI_TRACESTATE", "CI_TRIGGER_SHORT_TOKEN=$CI_TRIGGER_SHORT_TOKEN",
+             "CI_UPSTREAM_JOB_ID=$CI_UPSTREAM_JOB_ID", "CI_UPSTREAM_PIPELINE_ID=$CI_UPSTREAM_PIPELINE_ID",
+             "CI_UPSTREAM_PROJECT_ID=$CI_UPSTREAM_PROJECT_ID", "GITLAB_CI=$GITLAB_CI",
+             "GITLAB_FEATURES=$GITLAB_FEATURES", "GITLAB_USER_EMAIL=$GITLAB_USER_EMAIL",
+             "GITLAB_USER_ID=$GITLAB_USER_ID", "GITLAB_USER_LOGIN=$GITLAB_USER_LOGIN",
+             "GITLAB_USER_NAME=$GITLAB_USER_NAME", "KUBECONFIG=$KUBECONFIG"]
+  contexts:
+    push: {}
+    push-tag: {ref: v1.0, tag: true}
+    schedule: {source: schedule}
+    trigger: {source: trigger}
+    merge-request: {source: merge_request_event, ref: feature, changes: [src/a.go]}
+
+# Sources no API event of this spike creates. `chat` is left out: GitLab then keeps only the job the
+# chat command names (chain/remove_unwanted_chat_jobs.rb), a fact no context here declares.
+- name: 12-other-sources
+  config: |
+    only-pipelines: {script: "true", only: [pipelines]}
+    only-branches: {script: "true", only: [branches]}
+    only-web: {script: "true", only: [web]}
+    source-pipeline: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "pipeline"'}]}
+    source-webide: {script: "true", rules: [{if: '$CI_PIPELINE_SOURCE == "webide"'}]}
+    changes: {script: "true", rules: [{changes: [src/a.go]}]}
+  contexts:
+    pipeline: {source: pipeline}
+    webide: {source: webide}
+
+- name: 13-failed-rules
+  config: |
+    stages: [build, test, other]
+    dropped: {stage: build, script: "true", rules: [{when: never}]}
+    build: {stage: build, script: "true"}
+    unresolved:
+      stage: test
+      script: "true"
+      rules: [{if: $CI_COMMIT_TAG, changes: {paths: [a], compare_to: nope}}, {if: $CI_COMMIT_BRANCH}]
+    needs-of-rule: {stage: other, script: "true", rules: [{needs: [dropped]}]}
+  contexts:
+    push: {}
+    push-tag: {ref: v1.0, tag: true}
+
+- name: 14-failed-rule-with-others
+  config: |
+    unresolved: {script: "true", rules: [{changes: {paths: [a], compare_to: nope}}]}
+    other: {script: "true"}
+  contexts:
+    push: {}

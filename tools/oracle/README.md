@@ -33,3 +33,4 @@ Setup, recording, the stubs and their limits:
 | `test/tier2_test.rb` | Unit tests of its comparison: `ruby tools/oracle/test/tier2_test.rb` |
 | `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs all three |
 | `Dockerfile` | The same, pinned, as a container |
+| `spike-o4/` | Prototypes of the spike that compares two routes to O4 (bead gct-djd), not used by the recorder ([README](spike-o4/README.md)) |
