@@ -1,23 +1,22 @@
 // Upstream: lib/gitlab/ci/variables/builder.rb
 // Upstream: lib/gitlab/ci/variables/builder/pipeline.rb
 // Upstream: app/models/merge_request.rb
+// Upstream: app/models/project.rb
+// Upstream: gems/gitlab-utils/lib/gitlab/utils.rb
 
 package evalctx
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 )
 
-// derivedNames are the variables Parse's other fields determine, in the order
-// IncludeVariables lists them. Group 5 extends this.
-var derivedNames = []string{"CI_SERVER_FQDN", "CI_PIPELINE_SOURCE", "CI_COMMIT_REF_NAME",
-	"CI_COMMIT_BRANCH", "CI_COMMIT_TAG", "CI_DEFAULT_BRANCH", "CI_MERGE_REQUEST_LABELS"}
-
-// derived is what the pipeline and the fields beside it determine about a
-// predefined variable, and the field that does; Unknown when they do not.
-// Without a pipeline nothing is derived.
-func (c Context) derived(name string) (Fact[string], string) {
+// Derived is what the context's fields, or the pin itself, determine about the
+// predefined variable name: Given; Absent (GitLab does not set it in such a
+// pipeline); or Unknown. field names the context field that does, or would.
+// Without a pipeline nothing is derived. The names of a job are internal/vars'.
+func (c Context) Derived(name string) (value Fact[string], field string) {
 	p := c.Pipeline
 	if p == nil {
 		return Fact[string]{}, ""
@@ -29,42 +28,173 @@ func (c Context) derived(name string) (Fact[string], string) {
 	case p.MergeRequest != nil:
 		ref, refField = p.MergeRequest.SourceBranch, "pipeline.merge_request.source_branch"
 	}
-	switch {
-	case name == "CI_SERVER_FQDN" && c.fqdnGiven: // the default is a guess
-		return Value(c.ServerFQDN), "server_fqdn"
-	case name == "CI_PIPELINE_SOURCE":
+	no := None[string]()
+	only := func(set bool, v, field string) (Fact[string], string) {
+		if !set {
+			return no, field
+		}
+		return Value(v), field
+	}
+	switch name {
+	// app/models/project.rb: predefined_ci_server_variables.
+	case "CI", "GITLAB_CI":
+		return Value("true"), ""
+	case "CI_SERVER_NAME":
+		return Value("GitLab"), ""
+	case "CI_SERVER_FQDN", "CI_SERVER_HOST", "CI_SERVER_PORT":
+		return c.server(name)
+	case "CI_PIPELINE_SOURCE":
 		return Value(p.Source), "pipeline.source"
-	case name == "CI_COMMIT_REF_NAME":
+	case "CI_PIPELINE_SCHEDULE_DESCRIPTION":
+		if p.Source != "schedule" {
+			return no, "pipeline.source"
+		}
+	case "CI_COMMIT_SHA", "CI_COMMIT_SHORT_SHA":
+		if c.SHA == "" {
+			return Fact[string]{}, "project.sha"
+		}
+		if name == "CI_COMMIT_SHORT_SHA" {
+			return Value(c.SHA[:min(8, len(c.SHA))]), "project.sha" // Ci::Pipeline.truncate_sha
+		}
+		return Value(c.SHA), "project.sha"
+	case "CI_COMMIT_REF_NAME":
 		return Value(ref), refField
-	case name == "CI_COMMIT_BRANCH":
-		if p.Branch == "" {
-			return None[string](), refField
-		}
-		return Value(p.Branch), refField
-	case name == "CI_COMMIT_TAG" || name == "CI_COMMIT_TAG_MESSAGE" && p.Tag == "":
+	case "CI_COMMIT_REF_SLUG":
+		return Value(Slugify(ref)), refField
+	case "CI_COMMIT_BRANCH":
+		return only(p.Branch != "", p.Branch, refField)
+	case "CI_COMMIT_TAG":
+		return only(p.Tag != "", p.Tag, refField)
+	case "CI_COMMIT_TAG_MESSAGE":
 		if p.Tag == "" {
-			return None[string](), refField
+			return no, refField
 		}
-		return Value(p.Tag), refField
-	case name == "CI_DEFAULT_BRANCH":
-		if v, s := c.DefaultBranch.Get(); s == Given {
-			return Value(v), "project.default_branch"
+	case "CI_COMMIT_REF_PROTECTED":
+		if v, s := p.RefProtected.Get(); s == Given {
+			return Value(strconv.FormatBool(v)), "pipeline.ref_protected"
 		}
-	case strings.HasPrefix(name, "CI_MERGE_REQUEST_") && IsPredefined(name):
-		if p.MergeRequest == nil {
-			return None[string](), refField
+		return Fact[string]{}, "pipeline.ref_protected"
+	case "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA":
+		if v, s := c.DefaultBranch.Get(); p.Branch == "" || s == Given && v == p.Branch {
+			return no, refField
 		}
-		if name == "CI_MERGE_REQUEST_LABELS" {
-			switch labels, s := p.MergeRequest.Labels.Get(); {
-			case s != Given:
-			case len(labels) == 0: // `if labels.present?`
-				return None[string](), "pipeline.merge_request.labels"
-			default:
-				return Value(strings.Join(labels, ",")), "pipeline.merge_request.labels"
-			}
+	case "CI_DEFAULT_BRANCH", "CI_DEFAULT_BRANCH_SLUG":
+		v, s := c.DefaultBranch.Get()
+		if s != Given {
+			return Fact[string]{}, "project.default_branch"
+		}
+		if name == "CI_DEFAULT_BRANCH_SLUG" {
+			v = Slugify(v)
+		}
+		return Value(v), "project.default_branch"
+	case "CI_PROJECT_NAME", "CI_PROJECT_PATH", "CI_PROJECT_PATH_SLUG", "CI_PROJECT_NAMESPACE",
+		"CI_PROJECT_NAMESPACE_SLUG", "CI_PROJECT_ROOT_NAMESPACE", "CI_PROJECT_ROOT_NAMESPACE_SLUG":
+		return c.project(name)
+	case "CI_KUBERNETES_ACTIVE":
+		v, s := c.KubernetesActive.Get()
+		if s != Given {
+			return Fact[string]{}, "project.kubernetes_active"
+		}
+		return only(v, "true", "project.kubernetes_active")
+	case "CI_UPSTREAM_PIPELINE_ID", "CI_UPSTREAM_PROJECT_ID", "CI_UPSTREAM_JOB_ID":
+		if p.Source != "pipeline" {
+			return no, "pipeline.source"
+		}
+	default:
+		switch {
+		case strings.HasPrefix(name, "CI_EXTERNAL_PULL_REQUEST_") && IsPredefined(name):
+			return no, "pipeline.source" // no simulated source is external_pull_request_event
+		case strings.HasPrefix(name, "CI_MERGE_REQUEST_") && IsPredefined(name):
+			return c.mergeRequest(name, refField)
 		}
 	}
 	return Fact[string]{}, ""
+}
+
+// server splits server_fqdn (host, non-default port, relative URL root).
+func (c Context) server(name string) (Fact[string], string) {
+	if !c.fqdnGiven { // the default is a guess
+		return Fact[string]{}, "server_fqdn"
+	}
+	host, _, _ := strings.Cut(c.ServerFQDN, "/")
+	host, port, hasPort := strings.Cut(host, ":")
+	switch {
+	case name == "CI_SERVER_FQDN":
+		return Value(c.ServerFQDN), "server_fqdn"
+	case name == "CI_SERVER_HOST":
+		return Value(host), "server_fqdn"
+	case hasPort:
+		return Value(port), "server_fqdn"
+	}
+	return Fact[string]{}, "" // 443 or 80: the protocol is not given
+}
+
+// project is predefined_project_variables' names and slugs of the full path.
+func (c Context) project(name string) (Fact[string], string) {
+	const field = "project.full_path"
+	i := strings.LastIndexByte(c.Project, '/')
+	if i < 0 { // not given; a project always has a namespace
+		return Fact[string]{}, field
+	}
+	namespace := c.Project[:i]
+	root, _, _ := strings.Cut(namespace, "/")
+	return Value(map[string]string{
+		"CI_PROJECT_NAME": c.Project[i+1:], "CI_PROJECT_PATH": c.Project,
+		"CI_PROJECT_PATH_SLUG": Slugify(c.Project), "CI_PROJECT_NAMESPACE": namespace,
+		"CI_PROJECT_NAMESPACE_SLUG": Slugify(namespace), "CI_PROJECT_ROOT_NAMESPACE": root,
+		"CI_PROJECT_ROOT_NAMESPACE_SLUG": Slugify(root),
+	}[name]), field
+}
+
+// mergeRequest is MergeRequest#predefined_variables and the pipeline's
+// predefined_merge_request_variables, as far as the context gives them.
+func (c Context) mergeRequest(name, refField string) (Fact[string], string) {
+	m := c.Pipeline.MergeRequest
+	if m == nil {
+		return None[string](), refField
+	}
+	const at = "pipeline.merge_request."
+	switch name {
+	case "CI_MERGE_REQUEST_IID":
+		return Value(strconv.Itoa(m.IID)), at + "iid"
+	case "CI_MERGE_REQUEST_REF_PATH":
+		return Value("refs/merge-requests/" + strconv.Itoa(m.IID) + "/head"), at + "iid"
+	case "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME":
+		return Value(m.SourceBranch), at + "source_branch"
+	case "CI_MERGE_REQUEST_TARGET_BRANCH_NAME":
+		return Value(m.TargetBranch), at + "target_branch"
+	case "CI_MERGE_REQUEST_EVENT_TYPE":
+		return m.EventType, at + "event_type"
+	case "CI_MERGE_REQUEST_TITLE":
+		return m.Title, at + "title"
+	case "CI_MERGE_REQUEST_DRAFT":
+		v, s := m.Draft.Get()
+		if s != Given {
+			return Fact[string]{}, at + "draft"
+		}
+		return Value(strconv.FormatBool(v)), at + "draft"
+	case "CI_MERGE_REQUEST_LABELS":
+		labels, s := m.Labels.Get()
+		switch {
+		case s != Given:
+			return Fact[string]{}, at + "labels"
+		case len(labels) == 0: // `if labels.present?`
+			return None[string](), at + "labels"
+		}
+		return Value(strings.Join(labels, ",")), at + "labels"
+	}
+	return Fact[string]{}, ""
+}
+
+// Slugify is Gitlab::Utils.slugify (gems/gitlab-utils/lib/gitlab/utils.rb).
+func Slugify(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			return r
+		}
+		return '-'
+	}, strings.ToLower(s))
+	return strings.Trim(s[:min(63, len(s))], "-")
 }
 
 // entry is the variables entry GitLab's config_variables would take name
@@ -78,7 +208,7 @@ func (c Context) entry(name string) (Variable, State) {
 	}
 	for _, v := range slices.Backward(c.Variables) {
 		switch {
-		case v.Name != name, v.Scope != "" && v.Scope != "*": // no environment here
+		case v.Name != name, v.Scope != "" && v.Scope != "*", !inConfig(v): // no environment here
 		case !v.Protected, known == Given && protected:
 			return v, Given
 		case known != Given:
@@ -88,11 +218,20 @@ func (c Context) entry(name string) (Variable, State) {
 	return Variable{}, Absent
 }
 
+// inConfig reports whether config_variables hold the entry: a predefined one
+// of a job's name is not there, and CI_PIPELINE_IID is empty there.
+func inConfig(v Variable) bool {
+	return v.Origin != "predefined" || !jobNames[v.Name] && v.Name != "CI_PIPELINE_IID"
+}
+
 // Variable is what include locations and include:rules read for name: Given;
 // Absent (null in GitLab, or nothing sets it); or Unknown.
 func (c Context) Variable(name string) Fact[string] {
 	v, s := c.entry(name)
 	switch {
+	// config_variables has no iid yet: `pipeline.iid.to_s` is "" (design D6).
+	case name == "CI_PIPELINE_IID" && c.Pipeline != nil && s == Absent && !c.nulls[name]:
+		return Value("")
 	case s == Given:
 		return Value(v.Value)
 	case s == Unknown:
@@ -100,7 +239,7 @@ func (c Context) Variable(name string) Fact[string] {
 	case c.nulls[name], c.Pipeline == nil, jobNames[name]:
 		return None[string]()
 	}
-	if f, _ := c.derived(name); f.state != Unknown {
+	if f, _ := c.Derived(name); f.state != Unknown {
 		return f
 	}
 	if configNames[name] {
@@ -121,17 +260,21 @@ func (c Context) NullForCertain(name string) bool {
 // file's that apply without an environment.
 func (c Context) IncludeVariables() []Variable {
 	var out []Variable
-	for _, name := range derivedNames {
-		if name == "CI_SERVER_FQDN" {
-			continue // the first of c.Variables already
+	for _, r := range Table {
+		if r.Job || r.Name == "CI_SERVER_FQDN" || c.nulls[r.Name] { // FQDN is the first of c.Variables
+			continue
 		}
-		if f, _ := c.derived(name); f.state == Given {
-			out = append(out, Variable{Name: name, Value: f.value, Origin: "predefined"})
+		f, _ := c.Derived(r.Name)
+		if r.Name == "CI_PIPELINE_IID" && c.Pipeline != nil {
+			f = Value("")
+		}
+		if f.state == Given {
+			out = append(out, Variable{Name: r.Name, Value: f.value, Origin: "predefined"})
 		}
 	}
 	for _, v := range c.Variables {
 		e, s := c.entry(v.Name)
-		if s == Given && (v.Scope == "" || v.Scope == "*") && (!v.Protected || e.Protected) {
+		if s == Given && inConfig(v) && (v.Scope == "" || v.Scope == "*") && (!v.Protected || e.Protected) {
 			out = append(out, v)
 		}
 	}

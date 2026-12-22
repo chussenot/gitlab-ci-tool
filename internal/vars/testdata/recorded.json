@@ -250,6 +250,398 @@
       "expand_existing": "secret-token-1"
     }
   ],
+  "sort": {
+    "chain": {
+      "in": [
+        [
+          "A",
+          "$B/x"
+        ],
+        [
+          "B",
+          "${C}"
+        ],
+        [
+          "C",
+          "src"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "C",
+          "src"
+        ],
+        [
+          "B",
+          "src"
+        ],
+        [
+          "A",
+          "src/x"
+        ]
+      ]
+    },
+    "percent_and_dollars": {
+      "in": [
+        [
+          "A",
+          "%B%-$$B-%%B-${}-$UNSET-$"
+        ],
+        [
+          "B",
+          "b"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "B",
+          "b"
+        ],
+        [
+          "A",
+          "b-$$B-%%B-${}--$"
+        ]
+      ]
+    },
+    "raw": {
+      "in": [
+        [
+          "A",
+          "$B/x"
+        ],
+        [
+          "B",
+          "$C",
+          "raw"
+        ],
+        [
+          "C",
+          "c"
+        ],
+        [
+          "D",
+          "$A",
+          "raw"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "B",
+          "$C"
+        ],
+        [
+          "A",
+          "$C/x"
+        ],
+        [
+          "C",
+          "c"
+        ],
+        [
+          "D",
+          "$A"
+        ]
+      ]
+    },
+    "file": {
+      "in": [
+        [
+          "A",
+          "$F"
+        ],
+        [
+          "F",
+          "content of $G",
+          "file"
+        ],
+        [
+          "G",
+          "g"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "G",
+          "g"
+        ],
+        [
+          "F",
+          "content of g"
+        ],
+        [
+          "A",
+          "content of g"
+        ]
+      ]
+    },
+    "self": {
+      "in": [
+        [
+          "A",
+          "x:$A"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "A",
+          "x:"
+        ]
+      ]
+    },
+    "self_over_lower": {
+      "in": [
+        [
+          "P",
+          "low"
+        ],
+        [
+          "P",
+          "$P:high"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "P",
+          "low"
+        ],
+        [
+          "P",
+          "low:high"
+        ]
+      ]
+    },
+    "duplicates": {
+      "in": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "R",
+          "$A"
+        ],
+        [
+          "A",
+          "2"
+        ]
+      ],
+      "errors": null,
+      "out": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "2"
+        ],
+        [
+          "R",
+          "2"
+        ]
+      ]
+    },
+    "cycle": {
+      "in": [
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "B",
+          "$A"
+        ]
+      ],
+      "errors": "circular variable reference detected: [\"A\", \"B\"]",
+      "out": [
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "B",
+          "$A"
+        ]
+      ]
+    },
+    "two_cycles": {
+      "in": [
+        [
+          "X",
+          "$Y"
+        ],
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "B",
+          "$C"
+        ],
+        [
+          "C",
+          "$A"
+        ],
+        [
+          "Y",
+          "$X"
+        ],
+        [
+          "Z",
+          "$A"
+        ]
+      ],
+      "errors": "circular variable reference detected: [\"X\", \"Y\"], [\"A\", \"B\", \"C\"]",
+      "out": [
+        [
+          "X",
+          "$Y"
+        ],
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "B",
+          "$C"
+        ],
+        [
+          "C",
+          "$A"
+        ],
+        [
+          "Y",
+          "$X"
+        ],
+        [
+          "Z",
+          "$A"
+        ]
+      ]
+    },
+    "cycle_through_duplicate": {
+      "in": [
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "A",
+          "plain"
+        ],
+        [
+          "B",
+          "$A"
+        ]
+      ],
+      "errors": "circular variable reference detected: [\"A\", \"B\"]",
+      "out": [
+        [
+          "A",
+          "$B"
+        ],
+        [
+          "A",
+          "plain"
+        ],
+        [
+          "B",
+          "$A"
+        ]
+      ]
+    },
+    "limit": {
+      "in": null,
+      "errors": "expanded variables exceed the limit of 10 MB at variable `C`",
+      "out": [
+        [
+          "A",
+          4000000
+        ],
+        [
+          "B",
+          4
+        ],
+        [
+          "C",
+          2
+        ]
+      ]
+    }
+  },
+  "names": [
+    {
+      "in": "job",
+      "slug": "job",
+      "group": "job"
+    },
+    {
+      "in": "Feature/Login_Page.v2",
+      "slug": "feature-login-page-v2",
+      "group": "Feature/Login_Page.v2"
+    },
+    {
+      "in": "--a--",
+      "slug": "a",
+      "group": "--a--"
+    },
+    {
+      "in": "é Ünï",
+      "slug": "n",
+      "group": "é Ünï"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "group": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b"
+    },
+    {
+      "in": "test 1/3",
+      "slug": "test-1-3",
+      "group": "test"
+    },
+    {
+      "in": "test: [linux, amd64]",
+      "slug": "test---linux--amd64",
+      "group": "test"
+    },
+    {
+      "in": "build 2 3",
+      "slug": "build-2-3",
+      "group": "build"
+    },
+    {
+      "in": "deploy:prod",
+      "slug": "deploy-prod",
+      "group": "deploy:prod"
+    },
+    {
+      "in": "rspec [a] 1/2",
+      "slug": "rspec--a--1-2",
+      "group": "rspec"
+    },
+    {
+      "in": "x\\t1 2",
+      "slug": "x-t1-2",
+      "group": "x\\t1 2"
+    },
+    {
+      "in": " 1/2",
+      "slug": "1-2",
+      "group": ""
+    },
+    {
+      "in": "group/sub/My.Project",
+      "slug": "group-sub-my-project",
+      "group": "group/sub/My.Project"
+    }
+  ],
   "mask": [
     {
       "in": "https://gitlab.com/secret-token-1/a.yml",

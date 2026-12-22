@@ -159,19 +159,26 @@ With a `pipeline` the tool derives these variables, and only these:
 
 | Variable | Value |
 |---|---|
+| `CI`, `GITLAB_CI`, `CI_SERVER_NAME` | `true`, `true`, `GitLab` |
+| `CI_SERVER_FQDN`, `CI_SERVER_HOST`, `CI_SERVER_PORT` | from `server_fqdn`, when given (the port when it has one) |
 | `CI_PIPELINE_SOURCE` | `pipeline.source` |
-| `CI_COMMIT_REF_NAME` | `pipeline.branch`, `pipeline.tag` or the merge request's `source_branch` |
+| `CI_PIPELINE_IID` | empty in includes: GitLab has not numbered the pipeline yet |
+| `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG` | `pipeline.branch`, `pipeline.tag` or the merge request's `source_branch`, and its slug |
 | `CI_COMMIT_BRANCH` | `pipeline.branch`; null otherwise |
 | `CI_COMMIT_TAG` | `pipeline.tag`; null otherwise, as is `CI_COMMIT_TAG_MESSAGE` |
-| `CI_DEFAULT_BRANCH` | `project.default_branch`, when given |
-| `CI_MERGE_REQUEST_LABELS` | `labels` joined with commas; null when `[]`; not known when not given |
-| `CI_MERGE_REQUEST_*` | null outside a merge request pipeline |
-| `CI_SERVER_FQDN` | `server_fqdn`, when given |
+| `CI_COMMIT_SHA`, `CI_COMMIT_SHORT_SHA` | `project.sha`, when given |
+| `CI_COMMIT_REF_PROTECTED` | `pipeline.ref_protected`, when given |
+| `CI_DEFAULT_BRANCH`, `CI_DEFAULT_BRANCH_SLUG` | `project.default_branch`, when given |
+| `CI_PROJECT_NAME`, `_PATH`, `_PATH_SLUG`, `_NAMESPACE`, `_NAMESPACE_SLUG`, `_ROOT_NAMESPACE`, `_ROOT_NAMESPACE_SLUG` | from `project.full_path`, when given |
+| `CI_KUBERNETES_ACTIVE` | `true` or null, as `project.kubernetes_active` says |
+| `CI_MERGE_REQUEST_*` | null outside a merge request pipeline; in one, `_IID`, `_REF_PATH`, `_SOURCE_BRANCH_NAME`, `_TARGET_BRANCH_NAME`, `_EVENT_TYPE`, `_TITLE`, `_DRAFT` and `_LABELS` as far as `pipeline.merge_request` gives them (`labels` joined with commas, null when `[]`) |
 
-Variables set for a job only (`CI_JOB_NAME`, `GITLAB_USER_LOGIN`, …) are null in includes.
-Every other predefined variable is not known until a `variables` entry gives it, with the
-value `null` if GitLab does not set it. A name that is not predefined is null when nothing
-sets it.
+A predefined variable that GitLab never sets in such a pipeline (the schedule description
+outside a schedule, the upstream IDs unless the source is `pipeline`, external pull request
+ones) is null too. Variables set for a job only (`CI_JOB_NAME`, `GITLAB_USER_LOGIN`, …) are
+null in includes. Every other predefined variable is not known until a `variables` entry gives
+it, with the value `null` if GitLab does not set it. A name that is not predefined is null when
+nothing sets it.
 
 ### changed_paths, diffs and existing_files
 

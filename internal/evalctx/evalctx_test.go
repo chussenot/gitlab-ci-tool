@@ -2,6 +2,8 @@ package evalctx
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
 	"reflect"
 	"strings"
 	"testing"
@@ -164,5 +166,45 @@ func TestVariableStates(t *testing.T) {
 	// Without a pipeline nothing is unknown but what protection hides.
 	if _, got := c.WithoutPipeline().Variable("CI_COMMIT_MESSAGE").Get(); got != Absent {
 		t.Errorf("without a pipeline: %d", got)
+	}
+}
+
+// Every row of the table names its Ruby line; with a checkout of the pin
+// (GITLAB_DIR), the line holds the name.
+func TestPredefinedTable(t *testing.T) {
+	dir, seen, files := os.Getenv("GITLAB_DIR"), map[string]bool{}, map[string][]string{}
+	for _, r := range Table {
+		if seen[r.Name] {
+			t.Errorf("%s: two rows", r.Name)
+		}
+		seen[r.Name] = true
+		if r.File == "" || r.Line <= 0 || r.When == "" {
+			t.Errorf("%s: no Ruby file and line, or no condition: %+v", r.Name, r)
+			continue
+		}
+		if dir == "" {
+			continue
+		}
+		if files[r.File] == nil {
+			out, err := exec.Command("git", "-C", dir, "show", "HEAD:"+r.File).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			files[r.File] = strings.Split(string(out), "\n")
+		}
+		if lines := files[r.File]; r.Line > len(lines) || !strings.Contains(lines[r.Line-1], "'"+r.Name+"'") {
+			t.Errorf("%s: %s:%d does not set it", r.Name, r.File, r.Line)
+		}
+	}
+}
+
+// An entry that contradicts a derived value is refused, not only for the
+// branch and source names.
+func TestContradiction(t *testing.T) {
+	_, err := Parse([]byte(`{"schema":"` + Schema + `","pipeline":{"source":"merge_request_event",
+		"merge_request":{"iid":7,"source_branch":"a","target_branch":"b"}},
+		"variables":[{"key":"CI_MERGE_REQUEST_IID","value":"8"}]}`))
+	if err == nil || !strings.Contains(err.Error(), "pipeline.merge_request.iid") {
+		t.Errorf("error %v", err)
 	}
 }
