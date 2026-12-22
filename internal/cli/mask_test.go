@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -419,4 +420,80 @@ func TestMaskedValueInResolution(t *testing.T) {
 		t.Errorf("lockfile: %v, %v", f, err)
 	}
 	noLeak(t, dir, map[string]result{"lock": got}, nil, shaV1[:12])
+}
+
+// TestLockDropsMaskedKeys: plain lock drops an entry whose key holds the
+// [MASKED] form an earlier build wrote (no request can match it) with its
+// store object, and says so, in a run that cannot see or resolve every
+// request too; such a run still keeps every real pin.
+func TestLockDropsMaskedKeys(t *testing.T) {
+	const good = "include:\n  - remote: https://example.com/ci.yml\njob:\n  script: echo\n"
+	for _, tc := range []struct{ name, ci, state string }{
+		{"complete", good, "1 entries, written"},
+		{"incomplete", "include:\n  - remote: https://example.com/$TOKEN.yml\njob:\n  script: echo\n", "1 entries, written"},
+		{"unresolved", "include:\n  - remote: https://example.com/other.yml\njob:\n  script: echo\n", "1 requests could not be resolved; the other entries and store objects are kept"},
+	} {
+		for _, damaged := range []bool{false, true} {
+			if damaged && tc.name != "unresolved" {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s/damaged=%v", tc.name, damaged), func(t *testing.T) {
+				dir := writeCI(t, good)
+				writeMaskedContext(t, dir, "TOKEN", "sEcretName99")
+				if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+					t.Fatalf("lock:\n%s", transcript(got))
+				}
+				f, err := lock.Read(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				pin, pinned := *f.Entries[0], filepath.Join(dir, lock.StoreDir, strings.TrimPrefix(f.Entries[0].Digest, "sha256:"))
+				const name = "[MASKED]xx.gitlab-ci.yml"
+				body := []byte("old:\n  script: echo\n")
+				old := &lock.Entry{Key: "template " + name, Type: lock.TypeTemplate, Request: lock.Template(name), Outcome: lock.Found,
+					Resolved: map[string]string{"name": name, "path": name, "gitlab_version": f.GitLab.Version},
+					Digest:   lock.Digest(body), Size: int64(len(body)), ResolvedAt: pin.ResolvedAt}
+				f.Entries = append(f.Entries, old)
+				if _, err := lock.Write(dir, f, nil, map[string][]byte{old.Digest: body}); err != nil {
+					t.Fatal(err)
+				}
+				if damaged {
+					writeFiles(t, dir, map[string]string{lock.StoreDir + "/" + filepath.Base(pinned): "altered"})
+				}
+				writeFiles(t, dir, map[string]string{".gitlab-ci.yml": tc.ci})
+				got := runIn(t, dir, "lock", "--context", "ctx.json")
+				if !strings.Contains(got.stdout, "dropped an entry no request can match: template "+name) || !strings.Contains(got.stdout, tc.state) {
+					t.Errorf("lock: want the dropped entry and %q:\n%s", tc.state, transcript(got))
+				}
+				if want := map[bool]int{true: 0, false: 2}[tc.name == "complete"]; got.code != want {
+					t.Errorf("lock: want exit %d:\n%s", want, transcript(got))
+				}
+				f, err = lock.Read(dir)
+				if err != nil || len(f.Entries) != 1 || f.Entries[0].Key != pin.Key || f.Entries[0].Digest != pin.Digest {
+					t.Errorf("lockfile: want the real pin only: %+v, %v", f, err)
+				}
+				if objs := storeObjects(t, dir); len(objs) != 1 || objs[0] != filepath.Base(pinned) {
+					t.Errorf("store: %v", objs)
+				}
+			})
+		}
+	}
+}
+
+// TestLockDropsPinHoldingNewMaskedValue: an entry the previous lockfile
+// holds for a location a masked value now appears in is not written again,
+// scrubbed or not.
+func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - remote: https://example.com/ci.yml\njob:\n  script: echo\n")
+	writeMaskedContext(t, dir, "NS", "acme-group")
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	writeMaskedContext(t, dir, "NS", "example.com") // the value is not in the context digest
+	got := runIn(t, dir, "lock", "--context", "ctx.json")
+	if f, err := lock.Read(dir); got.code != 2 || err != nil || len(f.Entries) != 0 {
+		t.Errorf("want exit 2 and no entry: %+v, %v\n%s", f, err, transcript(got))
+	}
+	noLeak(t, dir, map[string]result{"lock": got}, nil, "example.com")
 }
