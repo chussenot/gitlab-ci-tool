@@ -159,8 +159,8 @@ var headerInputRules = &entry.Def{
 	Composable:  func(*entry.Node, *tree.Node, *tree.Node) *entry.Def { return headerInputRule },
 }
 
-// headerInputRule is Header::Input::Rules::Rule. Its `if` is a CI expression:
-// the tool does not check them yet (TOOL expr).
+// headerInputRule is Header::Input::Rules::Rule. Its `if` is only parsed here;
+// internal/inputs evaluates it.
 var headerInputRule = &entry.Def{
 	Name:     "Rule",
 	Upstream: "lib/gitlab/ci/config/header/input/rules/rule.rb",

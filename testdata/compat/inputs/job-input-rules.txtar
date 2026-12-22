@@ -1,0 +1,81 @@
+A job input refuses rules, and GitLab then does not check its default against the options of a rule.
+area: inputs
+features: [keyword.inputs]
+source: hand-written
+-- case.yaml --
+mode: lint
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  inputs:
+    env:
+      default: prod
+    size:
+      default: small
+      rules:
+        - if: '$[[ inputs.env ]] == "prod"'
+          options: [large]
+        - options: [small]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T11:04:25Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job:inputs:size config contains unknown keys: rules"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "inputs": {
+        "env": {
+          "default": "prod"
+        },
+        "size": {
+          "default": "small",
+          "rules": [
+            {
+              "if": "$[[ inputs.env ]] == \"prod\"",
+              "options": [
+                "large"
+              ]
+            },
+            {
+              "options": [
+                "small"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  inputs:\n    env:\n      default: prod\n    size:\n      default: small\n      rules:\n      - if: $[[ inputs.env ]] == \"prod\"\n        options:\n        - large\n      - options:\n        - small\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

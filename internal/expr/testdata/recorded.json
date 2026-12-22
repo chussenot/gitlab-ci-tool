@@ -1,5 +1,5 @@
 {
-  "ruby": "3.3.6",
+  "ruby": "3.3.14",
   "variables": {
     "A": "a",
     "B": "b",
@@ -32,7 +32,11 @@
     "foo": "x",
     "a-b": "y",
     "on": true,
-    "off": false
+    "off": false,
+    "n": 3,
+    "f": 3.0,
+    "m": 2.5,
+    "z": 0
   },
   "cases": [
     {
@@ -3311,6 +3315,291 @@
       }
     },
     {
+      "stmt": "$[[ inputs.n ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "number",
+          "v": "3"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.z ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "number",
+          "v": "0"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!$[[ inputs.z ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.z ]] && \"x\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "x"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == \"3\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"3\" == $[[ inputs.n ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] != \"3\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == $[[ inputs.f ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == $[[ inputs.m ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] =~ /^3$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.f ]] =~ /^3\\.0$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.m ]] !~ /^2/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] =~ \"a3\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
       "stmt": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!$A",
       "tool": false,
       "parse": {
@@ -3557,6 +3846,54 @@
     },
     {
       "stmt": "/a/ == true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "crash": "NoMethodError"
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$A =~ $[[ inputs.n ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$[[ inputs.n ]] == /a/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "/a/ == $[[ inputs.n ]]",
       "tool": false,
       "parse": {
         "ok": true
