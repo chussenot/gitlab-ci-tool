@@ -74,6 +74,23 @@ func (c Collection) SortAndExpand() (Collection, string) {
 // expandable is Item#depends_on not nil.
 func expandable(v Variable) bool { return !v.Raw && strings.ContainsAny(v.Value, "$%") }
 
+// References are the names SortAndExpand looks up in v's value, in order (Item's
+// depends_on, with its repetitions).
+func (v Variable) References() []string {
+	if !expandable(v) {
+		return nil
+	}
+	var out []string
+	for i := 0; i < len(v.Value); {
+		name, n := token(v.Value[i:])
+		if name != "" {
+			out = append(out, name)
+		}
+		i += max(n, 1)
+	}
+	return out
+}
+
 // token matches Item::VARIABLES_REGEXP at the start of s,
 // `\$\$|%%|\$(?<key>...)|\${\g<key>?}|%\g<key>%`: the length of the match
 // (0: none) and its key, empty for `$$`, `%%` and `${}`.
@@ -107,22 +124,13 @@ func (c Collection) components() [][]int {
 		minimum, depth := id, len(stack)
 		ids[node] = id
 		stack = append(stack, node)
-		if expandable(c[node]) {
-			s := c[node].Value
-			for i := 0; i < len(s); {
-				name, n := token(s[i:])
-				if n == 0 {
-					i++
-					continue
-				}
-				i += n
-				for _, child := range byKey[name] { // no key is ""
-					switch {
-					case ids[child] == 0:
-						minimum = min(minimum, visit(child))
-					case ids[child] != done:
-						minimum = min(minimum, ids[child])
-					}
+		for _, name := range c[node].References() {
+			for _, child := range byKey[name] {
+				switch {
+				case ids[child] == 0:
+					minimum = min(minimum, visit(child))
+				case ids[child] != done:
+					minimum = min(minimum, ids[child])
 				}
 			}
 		}
