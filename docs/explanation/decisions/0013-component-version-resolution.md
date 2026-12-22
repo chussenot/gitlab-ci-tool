@@ -110,7 +110,7 @@ matches. (Described, not quoted: the page is CC BY-SA and excluded from this rep
 |---|---|---|---|
 | Full semver `1.2.3`, published catalog release tagged `1.2.3` | Catalog version → release SHA; `version` = `1.2.3` | Tag; `version` set | Agree |
 | `1.2.3` when the tag is `v1.2.3` | Exact tag match fails at 4.1 and 4.2; git ref `1.2.3` does not exist → `content not found` | Silent | Gap |
-| Partial `1` / `1.2`, catalog, a match exists | Highest non-prerelease published version of that major[.minor], `v`-prefixed tags included; tie `v1.2.0`/`1.2.0` unordered | Latest matching published version, no prereleases | Agree, except the unordered tie |
+| Partial `1` / `1.2`, catalog, a match exists | Highest non-prerelease published version of that major[.minor], `v`-prefixed tags included; tie `v1.2.0`/`1.2.0` unordered, for `~latest` too | Latest matching published version, no prereleases | Agree, except the unordered tie, which `lock` refuses |
 | Partial, catalog, **no** published match | Falls through to a release tagged `1`, then a git ref `1` (a branch named `1` is used silently); else `content not found` | Selects published versions only | **Differ** |
 | Partial, non-catalog | Release or ref literally named `1`/`1.2` if one exists; else the partial-version error | Only works for catalog components | **Differ** |
 | `~latest`, catalog | Highest non-prerelease published version; none → `content not found` | Same, and the troubleshooting note | Agree |
@@ -475,5 +475,10 @@ differs, in the value `$[[ component.version ]]` reads.
 GitLab-maintained had published the same version with and without a `v` (`5.0.0` and
 `v5.0.0`, `4.0.0` and `v4.0.0`). For `~latest` and for `4`, `lock` and GitLab chose
 differently. The catalog's order of such a tie has no tie-break (see "What the code does"),
-`lock` records the first version the catalog lists and exits 0, so the lock can hold a
-version GitLab does not use. Bead `gct-66d` makes `lock` refuse the tie.
+so `lock`, which took the first version the catalog lists, could record a version GitLab does
+not use. Since bead `gct-66d`, `lock` refuses the tie: when the highest match of `~latest` or
+a partial version is published in both spellings, on one commit or two, the component is not
+resolved (exit 2) and the message names both. A tie below the highest match does not matter,
+and an exact version has none, since GitLab looks it up by its tag. Nor has a bundle, stored
+once per semantic version: for a GitLab-maintained resource whose listed bundle is equal to
+such a tie or higher, `lock` still records the bundle.

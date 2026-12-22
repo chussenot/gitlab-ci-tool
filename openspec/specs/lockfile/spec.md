@@ -137,6 +137,17 @@ A `component` entry's `resolved.step` SHALL be the step of ADR-0013's order that
 - **WHEN** `lock --allow-network` resolves `gitlab.com/group/comp/build@main` and `main` is neither a catalog version nor a release
 - **THEN** the entry's `resolved` holds `"step": "ref"` and `"version": ""`
 
+### Requirement: A tie between two spellings of a version is not guessed
+When no bundle settles `~latest` or a partial version, and the highest matching catalog version, prereleases excluded, is published more than once under one semantic version (`5.0.0` and `v5.0.0`), the component SHALL be not resolved (`SRC013`), whether or not the tags share a commit: GitLab's order between them is not defined. The message SHALL name both versions.
+
+#### Scenario: Tie at the highest match
+- **WHEN** a catalog resource has published `5.0.0` and `v5.0.0` and `lock` resolves its component at `~latest`
+- **THEN** no entry is written, `SRC013` names both, and `lock` exits 2
+
+#### Scenario: Exact version of a tie
+- **WHEN** `lock` resolves the same component at `v5.0.0`
+- **THEN** the entry's `resolved` holds `"step": "catalog"` and `"version": "v5.0.0"`
+
 ### Requirement: A bundled component is locked from the bundle
 `lock` SHALL look a component up in the instance's bundles before its project. A hit SHALL be recorded with step `bundle`, the bundle's SHA, version and entry file; the bundle's other files SHALL be readable in the project at that SHA with the same bytes, else the request is not resolved.
 
