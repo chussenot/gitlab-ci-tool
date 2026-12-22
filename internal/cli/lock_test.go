@@ -3,12 +3,15 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"go/parser"
 	"go/token"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -290,16 +293,59 @@ func TestOnlyLockImportsOnline(t *testing.T) {
 	}
 }
 
-// TestLockTokenNotLeaked: whatever lock prints or writes holds no token, on
-// a project include whose request (sent with the token) fails.
+// tokenNet answers as net does and records the requests that carried a
+// Private-Token header, and those that did not.
+type tokenNet struct {
+	net       http.RoundTripper
+	with, not []string
+	bad       []string // requests holding the token outside that header
+	token     string
+}
+
+func (n *tokenNet) RoundTrip(req *http.Request) (*http.Response, error) {
+	what := req.Method + " " + req.URL.String()
+	if req.Header.Get("Private-Token") == n.token {
+		n.with = append(n.with, what)
+	} else {
+		n.not = append(n.not, what)
+	}
+	h := req.Header.Clone()
+	h.Del("Private-Token")
+	var body []byte
+	if req.Body != nil {
+		body, _ = io.ReadAll(req.Body)
+		req.Body = io.NopCloser(bytes.NewReader(body))
+	}
+	if strings.Contains(fmt.Sprint(what, h, string(body)), n.token) {
+		n.bad = append(n.bad, what)
+	}
+	return n.net.RoundTrip(req)
+}
+
+// TestLockTokenNotLeaked: lock sends the token to the GitLab server, in the
+// Private-Token header only, and to no other host; whatever it prints or
+// writes, for the requests that succeed and those that fail, holds no token.
 func TestLockTokenNotLeaked(t *testing.T) {
 	const sentinel = "glpat-SENTINEL-not-to-be-written"
 	t.Setenv("CI_TOOL_TEST_TOKEN", sentinel)
-	dir := writeCI(t, "include:\n  - project: g/p\n    file: a.yml\n"+templateCI[len("include:\n"):])
-	ct := &countingTransport{}
-	got := runEnv(t, dir, Env{Version: "test", Transport: ct}, "lock", "--allow-network", "--token-env", "CI_TOOL_TEST_TOKEN")
-	if ct.n.Load() == 0 || !strings.Contains(got.stderr, "SRC013") {
-		t.Errorf("lock sent no request, or did not report its failure:\n%s", transcript(got))
+	dir := writeCI(t, "include:\n  - remote: https://example.com/ci.yml\n  - project: group/lib\n    ref: v1\n    file: a.yml\n"+
+		"  - component: gitlab.com/group/comp/build@1.2\n  - component: gitlab.com/group/hidden/build@1.0.0\n")
+	rt := &tokenNet{net: lockNet(), token: sentinel}
+	got := runEnv(t, dir, Env{Version: "test", Transport: rt}, "lock", "--allow-network", "--token-env", "CI_TOOL_TEST_TOKEN")
+	if got.code != 2 || !strings.Contains(got.stderr, "SRC013") {
+		t.Errorf("want exit 2 and SRC013 for the hidden project:\n%s", transcript(got))
+	}
+	if want := "GET " + api + "/projects/group%2Flib"; !slices.Contains(rt.with, want) || !slices.Contains(rt.with, "POST https://gitlab.com/api/graphql") {
+		t.Errorf("the token was not sent with %s and the GraphQL queries: %q", want, rt.with)
+	}
+	if want := []string{"GET https://example.com/ci.yml"}; !slices.Equal(rt.not, want) {
+		t.Errorf("requests without the token %q, want %q", rt.not, want)
+	}
+	if rt.bad != nil {
+		t.Errorf("the token is in the URL, the body or another header of %q", rt.bad)
+	}
+	if f, err := lock.Read(dir); err != nil || f == nil || len(f.Entries) != 4 || len(storeObjects(t, dir)) != 4 {
+		t.Errorf("want the remote, the project's two files and the component locked: %+v, %v", f, err)
 	}
 	if strings.Contains(got.stdout+got.stderr, sentinel) {
 		t.Errorf("the token is in the output:\n%s", transcript(got))
