@@ -54,11 +54,15 @@ The `Includes` entry SHALL accept a string or an array and, with a maximum size 
 - **THEN** the GitLab view holds `jobs:bridge:trigger:include config is too long (maximum is 3)`
 
 ### Requirement: Include rules are checked for structure
-An include's `rules` SHALL be validated as `Include::Rules` is (keys `if exists when changes`, `when` `never` or `always`); a rule's `if` SHALL stay the `expr` `TOOL` diagnostic of slice 2.
+An include's `rules` SHALL be validated as `Include::Rules` is (keys `if exists when changes`, `when` `never` or `always`); the syntax of a rule's `if` SHALL be checked.
 
 #### Scenario: Unknown rule when
 - **WHEN** job `bridge` has `trigger: {include: [{local: c.yml, rules: [{when: manual}]}]}`
 - **THEN** the GitLab view holds the recorded `when` error for that rule, and no `TOOL` diagnostic is reported
+
+#### Scenario: Invalid expression
+- **WHEN** job `bridge` has `trigger: {include: [{local: c.yml, rules: [{if: '$X =='}]}]}`
+- **THEN** the GitLab view holds `jobs:bridge:trigger:include:include:rules:rule if invalid expression syntax`
 
 ### Requirement: The root include entry is checked like a trigger include
 When the root `include:` reaches stage 6 (the lint mode keeps a wildcard that matched no file), it SHALL be validated by the same `Includes` entry without a maximum size, and SHALL NOT produce the slice-2 `TOOL` diagnostic `include.local`. Fetching what it names stays stage 2's work.

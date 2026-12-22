@@ -92,15 +92,15 @@ An expression construct `internal/expr` does not implement SHALL give a `TOOL` d
 - **THEN** a `SRC` diagnostic names the tree and `check` exits 2 (no recorded case: the lockfile is the tool's own, the oracle has none)
 
 ### Requirement: changes is true without diff information
-`changes` SHALL be true when the context gives no changed paths, and otherwise SHALL match its globs against the context's changed paths with the same `File.fnmatch?` flags. `changes:compare_to` SHALL give a `TOOL` and make the result incomplete.
+`changes` SHALL be true when the context gives no changed paths, and otherwise SHALL match its globs against the context's changed paths with the same `File.fnmatch?` flags. `changes:compare_to` with a ref whose diff the context does not give SHALL give a `TOOL` and make the result incomplete.
 
 #### Scenario: No diff information
 - **WHEN** no context gives changed paths and a rule has `changes: [src/**/*]`
 - **THEN** the rule matches (fixture `include-forms/rules-changes-no-diff`)
 
 #### Scenario: compare_to
-- **WHEN** a rule has `changes: {paths: [a], compare_to: main}`
-- **THEN** a `TOOL` diagnostic names `rules:changes:compare_to` and the result is incomplete
+- **WHEN** a rule has `changes: {paths: [a], compare_to: main}` and no context is given
+- **THEN** a `TOOL` diagnostic says the include is neither kept nor dropped, and the result is incomplete
 
 ### Requirement: Variables in locations are expanded as GitLab's two expanders do
 A string include SHALL be expanded before it is classified as remote or local. After rules and wildcard expansion, each top-level string value of a hash include, and each string item of a top-level array value, SHALL be expanded; `inputs` and `rules` SHALL NOT. A wildcard in a hash-form `local:` is therefore searched before expansion. The slice-1 `TOOL` for variables in locations SHALL be removed.

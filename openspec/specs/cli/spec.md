@@ -102,7 +102,7 @@ With `--provenance`, each value SHALL be annotated with its origin: in text, the
 A configuration command SHALL exit 1 when the GitLab view holds a certain error, 2 when it holds none but the result is incomplete or an error is uncertain, 3 on a usage or internal error, and 0 otherwise. `check` SHALL exit 0 only when every stage ran with nothing left unchecked and no error. `version` and `help` SHALL exit 0.
 
 #### Scenario: Uncertain error only
-- **WHEN** the only error follows an unsupported `remote:` include
+- **WHEN** the only error follows a `remote:` include the lockfile does not hold
 - **THEN** `check` exits 2
 
 #### Scenario: Usage error
@@ -165,8 +165,8 @@ JSON output SHALL carry `"schema": "gitlab-ci-tool/v1"` and a fixed key order. E
 - **THEN** it prints no error, lists nothing as not checked, and exits 0
 
 #### Scenario: Something not checked
-- **WHEN** `check` runs on a job whose `rules:if` holds an expression
-- **THEN** it lists the expression as not checked, does not say the configuration is valid, and exits 2
+- **WHEN** `check` runs on a job with `rules: [{changes: {regexp: x}}]`
+- **THEN** it lists the `regexp` as not checked, does not say the configuration is valid, and exits 2
 
 #### Scenario: Missing include
 - **WHEN** `check` runs on an entry including a missing file

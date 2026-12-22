@@ -38,17 +38,6 @@ When the first piece holds only directives, comments and blank lines, it SHALL b
 - **WHEN** a file is `%YAML 1.2\n---\na: 1`
 - **THEN** loading fails with `(<unknown>): did not find expected <document start> at line 1 column 1`
 
-### Requirement: A spec header is detected and reported as unsupported
-A file has a header when it splits into at least two documents and the first is a mapping with a `spec` key; its content is then the last document. A file with a header SHALL produce a `TOOL` diagnostic and make the result incomplete; its inputs SHALL NOT be interpolated.
-
-#### Scenario: File with a spec header
-- **WHEN** a file is `spec:\n  inputs:\n    x:\n---\njob:\n  script: echo $[[ inputs.x ]]`
-- **THEN** a `TOOL` diagnostic names the header position, the result is incomplete and no interpolation is attempted
-
-#### Scenario: Header without content
-- **WHEN** a file is `spec:\n  inputs:\n---\n`
-- **THEN** the empty second document is dropped, the file has no header, and its content is `{spec: {inputs: null}}`
-
 ### Requirement: Plain scalars resolve by Psych's YAML 1.1 rules
 Unquoted, untagged scalars SHALL resolve as Psych's `ScalarScanner` does: booleans `yes no on off true false` in any case, nulls `~` and `null` in any case and the empty scalar, integers with `,` and `_` separators, leading-zero octal, `0b` and `0x`, sexagesimal integers and floats, floats that need a dot, `.inf` and `.nan`, `:symbol`. Quoted scalars SHALL stay strings.
 
@@ -102,7 +91,7 @@ A `<<` key whose key node is not tagged `!!str` SHALL merge in document order an
 - **THEN** the mapping has a literal key `<<` holding that scalar
 
 ### Requirement: A reference tag as a merge value is an internal error
-`<<: !reference [...]`, on which GitLab fails with an uncaught exception, SHALL produce an internal-error `TOOL` diagnostic and be listed as a known difference.
+`<<: !reference [...]`, on which GitLab fails with an uncaught exception, SHALL produce an internal-error `TOOL` diagnostic.
 
 #### Scenario: Merge of a reference
 - **WHEN** a mapping holds `<<: !reference [.base]`

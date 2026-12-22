@@ -9,11 +9,15 @@ variables, and the implicit values GitLab adds, each with a derivation that `tra
 ## Requirements
 
 ### Requirement: default allows only the inheritable keys
-`default` SHALL allow `before_script`, `after_script`, `hooks`, `cache`, `image`, `services`, `interruptible`, `timeout`, `retry`, `tags`, `artifacts` and `id_tokens`; any other key SHALL give `default config contains unknown keys: <keys>`. `hooks` and `id_tokens` SHALL be `TOOL` diagnostics (slice 3).
+`default` SHALL allow `before_script`, `after_script`, `hooks`, `cache`, `image`, `services`, `interruptible`, `timeout`, `retry`, `tags`, `artifacts` and `id_tokens`; any other key SHALL give `default config contains unknown keys: <keys>`. `hooks` and `id_tokens` SHALL be checked as the `entry-job-options` capability says.
 
 #### Scenario: Variables in default
 - **WHEN** the configuration has `default: {variables: {A: "1"}}`
 - **THEN** the message is `default config contains unknown keys: variables`
+
+#### Scenario: Unknown hook in default
+- **WHEN** the configuration has `default: {hooks: {foo: 1}}`
+- **THEN** the GitLab view holds `default:hooks config contains unknown keys: foo` and no `TOOL` diagnostic is reported
 
 ### Requirement: Top-level globals move into default, and a conflict stops everything
 After `default` is composed, each of `before_script`, `after_script`, `cache`, `image` and `services` written at the top level and not in `default:` SHALL become `default:`'s entry: the same node, keeping its top-level location. When a key is written in both places, the whole result SHALL be the single error ``<key> is defined in top-level and `default:` entry``, with no location, not lowercased, and no warning.

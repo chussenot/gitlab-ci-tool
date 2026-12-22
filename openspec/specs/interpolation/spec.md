@@ -13,7 +13,7 @@ reported as `` `<location>`: <message> `` for an included file (`local-includes`
 ## Requirements
 
 ### Requirement: A header is the first of two documents and holds spec
-A file SHALL have a header exactly when it loads as two documents and the first is a mapping with the key `spec`. Only a file with a header SHALL be interpolated; in a file without one, `$[[ ]]` SHALL stay literal text and the extended view SHALL hold a `LINT` warning at the block. The slice-1 `TOOL` diagnostic for headers SHALL be removed.
+A file SHALL have a header exactly when it loads as at least two documents and the first is a mapping with the key `spec`; its content is then the last document. Only a file with a header SHALL be interpolated; in a file without one, `$[[ ]]` SHALL stay literal text and the extended view SHALL hold a `LINT` warning at the block.
 
 #### Scenario: Header and content
 - **WHEN** `a.yml` is `spec: {inputs: {name: {}}}`, then `---`, then `job: {script: echo $[[ inputs.name ]]}`, and is included with `inputs: {name: x}`
@@ -26,6 +26,14 @@ A file SHALL have a header exactly when it loads as two documents and the first 
 #### Scenario: Block without a header
 - **WHEN** a file without a header holds `script: echo $[[ inputs.x ]]`
 - **THEN** the value stays `echo $[[ inputs.x ]]`, the GitLab view is empty and the extended view holds a `LINT` warning (fixture `interp/block-without-spec-header`)
+
+#### Scenario: Three documents
+- **WHEN** a file is a header, then a document with job `job`, then one with job `other`
+- **THEN** the content is the last document: `merged` holds `other` only (fixture `header/three-documents`)
+
+#### Scenario: Header without content
+- **WHEN** a file is `spec:\n  inputs:\n---\n`
+- **THEN** the empty second document is dropped, the file has no header, and its content is `{spec: {inputs: null}}`
 
 ### Requirement: The header schema is validated
 The header root SHALL allow only `spec`; `spec` SHALL allow `inputs`, `include`, `component` and `description` (a string of at most 256 characters); `spec:component` SHALL be an array of `name`, `sha`, `version`, `reference`. Errors SHALL use the entry framework's messages with the location `header:spec…`, and header errors SHALL be reported before input errors.
@@ -120,7 +128,7 @@ A string value SHALL be matched against `regex` with RE2 semantics, unanchored; 
 - **THEN** the GitLab view holds `` `x` input: provided value does not match required RegEx pattern `` (fixture `inputs/include-regex-mismatch`)
 
 ### Requirement: A job's inputs are typed as spec inputs are
-A job's `inputs:` SHALL be built by the builder of `spec:inputs`, with no value given: each default is checked against its type, `options` and `regex`, and each message reported as `jobs:<job> inputs <message>`, its ` input:` becoming `:`. This replaces the `TOOL` diagnostic slice 3 gave every job defining `inputs` (capability `entry-job-options`); a default the builder cannot decide SHALL stay a `TOOL` diagnostic of feature `inputs.types`.
+A job's `inputs:` SHALL be at most 50 entries with the keys `default description options regex type`, a known `type`, a required `default` and at most 50 `options`, composed with `type` defaulting to `string`. The builder of `spec:inputs` SHALL check each default, with no value given, against its type, `options` and `regex`, messages reported as `jobs:<job> inputs <message>`, its ` input:` becoming `:`. A default the builder cannot decide SHALL be a `TOOL` diagnostic of feature `inputs.types`.
 
 #### Scenario: Typed default
 - **WHEN** job `job` has `inputs: {n: {type: number, default: 1}}`
@@ -133,6 +141,10 @@ A job's `inputs:` SHALL be built by the builder of `spec:inputs`, with no value 
 #### Scenario: Default not decided
 - **WHEN** job `a` has `inputs: {n: {type: number, default: 0.12345678901234567}}`
 - **THEN** a `TOOL` diagnostic names the JSON coercion of the value, and `check` exits 2 (golden `check-inputs`)
+
+#### Scenario: Missing default
+- **WHEN** job `job` has `inputs: {env: {description: d}}`
+- **THEN** the GitLab view holds `jobs:job:inputs:env must have a default value`
 
 ### Requirement: Input rules select options and defaults
 An input with `rules` SHALL take the `options` and `default` of the first rule whose `if` is true, a rule without `if` matching always; `if` SHALL be evaluated by the expression language. An expression construct the tool does not implement SHALL give a `TOOL` naming it and make the result incomplete.
