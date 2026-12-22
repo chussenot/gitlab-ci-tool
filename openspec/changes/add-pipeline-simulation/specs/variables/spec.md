@@ -74,6 +74,17 @@ A variable a rule reads SHALL be: set; null because GitLab does not set this pre
 - **WHEN** a branch is pushed and a rule reads `$CI_COMMIT_MESSAGE`, which no entry gives
 - **THEN** the job is undecided, and the diagnostic says to give `CI_COMMIT_MESSAGE` in `variables`, `null` if it is not set (golden `simulate-undecided-reached`)
 
+### Requirement: Runtime facts are undecided unless given
+`CI_PIPELINE_IID` read by a job rule, and `CI_PAGES_DOMAIN`, `CI_PAGES_HOSTNAME` and `CI_PROJECT_REPOSITORY_LANGUAGES` read by any rule, SHALL be undecided unless a `variables` entry gives them: no other field of the context determines them.
+
+#### Scenario: Pipeline IID in a job rule
+- **WHEN** a job rule has `if: $CI_PIPELINE_IID` and no entry gives it
+- **THEN** the job is undecided and the diagnostic names `CI_PIPELINE_IID` (golden `simulate-undecided-iid`; a dry run reads it as empty, a created pipeline does not)
+
+#### Scenario: Pages domain given
+- **WHEN** an entry gives `CI_PAGES_DOMAIN` the value `pages.example.com` and a rule has `if: $CI_PAGES_DOMAIN`
+- **THEN** the clause is true and the decision is made (golden `simulate-pages-domain-given`)
+
 ### Requirement: References are expanded in dependency order
 Where GitLab reads expanded values (`changes` and `exists` patterns, `compare_to`, environment names), references between variables SHALL be expanded in the order of their dependencies. A raw variable, or one with `expand: false`, SHALL NOT be expanded and SHALL be inserted as it is; `$$` SHALL be kept; an unset name SHALL become empty; a file variable SHALL give its content.
 
