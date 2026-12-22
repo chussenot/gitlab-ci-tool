@@ -149,6 +149,9 @@ func (ctx Context) lookup(name string) (string, bool) {
 
 // ifClause is Clause::If.
 func ifClause(v *tree.Node, ctx Context) (bool, error) {
+	if err := binary(v); err != nil {
+		return false, err
+	}
 	src, _ := v.Text()
 	var missing string
 	ok, err := expr.Truthful(src, expr.Env{Variables: func(name string) (string, bool) {
@@ -168,6 +171,22 @@ func ifClause(v *tree.Node, ctx Context) (bool, error) {
 		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}
 	}
 	return ok, err
+}
+
+// binary is an *UnsupportedError for a value that is, or holds, a non-ASCII
+// !!binary String: GitLab compares it with UTF-8 text, never equal to it, and
+// raises on some of the comparisons.
+func binary(v *tree.Node) error {
+	items := []*tree.Node{v}
+	if v != nil && v.Kind() == tree.KindSeq {
+		items = v.ItemSlice()
+	}
+	for _, it := range items {
+		if tree.TextOf(it, false).IsBinary() {
+			return &UnsupportedError{Feature: "include.rules", What: "a clause holding a non-ASCII !!binary string", At: it}
+		}
+	}
+	return nil
 }
 
 // stringsOf returns the String items of an Array (Kernel#Array of a String is
@@ -232,6 +251,9 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 		if ctx.Diff == nil {
 			return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:compare_to", At: v}
 		}
+		if err := binary(to); err != nil {
+			return false, err
+		}
 		src, _ := to.Text()
 		ref, shown, err := ctx.expandGlob(src, v)
 		if err != nil {
@@ -253,6 +275,9 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 	}
 	if _, ok := v.Get("regexp"); ok {
 		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:regexp", At: v}
+	}
+	if err := binary(get(v, "paths")); err != nil {
+		return false, err
 	}
 	var globs []string
 	shown := map[string]string{}
@@ -305,6 +330,9 @@ func uniq(s []string) []string {
 func existsClause(v *tree.Node, ctx Context) (bool, error) {
 	if _, ok := v.Get("regexp"); ok {
 		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:regexp", At: v}
+	}
+	if err := binary(get(v, "paths")); err != nil {
+		return false, err
 	}
 	globs := stringsOf(get(v, "paths"))
 	if len(globs) == 0 {

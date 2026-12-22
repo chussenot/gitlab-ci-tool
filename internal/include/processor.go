@@ -496,7 +496,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if !p.opts.Profile.FeatureFlag("ci_spec_include_own_context") {
 			hdrLvl = lvl
 		}
-		args := p.args(f.loc.get("inputs"), hdrLvl, lvl.vars)
+		args := p.args(f.loc.get("inputs"), hdrLvl, lvl)
 		args.Component = child.component
 		if f.kind == source.KindComponent {
 			args.ComponentAddress = f.shown
@@ -570,11 +570,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 }
 
 // args is what a file is loaded with: the include's inputs, its
-// spec:include, resolved in lvl, and its yaml_context's variables vs.
-func (p *processor) args(inputs *tree.Node, lvl *level, vs vars.Collection) interp.Args {
+// spec:include, resolved in lvl, and its yaml_context's variables, from's.
+func (p *processor) args(inputs *tree.Node, lvl, from *level) interp.Args {
 	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
-		Variables: vs, Unset: func(name string) {
-			if vs != nil && p.undetermined(name) {
+		Variables: from.vars, Unset: func(name string) {
+			if p.undetermined(from, name) {
 				p.loadUnknown = name
 				return
 			}
@@ -589,6 +589,14 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(diag.INCNoProject, f, lvl,
 			fmt.Sprintf("Local file `%s` does not have project!", f.shown),
 			fmt.Sprintf("%s is included from a template or remote file, which has no project to read it from", f.shown)))
+		return nil, false
+	}
+	if tree.TextOf(f.loc.get("local"), false).IsBinary() {
+		// File::Local looks the blob up under its binary path, and the blobs
+		// read are keyed by their UTF-8 one.
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Local file `%s` does not exist!", f.shown),
+			fmt.Sprintf("%s: a non-ASCII !!binary location never names a file", f.shown)))
 		return nil, false
 	}
 	if lvl.project != "" {

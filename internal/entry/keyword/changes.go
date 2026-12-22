@@ -22,8 +22,7 @@ func regexpChecked(n *entry.Node) bool {
 	if !isStr(r) {
 		return false
 	}
-	s, _ := r.Text()
-	return len([]rune(s)) <= regexpMaxLength
+	return tree.TextOf(r, false).Len() <= regexpMaxLength
 }
 
 var regexpSkip = entry.Skip("rules.regexp", "the Onigmo `regexp`")

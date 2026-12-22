@@ -48,6 +48,9 @@ type location struct {
 	// context does not determine, "" for none: the include is then neither
 	// kept nor dropped.
 	undecided string
+	// raises: a non-ASCII !!binary value met other non-ASCII text in an
+	// expansion, on which Ruby raises.
+	raises bool
 }
 
 // written is the location of a file of kind as written, before variable
@@ -307,7 +310,7 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 			if shown != nil && !slices.Contains(safe, r) {
 				continue
 			}
-			if p.undetermined(r.Name) {
+			if p.undetermined(lvl, r.Name) {
 				if l.undecided == "" {
 					l.undecided = r.Name
 				}
@@ -331,12 +334,25 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	}
 	// shortcut: the expanded location keeps the written value's derivation
 	// (prov has no variable-expansion op); it reaches only include metadata.
-	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
+	text := tree.TextOf(n, false)
+	if text.IsBinary() {
+		for _, r := range refs {
+			v, _ := lvl.vars.Get(r.Name)
+			if _, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, ""); !ok {
+				l.raises = true
+			}
+		}
+	}
+	return text.WithText(e).Str(tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
 }
 
 // undetermined reports whether GitLab would set name, which the context does
-// not determine.
-func (p *processor) undetermined(name string) bool {
+// not determine, in the context of lvl. A template or remote file's context
+// has no variables at all, so none of them is unknown there.
+func (p *processor) undetermined(lvl *level, name string) bool {
+	if lvl.noProject && lvl.vars == nil {
+		return false
+	}
 	_, state := p.opts.Facts.Variable(name).Get()
 	return state == evalctx.Unknown
 }
@@ -374,11 +390,7 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 			continue
 		}
 		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.Facts.ChangedPaths, Unset: p.noteUnset}
-		// A template or remote file's context has no variables at all, so
-		// none of them is unknown there.
-		if lvl.vars != nil || !lvl.noProject {
-			rctx.Undetermined = p.undetermined
-		}
+		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
 		if p.opts.Mode != ModeLint {
 			rctx.Diff = p.opts.Facts.Diff
 		}
@@ -495,6 +507,10 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 			s, ok := rubyString(l.get("local"))
 			if !ok || !strings.Contains(s, "*") {
 				out = append(out, l)
+				continue
+			}
+			if tree.TextOf(l.get("local"), false).IsBinary() {
+				p.unsupported("include.local.wildcard", l, "a wildcard in a non-ASCII !!binary string is not expanded")
 				continue
 			}
 			out = append(out, p.expandWildcard(l, removeLeadingSlashesString(s), lvl)...)

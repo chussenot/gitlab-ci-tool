@@ -251,8 +251,8 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 		if b.skip {
 			out.WriteString(b.text)
 		} else {
-			if isKind(b.value, tree.KindBytes) {
-				t.unsure("interp.blocks", "a binary String inserted in a String", n)
+			if tree.TextOf(b.value, t.ruby34).IsBinary() {
+				t.unsure("interp.blocks", "a non-ASCII binary String inserted in a String", n)
 				return nil
 			}
 			v, ok := inspect.ToS(b.value, t.ruby34)
@@ -395,6 +395,14 @@ func (t *template) newBlock(text, data string, at *tree.Node) *block {
 	}
 	v := acc.value
 	for _, f := range stack {
+		if isKind(v, tree.KindBytes) {
+			text := tree.TextOf(v, t.ruby34)
+			if text.IsBinary() {
+				t.unsure("interp.functions", "an interpolation function on a non-ASCII binary String", at)
+				return b
+			}
+			v = derived(text.String(), v)
+		}
 		out, errs := f.run(t, v, b, at, f)
 		if t.stop {
 			return b

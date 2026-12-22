@@ -4,7 +4,6 @@ package normalize
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -12,7 +11,7 @@ import (
 // instance is one job a parallel strategy generates (NumberStrategy or
 // MatrixStrategy).
 type instance struct {
-	name         string
+	name         tree.RubyString
 	index, total int
 	// from is the value the instance comes from: the matrix row, or the
 	// parallel value of parallel: N.
@@ -25,7 +24,7 @@ type instance struct {
 
 // create is Factory#create: NumberStrategy, then MatrixStrategy; no
 // instance when neither applies.
-func (nz *normalizer) create(name string, config *tree.Node) []*instance {
+func (nz *normalizer) create(name tree.RubyString, config *tree.Node) []*instance {
 	m := mapOf(config)
 	number := config
 	if m != nil {
@@ -35,7 +34,7 @@ func (nz *normalizer) create(name string, config *tree.Node) []*instance {
 		if total, ok := number.Int(); ok {
 			out := make([]*instance, total)
 			for i := range out {
-				out[i] = &instance{name: name + " " + strconv.Itoa(i+1) + "/" + strconv.FormatInt(total, 10), index: i + 1, total: int(total), from: config}
+				out[i] = &instance{name: nz.join(config, "", name, tree.Text(" "+strconv.Itoa(i+1)+"/"+strconv.FormatInt(total, 10))), index: i + 1, total: int(total), from: config}
 			}
 			return out
 		}
@@ -50,7 +49,7 @@ func (nz *normalizer) create(name string, config *tree.Node) []*instance {
 
 // matrix is MatrixStrategy.build_from: per row, the Cartesian product of its
 // value lists, the first key varying slowest.
-func (nz *normalizer) matrix(name string, matrix *tree.Node) []*instance {
+func (nz *normalizer) matrix(name tree.RubyString, matrix *tree.Node) []*instance {
 	var out []*instance
 	for _, row := range matrix.ItemSlice() {
 		m := mapOf(row)
@@ -69,13 +68,13 @@ func (nz *normalizer) matrix(name string, matrix *tree.Node) []*instance {
 	}
 	for i, in := range out {
 		in.index, in.total = i+1, len(out)
-		labels := make([]string, 0, len(in.elems))
+		labels := make([]tree.RubyString, 0, len(in.elems))
 		for _, e := range in.elems {
 			if l := label(e); l != nil && l.Kind() != tree.KindNull { // labels.values.compact
 				labels = append(labels, nz.toS(l))
 			}
 		}
-		in.name = name + ": [" + strings.Join(labels, ", ") + "]"
+		in.name = nz.join(in.row, "", name, tree.Text(": ["), nz.join(in.row, ", ", labels...), tree.Text("]"))
 	}
 	return out
 }

@@ -104,7 +104,7 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		s, _ := n.Tmpl()
 		jsonString(sb, s)
 	case tree.KindRef:
-		return writeJSON(sb, referenceObject(n), depth, ruby34)
+		return writeJSON(sb, tree.ReferenceObject(n), depth, ruby34)
 	case tree.KindSeq:
 		if n.Len() == 0 {
 			sb.WriteString("[]")
@@ -167,31 +167,6 @@ func writeJSON(sb *strings.Builder, n *tree.Node, depth int, ruby34 bool) error 
 		return fmt.Errorf("%w: a %s node", errUnrepresentable, n.Kind())
 	}
 	return nil
-}
-
-// referenceObject is Reference#as_json, the object's instance variables: @data
-// as Base#init_with fills it from Psych's Coder (seq, scalar or map by the
-// form written, the others at the Coder's defaults, style always its BLOCK).
-func referenceObject(n *tree.Node) *tree.Node {
-	m := tree.Meta{Deriv: n.Derivation()}
-	seq, scalar, mp := tree.NewSeq(nil, m), tree.NewNull(m), tree.NewMap(nil, m)
-	p, _ := n.RefPayload()
-	switch p.Kind() {
-	case tree.KindSeq:
-		seq = p
-	case tree.KindMap:
-		mp = p
-	default:
-		scalar = p
-	}
-	hash := func(kv ...any) *tree.Node {
-		b := tree.NewMapBuilder(len(kv) / 2)
-		for i := 0; i < len(kv); i += 2 {
-			b.Set(tree.NewStr(kv[i].(string), m), kv[i+1].(*tree.Node))
-		}
-		return b.Node(m)
-	}
-	return hash("data", hash("tag", tree.NewStr("!reference", m), "style", tree.NewInt(1, m), "seq", seq, "scalar", scalar, "map", mp))
 }
 
 // jsonString writes s as Ruby's JSON generator does: only the quote, the

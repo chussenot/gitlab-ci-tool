@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/edgestages"
@@ -305,7 +304,6 @@ func (r *run) stages() {
 		return
 	}
 	r.keep(prov.StageMerged, root)
-	res.Diags.AddAll(binaryJobNames(root)...)
 	if r.stopAfter(prov.StageMerged) || r.Failed() {
 		return
 	}
@@ -350,6 +348,12 @@ func (r *run) stages() {
 	jobs := jobsEntry.Value()
 	var nr *normalize.Result
 	if !r.guard(prov.StageNormalized, func() { nr = normalize.Run(jobs, r.prof) }) {
+		return
+	}
+	if at := nr.Raised; at != nil {
+		sp := at.Span()
+		res.Diags.Add(diag.Unsupported("yaml.tags", prov.StageNormalized, jobsEntry.Path(), &sp).
+			WithMessage("GitLab raises on a job name or need built from a non-ASCII !!binary string and other non-ASCII text"))
 		return
 	}
 	res.Normalized = nr
@@ -441,24 +445,4 @@ func (r *run) loadEntry() {
 		return
 	}
 	res.Diags.Add(diag.New(code, prov.Path{}, nil).WithStage(prov.StageLoaded).WithMessagef("%s: %v", r.opts.Entry, err))
-}
-
-// binaryJobNames reports the visible jobs named by a non-ASCII !!binary
-// String: the later stages compare job names as text, and GitLab does not
-// find such a job by the UTF-8 name with the same bytes.
-func binaryJobNames(root *tree.Node) []diag.Diagnostic {
-	var out []diag.Diagnostic
-	if root == nil || root.Kind() != tree.KindMap {
-		return nil
-	}
-	for k := range root.Map().Keys() {
-		name := tree.KeyString(k)
-		if k.Kind() != tree.KindSym || !k.IsBinary() || strings.HasPrefix(name, ".") {
-			continue
-		}
-		sp := k.Span()
-		out = append(out, diag.Unsupported("yaml.tags", prov.StageMerged, prov.KeyPath(name), &sp).
-			WithMessagef("a job named by a non-ASCII !!binary string (%s): its name is compared as binary by GitLab, as text by the tool", k.String()))
-	}
-	return out
 }

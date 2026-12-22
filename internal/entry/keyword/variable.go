@@ -57,14 +57,16 @@ var ComplexVariable = &entry.Def{
 		entry.Validate(func(v *entry.V) {
 			allowed, _ := v.Node().Opt("allowed_value_data").([]string)
 			if len(allowed) > 0 {
-				var extra []string
+				var extra []*tree.Node
 				for k := range v.Config().Map().Keys() {
 					if s, ok := k.Sym(); !ok || !contains(allowed, s) {
-						extra = append(extra, tree.KeyString(k))
+						extra = append(extra, k)
 					}
 				}
 				if len(extra) > 0 {
-					v.Add("config", "uses invalid data keys: "+strings.Join(extra, ", "))
+					if s, ok := v.Join("config", extra); ok {
+						v.Add("config", "uses invalid data keys: "+s)
+					}
 				}
 			} else {
 				v.Add("config", "must be a string")
@@ -101,7 +103,7 @@ func isScalar(c *tree.Node) bool {
 // toSNode is v.to_s as a value of n: v itself when it is a String, else a new
 // String normalized from it ("" for nil, from n's config).
 func toSNode(n *entry.Node, v *tree.Node) *tree.Node {
-	if v != nil && v.Kind() == tree.KindStr {
+	if isStr(v) {
 		return v
 	}
 	if v == nil || v.Kind() == tree.KindNull {
@@ -137,15 +139,15 @@ func optionsExclude(opts, value *tree.Node) bool {
 		}
 		_, ok := opts.Map().Lookup(value)
 		return !ok
-	case tree.KindStr:
-		s, _ := opts.Str()
-		val, ok := value.Str()
-		if strings.TrimSpace(s) == "" || !ok {
-			// shortcut: Ruby raises TypeError for a non-String value here (a GitLab
-			// 500, not a message); a blank String is not present.
+	case tree.KindStr, tree.KindBytes:
+		s, val := tree.TextOf(opts, false), tree.TextOf(value, false)
+		_, compatible := tree.Join([]tree.RubyString{s, val}, "")
+		if strings.TrimSpace(s.String()) == "" || !isStr(value) || !compatible {
+			// shortcut: Ruby raises for a non-String value or another encoding here
+			// (a GitLab 500, not a message); a blank String is not present.
 			return false
 		}
-		return !strings.Contains(s, val)
+		return !strings.Contains(s.String(), val.String())
 	}
 	// shortcut: Ruby raises NoMethodError for exclude? on other present values;
 	// options is already reported as not an array of strings.
