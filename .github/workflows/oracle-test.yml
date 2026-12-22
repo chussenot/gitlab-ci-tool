@@ -27,3 +27,4 @@ jobs:
           ruby tools/oracle/test/tier2_test.rb
           ruby tools/oracle/test/txtar_test.rb
           ruby tools/oracle/test/minispec_test.rb
+          ruby tools/oracle/test/context_test.rb

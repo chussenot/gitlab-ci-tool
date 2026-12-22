@@ -1,0 +1,189 @@
+A dry_run case keeps the outside world of external.yaml: the included job is created.
+area: simulate
+features: [simulate]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+include: {remote: "https://example.com/ci/build.yml"}
+-- external.yaml --
+remote:
+  https://example.com/ci/build.yml:
+    body: |
+      build: {script: x, rules: [{if: $CI_COMMIT_BRANCH, when: manual}]}
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci/build.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "digest": "sha256:b9f2efaa991c8f3e15f133e919cd272b1f5a0a2d44c807654779dc1674a88fc8",
+      "size": 67,
+      "assumptions": [],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/b9f2efaa991c8f3e15f133e919cd272b1f5a0a2d44c807654779dc1674a88fc8 --
+build: {script: x, rules: [{if: $CI_COMMIT_BRANCH, when: manual}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "certificate_based_clusters": false,
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T19:40:06Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "build": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "manual"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nbuild:\n  script: x\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    when: manual\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "build",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH",
+          "when": "manual"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "build": {
+        "name": {
+          "$sym": "build"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH",
+            "when": "manual"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "remote"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "https://example.com/ci/build.yml",
+      "blob": null,
+      "raw": "https://example.com/ci/build.yml",
+      "extra": {}
+    }
+  ],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "build",
+        "stage": "test",
+        "when": "manual",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

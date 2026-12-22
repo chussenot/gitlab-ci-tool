@@ -3,12 +3,13 @@
 require 'json'
 require 'time'
 require 'yaml'
+require_relative 'dry_run'
 
 # Runs one compatibility case through GitLab's real YamlProcessor and returns the
 # oracle result of docs/reference/fixture-format.md.
 module OracleRunner
   ORACLE_ID = 'gitlab-src'
-  MODES = %w[lint pipeline].freeze
+  MODES = %w[lint pipeline dry_run].freeze
   CASE_KEYS = %w[entry mode settings feature_flags variables].freeze
   CASE_FILE = 'case.yaml'
   # What lies outside the repository (OracleFake::World): not a repository file.
@@ -45,6 +46,7 @@ module OracleRunner
       @pin = pin
       @syntax_errors = []
       Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
+      OracleDryRun.install!
     end
 
     # The recording of the default Ruby (the first of gitlab-pin.yaml `ruby`).
@@ -63,10 +65,13 @@ module OracleRunner
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
       kase = read_case(files)
-      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
+      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE, OracleContext::FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
       world = begin
-        OracleFake::World.new(repo, kase['entry'], read_external(files))
+        project = dry_run_project(kase, files.to_h[OracleContext::FILE], repo)
+        OracleFake::World.new(repo, kase['entry'], read_external(files), project: project)
+      rescue OracleContext::Refused => e
+        raise CaseError, "#{OracleContext::FILE}: #{e.message}"
       rescue OracleFake::World::Invalid => e
         raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
       end
@@ -77,9 +82,11 @@ module OracleRunner
       Thread.current[:oracle_world] = world
       BatchLoader::Executor.clear_current
 
-      project = world.project
-      result = kase['mode'] == 'lint' ? lint(project, repo, kase) : pipeline(project, world)
-      build(result)
+      case kase['mode']
+      when 'lint' then build(lint(world.project, repo, kase))
+      when 'pipeline' then build(pipeline(world.project, world))
+      else dry_run(world.project)
+      end
     ensure
       Thread.current[:oracle_case_variables] = nil
       Thread.current[:oracle_world] = nil
@@ -92,6 +99,16 @@ module OracleRunner
       YAML.safe_load(raw)
     rescue Psych::Exception => e
       raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
+    end
+
+    # The project in the state context.json says; nil in the other modes, which have no such file.
+    def dry_run_project(kase, raw, repo)
+      dry_run = kase['mode'] == 'dry_run'
+      raise CaseError, "#{OracleContext::FILE}: mode dry_run needs it, and no other mode reads it" if dry_run == raw.nil?
+      return unless dry_run
+      raise CaseError, "case.yaml: variables: in mode dry_run, #{OracleContext::FILE} gives them" unless kase['variables'].empty?
+
+      OracleDryRun.project(OracleContext.new(raw, instance: OracleDryRun::INSTANCE, files: repo.keys), repo, kase['entry'])
     end
 
     def read_case(files)
@@ -145,6 +162,16 @@ module OracleRunner
       # Chain::Config::Process rescues what escapes YamlProcessor, reports it to Sentry and
       # fails the pipeline with this one error.
       Gitlab::Ci::YamlProcessor::Result.new(errors: ["Undefined error (#{CORRELATION_ID})"])
+    end
+
+    # Pipeline creation up to the jobs (OracleDryRun): the fields of mode pipeline, and `pipeline`.
+    def dry_run(project)
+      result, answer = OracleDryRun.run(project)
+      # Chain::Config::Process reports these and fails the pipeline, as #pipeline does here.
+      OracleStubs::STATE.exceptions.reject! { |e| ESCAPING_ERRORS.any? { |c| c === e } }
+      build(result || Gitlab::Ci::YamlProcessor::Result.new(errors: answer['errors'])).merge('pipeline' => answer)
+    rescue OracleContext::Refused => e
+      raise CaseError, "#{OracleContext::FILE}: #{e.message}"
     end
 
     def build(result)

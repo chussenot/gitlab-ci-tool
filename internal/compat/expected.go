@@ -21,6 +21,8 @@ type Expected struct {
 	Includes  Value
 	// Composed is {stages, jobs} of Config (the entry stage's output), or null.
 	Composed Value
+	// Pipeline is what a dry_run case records besides; nil otherwise.
+	Pipeline *Pipeline
 	// Recorded lists the comparable fields the recording holds, null or not.
 	Recorded Fields
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
@@ -82,6 +84,10 @@ func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 				return nil, errors.New("composed must be an object or null")
 			}
 			e.Composed = v
+		case "pipeline":
+			if e.Pipeline, err = parsePipeline(v); err != nil {
+				return nil, err
+			}
 		case "merged_yaml":
 			if v.Kind != String && v.Kind != Null {
 				return nil, errors.New("merged_yaml must be a string or null")

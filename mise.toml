@@ -108,11 +108,12 @@ description = "shellcheck every script in scripts/, .claude/hooks/ and tools/ora
 run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
 
 [tasks."oracle-tier2-test"]
-description = "The oracle's Ruby unit tests: the tier-2 comparison, the case archive and the spec miner (no GitLab checkout; Ruby 3.3 or later with its bundled gems; not in `check`: Ruby is not a pinned tool)"
+description = "The oracle's Ruby unit tests: the tier-2 comparison, the case archive, the spec miner and the context of a dry_run case (no GitLab checkout; Ruby 3.3 or later with its bundled gems; not in `check`: Ruby is not a pinned tool)"
 run = [
   "ruby tools/oracle/test/tier2_test.rb",
   "ruby tools/oracle/test/txtar_test.rb",
   "ruby tools/oracle/test/minispec_test.rb",
+  "ruby tools/oracle/test/context_test.rb",
 ]
 
 [tasks."oracle-check"]

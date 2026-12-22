@@ -85,6 +85,13 @@ func blockedFeatures(res *engine.Result) []string {
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
 	unsupported := Observed{Unsupported: true}
+	if c.Mode == ModeDryRun {
+		// Nothing decides yet which jobs a pipeline has. When internal/simulate
+		// does (gct-dqc), run it here on engineOptions and claim FieldPipeline
+		// besides the fields below.
+		unsupported.Blocked = []string{"simulate"}
+		return unsupported
+	}
 	external, cleanup, err := c.LockedSource()
 	if err != nil {
 		unsupported.Blocked = []string{"case.external"}
@@ -237,8 +244,12 @@ func (LocalEngine) Run(c *Case) Observed {
 // (GitLab's config_variables, in key order: the keys are distinct, so the
 // order changes nothing) and the push's changed paths, external.yaml's
 // top-level `changes: [...]` (nil without one). The rest of external.yaml
-// (remote responses, other projects) is ExternalSource's.
+// (remote responses, other projects) is ExternalSource's. A dry_run case's
+// context is its context.json, as `--context` reads it.
 func (c *Case) Context() (evalctx.Context, error) {
+	if c.Mode == ModeDryRun {
+		return evalctx.Parse([]byte(c.ContextFile))
+	}
 	ectx := evalctx.New()
 	keys := make([]string, 0, len(c.Variables))
 	for k := range c.Variables {
@@ -349,9 +360,11 @@ func (c *Case) engineOptions(external lock.Source) (opts engine.Options, why str
 		}
 		prof = prof.WithFeatureFlag(k, on)
 	}
-	mode, err := include.ParseMode(c.Mode)
-	if err != nil {
-		return opts, "case.mode"
+	mode := include.ModePipeline
+	if c.Mode != ModeDryRun {
+		if mode, err = include.ParseMode(c.Mode); err != nil {
+			return opts, "case.mode"
+		}
 	}
 	return engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx, External: external}, ""
 }

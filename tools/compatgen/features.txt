@@ -115,6 +115,7 @@ logic.environment | `on_stop`, `pages:publish` checks | slice 2 (`pages:publish`
 logic.dag | Circular `needs` | slice 2
 
 ## Pipeline-creation simulation (`simulate`, needs a context)
+simulate | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | slice 5
 expr | `rules:if` expression language | slice 5 (`include.rules` needs part of it in slice 4)
 rules.changes | `changes` with `File.fnmatch`, fail-open cases | slice 5
 rules.exists | `exists`, three glob classes, fail-open cases | slice 5

@@ -259,9 +259,10 @@ module OracleFake
 
     def self.current = Thread.current[:oracle_world]
 
-    def initialize(files, entry, doc)
+    # project: that of a dry_run case, whose context.json says what changed.
+    def initialize(files, entry, doc, project: nil)
       doc ||= {}
-      check_keys('external.yaml', doc, KEYS)
+      check_keys('external.yaml', doc, project ? KEYS - %w[changes compare_to] : KEYS)
       @changes = doc['changes']&.then { |c| list_of_strings('changes', c) }
       refs = { DEFAULT_BRANCH => SHA }
       diffs = mapping('compare_to', doc['compare_to']).to_h do |ref, paths|
@@ -269,7 +270,7 @@ module OracleFake
 
         [refs[ref] = Digest::SHA1.hexdigest(ref), list_of_strings("compare_to: #{ref}", paths)]
       end
-      @project = Project.new(
+      @project = project || Project.new(
         Repository.new({ SHA => files }, refs: refs, default_branch: DEFAULT_BRANCH,
           full_path: PROJECT_PATH, changes: @changes, diffs: diffs),
         entry: entry

@@ -76,8 +76,9 @@ include: templates/base.yml
   line `source:` records where the input came from (licence tracking, see §6).
 - `mode` matters: GitLab's pipeline creation wraps the root file in a synthetic
   `include: [{local: .gitlab-ci.yml}]`, while CI Lint passes raw content. Error prefixes
-  and include counting differ ([research/includes.md](research/includes.md) §9). A fixture
-  has no other mode: `dry_run` is not one ([fixture format](../reference/fixture-format.md)).
+  and include counting differ ([research/includes.md](research/includes.md) §9). The
+  third mode, `dry_run`, asks which jobs a pipeline would have (O4): its `context.json`, a
+  `--context` file, says which pipeline ([fixture format](../reference/fixture-format.md)).
 - The `stamp` records oracle id, GitLab version, commit, edition, Ruby / Psych / libyaml
   versions, every feature flag and setting value used, and the recording date.
 
@@ -93,6 +94,7 @@ include: templates/base.yml
 | `stages` | exact | |
 | `jobs` | exact per job, order-sensitive | `YamlProcessor::Result#builds`: tier-1 only, richer than the Lint API. |
 | `includes` | exact | GitLab's include metadata projection (type, location, blob, raw, extra, context_project, context_sha). |
+| `pipeline` | exact, ordered | Mode `dry_run` only: the outcome, GitLab's messages, the created jobs with stage, `when`, `allow_failure` and `failure_reason`. |
 
 ### 2.3 Known differences
 

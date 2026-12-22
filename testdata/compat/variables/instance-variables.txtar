@@ -1,0 +1,391 @@
+Instance variables are read by rules: over those of the configuration, under group, project and pipeline ones.
+area: variables
+features: [simulate, variables.precedence]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "variables": [
+   {"key": "A", "value": "group", "origin": "group"},
+   {"key": "A", "value": "instance", "origin": "instance"},
+   {"key": "ONLY_INSTANCE", "value": "instance", "origin": "instance"},
+   {"key": "B", "value": "instance", "origin": "instance"},
+   {"key": "B", "value": "project", "origin": "project"},
+   {"key": "B", "value": "group", "origin": "group"},
+   {"key": "C", "value": "pipeline", "origin": "pipeline"},
+   {"key": "C", "value": "project", "origin": "project"},
+   {"key": "C", "value": "instance", "origin": "instance"}]}
+-- .gitlab-ci.yml --
+from-instance: {script: x, rules: [{if: $ONLY_INSTANCE == "instance"}]}
+group-over-instance: {script: x, rules: [{if: $A == "group"}]}
+project-over-group: {script: x, rules: [{if: $B == "project"}]}
+pipeline-over-project: {script: x, rules: [{if: $C == "pipeline"}]}
+instance-over-job: {script: x, variables: {ONLY_INSTANCE: job}, rules: [{if: $ONLY_INSTANCE == "instance"}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T19:44:04Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "from-instance": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$ONLY_INSTANCE == \"instance\""
+        }
+      ]
+    },
+    "group-over-instance": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$A == \"group\""
+        }
+      ]
+    },
+    "project-over-group": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$B == \"project\""
+        }
+      ]
+    },
+    "pipeline-over-project": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$C == \"pipeline\""
+        }
+      ]
+    },
+    "instance-over-job": {
+      "script": "x",
+      "variables": {
+        "ONLY_INSTANCE": "job"
+      },
+      "rules": [
+        {
+          "if": "$ONLY_INSTANCE == \"instance\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nfrom-instance:\n  script: x\n  rules:\n  - if: $ONLY_INSTANCE == \"instance\"\ngroup-over-instance:\n  script: x\n  rules:\n  - if: $A == \"group\"\nproject-over-group:\n  script: x\n  rules:\n  - if: $B == \"project\"\npipeline-over-project:\n  script: x\n  rules:\n  - if: $C == \"pipeline\"\ninstance-over-job:\n  script: x\n  variables:\n    ONLY_INSTANCE: job\n  rules:\n  - if: $ONLY_INSTANCE == \"instance\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "from-instance",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$ONLY_INSTANCE == \"instance\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "group-over-instance",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$A == \"group\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "project-over-group",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$B == \"project\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "pipeline-over-project",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$C == \"pipeline\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "instance-over-job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "ONLY_INSTANCE",
+          "value": "job"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$ONLY_INSTANCE == \"instance\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "from-instance": {
+        "name": {
+          "$sym": "from-instance"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$ONLY_INSTANCE == \"instance\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "group-over-instance": {
+        "name": {
+          "$sym": "group-over-instance"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$A == \"group\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "project-over-group": {
+        "name": {
+          "$sym": "project-over-group"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$B == \"project\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "pipeline-over-project": {
+        "name": {
+          "$sym": "pipeline-over-project"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$C == \"pipeline\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "instance-over-job": {
+        "name": {
+          "$sym": "instance-over-job"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$ONLY_INSTANCE == \"instance\""
+          }
+        ],
+        "job_variables": {
+          "ONLY_INSTANCE": {
+            "value": "job"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "from-instance",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "group-over-instance",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "project-over-group",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "pipeline-over-project",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "instance-over-job",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

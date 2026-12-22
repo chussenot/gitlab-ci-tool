@@ -24,8 +24,9 @@ Files:
 
 | File | Written by | Content |
 |---|---|---|
-| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint` or `pipeline`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording |
-| `external.yaml` | author | Optional. What lies outside the repository, for the oracle: remote responses, other projects, the changed paths ([format](../how-to/record-compatibility-fixtures.md#2-write-a-case)). Not a repository file |
+| `case.yaml` | author | `entry` (default `.gitlab-ci.yml`; the archive must hold that file), `mode` (`lint`, `pipeline` or `dry_run`, default `pipeline`), `settings`, `feature_flags`, `variables` (maps, default empty). `settings` may not hold `ruby`: each Ruby has its own recording. In mode `dry_run`, `variables` is refused |
+| `context.json` | author | Mode `dry_run` only, and required there: the pipeline the case asks about, as a [`--context` file](cli.md#context-file) with a `pipeline`. The tool and the oracle read the same bytes. Not a repository file |
+| `external.yaml` | author | Optional. What lies outside the repository, for the oracle: remote responses, other projects, the changed paths ([format](../how-to/record-compatibility-fixtures.md#2-write-a-case)). In mode `dry_run`, `changes` and `compare_to` are refused: `changed_paths` and `diffs` of `context.json` say it. Not a repository file |
 | `.gitlab-ci-tool.lock`, `.gitlab-ci-tool/store/sha256/<hex>` | generator | The lockfile and store objects of the requests the case makes to what `external.yaml` declares, as `lock` would write them (fixed `generated_at`/`resolved_at`, tool `gitlab-ci-tool compat-fixtures`). Only with an `external.yaml`, and absent when the case makes no external request. Not repository files: the replay reads them through `lock.Reader`, the oracle ignores them. Regenerate with `go test ./internal/compat -run TestCaseLocks -update-locks`; the same test, in `mise run check`, fails when they differ from what `external.yaml` generates ([how-to](../how-to/record-compatibility-fixtures.md#the-lockfile-of-an-external-case)) |
 | any other path not under `expected/` | author | The repository files of the case |
 | `expected/gitlab-src@v<version>-<edition>.json` | **recorder only** | The oracle result below, under the default Ruby of the pin (the first of `gitlab-pin.yaml` `ruby`, 3.3.14) |
@@ -56,6 +57,24 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `jobs` | object[] or null | `Result#builds`, in order |
 | `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
+| `pipeline` | object | Mode `dry_run` only, and always there: which jobs GitLab creates (observation point O4), below |
+
+A `dry_run` recording holds the fields above for the same configuration, and `pipeline`:
+
+```json
+"pipeline": {
+  "outcome": "created",
+  "errors": [],
+  "jobs": [
+    {"name": "deploy", "stage": "test", "when": "manual", "allow_failure": true, "failure_reason": null}
+  ]
+}
+```
+
+`outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules` or `config_error`;
+`errors` holds the pipeline's messages, in order; `jobs` the created jobs, in order, and none
+unless the outcome is `created`. `failure_reason` is null, or why GitLab creates the job already
+failed (`rules_parse_failure`).
 
 Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0`,
 `1.0e+20`; Ruby always writes one for a Float) is a Float, any other an Integer. An
@@ -95,13 +114,14 @@ recorder keeps the previous value when nothing else changed.
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
 | YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
 | `merged`, `jobs`, `composed` | exact, key order included |
+| `pipeline` | exact: the outcome; the messages, in order; the created jobs, in order, each with its stage, `when`, `allow_failure` and `failure_reason`. Nothing else GitLab decides at creation is recorded or compared: not why, nor variable values, `needs`, `start_in`, tags, `workflow:name` or `auto_cancel` |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
 
 `stamp` and `merged_yaml` are not compared.
 
 A field is compared only once the tool implements the stage that produces it. A case's
 status follows from the fields its recording holds (`valid`, `errors`, `warnings`,
-`yaml_error`, `merged`, `stages`, `jobs`, `composed`, `includes`; a field absent from the recording is
+`yaml_error`, `merged`, `stages`, `jobs`, `composed`, `includes`, `pipeline`; a field absent from the recording is
 not one of them):
 
 | Compared fields | Recorded fields not compared | Status |
@@ -121,6 +141,9 @@ or a reason of the engine adapter (`case.feature-flags` for a feature flag the p
 does not list or a value that is not a boolean, `render.merged` for a value it cannot write, the code of an
 incomplete diagnostic such as an unreadable source). The replay test logs the count of cases
 per status and of not-implemented cases per reason.
+
+No command decides yet which jobs a pipeline has, so every `dry_run` case is `not-implemented`,
+blocked by the feature id `simulate`, and nothing of it is compared.
 
 A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,
 `jobs` and `includes` as null when processing stops on an error, and a case is not passed

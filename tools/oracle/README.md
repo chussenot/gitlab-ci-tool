@@ -26,11 +26,14 @@ Setup, recording, the stubs and their limits:
 | `lib/boot.rb` | Loads GitLab the way `spec/fast_spec_helper.rb` does |
 | `lib/stubs.rb`, `lib/shims/` | Infrastructure stand-ins (settings, flags, logging, metrics, routes, model constants, gRPC errors, HTTP, project lookup, abilities) |
 | `lib/fake_project.rb` | The case's files served as `project.repository`; the fake `Ci::Pipeline`; what `external.yaml` declares outside the repository (remote responses, other projects, the push's changed paths) |
-| `lib/runner.rb` | One case: `case.yaml`, lint or pipeline mode, the result JSON |
+| `lib/runner.rb` | One case: `case.yaml`, its mode, the result JSON |
+| `lib/dry_run.rb` | Mode `dry_run`: GitLab's pipeline creation chain on stand-ins for the models, up to the created jobs (O4) |
+| `lib/context.rb` | A `dry_run` case's `context.json`: what the recorder honours and what it refuses |
+| `test/context_test.rb` | Unit tests of it: `ruby tools/oracle/test/context_test.rb` |
 | `lib/txtar.rb`, `lib/encode.rb` | The archive format; Ruby values to tagged JSON |
 | `test/txtar_test.rb` | Unit tests of the two, no GitLab needed: `ruby tools/oracle/test/txtar_test.rb` |
 | `tier2`, `lib/tier2.rb` | Tier 2: the corpus through a real GitLab EE container's CI Lint API, compared with the recordings (how-to, "Calibrate against a real GitLab") |
 | `test/tier2_test.rb` | Unit tests of its comparison: `ruby tools/oracle/test/tier2_test.rb` |
-| `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs all three |
+| `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs all four |
 | `Dockerfile` | The same, pinned, as a container |
-| `spike-o4/` | Prototypes of the spike that compares two routes to O4 (bead gct-djd), not used by the recorder ([README](spike-o4/README.md)) |
+| `spike-o4/` | What stays of the spike behind `lib/dry_run.rb`: its results, and the prototype that asks a real GitLab ([README](spike-o4/README.md)) |

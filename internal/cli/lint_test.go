@@ -202,6 +202,9 @@ func TestLintEqualsRecordings(t *testing.T) {
 		case known[c.Path]:
 			skipped["known difference"]++
 			continue
+		case c.Mode == compat.ModeDryRun: // simulate's, not check's
+			skipped["mode dry_run"]++
+			continue
 		}
 		archive, err := os.ReadFile(file)
 		if err != nil {

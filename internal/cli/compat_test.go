@@ -161,7 +161,7 @@ func TestDumpEqualsRecordedMergedYAML(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
-		if c.Expected == nil || !c.Expected.Valid {
+		if c.Expected == nil || !c.Expected.Valid || c.Mode == compat.ModeDryRun { // simulate's, not dump's
 			skipped++
 			continue
 		}
