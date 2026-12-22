@@ -10,7 +10,7 @@
 // whose RE2 behaviour the tool cannot decide, an operation Ruby answers with
 // a NoMethodError or ArgumentError (a regexp compared with a non-regexp,
 // `=~ true`, a regexp on the left of `=~`, broken UTF-8), and input values
-// other than nil, strings and booleans, which Env cannot express.
+// other than nil, strings, booleans and numbers, which Env cannot express.
 //
 // Use:
 //
