@@ -297,7 +297,10 @@ bundle, provided the catalog has no higher match. The list has no filter by proj
 A component that is not GitLab-maintained is taken as never bundled. That assumption is
 wrong for a project that lost that level: it keeps its bundles, GitLab still reads them, and
 no API shows them while the instance does not list its bundles. `lock` then records what the
-catalog says and exits 0, which can be another version than GitLab uses. It is an accepted
+catalog says and exits 0, which can be another version than GitLab uses. For a project
+removed from the catalog, `~latest` and a partial version are locked as GitLab's error for a
+project that is not a catalog resource, and an exact version with an empty
+`component.version`, while GitLab reads the bundle. It is an accepted
 limit ([ADR-0013](../explanation/decisions/0013-component-version-resolution.md), amendment
 of 2026-12-22).
 
