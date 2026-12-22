@@ -41,11 +41,15 @@ the fields below; slice 5 adds fields for `simulate` under the same versioning r
 - **THEN** the entry's header receives `env` in `pipeline` mode (fixture `interp/pipeline-inputs-wrapper`)
 
 ### Requirement: The context gives the server name and changed paths
-`server_fqdn` (string, default `gitlab.com`) SHALL be the host, with a non-default port and relative URL root, that component addresses must start with and that metadata URLs use. `changed_paths` (array of strings or null, default null) SHALL be the pipeline's changed files, null meaning GitLab has no diff information.
+`server_fqdn` (string, default `gitlab.com`) SHALL be the host, with a non-default port and relative URL root, that component addresses must start with and that metadata URLs use. A `server_fqdn` the file gives SHALL also be the value of the variable `CI_SERVER_FQDN`, at a lower precedence than `variables`; the default SHALL NOT set it. `changed_paths` (array of strings or null, default null) SHALL be the pipeline's changed files, null meaning GitLab has no diff information.
 
 #### Scenario: Server name for components
 - **WHEN** the context gives `"server_fqdn": "gitlab.example.com"` and a component address starts with `gitlab.com/`
 - **THEN** `lock` records a `component-error` outcome for the address, and `check` reports GitLab's message for it (fixture `include/component-wrong-server`)
+
+#### Scenario: CI_SERVER_FQDN in a component address
+- **WHEN** the context gives `"server_fqdn": "gitlab.com"`, does not set `CI_SERVER_FQDN`, and the entry includes the component `$CI_SERVER_FQDN/group/comp/build@1.2`
+- **THEN** the locked `gitlab.com/group/comp/build@1.2` is included
 
 ### Requirement: Facts not given are GitLab's defaults and are reported
 Without a context, the variable list and inputs SHALL be empty and changed paths unknown. A variable read by a location, a rule or `expand_vars` but not set SHALL be listed, once per run, in one `info` diagnostic of the extended view. The result SHALL stay complete: it is the result for the context given.

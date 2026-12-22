@@ -161,8 +161,11 @@ func get(n *tree.Node, key string) *tree.Node {
 // expandGlob is expand_value_nested: ExpandVariables.expand_existing over
 // variables_hash_expanded. Without a variable whose value refers to others,
 // the sorted and expanded collection holds the raw values.
-func (ctx Context) expandGlob(glob string, at *tree.Node) (string, error) {
+// It also returns the display of the result, expanded with the masked values
+// in their MaskSecret form.
+func (ctx Context) expandGlob(glob string, at *tree.Node) (out, shown string, err error) {
 	out, refs := vars.ExpandExisting(glob, ctx.Variables)
+	shown, _ = vars.ExpandExisting(glob, ctx.Variables.Shown())
 	for _, r := range refs {
 		if !r.Set {
 			if ctx.Unset != nil {
@@ -172,10 +175,10 @@ func (ctx Context) expandGlob(glob string, at *tree.Node) (string, error) {
 		}
 		v, _ := ctx.Variables.Get(r.Name)
 		if _, nested := vars.ExpandExisting(v.Value, nil); len(nested) > 0 {
-			return "", &UnsupportedError{Feature: "include.rules", What: "a glob reading $" + r.Name + ", whose value refers to other variables", At: at}
+			return "", "", &UnsupportedError{Feature: "include.rules", What: "a glob reading $" + r.Name + ", whose value refers to other variables", At: at}
 		}
 	}
-	return out, nil
+	return out, shown, nil
 }
 
 // changesClause is Clause::Changes.
@@ -193,12 +196,14 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:regexp", At: v}
 	}
 	var globs []string
+	shown := map[string]string{}
 	for _, g := range uniq(stringsOf(get(v, "paths"))) {
-		e, err := ctx.expandGlob(g, v)
+		e, display, err := ctx.expandGlob(g, v)
 		if err != nil {
 			return false, err
 		}
 		globs = append(globs, e)
+		shown[e] = display
 	}
 	globs = uniq(globs)
 	if len(globs) == 0 {
@@ -209,7 +214,7 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 	}
 	for _, p := range ctx.ChangedPaths {
 		for _, g := range globs {
-			if ok, err := match(g, p, v); ok || err != nil {
+			if ok, err := ctx.match(g, shown[g], p, v); ok || err != nil {
 				return ok, err
 			}
 		}
@@ -217,10 +222,12 @@ func changesClause(v *tree.Node, ctx Context) (bool, error) {
 	return false, nil
 }
 
-func match(glob, path string, at *tree.Node) (bool, error) {
+// match is File.fnmatch?. Its message names the glob by shown; Mask covers a
+// masked value written literally in the glob or the path.
+func (ctx Context) match(glob, shown, path string, at *tree.Node) (bool, error) {
 	ok, err := fnmatch.Match(glob, path)
 	if err != nil {
-		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("File.fnmatch?(%q, %q): %v", glob, path, err), At: at}
+		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("File.fnmatch?(%q, %q): %v", vars.Mask(shown, ctx.Variables), vars.Mask(path, ctx.Variables), err), At: at}
 	}
 	return ok, nil
 }
@@ -247,13 +254,15 @@ func existsClause(v *tree.Node, ctx Context) (bool, error) {
 	if get(v, "project") != nil {
 		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:project (another project's tree)", At: v}
 	}
+	shown := map[string]string{}
 	topLevelOnly := true
 	for i, g := range globs {
-		e, err := ctx.expandGlob(g, v)
+		e, display, err := ctx.expandGlob(g, v)
 		if err != nil {
 			return false, err
 		}
 		globs[i] = e
+		shown[e] = display
 		topLevelOnly = topLevelOnly && !strings.Contains(e, "/") && !strings.Contains(e, "**")
 	}
 	var paths []string
@@ -297,7 +306,7 @@ func existsClause(v *tree.Node, ctx Context) (bool, error) {
 	}
 	for _, g := range pattern {
 		for _, p := range paths {
-			if ok, err := match(g, p, v); ok || err != nil {
+			if ok, err := ctx.match(g, shown[g], p, v); ok || err != nil {
 				return ok, err
 			}
 		}
