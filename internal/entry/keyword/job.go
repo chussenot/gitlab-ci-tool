@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/duration"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -95,8 +96,9 @@ var Job = &entry.Def{
 
 // jobInputsBuilt is Job's `validate on: :composed` that builds the inputs:
 // more than 50 are an error; otherwise Ci::Inputs::Builder checks each
-// default against its type, which the tool leaves to the input typing of
-// slice 4 (a TOOL diagnostic).
+// default against its type, options and regex, as it does for spec:inputs.
+// What the builder cannot decide (a JSON coercion, a regular expression) stays
+// a TOOL diagnostic.
 func jobInputsBuilt(v *entry.V) {
 	if !v.Defined("inputs") {
 		return
@@ -107,7 +109,14 @@ func jobInputsBuilt(v *entry.V) {
 	case iv.Len() > 50:
 		v.Add("inputs", "has too many entries (maximum 50)")
 	default:
-		v.Check("inputs", entry.Skip("inputs.types", "the input typing (types, defaults, options and regexps)"))
+		in, err := inputs.New(iv, nil, v.Node().Profile().RubyAtLeast("3.4"))
+		if err != nil {
+			v.Check("inputs", entry.Skip("inputs.types", err.Error()))
+			return
+		}
+		for _, f := range in.Errors() {
+			v.Add("inputs", strings.Replace(f.Text, " input:", ":", 1)) // error.sub(' input:', ':')
+		}
 	}
 }
 

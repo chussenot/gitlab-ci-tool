@@ -257,9 +257,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   such as `\pL{100}`) that it comes near the size at which RE2 refuses to compile it.
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
-- the typing of a job's `inputs:` keyword, and the few input values whose coercion the
-  tool does not reproduce (a binary string, a `!reference`, a `regex` RE2 may treat
-  differently) (`inputs.types`); interpolation with the feature flags
+- the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
+  the tool does not reproduce (a binary string, a `!reference`, a decimal of more than 15
+  digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);

@@ -70,8 +70,8 @@ entries:
       - path: lib/gitlab/ci/config/header/includes.rb
       - path: lib/gitlab/ci/config/header/include.rb
       - path: lib/gitlab/ci/config/entry/base_input.rb
-  - go: internal/interp/inputs.go
-    note: "Ci::Inputs::Builder and the four input types; a rule with an `if:` is reported unsupported"
+  - go: internal/inputs/inputs.go
+    note: "Ci::Inputs::Builder and the four input types, for spec:inputs (internal/interp) and a job's inputs (internal/entry/keyword); a rule with an `if:` is reported unsupported"
     upstream:
       - path: lib/ci/inputs/builder.rb
       - path: lib/ci/inputs/base_input.rb
@@ -81,7 +81,7 @@ entries:
       - path: lib/ci/inputs/array_input.rb
       - path: lib/ci/inputs/rules_evaluator.rb
       - path: lib/gitlab/ci/config/interpolation/inputs.rb
-  - go: internal/interp/coerce.go
+  - go: internal/inputs/coerce.go
     note: "BaseInput#coerced_value's Gitlab::Json.parse (Oj in :rails mode) for the inputs it reproduces exactly; Oj's lenient forms and long decimals are reported unsupported"
     upstream:
       - path: lib/ci/inputs/base_input.rb
@@ -469,7 +469,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/processable.rb
   - go: internal/entry/keyword/job.go
-    note: "the EE keys (dast_configuration, identity, secrets) are entries implemented from recordings, see internal/entry/keyword/{secrets,identity,dast_configuration}.go; the inputs composed check is not run"
+    note: "the EE keys (dast_configuration, identity, secrets) are entries implemented from recordings, see internal/entry/keyword/{secrets,identity,dast_configuration}.go; the inputs composed check runs Ci::Inputs::Builder (internal/inputs)"
     upstream:
       - path: lib/gitlab/ci/config/entry/job.rb
   - go: internal/entry/keyword/bridge.go
@@ -620,7 +620,7 @@ entries:
       - path: lib/gitlab/ci/config/entry/id_token.rb
       - path: lib/gitlab/config/entry/composable_hash.rb
   - go: internal/entry/keyword/job_input.go
-    note: "structure only: the typing of defaults (Ci::Inputs::Builder) is reported as TOOL"
+    note: "the structure; the typing of defaults (Ci::Inputs::Builder, internal/inputs) is run by Job's composed validation in job.go"
     upstream:
       - path: lib/gitlab/ci/config/entry/job_input.rb
       - path: lib/gitlab/ci/config/entry/base_input.rb

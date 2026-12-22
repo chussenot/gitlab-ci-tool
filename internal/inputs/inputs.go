@@ -7,7 +7,10 @@
 // Upstream: lib/ci/inputs/rules_evaluator.rb
 // Upstream: lib/gitlab/ci/config/interpolation/inputs.rb
 
-package interp
+// Package inputs is Ci::Inputs::Builder and its four input types: the typing
+// of `spec:inputs` (run by internal/interp) and of a job's `inputs:` (run by
+// internal/entry/keyword). It sits below both, so neither imports the other.
+package inputs
 
 import (
 	"fmt"
@@ -23,23 +26,27 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// failure is one GitLab error message of interpolation, with its code and
-// where it was written.
-type failure struct {
-	code diag.Code
-	text string
-	span *prov.Span
-	// uncertain marks a message whose exact text the tool is not sure of.
-	uncertain bool
+// Types is Ci::Inputs::Builder.input_types.
+var Types = []string{"array", "boolean", "number", "string"}
+
+// Failure is one GitLab error message of the inputs or of interpolation, with
+// its code and where it was written.
+type Failure struct {
+	Code diag.Code
+	Text string
+	Span *prov.Span
+	// Uncertain marks a message whose exact text the tool is not sure of.
+	Uncertain bool
 }
 
-// unsure is a point the tool cannot decide: the file is not checked.
-type unsure struct {
-	feature, what string
-	span          *prov.Span
+// Unsure is a point the tool cannot decide: what holds it is not checked.
+// Feature is its compatibility-matrix id.
+type Unsure struct {
+	Feature, What string
+	Span          *prov.Span
 }
 
-func (u *unsure) Error() string { return u.what }
+func (u *Unsure) Error() string { return u.What }
 
 // input is one Ci::Inputs::BaseInput.
 type input struct {
@@ -47,30 +54,31 @@ type input struct {
 	label string     // name.to_s
 	typ   string     // array, boolean, number or string
 	spec  *tree.Node // the input's Hash
-	errs  []failure
+	errs  []Failure
 }
 
-// inputs is Interpolation::Inputs over a Ci::Inputs::Builder.
-type inputs struct {
+// Inputs is Interpolation::Inputs over a Ci::Inputs::Builder.
+type Inputs struct {
 	all     []*input
-	errs    []failure // the builder's own
+	errs    []Failure // the builder's own
 	params  *tree.Node
-	paramsE []failure
+	paramsE []Failure
 	ruby34  bool
 }
 
-// newInputs builds the inputs of specs (a Hash of name to spec, or nil) and
+// New builds the inputs of specs (a Hash of name to spec, or nil) and
 // validates params (the given inputs, a Hash or nil), as Interpolation::Inputs.new
-// does. A point it cannot decide is returned as *unsure.
-func newInputs(specs, params *tree.Node, ruby34 bool) (*inputs, error) {
-	in := &inputs{params: params, ruby34: ruby34}
+// does; with nil params it is Builder.new(specs) then validate_input_params!({}),
+// what a job's `inputs:` runs. A point it cannot decide is returned as *Unsure.
+func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
+	in := &Inputs{params: params, ruby34: ruby34}
 	if specs != nil {
 		for name, spec := range specs.Map().All() {
 			label := toS(name, ruby34)
 			typ := inputType(spec)
 			if typ == "" {
-				in.errs = append(in.errs, failure{code: diag.INPInputSpec,
-					text: fmt.Sprintf("unknown input specification for `%s` (valid types: %s)", label, strings.Join(inputTypes, ", ")), span: spanOf(name)})
+				in.errs = append(in.errs, Failure{Code: diag.INPInputSpec,
+					Text: fmt.Sprintf("unknown input specification for `%s` (valid types: %s)", label, strings.Join(Types, ", ")), Span: spanOf(name)})
 				continue
 			}
 			in.all = append(in.all, &input{name: name, label: label, typ: typ, spec: spec})
@@ -89,7 +97,7 @@ func newInputs(specs, params *tree.Node, ruby34 bool) (*inputs, error) {
 			}
 		}
 		if len(unknown) > 0 {
-			in.paramsE = append(in.paramsE, failure{code: diag.INPUnknownInputs, text: "unknown input arguments: " + strings.Join(unknown, ", "), span: spanOf(params)})
+			in.paramsE = append(in.paramsE, Failure{Code: diag.INPUnknownInputs, Text: "unknown input arguments: " + strings.Join(unknown, ", "), Span: spanOf(params)})
 		}
 	}
 	return in, nil
@@ -104,9 +112,10 @@ func slicesContainsKey(all []*input, k *tree.Node) bool {
 	return false
 }
 
-// errors is Interpolation::Inputs#errors.
-func (in *inputs) errors() []failure {
-	out := append(append([]failure(nil), in.paramsE...), in.errs...)
+// Errors is Interpolation::Inputs#errors (Builder#errors when no params were
+// given).
+func (in *Inputs) Errors() []Failure {
+	out := append(append([]Failure(nil), in.paramsE...), in.errs...)
 	for _, it := range in.all {
 		out = append(out, it.errs...)
 	}
@@ -114,7 +123,7 @@ func (in *inputs) errors() []failure {
 }
 
 // param is params[input.name].
-func (in *inputs) param(it *input) *tree.Node {
+func (in *Inputs) param(it *input) *tree.Node {
 	if in.params == nil {
 		return nil
 	}
@@ -122,9 +131,9 @@ func (in *inputs) param(it *input) *tree.Node {
 	return v
 }
 
-// values is Interpolation::Inputs#to_hash: each input's actual value, keyed
+// Values is Interpolation::Inputs#to_hash: each input's actual value, keyed
 // by its name, in a Hash with meta m.
-func (in *inputs) values(m tree.Meta) (*tree.Node, error) {
+func (in *Inputs) Values(m tree.Meta) (*tree.Node, error) {
 	b := tree.NewMapBuilder(len(in.all))
 	for _, it := range in.all {
 		v, err := it.actualValue(in.param(it), in.ruby34)
@@ -136,12 +145,12 @@ func (in *inputs) values(m tree.Meta) (*tree.Node, error) {
 	return b.Node(m), nil
 }
 
-// orderIrrelevant reports whether Builder#ordered_inputs with
+// OrderIrrelevant reports whether Builder#ordered_inputs with
 // interpolate_defaults changes nothing the tool models: no input rule has an
 // `if` (whose condition reads the inputs resolved before it) and the inputs
-// their defaults read (Template.input_names) form no cycle, which GitLab
-// reports as an error.
-func (in *inputs) orderIrrelevant() bool {
+// their defaults read (inputNames, Template.input_names) form no cycle, which
+// GitLab reports as an error.
+func (in *Inputs) OrderIrrelevant(inputNames func(*tree.Node) []string) bool {
 	byName := map[string]*input{}
 	for _, it := range in.all {
 		byName[it.label] = it
@@ -164,7 +173,7 @@ func (in *inputs) orderIrrelevant() bool {
 			}
 		}
 		for _, v := range values {
-			for _, name := range defaultInputNames(v) {
+			for _, name := range inputNames(v) {
 				if byName[name] != nil {
 					deps[it.label] = append(deps[it.label], name)
 				}
@@ -197,26 +206,6 @@ func (in *inputs) orderIrrelevant() bool {
 	return true
 }
 
-// defaultInputNames is Template.input_names: the inputs the blocks of a
-// String read, an indexed access reading its array.
-func defaultInputNames(v *tree.Node) []string {
-	s, ok := v.Str()
-	if !ok || !strings.Contains(s, "$[[") {
-		return nil
-	}
-	var out []string
-	for _, m := range blockRE.FindAllStringSubmatch(s, -1) {
-		data, _, _ := strings.Cut(m[1], "|")
-		parts := strings.SplitN(strings.TrimSpace(data), ".", 3)
-		if len(parts) < 2 || parts[0] != "inputs" {
-			continue
-		}
-		name, _, _ := strings.Cut(parts[1], "[")
-		out = append(out, name)
-	}
-	return out
-}
-
 // inputType is the type Builder picks for spec (TYPES.find matches?), "" for
 // none.
 func inputType(spec *tree.Node) string {
@@ -228,7 +217,7 @@ func inputType(spec *tree.Node) string {
 		return "string"
 	}
 	s, isStr := t.Str()
-	for _, name := range inputTypes {
+	for _, name := range Types {
 		if isStr && s == name {
 			return name
 		}
@@ -307,7 +296,7 @@ func (it *input) error(code diag.Code, msg string, at *tree.Node) {
 	if sp == nil {
 		sp = spanOf(it.name)
 	}
-	it.errs = append(it.errs, failure{code: code, text: fmt.Sprintf("`%s` input: %s", it.label, msg), span: sp})
+	it.errs = append(it.errs, Failure{Code: code, Text: fmt.Sprintf("`%s` input: %s", it.label, msg), Span: sp})
 }
 
 // emptyWithRules is `param = nil if param.is_a?(String) && param.empty? && rules`.
@@ -373,30 +362,30 @@ func (it *input) actualValue(param *tree.Node, ruby34 bool) (*tree.Node, error) 
 	if err != nil {
 		return nil, err
 	}
-	return retarget(v, tree.Meta{Span: d.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: deriv(v)}), nil
+	return Retarget(v, tree.Meta{Span: d.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: deriv(v)}), nil
 }
 
 // coerced is coerced_value of a non-nil value.
 func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 	if isKind(v, tree.KindBytes) {
-		return nil, &unsure{"inputs.types", "a binary String input value", spanOf(v)}
+		return nil, &Unsure{Feature: "inputs.types", What: "a binary String input value", Span: spanOf(v)}
 	}
 	if it.typ == "string" {
 		switch v.Kind() {
 		case tree.KindStr:
 			return v, nil
 		case tree.KindRef:
-			return nil, &unsure{"inputs.types", "the to_s of a !reference input value", spanOf(v)}
+			return nil, &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
 		s, ok := inspect.ToS(v, ruby34)
 		if !ok {
-			return nil, &unsure{"inputs.types", "the to_s of a value holding a !reference", spanOf(v)}
+			return nil, &Unsure{Feature: "inputs.types", What: "the to_s of a value holding a !reference", Span: spanOf(v)}
 		}
 		return tree.NewStr(s, tree.Meta{Span: v.Span(), Deriv: v.Derivation()}), nil
 	}
 	c, err := coerceJSON(v)
 	if err != nil {
-		return nil, &unsure{"inputs.types", fmt.Sprintf("GitLab's JSON coercion of the %s input value", it.typ), spanOf(v)}
+		return nil, &Unsure{Feature: "inputs.types", What: fmt.Sprintf("GitLab's JSON coercion of the %s input value", it.typ), Span: spanOf(v)}
 	}
 	return c, nil
 }
@@ -445,7 +434,7 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 		for _, o := range opts {
 			os, ok := inspect.ToS(o, ruby34)
 			if !ok {
-				return &unsure{"inputs.types", "the to_s of a !reference option", spanOf(o)}
+				return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference option", Span: spanOf(o)}
 			}
 			if os == s {
 				return nil
@@ -460,20 +449,20 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 		}
 		s, ok := inspect.ToS(v, ruby34)
 		if !ok {
-			return &unsure{"inputs.types", "the to_s of a !reference input value", spanOf(v)}
+			return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
 		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of the allowed options", s), raw)
 	case "array":
 		if !isKind(v, tree.KindSeq) {
 			return nil
 		}
-		invalid := arrayMinus(v.ItemSlice(), opts)
+		invalid := ArrayMinus(v.ItemSlice(), opts)
 		if len(invalid) == 0 {
 			return nil
 		}
 		s, ok := rubyJoin(invalid, ", ", ruby34)
 		if !ok {
-			return &unsure{"inputs.types", "the to_s of a !reference input value", spanOf(v)}
+			return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
 		it.error(diag.INPInputOptions, s+" cannot be used because it is not in the list of allowed options", raw)
 	}
@@ -493,11 +482,11 @@ func (it *input) validateRegex(v, raw *tree.Node, which string) error {
 	s, _ := v.Str()
 	pattern, ok := re.Str()
 	if !ok {
-		return &unsure{"inputs.types", "a regex that is not a String", spanOf(re)}
+		return &Unsure{Feature: "inputs.types", What: "a regex that is not a String", Span: spanOf(re)}
 	}
 	valid, certain := untrusted.Verdict(pattern)
 	if !certain || strings.Contains(pattern, `\C`) {
-		return &unsure{"inputs.types", "the RE2 regular expression " + inspect.String(pattern), spanOf(re)}
+		return &Unsure{Feature: "inputs.types", What: "the RE2 regular expression " + inspect.String(pattern), Span: spanOf(re)}
 	}
 	if !valid {
 		it.error(diag.INPInputRegex, "invalid regular expression", re)
@@ -505,7 +494,7 @@ func (it *input) validateRegex(v, raw *tree.Node, which string) error {
 	}
 	rx, err := regexp.Compile(pattern)
 	if err != nil {
-		return &unsure{"inputs.types", "the RE2 regular expression " + inspect.String(pattern), spanOf(re)}
+		return &Unsure{Feature: "inputs.types", What: "the RE2 regular expression " + inspect.String(pattern), Span: spanOf(re)}
 	}
 	if !rx.MatchString(s) {
 		it.error(diag.INPInputRegex, which+" value does not match required RegEx pattern", raw)
@@ -577,6 +566,38 @@ func toS(n *tree.Node, ruby34 bool) string {
 	return s
 }
 
+func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
+
+func isNil(n *tree.Node) bool { return n == nil || n.Kind() == tree.KindNull }
+
+// truthy is Ruby truthiness: anything but nil and false.
+func truthy(n *tree.Node) bool {
+	if isNil(n) {
+		return false
+	}
+	b, ok := n.Bool()
+	return !ok || b
+}
+
+// ArrayMinus is Ruby's Array#-: the items of a not eql? to any item of b,
+// duplicates kept, in order.
+func ArrayMinus(a, b []*tree.Node) []*tree.Node {
+	var out []*tree.Node
+	for _, x := range a {
+		found := false
+		for _, y := range b {
+			if tree.Equal(x, y) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
 func spanOf(n *tree.Node) *prov.Span {
 	if n == nil {
 		return nil
@@ -587,9 +608,9 @@ func spanOf(n *tree.Node) *prov.Span {
 	return nil
 }
 
-// retarget returns v's value as a new node with meta m (a whole-node value
+// Retarget returns v's value as a new node with meta m (a whole-node value
 // placed where it is used).
-func retarget(v *tree.Node, m tree.Meta) *tree.Node {
+func Retarget(v *tree.Node, m tree.Meta) *tree.Node {
 	switch v.Kind() {
 	case tree.KindNull:
 		return tree.NewNull(m)

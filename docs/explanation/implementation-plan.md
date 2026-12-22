@@ -175,8 +175,9 @@ Slice 4 delivers `spec:` headers, `spec:inputs` and `$[[ ]]` interpolation (`int
 `--context` file; `include:template` from the vendored bundle; `project`, `remote` and
 `component` includes read from the lockfile, which the `lock` command writes
 ([ADR-0014](decisions/0014-lockfile-format.md)), and `include:artifact` as GitLab's
-root-pipeline error; and `diff`. Still reported as not checked (exit 2): the typing of a
-job's `inputs:` keyword (bead `gct-f1m.3`); the `include:rules` clauses
+root-pipeline error; and `diff`. A job's `inputs:` keyword is typed by the builder of
+`spec:inputs` (`internal/inputs`, bead `gct-f1m.3`). Still reported as not checked (exit 2):
+the `include:rules` clauses
 `changes:compare_to`, `changes:regexp`, `exists:regexp` and `exists:project`; interpolation
 under non-default feature flags; and any external include with no verified lock entry.
 An include whose location uses a masked variable is never requested nor locked, and is
