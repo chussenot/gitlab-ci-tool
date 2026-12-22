@@ -1,0 +1,10 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {
+  "source": "push",
+  "tag": "v1"
+ },
+ "changed_paths": [
+  "a"
+ ]
+}

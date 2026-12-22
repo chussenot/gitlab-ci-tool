@@ -18,6 +18,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -43,6 +44,10 @@ type location struct {
 	orig []param
 	// refs are the variable references the expansions met, in order.
 	refs []vars.Ref
+	// undecided is the first variable the location reads whose value the
+	// context does not determine, "" for none: the include is then neither
+	// kept nor dropped.
+	undecided string
 	// raises: a non-ASCII !!binary value met other non-ASCII text in an
 	// expansion, on which Ruby raises.
 	raises bool
@@ -305,7 +310,13 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 			if shown != nil && !slices.Contains(safe, r) {
 				continue
 			}
-			p.noteUnset(r.Name)
+			if p.undetermined(lvl, r.Name) {
+				if l.undecided == "" {
+					l.undecided = r.Name
+				}
+			} else {
+				p.noteUnset(r.Name)
+			}
 		}
 		l.refs = append(l.refs, r)
 		if v, ok := lvl.vars.Get(r.Name); ok && v.Masked {
@@ -335,9 +346,20 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	return text.WithText(e).Str(tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
 }
 
+// undetermined reports whether GitLab would set name, which the context does
+// not determine, in the context of lvl. A template or remote file's context
+// has no variables at all, so none of them is unknown there.
+func (p *processor) undetermined(lvl *level, name string) bool {
+	if lvl.noProject && lvl.vars == nil {
+		return false
+	}
+	_, state := p.opts.Facts.Variable(name).Get()
+	return state == evalctx.Unknown
+}
+
 // noteUnset records a variable read but not set, once.
 func (p *processor) noteUnset(name string) {
-	if !slices.Contains(p.unset, name) {
+	if !p.opts.Facts.NullForCertain(name) && !slices.Contains(p.unset, name) {
 		p.unset = append(p.unset, name)
 	}
 }
@@ -367,33 +389,64 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		if len(res.Errors) > 0 || len(res.Tools) > 0 {
 			continue
 		}
-		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.ChangedPaths, Unset: p.noteUnset}
+		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.Facts.ChangedPaths, Unset: p.noteUnset}
+		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
+		if p.opts.Mode != ModeLint {
+			rctx.Diff = p.opts.Facts.Diff
+		}
 		switch {
 		case lvl.project != "":
 			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }
+		case !lvl.noProject && p.opts.Facts.ExistingFiles != nil:
+			rctx.Files = func() ([]string, error) { return slices.Sorted(slices.Values(p.opts.Facts.ExistingFiles)), nil }
 		case !lvl.noProject:
 			rctx.Files = p.listFiles
 		}
 		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
 		var u *rules.UnsupportedError
+		var undecided *rules.UndecidedError
+		var invalid *rules.ParseError
 		switch {
+		case errors.As(err, &undecided):
+			p.undecided(l, lvl, undecided.Fact, spanPtr(undecided.At.Span()))
+			continue
+		case errors.As(err, &invalid):
+			// External::Rules#evaluate: InvalidIncludeRulesError.
+			p.add(diag.New(diag.INCRulesParse, l.path.Key("rules"), spanPtr(invalid.At.Span())).
+				WithStage(prov.StageIncluded).WithGitLab("include:" + invalid.Message).
+				WithMessage("include:" + invalid.Message).WithRelated(chainRelated(lvl.chain)...))
+			continue
 		case errors.As(err, &u):
 			d := diag.Unsupported(u.Feature, prov.StageIncluded, l.path, spanPtr(u.At.Span())).
 				WithMessage(u.What + " is not evaluated: the include is neither kept nor dropped")
 			p.add(d)
 			continue
 		case err != nil:
-			panic(err) // rules returns only *UnsupportedError
+			panic(err) // rules returns only its three errors
 		case rules.Pass(idx, when):
 			out = append(out, l)
 		default:
-			p.skipEdge(l, idx, lvl)
+			p.leftEdge(l, idx, lvl, EdgeSkipped)
 		}
 	}
 	if len(out) == 0 && len(locs) > 0 {
 		p.filtered = true
 	}
 	return out
+}
+
+// undecided reports an include left neither kept nor dropped because the
+// context does not give fact: a diagnostic and an unsupported edge.
+func (p *processor) undecided(l *location, lvl *level, fact string, span *prov.Span) {
+	feature := "include.rules"
+	if l.undecided != "" {
+		feature = "include.variables"
+	}
+	// shortcut: TOOL001 until the RUL code for a missing fact is registered
+	// (tasks.md 8.2).
+	p.add(diag.Unsupported(feature, prov.StageIncluded, l.path, span).WithRelated(chainRelated(lvl.chain)...).
+		WithMessagef("the context does not give %s, which this include reads: it is neither kept nor dropped", fact))
+	p.leftEdge(l, -1, lvl, EdgeUnsupported)
 }
 
 // listFiles lists the repository's files, sorted, for rules:exists.
@@ -411,9 +464,9 @@ func (p *processor) listFiles() ([]string, error) {
 	return files, nil
 }
 
-// skipEdge records a location include:rules dropped: rules[idx] decided, or
-// no rule matched (idx -1).
-func (p *processor) skipEdge(l *location, idx int, lvl *level) {
+// leftEdge records a location include:rules dropped (EdgeSkipped: rules[idx]
+// decided, or no rule matched, idx -1) or could not decide (EdgeUnsupported).
+func (p *processor) leftEdge(l *location, idx int, lvl *level, status EdgeStatus) {
 	ruby34 := p.opts.Profile.RubyAtLeast("3.4")
 	kind := source.KindLocal
 	for _, sk := range fileSubkeys {
@@ -424,7 +477,10 @@ func (p *processor) skipEdge(l *location, idx int, lvl *level) {
 	}
 	e := Edge{Parent: lvl.doc, Entry: l.span, Path: l.path, Index: -1, Kind: kind,
 		Location: vars.Mask(fileLocation(l.view(), kind, ruby34), lvl.vars), real: fileLocation(l, kind, ruby34),
-		Variables: l.refs, Status: EdgeSkipped}
+		Variables: l.refs, Status: status}
+	if l.undecided != "" { // its expansion holds a guess: show it as written
+		e.Location = l.written(kind, lvl)
+	}
 	if idx >= 0 {
 		e.Rule = fmt.Sprintf("rules[%d]", idx)
 	}
@@ -441,6 +497,8 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 	var out []*location
 	for _, l := range locs {
 		switch {
+		case l.undecided != "": // dropped by expandVariables, not expanded
+			out = append(out, l)
 		case truthy(l.get("project")):
 			for _, f := range arrayWrap(l.get("file")) {
 				out = append(out, l.with("file", f, nil))
@@ -528,6 +586,7 @@ func arrayWrap(n *tree.Node) []*tree.Node {
 // Arrays are expanded; Hashes (inputs) and the Hashes of Arrays (rules) are
 // not.
 func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
+	out := locs[:0:0]
 	for _, l := range locs {
 		l.orig = l.params
 		params := make([]param, len(l.params))
@@ -564,8 +623,13 @@ func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
 			params[i] = pr
 		}
 		l.params = params
+		if l.undecided != "" {
+			p.undecided(l, lvl, l.undecided, spanPtr(l.span))
+			continue
+		}
+		out = append(out, l)
 	}
-	return locs
+	return out
 }
 
 func isRubyString(n *tree.Node) bool { _, ok := rubyString(n); return ok }

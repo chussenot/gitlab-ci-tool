@@ -118,20 +118,99 @@ but the token variable of `lock --allow-network`.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
- "variables": [{"key": "DIR", "value": "ci", "masked": false, "file": false}],
- "inputs": {}, "project": {"full_path": "group/app", "sha": "…"},
- "server_fqdn": "gitlab.com", "changed_paths": ["ci/a.yml"]}
+ "server_fqdn": "gitlab.com",
+ "project": {"full_path": "group/app", "sha": "…",
+             "default_branch": "main", "kubernetes_active": false},
+ "pipeline": {"source": "merge_request_event", "ref_protected": false,
+              "merge_request": {"iid": 7, "source_branch": "feature", "target_branch": "main",
+                                "event_type": "detached", "title": "Add x", "draft": false,
+                                "labels": ["backend"]}},
+ "changed_paths": ["ci/a.yml"],
+ "diffs": {"main": ["ci/a.yml"], "gone": null},
+ "existing_files": ["Dockerfile", "ci/a.yml"],
+ "inputs": {},
+ "variables": [
+   {"key": "DIR", "value": "ci", "origin": "project", "protected": false,
+    "environment_scope": "*", "raw": false, "masked": false, "file": false},
+   {"key": "CI_OPEN_MERGE_REQUESTS", "value": null}]}
 ```
+
+Every field but `schema` is optional.
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
 `variables` are the configuration variables include locations and `include:rules` read.
+Each fact is given, known to be absent, or not known. An include that reads a fact the context
+does not know is neither kept nor dropped: a `TOOL001` diagnostic names the fact, `includes`
+lists it as not followed, and the exit code is 2.
+
+### pipeline
+
+`source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `webide`
+and `merge_request_event`; pipelines of any other source are not simulated (exit 3). Exactly
+one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
+`merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
+`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. `ref_protected`
+says whether the ref is protected. There is no `simulate` command yet: of the pipeline, only
+the variables below reach a result, through include locations, `include:rules` and
+`expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
+
+With a `pipeline` the tool derives these variables, and only these:
+
+| Variable | Value |
+|---|---|
+| `CI_PIPELINE_SOURCE` | `pipeline.source` |
+| `CI_COMMIT_REF_NAME` | `pipeline.branch`, `pipeline.tag` or the merge request's `source_branch` |
+| `CI_COMMIT_BRANCH` | `pipeline.branch`; null otherwise |
+| `CI_COMMIT_TAG` | `pipeline.tag`; null otherwise, as is `CI_COMMIT_TAG_MESSAGE` |
+| `CI_DEFAULT_BRANCH` | `project.default_branch`, when given |
+| `CI_MERGE_REQUEST_LABELS` | `labels` joined with commas; null when `[]`; not known when not given |
+| `CI_MERGE_REQUEST_*` | null outside a merge request pipeline |
+| `CI_SERVER_FQDN` | `server_fqdn`, when given |
+
+Variables set for a job only (`CI_JOB_NAME`, `GITLAB_USER_LOGIN`, …) are null in includes.
+Every other predefined variable is not known until a `variables` entry gives it, with the
+value `null` if GitLab does not set it. A name that is not predefined is null when nothing
+sets it.
+
+### changed_paths, diffs and existing_files
+
+`changed_paths` is the pipeline's changed files for `rules:changes`: `null` means GitLab has
+no diff (`changes` then holds), `[]` that nothing changed. When it is left out, there is no
+diff without a `pipeline`, for a tag, and for the sources `web`, `api`, `trigger` and
+`schedule` (an array is then a usage error); otherwise it is not known. `--mode lint` ignores
+it, as CI Lint has no push.
+
+`diffs` maps a ref, as `changes:compare_to` names it after expansion, to the files changed
+since the merge base with it, or to `null` when the ref does not resolve, which is GitLab's
+error `rules:changes:compare_to is not a valid ref` (`INC026`). A ref that is not listed is
+not known. `existing_files` are the files `exists` matches in the analysed project; without
+it, the files under the root.
+
+### variables
+
+An entry has a `key` and a `value`, and may have:
+
+- `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
+  `predefined` for a predefined name and `project` otherwise. `predefined` with another name is
+  an error, and only a predefined entry may have the value `null`;
+- `protected` (origins `instance`, `group`, `project`): the variable is absent when
+  `ref_protected` is false, and not known when it is not given;
+- `environment_scope` (origins `group`, `project`): includes have no environment, so they see
+  only the scope `*`;
+- `raw`, `masked`, `file`.
+
+A predefined entry for a variable derived above must agree with it, or the file is a usage
+error naming the key and the field. Of the entries of one key, the highest origin wins:
+`predefined`, then `instance`, `group`, `project`, `pipeline`, `schedule`; the file's order
+decides only between entries of one origin, the later winning.
+
 `server_fqdn` is the instance's host, with its port when not the protocol's standard one and
 its relative URL root. When the file gives it, it is also the value of the predefined
 variable `CI_SERVER_FQDN`, so `$CI_SERVER_FQDN/group/project/component@1.0` resolves; an
-entry of `variables` with that key wins. When the file does not give it, `gitlab.com` is the
-server `lock` talks to but `CI_SERVER_FQDN` stays unset. No other predefined variable is
-derived: set `CI_SERVER_HOST`, `CI_PROJECT_PATH` and the like in `variables`. A
+entry of `variables` with that key wins (with a `pipeline` it must agree). When the file does not give it, `gitlab.com` is the
+server `lock` talks to but `CI_SERVER_FQDN` stays unset. Set `CI_SERVER_HOST`,
+`CI_PROJECT_PATH` and the like in `variables`. A
 `masked` value never appears in an output or a file the tool writes, in any form: an
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
@@ -144,9 +223,7 @@ form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked
 names each file it matched by that pattern; `where-used` still finds such a file by its
 path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
 and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
-message names the variable, not its value. `changed_paths` is the push's changed files for
-`rules:changes`: absent means unknown (`changes` then holds, as GitLab does without a push),
-`[]` means nothing changed; `--mode lint` ignores it, as CI Lint has no push. A variable
+message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
 
@@ -315,7 +392,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
   unescaped `@` in the credentials, or a bracketed host that is no IP address. So does one
   with no slash after `http:` or `https:`;
-- the `include:rules` clauses `changes:compare_to` and `changes:regexp` (`rules.changes`),
+- an include that reads a fact the context does not give (`include.rules`,
+  `include.variables`): see [Context file](#context-file);
+- the `include:rules` clause `changes:regexp`, and `changes:compare_to` in `lint` mode (`rules.changes`),
   and `exists:project`, `exists:regexp` and a glob reading a variable whose value refers to
   other variables, or a clause holding a non-ASCII `!!binary` string (`include.rules`);
 - an `include:local` that is a list or a hash holding a `!reference`, which GitLab refuses with

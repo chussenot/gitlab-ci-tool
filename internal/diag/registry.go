@@ -124,6 +124,8 @@ const (
 	INCRemoteBlocked Code = "INC024"
 	// INCComponentSpecInclude: a component file's header has spec:include.
 	INCComponentSpecInclude Code = "INC025"
+	// INCRulesParse: a clause of include:rules raises GitLab's ParseError.
+	INCRulesParse Code = "INC026"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -610,6 +612,13 @@ var registry = []Info{
 		Description: "The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`.",
 		GitLab:      "Component `<address>` cannot use `spec:include`. This keyword is not supported in components",
 		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:85",
+	},
+	{
+		Code: INCRulesParse, Name: "INCRulesParse", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "`include:rules` cannot be evaluated",
+		Description: "A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`.",
+		GitLab:      "include:rules:changes:compare_to is not a valid ref",
+		Upstream:    "lib/gitlab/ci/config/external/rules.rb",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

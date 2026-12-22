@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context scope-origin.json: field "variables[0]": URL: environment_scope is not accepted for the origin pipeline
+Run 'gitlab-ci-tool help' for the usage.

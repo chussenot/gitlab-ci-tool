@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context tag-diff.json: field "changed_paths": a pipeline of source "push" for this ref has no diff; leave it out or give null
+Run 'gitlab-ci-tool help' for the usage.

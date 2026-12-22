@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
@@ -28,7 +29,7 @@ func TestMatch(t *testing.T) {
 	ctx := rules.Context{
 		Variables:    vars.Collection{{Key: "A", Value: "1"}, {Key: "DIR", Value: "ci"}},
 		Files:        func() ([]string, error) { return []string{"ci/a.yml", "README.md"}, nil },
-		ChangedPaths: []string{"ci/a.yml"},
+		ChangedPaths: evalctx.Value([]string{"ci/a.yml"}),
 	}
 	tests := []struct {
 		rules string
@@ -50,7 +51,7 @@ func TestMatch(t *testing.T) {
 		}
 	}
 	// Unknown changed paths make changes true; no project makes exists false.
-	unknown := rules.Context{}
+	unknown := rules.Context{ChangedPaths: evalctx.None[[]string]()}
 	if i, _, err := rules.Match(ruleList(t, `[{changes: {paths: [x]}}]`), unknown); i != 0 || err != nil {
 		t.Errorf("changes with unknown paths: %d %v", i, err)
 	}
@@ -60,6 +61,50 @@ func TestMatch(t *testing.T) {
 	var u *rules.UnsupportedError
 	if _, _, err := rules.Match(ruleList(t, `[{changes: {paths: [x], compare_to: main}}]`), ctx); !errors.As(err, &u) {
 		t.Errorf("compare_to: %v", err)
+	}
+}
+
+// TestUndecided: a clause reading a fact the context does not give ends the
+// decision; a clause not reached does not.
+func TestUndecided(t *testing.T) {
+	ctx := rules.Context{
+		Variables:    vars.Collection{{Key: "A", Value: "1"}},
+		Undetermined: func(name string) bool { return name == "M" },
+		Diff: func(ref string) evalctx.Fact[[]string] {
+			switch ref {
+			case "1":
+				return evalctx.Value([]string{"x"})
+			case "gone":
+				return evalctx.None[[]string]()
+			}
+			return evalctx.Fact[[]string]{}
+		},
+	}
+	for src, fact := range map[string]string{
+		`[{if: $M}]`:                                  "M",
+		`[{if: '$M == "x" || $A'}]`:                   "M",
+		`[{exists: {paths: [$M]}}]`:                   "M",
+		`[{changes: {paths: [x]}}]`:                   "changed_paths",
+		`[{changes: {paths: [x], compare_to: main}}]`: `diffs["main"]`,
+	} {
+		var u *rules.UndecidedError
+		if _, _, err := rules.Match(ruleList(t, src), ctx); !errors.As(err, &u) || u.Fact != fact {
+			t.Errorf("%s: %v, want undecided on %s", src, err, fact)
+		}
+	}
+	for src, index := range map[string]int{
+		`[{if: $A}, {if: $M}]`:                      0,
+		`[{if: '$NOPE && $M'}]`:                     -1,
+		`[{changes: {paths: [x], compare_to: $A}}]`: 0,
+		`[{changes: {paths: [y], compare_to: $A}}]`: -1,
+	} {
+		if i, _, err := rules.Match(ruleList(t, src), ctx); err != nil || i != index {
+			t.Errorf("%s: %d %v, want %d", src, i, err, index)
+		}
+	}
+	var p *rules.ParseError
+	if _, _, err := rules.Match(ruleList(t, `[{changes: {paths: [x], compare_to: gone}}]`), ctx); !errors.As(err, &p) {
+		t.Errorf("unresolved ref: %v", err)
 	}
 }
 
@@ -76,7 +121,7 @@ func TestNULMessage(t *testing.T) {
 		_, _, err := rules.Match(ruleList(t, tt.rules), rules.Context{
 			Variables:    vars.Collection{{Key: "TOKEN", Value: secret, Masked: true}, {Key: "DIR", Value: "ci"}},
 			Files:        func() ([]string, error) { return []string{tt.path}, nil },
-			ChangedPaths: []string{tt.path},
+			ChangedPaths: evalctx.Value([]string{tt.path}),
 		})
 		var u *rules.UnsupportedError
 		if !errors.As(err, &u) || u.What != tt.want {

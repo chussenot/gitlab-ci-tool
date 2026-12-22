@@ -259,7 +259,7 @@ func (c *Case) Context() (evalctx.Context, error) {
 		if err != nil || n.kind != nodeList {
 			return ectx, fmt.Errorf("external.yaml: changes: want a flow list of paths")
 		}
-		ectx.ChangedPaths = append([]string{}, n.list...)
+		ectx.ChangedPaths = evalctx.Value(append([]string{}, n.list...))
 	}
 	return ectx, nil
 }
