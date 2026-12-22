@@ -258,6 +258,14 @@ func TestMaskedProvenance(t *testing.T) {
 				"GET " + api + "/projects/7/repository/files/a.yml/raw?ref=" + shaV1:      "include: common.yml\nlib:\n  extends: .c\n",
 				"GET " + api + "/projects/7/repository/files/common.yml/raw?ref=" + shaV1: ".c:\n  script: echo\n"},
 			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}}},
+		// A string entry is expanded twice: the second pass must not record a
+		// piece of the value as the name of an unset variable.
+		{name: "double-expansion-prefix-as-variable-name", vars: []string{"TOKEN", "sEcRetVal9-Zq7tail"},
+			ci:   "include:\n  - $$TOKEN.yml\n",
+			want: want{check: 1, absent: []string{"sEcRetVal9", "Zq7tail"}}},
+		{name: "template-named-by-masked-variable", vars: []string{"TOKEN", "Jobs/Build.gitlab-ci.yml"},
+			ci:   "include:\n  - template: $TOKEN\n",
+			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}, absent: []string{"template [MASKED]"}}},
 		{name: "wildcard-matches-show-the-pattern", vars: []string{"TOKEN", "/sEcretWild"},
 			ci:    "include: ci$TOKEN/*.yml\n",
 			files: map[string]string{"ci/sEcretWild/a.yml": "a:\n  script: echo\n", "ci/sEcretWild/b.yml": "b:\n  script: echo\n"},

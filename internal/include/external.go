@@ -92,11 +92,7 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 // network and into the lockfile. The include is not checked (TOOL001), and
 // the message shows it as written.
 func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry, []byte, bool) {
-	if names := f.loc.maskedVars(lvl.vars); len(names) > 0 {
-		f.status = EdgeUnsupported
-		p.unsupported("include.masked-variable", f.loc, fmt.Sprintf(
-			"%s include %s uses the masked variable %s: it is not resolved, as that would send the value over the network and write it to %s",
-			f.kind, f.loc.writtenForm(lvl), strings.Join(names, ", "), lock.FileName))
+	if p.maskedRefused(f, lvl) {
 		return nil, nil, false
 	}
 	e, b, err := p.opts.External.Get(p.ctx, req)
@@ -109,6 +105,21 @@ func (p *processor) lockGet(f *file, lvl *level, req lock.Request) (*lock.Entry,
 		p.graph.Edges[f.edge].Lock = e
 	}
 	return e, b, true
+}
+
+// maskedRefused reports, as not checked, an include whose request a masked
+// variable went into: resolving it would write the value, or what it
+// names, to the lockfile (and, for an external one, send it).
+func (p *processor) maskedRefused(f *file, lvl *level) bool {
+	names := f.loc.maskedVars(lvl.vars)
+	if len(names) == 0 {
+		return false
+	}
+	f.status = EdgeUnsupported
+	p.unsupported("include.masked-variable", f.loc, fmt.Sprintf(
+		"%s include %s uses the masked variable %s: it is not resolved, as that would send the value over the network or write it to %s",
+		f.kind, f.loc.writtenForm(lvl), strings.Join(names, ", "), lock.FileName))
+	return true
 }
 
 // lockDiag is the SRC diagnostic of a failed Get for the include entry l.

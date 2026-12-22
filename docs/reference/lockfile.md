@@ -44,7 +44,7 @@ A lockfile that does not parse, lacks a required field, holds an unknown field, 
 | `resolved_at` | RFC 3339 UTC time of the resolution. Never compared |
 
 An include any field of which was expanded from a variable the `--context` file marks
-`masked` (a remote URL; a project, ref or file; a component address; a local file of another
+`masked` (a remote URL; a project, ref or file; a component address; a template name; a local file of another
 project) is never requested and never locked, by `check` or `lock`, with or without
 `--allow-network`: it is reported not checked (`TOOL001`, feature `include.masked-variable`,
 exit 2), named as written. So no entry holds a masked value in any form

@@ -124,7 +124,7 @@ but the token variable of `lock --allow-network`.
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
 `variables` are the configuration variables include locations and `include:rules` read. A
 `masked` value never appears in an output or a file the tool writes, in any form: an
-external include (remote, project, component, or a local file of another project) whose
+external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
 is reported not checked (`TOOL001`, feature `include.masked-variable`, exit 2), named as
 written; a local include still resolves, and every name the tool prints for it (messages,

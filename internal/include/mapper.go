@@ -284,12 +284,17 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (*tree.Node, *tree.Node) {
 	s, _ := rubyString(n)
 	e, refs := vars.Expand(s, lvl.vars)
-	l.refs = append(l.refs, refs...)
 	masked := false
 	for _, r := range refs {
 		if !r.Set {
+			// A second expansion of text a masked value went into reads
+			// pieces of the value as names: recording them would print them.
+			if shown != nil {
+				continue
+			}
 			p.noteUnset(r.Name)
 		}
+		l.refs = append(l.refs, r)
 		if v, ok := lvl.vars.Get(r.Name); ok && v.Masked {
 			masked = true
 		}

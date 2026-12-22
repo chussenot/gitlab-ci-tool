@@ -651,6 +651,11 @@ func (p *processor) templateRaised(f *file, lvl *level, err error) {
 // (File::Template#content, validate_content_presence!); pass 2 has checked
 // its name.
 func (p *processor) fetchTemplate(f *file, lvl *level) (*source.Fetched, bool) {
+	// lock records every template read, so one named by a masked variable
+	// would put the value (or the template it names) in the lockfile.
+	if p.maskedRefused(f, lvl) {
+		return nil, false
+	}
 	content, ok, _ := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix))
 	if !ok || source.Blank(content) {
 		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
