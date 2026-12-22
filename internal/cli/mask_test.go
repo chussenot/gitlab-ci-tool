@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -320,4 +321,179 @@ func TestMaskedProvenance(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestUnsetBesideMasked: LINT008 names the unset variables of a string
+// include that holds a masked one too, whether the first or the second
+// expansion reads them, and never a name a piece of the value went into.
+func TestUnsetBesideMasked(t *testing.T) {
+	const secret = "sEcRetVal9-Zq7tail"
+	for _, tc := range []struct{ name, include, want string }{
+		{"written", "$UNSET_X/$$TOKEN.yml", ": UNSET_X\n"},
+		{"second-pass", "$A/$TOKEN.yml", ": UNSET_Y\n"},
+		{"second-pass-joined-to-the-value", "$B$TOKEN.yml", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, "include: [\""+tc.include+"\"]\njob:\n  script: echo\n")
+			writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1", "variables": [
+				{"key": "TOKEN", "value": "` + secret + `", "masked": true},
+				{"key": "A", "value": "$UNSET_Y"}, {"key": "B", "value": "$UN"}]}`})
+			got := runIn(t, dir, "check", "--context", "ctx.json")
+			if has := strings.Contains(got.stderr+got.stdout, "LINT008"); has != (tc.want != "") || !strings.Contains(got.stderr+got.stdout, tc.want) {
+				t.Errorf("want LINT008 ending in %q:\n%s", tc.want, transcript(got))
+			}
+			noLeak(t, dir, map[string]result{"check": got}, nil, secret, "sEcRetVal9", "Zq7tail")
+		})
+	}
+}
+
+// TestMaskedValueWrittenLiterally: an include whose lock entry would hold a
+// masked value written in the configuration itself, no variable in it, is
+// neither requested nor locked: check and lock give one verdict (TOOL001,
+// exit 2), with and without a lockfile, and the include beside it is locked.
+func TestMaskedValueWrittenLiterally(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const why = "the value of the masked variable NS appears literally in it"
+	for _, tc := range []struct{ name, value, include, shown string }{
+		{"project", "acme-group", "  - project: acme-group/proj\n    file: a.yml\n", `{"project":"[MASKED]xx/proj","file":"a.yml"}`},
+		{"project-other-case", "acme-group", "  - project: Acme-Group/proj\n    file: a.yml\n", `{"project":"[MASKED]xx/proj","file":"a.yml"}`},
+		{"project-ref", "acme-group", "  - project: grp/lib\n    ref: acme-group\n    file: a.yml\n", `"ref":"[MASKED]xx"`},
+		{"remote", "acme-group", "  - remote: https://example.com/acme-group/a.yml\n", `{"remote":"https://example.com/[MASKED]xx/a.yml"}`},
+		{"remote-escaped", "acme@group", "  - https://example.com/acme%40group/a.yml\n", "https://example.com/[MASKED]xx/a.yml"},
+		{"component", "acme-group", "  - component: gitlab.com/acme-group/lib/build@1.0.0\n", `{"component":"gitlab.com/[MASKED]xx/lib/build@1.0.0"}`},
+		{"template", "Jobs/Build", "  - template: Jobs/Build.gitlab-ci.yml\n", `{"template":"[MASKED]xx.gitlab-ci.yml"}`},
+		// The value spans two keys: the message shows neither.
+		{"across-keys", "lib@v1:a.yml", "  - project: grp/lib\n    ref: v1\n    file: a.yml\n", "project include: " + why},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeCI(t, "include:\n"+tc.include+"  - remote: https://example.com/ci.yml\njob:\n  script: echo\n")
+			writeMaskedContext(t, dir, "NS", tc.value)
+			rec := &recorder{net: lockNet()}
+			runs := everyCommand(t, dir, rec, []string{"lock", "--allow-network", "--update"})
+			noLeak(t, dir, runs, rec, tc.value)
+			for _, u := range rec.urls {
+				if u != "GET https://example.com/ci.yml" {
+					t.Errorf("request sent: %s", u)
+				}
+			}
+			for _, cmd := range []string{"check", "lock", "lock --allow-network", "lock --allow-network --update"} {
+				got := runs[cmd]
+				if out := got.stdout + got.stderr; got.code != 2 || !strings.Contains(out, why) || !strings.Contains(out, tc.shown) {
+					t.Errorf("%s: want exit 2, %q and %q:\n%s", cmd, why, tc.shown, transcript(got))
+				}
+			}
+			f, err := lock.Read(dir)
+			if err != nil || f == nil || len(f.Entries) != 1 || f.Entries[0].Key != "remote https://example.com/ci.yml" {
+				t.Errorf("lockfile: %v, %v", f, err)
+			}
+			if got := runIn(t, dir, "check", "--context", "ctx.json"); got.code != 2 || !strings.Contains(got.stdout+got.stderr, why) || strings.Contains(got.stdout+got.stderr, "SRC007") {
+				t.Errorf("check with the lockfile:\n%s", transcript(got))
+			}
+		})
+	}
+}
+
+// TestMaskedValueInTypeName: a masked value that is only part of the lock
+// entry's type name refuses nothing.
+func TestMaskedValueInTypeName(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\n")
+	writeMaskedContext(t, dir, "WORD", "project-")
+	for _, args := range [][]string{{"lock", "--allow-network"}, {"check"}} {
+		if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, append(args, "--context", "ctx.json")...); got.code != 0 {
+			t.Errorf("%s:\n%s", args, transcript(got))
+		}
+	}
+}
+
+// TestMaskedValueInResolution: a value only the server's answer holds (the
+// SHA here) is not locked either: the request is not resolved (SRC013).
+func TestMaskedValueInResolution(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - project: Group/Lib\n    ref: v1\n    file: a.yml\njob:\n  script: echo\n")
+	writeMaskedContext(t, dir, "PIN", shaV1[:12])
+	got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json")
+	if got.code != 2 || !strings.Contains(got.stderr, "SRC013") || !strings.Contains(got.stderr, "holds the value of a masked variable") {
+		t.Errorf("lock:\n%s", transcript(got))
+	}
+	if f, err := lock.Read(dir); err != nil || f == nil || len(f.Entries) != 0 {
+		t.Errorf("lockfile: %v, %v", f, err)
+	}
+	noLeak(t, dir, map[string]result{"lock": got}, nil, shaV1[:12])
+}
+
+// TestLockDropsMaskedKeys: plain lock drops an entry whose key holds the
+// [MASKED] form an earlier build wrote (no request can match it) with its
+// store object, and says so, in a run that cannot see or resolve every
+// request too; such a run still keeps every real pin.
+func TestLockDropsMaskedKeys(t *testing.T) {
+	const good = "include:\n  - remote: https://example.com/ci.yml\njob:\n  script: echo\n"
+	for _, tc := range []struct{ name, ci, state string }{
+		{"complete", good, "1 entries, written"},
+		{"incomplete", "include:\n  - remote: https://example.com/$TOKEN.yml\njob:\n  script: echo\n", "1 entries, written"},
+		{"unresolved", "include:\n  - remote: https://example.com/other.yml\njob:\n  script: echo\n", "1 requests could not be resolved; the other entries and store objects are kept"},
+	} {
+		for _, damaged := range []bool{false, true} {
+			if damaged && tc.name != "unresolved" {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s/damaged=%v", tc.name, damaged), func(t *testing.T) {
+				dir := writeCI(t, good)
+				writeMaskedContext(t, dir, "TOKEN", "sEcretName99")
+				if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+					t.Fatalf("lock:\n%s", transcript(got))
+				}
+				f, err := lock.Read(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				pin, pinned := *f.Entries[0], filepath.Join(dir, lock.StoreDir, strings.TrimPrefix(f.Entries[0].Digest, "sha256:"))
+				const name = "[MASKED]xx.gitlab-ci.yml"
+				body := []byte("old:\n  script: echo\n")
+				old := &lock.Entry{Key: "template " + name, Type: lock.TypeTemplate, Request: lock.Template(name), Outcome: lock.Found,
+					Resolved: map[string]string{"name": name, "path": name, "gitlab_version": f.GitLab.Version},
+					Digest:   lock.Digest(body), Size: int64(len(body)), ResolvedAt: pin.ResolvedAt}
+				f.Entries = append(f.Entries, old)
+				if _, err := lock.Write(dir, f, nil, map[string][]byte{old.Digest: body}); err != nil {
+					t.Fatal(err)
+				}
+				if damaged {
+					writeFiles(t, dir, map[string]string{lock.StoreDir + "/" + filepath.Base(pinned): "altered"})
+				}
+				writeFiles(t, dir, map[string]string{".gitlab-ci.yml": tc.ci})
+				got := runIn(t, dir, "lock", "--context", "ctx.json")
+				if !strings.Contains(got.stdout, "dropped an entry no request can match: template "+name) || !strings.Contains(got.stdout, tc.state) {
+					t.Errorf("lock: want the dropped entry and %q:\n%s", tc.state, transcript(got))
+				}
+				if want := map[bool]int{true: 0, false: 2}[tc.name == "complete"]; got.code != want {
+					t.Errorf("lock: want exit %d:\n%s", want, transcript(got))
+				}
+				f, err = lock.Read(dir)
+				if err != nil || len(f.Entries) != 1 || f.Entries[0].Key != pin.Key || f.Entries[0].Digest != pin.Digest {
+					t.Errorf("lockfile: want the real pin only: %+v, %v", f, err)
+				}
+				if objs := storeObjects(t, dir); len(objs) != 1 || objs[0] != filepath.Base(pinned) {
+					t.Errorf("store: %v", objs)
+				}
+			})
+		}
+	}
+}
+
+// TestLockDropsPinHoldingNewMaskedValue: an entry the previous lockfile
+// holds for a location a masked value now appears in is not written again,
+// scrubbed or not.
+func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	dir := writeCI(t, "include:\n  - remote: https://example.com/ci.yml\njob:\n  script: echo\n")
+	writeMaskedContext(t, dir, "NS", "acme-group")
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	writeMaskedContext(t, dir, "NS", "example.com") // the value is not in the context digest
+	got := runIn(t, dir, "lock", "--context", "ctx.json")
+	if f, err := lock.Read(dir); got.code != 2 || err != nil || len(f.Entries) != 0 {
+		t.Errorf("want exit 2 and no entry: %+v, %v\n%s", f, err, transcript(got))
+	}
+	noLeak(t, dir, map[string]result{"lock": got}, nil, "example.com")
 }
