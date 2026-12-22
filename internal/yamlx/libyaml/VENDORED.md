@@ -2,9 +2,11 @@
 
 This package vendors the pure-Go libyaml port from `go.yaml.in/yaml/v3`. It is a
 copy and does not appear in `go.mod`. The target behaviour is **libyaml 0.2.5 as
-Psych 5.2.2 (Ruby 3.4) uses it**, because that is what GitLab's `.gitlab-ci.yml`
-parser runs on. Where the upstream Go port drifted from libyaml, this copy follows
-libyaml.
+Psych uses it**, because that is what GitLab's `.gitlab-ci.yml` parser runs on:
+Psych 5.1.2 on Ruby 3.3.14, the default, and Psych 5.2.2 on Ruby 3.4.13
+([ADR-0011](../../../docs/explanation/decisions/0011-ruby-version-is-a-profile-setting.md)).
+The recordings in `testdata/psych` were made with Psych 5.2.2. Where the upstream Go
+port drifted from libyaml, this copy follows libyaml.
 
 ## Upstream
 

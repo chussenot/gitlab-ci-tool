@@ -1,0 +1,68 @@
+The error on a !!binary input default of a job with a non-ASCII name: the message is text, and lowered.
+area: keywords
+features: [yaml.tags, keyword.inputs]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+é:
+  script: echo
+  inputs:
+    a:
+      default: !!binary "w4lB"
+      options: [a]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T21:24:51Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:é inputs `a`: `éa` cannot be used because it is not in the list of allowed options"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "é": {
+      "script": "echo",
+      "inputs": {
+        "a": {
+          "default": {
+            "$bytes": "w4lB"
+          },
+          "options": [
+            "a"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\né:\n  script: echo\n  inputs:\n    a:\n      default: !binary |-\n        w4lB\n      options:\n      - a\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}
