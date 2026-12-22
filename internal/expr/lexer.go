@@ -33,7 +33,8 @@ type lexeme struct {
 const space = `[ \t\n\v\f\r]`
 
 // lexemes is Lexer::LEXEMES, in order: the first that matches wins, which is
-// not the longest match. Ruby's \w and \b are ASCII, as Go's are.
+// not the longest match. Ruby's \w is ASCII, as Go's is; its \b is not, but no
+// lexeme starts with the letter that makes the difference.
 var lexemes = []*lexeme{
 	{"parenthesis_open", regexp.MustCompile(`\A\(`), classOpen, 901},
 	{"parenthesis_close", regexp.MustCompile(`\A\)`), classClose, 900},

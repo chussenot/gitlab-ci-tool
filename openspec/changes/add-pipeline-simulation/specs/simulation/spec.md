@@ -24,7 +24,7 @@ If GitLab would reject the configuration, `simulate` SHALL report the diagnostic
 - **THEN** `simulate` prints the diagnostics of `check`, `pipeline.outcome` is `config_error`, `jobs` is `null`, and it exits 1 (golden `simulate-invalid`)
 
 ### Requirement: The pipeline has one outcome
-The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.
+The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.
 
 #### Scenario: Created
 - **WHEN** at least one job outside `.pre` and `.post` is created and nothing fails
@@ -46,7 +46,7 @@ The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `f
 - **THEN** the other jobs are decided, that job is `undecided`, and `simulate` exits 2 (golden `simulate-undecided-labels`)
 
 ### Requirement: Every job has a decision record
-The output SHALL list every normalised job (after `parallel` expansion), in stage order and then in configuration order. Each SHALL have `created` (true, false, or null when undecided) and a decision record. A created job SHALL also have its `when`, `allow_failure`, `start_in` when set, and `needs` as the pipeline would hold them, each with where the value was written.
+The output SHALL list every normalised job (after `parallel` expansion), in stage order and then in configuration order. Each SHALL have `created` (true, false, or null when undecided) and a decision record. A created job SHALL also have its `when`, `allow_failure`, `start_in` when set, and `needs` as the pipeline would hold them, each with where the value was written, and a `failure_reason` when GitLab creates it already failed.
 
 #### Scenario: Job dropped by its rules
 - **WHEN** no rule of job `deploy` matches
@@ -117,7 +117,7 @@ A clause that raises GitLab's `ParseError` SHALL give `Failed to parse rule for 
 
 #### Scenario: Alone in its stage
 - **WHEN** `a` is alone in its stage and another stage has a created job
-- **THEN** `a` is listed as failed with `rules_parse_failure` and the pipeline is created (fixture `simulate/parse-failure-alone`)
+- **THEN** `a` is listed as created with `failure_reason: rules_parse_failure` and `allow_failure: true`, and the pipeline is created (fixture `simulate/parse-failure-alone`)
 
 ### Requirement: explain --why-not names the excluding decision
 `explain --why-not JOB --context FILE` SHALL print the decision that kept `JOB` out: the workflow decision when the pipeline was filtered, otherwise the job's own. For a created job it SHALL say that the job is created and by which decision. It SHALL exit 0 when the question is answered, whatever the answer; 2 when the job is undecided; 1 when the configuration is invalid; 3 when no such job exists.
