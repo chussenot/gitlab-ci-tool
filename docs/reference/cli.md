@@ -122,7 +122,13 @@ but the token variable of `lock --allow-network`.
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
-`variables` are the configuration variables include locations and `include:rules` read. A
+`variables` are the configuration variables include locations and `include:rules` read.
+`server_fqdn` is the instance's host, with its port when not the protocol's standard one and
+its relative URL root. When the file gives it, it is also the value of the predefined
+variable `CI_SERVER_FQDN`, so `$CI_SERVER_FQDN/group/project/component@1.0` resolves; an
+entry of `variables` with that key wins. When the file does not give it, `gitlab.com` is the
+server `lock` talks to but `CI_SERVER_FQDN` stays unset. No other predefined variable is
+derived: set `CI_SERVER_HOST`, `CI_PROJECT_PATH` and the like in `variables`. A
 `masked` value never appears in an output or a file the tool writes, in any form: an
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and
