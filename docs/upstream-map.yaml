@@ -322,10 +322,12 @@ entries:
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
   - go: internal/evalctx/evalctx.go
-    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
+    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); CI_SERVER_FQDN is server_fqdn, the other predefined variables are not derived; the rest of the context file is the tool's own"
     upstream:
       - path: app/models/concerns/ci/maskable.rb
         lines: 7-14
+      - path: app/models/project.rb
+        lines: 2894-2911
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:

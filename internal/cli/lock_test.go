@@ -455,3 +455,35 @@ func TestLockUnresolvedKeepsPins(t *testing.T) {
 		t.Error("lock --offline rewrote the store object")
 	}
 }
+
+// TestServerFQDNVariable: CI_SERVER_FQDN is the context's server_fqdn in a
+// component address, unless the context sets the variable; without a
+// server_fqdn it is an unset variable.
+func TestServerFQDNVariable(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const component = "/group/comp/build@1.2\n"
+	dir := writeCI(t, "include:\n  - component: gitlab.com"+component)
+	if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network"); got.code != 0 {
+		t.Fatalf("lock:\n%s", transcript(got))
+	}
+	writeFiles(t, dir, map[string]string{".gitlab-ci.yml": "include:\n  - component: $CI_SERVER_FQDN" + component})
+	const explicit = `, "variables": [{"key": "CI_SERVER_FQDN", "value": "gitlab.com"}]`
+	for _, tc := range []struct {
+		name, fields string
+		code         int
+		unset        bool
+	}{
+		{"derived", `, "server_fqdn": "gitlab.com"`, 0, false},
+		{"other server", `, "server_fqdn": "gitlab.example.com:8443/git"`, 2, false},
+		{"explicit value wins", `, "server_fqdn": "gitlab.example.com"` + explicit, 0, false},
+		{"no server_fqdn", ``, 2, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1"` + tc.fields + `}`})
+			got := runIn(t, dir, "check", "--context", "ctx.json")
+			if unset := strings.Contains(got.stdout+got.stderr, "LINT008"); got.code != tc.code || unset != tc.unset {
+				t.Errorf("want exit %d, LINT008 %v:\n%s", tc.code, tc.unset, transcript(got))
+			}
+		})
+	}
+}

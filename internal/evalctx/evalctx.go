@@ -1,4 +1,5 @@
 // Upstream: app/models/concerns/ci/maskable.rb
+// Upstream: app/models/project.rb
 
 // Package evalctx defines the evaluation context: everything outside the YAML
 // that GitLab consults while composing a configuration. It is layer L0.
@@ -41,7 +42,8 @@ type Variable struct {
 type Context struct {
 	// Profile is the pinned GitLab limits, settings and feature flags.
 	Profile gitlabversion.Profile
-	// Variables are the configuration variables, lowest precedence first.
+	// Variables are the configuration variables, lowest precedence first;
+	// Parse puts the CI_SERVER_FQDN a given server_fqdn determines before them.
 	Variables []Variable
 	// Inputs are the pipeline inputs given to the entry's header in pipeline
 	// mode: the JSON object as written (its key order and number literals
@@ -107,6 +109,12 @@ func Parse(data []byte) (Context, error) {
 		return Context{}, fmt.Errorf("field \"schema\": want %q", Schema)
 	}
 	c := New()
+	// predefined_ci_server_variables: CI_SERVER_FQDN is the setting itself, and
+	// first, so that a variable of the file wins. The default server name is a
+	// guess, not a fact of the file: it sets nothing.
+	if f.ServerFQDN != nil && *f.ServerFQDN != "" {
+		c.Variables = append(c.Variables, Variable{Name: "CI_SERVER_FQDN", Value: *f.ServerFQDN})
+	}
 	for i, v := range f.Variables {
 		if v.Key == nil || v.Value == nil {
 			return Context{}, fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
