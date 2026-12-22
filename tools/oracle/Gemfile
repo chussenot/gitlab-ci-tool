@@ -33,7 +33,7 @@ end
 DIRECT = %w[
   activesupport activemodel actionview railties zeitwerk json json_schemer re2
   gitlab_chronic_duration gitlab-chronic oj nokogiri toml-rb yajl-ruby batch-loader
-  addressable bigdecimal rake request_store rack ostruct
+  addressable bigdecimal rake request_store rack ostruct httparty ipaddress
 ].freeze
 
 closure = []
