@@ -407,6 +407,14 @@ module Mining
     end
   end
 
+  # The cases of dir that a run which wrote `keep` deletes: mined ones it did not
+  # regenerate. The directory also holds hand-written cases, which are never stale.
+  def self.stale(dir, keep)
+    (Dir.glob(File.join(dir, '*.txtar')) - keep).select do |path|
+      Txtar.parse(File.binread(path)).comment.match?(/^source: spec-mined:/)
+    end
+  end
+
   def self.slug(candidate)
     primary = candidate.features.find { |f| f.start_with?("#{CORE_PREFIX}.") }&.delete_prefix("#{CORE_PREFIX}.") || candidate.features.first
     "#{primary.tr('.', '-')}-#{Digest::SHA256.hexdigest(candidate.yaml)[0, 8]}"

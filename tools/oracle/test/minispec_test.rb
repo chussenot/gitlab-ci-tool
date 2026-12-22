@@ -75,4 +75,19 @@ class MiniSpecTest < Minitest::Test
     assert_equal ['logic.needs'], Mining.logic_features(['job: undefined need: x'])
     assert_empty Mining.logic_features(['jobs:job config should be a hash'])
   end
+
+  def test_only_mined_cases_that_were_not_regenerated_are_stale
+    Dir.mktmpdir do |dir|
+      write = lambda do |name, source|
+        path = File.join(dir, "#{name}.txtar")
+        File.write(path, "x\nsource: #{source}\n-- .gitlab-ci.yml --\nsource: spec-mined:in-a-file\n")
+        path
+      end
+      gone = write.call('gone', 'spec-mined:spec/a_spec.rb:1')
+      write.call('hand', 'hand-written')
+      kept = write.call('kept', 'spec-mined:spec/a_spec.rb:2')
+
+      assert_equal [gone], Mining.stale(dir, [kept])
+    end
+  end
 end
