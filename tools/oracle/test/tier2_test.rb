@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
-# Unit tests of the tier-2 comparison on fake API responses: no Docker, no GitLab, no gems.
+# Unit tests of the tier-2 comparisons on fake answers: no Docker, no GitLab, no gems. The
+# repositories of the pipeline creation cases are real ones, made with git.
 #   ruby tools/oracle/test/tier2_test.rb
 
 require 'minitest/autorun'
 require_relative '../lib/tier2'
+require_relative '../lib/tier2_dry_run'
 
 class Tier2Test < Minitest::Test
   def kase(files: { '.gitlab-ci.yml' => "job:\n  script: x\n" }, mode: 'lint', recording: {}, **extra)
@@ -130,5 +132,94 @@ class Tier2Test < Minitest::Test
 
   def test_escape
     assert_equal 'a%25b%0Ac', Tier2.escape("a%b\nc")
+  end
+end
+
+class Tier2DryRunTest < Minitest::Test
+  FILES = { '.gitlab-ci.yml' => "test: {script: x}\n", 'src/a é.go' => "package a\n" }.freeze
+  JOB = { 'name' => 'test', 'stage' => 'test', 'when' => 'on_success', 'allow_failure' => false, 'failure_reason' => nil }.freeze
+  CREATED = { 'outcome' => 'created', 'errors' => [], 'jobs' => [JOB, JOB.merge('name' => 'lint')] }.freeze
+
+  def setup
+    # The image of oracle-test.yml has no git; oracle-tier2.yml runs this file where there is one.
+    skip 'no git' unless ENV['PATH'].split(':').any? { |dir| File.executable?("#{dir}/git") }
+  end
+
+  def kase(context = {}, files: FILES, recording: { 'pipeline' => CREATED }, **extra)
+    raw = JSON.generate({ schema: OracleContext::SCHEMA, pipeline: { source: 'push', branch: 'main' } }.merge(context))
+    Tier2::Case.new(name: 'rules/a_b.txtar', files: files.merge('context.json' => raw), entry: '.gitlab-ci.yml', mode: 'dry_run',
+                    settings: {}, feature_flags: {}, variables: {}, recording: recording, **extra)
+  end
+
+  # Yields git on a clone of the plan's bundle, as GitLab restores it.
+  def with_clone(plan)
+    Dir.mktmpdir do |dir|
+      File.binwrite("#{dir}/bundle", plan['bundle'].unpack1('m0'))
+      system('git', 'clone', '-q', '--mirror', "#{dir}/bundle", "#{dir}/repo", exception: true)
+      yield(lambda { |*args| IO.popen(['git', '-C', "#{dir}/repo", '-c', 'core.quotePath=false', *args], &:read).force_encoding('UTF-8').lines.map(&:chomp) })
+    end
+  end
+
+  def test_the_repository_says_what_the_context_says
+    plan = Tier2DryRun.plan(kase({ project: { default_branch: 'trunk' }, changed_paths: ['src/a é.go', 'gone.txt'],
+                                   diffs: { 'trunk' => ['docs/i.md'], 'refs/tags/v1' => [], 'nope' => nil } }))
+    with_clone(plan) do |git|
+      assert_equal %w[refs/heads/main refs/heads/trunk refs/tags/v1], git.call('for-each-ref', '--format=%(refname)')
+      assert_equal ['refs/heads/trunk'], git.call('symbolic-ref', 'HEAD')
+      assert_equal [plan['head']], git.call('rev-parse', 'main')
+      assert_equal FILES.keys, git.call('ls-tree', '-r', '--name-only', 'main')
+      assert_equal ['package a'], git.call('show', 'main:src/a é.go')
+      changed = { plan['before'] => ['gone.txt', 'src/a é.go'], 'trunk' => ['docs/i.md'], 'v1' => [] }
+      changed.each do |ref, paths|
+        assert_equal paths, git.call('diff', '--name-only', ref, 'main'), ref
+        assert_equal git.call('rev-parse', ref), git.call('merge-base', ref, 'main'), ref
+      end
+    end
+  end
+
+  def test_a_merge_request_changes_something_since_its_target
+    mr = { source: 'merge_request_event', merge_request: { iid: 7, source_branch: 'feature', target_branch: 'main' } }
+    { {} => [Tier2DryRun::UNSAID], { changed_paths: ['a'] } => ['a'], { changed_paths: [] } => [], { diffs: { main: ['b'] } } => ['b'] }
+      .each do |facts, changed|
+        plan = Tier2DryRun.plan(kase({ pipeline: mr }.merge(facts)))
+        assert_nil plan['before']
+        with_clone(plan) { |git| assert_equal changed, git.call('diff', '--name-only', 'main...feature') }
+      end
+  end
+
+  def test_what_is_protected
+    names = ->(pipeline) { Tier2DryRun.plan(kase({ pipeline: pipeline })).values_at('protected_branches', 'protected_tags') }
+    assert_equal [['main'], []], names.call(source: 'push', branch: 'main')
+    assert_equal [[], []], names.call(source: 'push', branch: 'main', ref_protected: false)
+    assert_equal [%w[main release], []], names.call(source: 'push', branch: 'release', ref_protected: true)
+    assert_equal [['main'], ['v1']], names.call(source: 'push', tag: 'v1', ref_protected: true)
+  end
+
+  def test_an_unchanged_case_keeps_its_project_and_a_changed_one_gets_another
+    path = Tier2DryRun.plan(kase)['path']
+    assert_match(/\Arules-a-b-\h{8}\z/, path)
+    assert_equal path, Tier2DryRun.plan(kase)['path']
+    refute_equal path, Tier2DryRun.plan(kase({ inputs: { a: 1 } }))['path']
+    refute_equal path, Tier2DryRun.plan(kase(files: FILES.merge('.gitlab-ci.yml' => "test: {script: y}\n")))['path']
+  end
+
+  def test_what_the_container_cannot_be_put_in
+    [kase(external: "remote: {}\n"), kase(files: { '.gitlab-ci.yml' => "test: {script: #{Tier2DryRun::INSTANCE[:sha]}}\n" }),
+     kase.tap { |k| k.settings = { 'ci_max_includes' => 1 } }].each { |k| assert_raises(Tier2DryRun::NotBuildable) { Tier2DryRun.plan(k) } }
+    # A context the recorder could not have accepted is a failure, not a case to leave out.
+    assert_raises(OracleContext::Refused) { Tier2DryRun.plan(kase({ server_fqdn: 'gitlab.example.com' })) }
+  end
+
+  def test_every_difference_shows
+    fields = lambda do |answer, k = kase|
+      Tier2DryRun.compare(k, CREATED.merge(answer)).map(&:field)
+    end
+    assert_empty fields.call({})
+    assert_equal ['outcome', 'errors', 'job test', 'job lint'], fields.call('outcome' => 'config_error', 'errors' => ['x'], 'jobs' => [])
+    JOB.except('name').each_key { |f| assert_equal ['job test'], fields.call('jobs' => [JOB.merge(f => 'other'), CREATED['jobs'][1]]), f }
+    assert_equal ['job more'], fields.call('jobs' => CREATED['jobs'] + [JOB.merge('name' => 'more')])
+    assert_equal ['order of the jobs'], fields.call('jobs' => CREATED['jobs'].reverse)
+    assert_equal ['order of the jobs'], fields.call('jobs' => CREATED['jobs'] + [JOB]) # twice the same name
+    assert_equal ['recording'], fields.call({}, kase(recording: {}))
   end
 end
