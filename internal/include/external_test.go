@@ -8,6 +8,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
 // world is a lock source over an external.yaml world (compat's model of
@@ -153,5 +154,41 @@ projects:
 	if len(incs) != 2 || incs[1].ContextProject != "g/lib" || incs[1].ContextSHA != strings.Repeat("a", 40) ||
 		incs[1].Blob != "http://localhost/g/lib/-/blob/"+strings.Repeat("a", 40)+"/common.yml" {
 		t.Errorf("includes %+v", incs)
+	}
+}
+
+// TestComponentSpecInclude: a component's spec:include is GitLab's certain
+// error, with no location prefix. With a masked variable in the address, which
+// the fixture format cannot express, the component is not resolved at all (the
+// lockfile rule), so the error is not reached and the value is not shown.
+func TestComponentSpecInclude(t *testing.T) {
+	ext := world(t, `
+projects:
+  g/lib:
+    refs: {main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: "spec: {include: }\n---\nb: {script: x}\n"
+`)
+	files := map[string]string{".gitlab-ci.yml": "include: {component: localhost/g/$NAME/build@main}\njob: {script: x}\n"}
+	withName := func(masked bool) runOpt {
+		return func(o *include.Options) {
+			o.Variables = vars.Collection{{Key: "NAME", Value: "lib", Masked: masked}}
+		}
+	}
+
+	res := runInterp(t, files, ext, withName(false))
+	want := []string{"Component `localhost/g/lib/build@main` cannot use `spec:include`. This keyword is not supported in components"}
+	if got := gitlabErrors(res.Diags); !res.Complete || !slices.Equal(got, want) {
+		t.Errorf("complete %v, errors %q\n%s", res.Complete, got, dumpDiags(res.Diags))
+	}
+	d, ok := res.Diags.Fatal()
+	if !ok || d.Code != diag.INCComponentSpecInclude || !d.Certain {
+		t.Errorf("fatal %+v", d)
+	}
+
+	res = runInterp(t, files, ext, withName(true))
+	if out := dumpDiags(res.Diags); res.Complete || !strings.Contains(out, "masked variable NAME") || strings.Contains(out, "g/lib") {
+		t.Errorf("masked: complete %v\n%s", res.Complete, out)
 	}
 }

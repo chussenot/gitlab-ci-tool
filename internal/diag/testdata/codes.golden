@@ -117,3 +117,4 @@ INC021 INCArtifact
 LINT009 LINTRemoteCache
 LINT010 LINTFloatingComponent
 INC022 INCTemplatePath
+INC025 INCComponentSpecInclude

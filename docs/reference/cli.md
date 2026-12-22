@@ -294,9 +294,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
   cycle or that have a rule with an `if` (`inputs.defaults`, `interp.limits`);
 - a visible job named by a non-ASCII `!!binary` string (`yaml.tags`);
-- a header's `spec:include` of a file the tool does not resolve, such as a `spec:include` in a
-  component (`spec.include`). A `spec:include` file with no lock entry, or whose stored content is
-  missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
+- a header's `spec:include` of a file the tool does not resolve, such as one whose location
+  uses a masked variable (`spec.include`). A `spec:include` file with no lock entry, or whose
+  stored content is missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the
   `spec.include` entry;
 - a `remote`, `project` or `component` include with no lock entry (`SRC007`), whose stored
   content is missing or altered (`SRC008`), or whose lockfile is stale under `--locked`

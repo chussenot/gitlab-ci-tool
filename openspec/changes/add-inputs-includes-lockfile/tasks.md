@@ -22,7 +22,7 @@ and a line in `docs/upstream-map.yaml`; nothing from `doc/` or `ee/` is copied.
 - [ ] 3.1 Add valid and invalid cases for every scenario of the `interpolation` and `include-inputs` specs, under the fixture ids they name; verify each `header.*`, `inputs.*`, `interp.*` and `spec.include` feature id has both
   - Open: each feature id has valid and invalid cases, but under other names than the spec's fixture ids.
 - [ ] 3.2 Add cases for every scenario of `include-rules`, `external-includes` and the wildcard requirement of `local-includes`, external-include cases carrying their lockfile and store objects in the txtar and the oracle stubbing its sources from them; verify each `include.*` feature id has valid and invalid cases
-  - Open: each feature id has valid and invalid cases, and those that make a request carry their lockfile, but no recorded case has a component with `spec:include` (the tool reports it as not checked) or a template with a local include (no bundled template has one).
+  - Open: each feature id has valid and invalid cases, and those that make a request carry their lockfile, but no recorded case has a template with a local include (no bundled template has one).
 
 ## 4. Port Ruby to_s / inspect (gct-jjk)
 

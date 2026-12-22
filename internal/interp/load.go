@@ -1,5 +1,6 @@
 // Upstream: lib/gitlab/ci/config/yaml/loader.rb
 // Upstream: lib/gitlab/ci/config/interpolation/interpolator.rb
+// Upstream: lib/gitlab/ci/config/external/file/component.rb:64-88
 
 // Package interp is the rest of stage 1 for one file: the `spec:` header, its
 // inputs and the `$[[ ]]` blocks of the content, as
@@ -54,9 +55,12 @@ type Args struct {
 	Header func(spec *tree.Node) HeaderResult
 	// Component is the component data of the file's context (a component
 	// file and its local includes): a Map with the Symbol keys name, sha,
-	// version and reference; nil elsewhere, where it is empty. A file with
-	// component data is a component's, where spec:include is refused.
+	// version and reference; nil elsewhere, where it is empty.
 	Component *tree.Node
+	// ComponentAddress is the masked address of a component file itself (""
+	// for any other file, its local includes too): its header may not have
+	// spec:include.
+	ComponentAddress string
 	// Variables are the yaml_context's variables (the includer's context),
 	// which expand_vars reads; Unset, when set, is told each variable
 	// expand_vars reads that is not among them.
@@ -135,12 +139,12 @@ type result struct {
 // when the file has no include context.
 func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) result {
 	args, inc := a.Inputs, a.Header
-	if a.Component != nil && hdr != nil {
-		// File::Component#validate_component_spec! raises its own,
-		// unprefixed error before loading: not reproduced.
+	if a.ComponentAddress != "" && hdr != nil {
+		// File::Component#validate_component_spec!, which runs before the
+		// header and the inputs are checked; a null include counts.
 		if spec, ok := hdr.Get("spec"); ok && isKind(spec, tree.KindMap) {
 			if _, ok := spec.Get("include"); ok {
-				return result{tool: &unsure{Feature: "include.component", What: "spec:include in a component", Span: spanOf(spec)}}
+				return result{errs: []failure{{Code: diag.INCComponentSpecInclude, Text: fmt.Sprintf("Component `%s` cannot use `spec:include`. This keyword is not supported in components", a.ComponentAddress), Span: spanOf(spec)}}}
 			}
 		}
 	}

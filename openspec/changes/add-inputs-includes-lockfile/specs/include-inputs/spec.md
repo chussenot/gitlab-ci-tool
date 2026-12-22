@@ -78,4 +78,4 @@ A component whose header has `spec:include` SHALL fail with ``Component `<addres
 
 #### Scenario: Component with spec:include
 - **WHEN** a locked component's header holds `spec:include`
-- **THEN** the GitLab view holds that error (no committed case: GitLab gives that error, the tool reports the form as not checked)
+- **THEN** the GitLab view holds that error (fixture `include-forms/component-spec-include`)

@@ -117,6 +117,8 @@ const (
 	// INCTemplatePath: a template name fails GitLab's path check, which
 	// raises past the configuration code.
 	INCTemplatePath Code = "INC022"
+	// INCComponentSpecInclude: a component file's header has spec:include.
+	INCComponentSpecInclude Code = "INC025"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -582,6 +584,13 @@ var registry = []Info{
 		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+	},
+	{
+		Code: INCComponentSpecInclude, Name: "INCComponentSpecInclude", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Component uses `spec:include`",
+		Description: "The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`.",
+		GitLab:      "Component `<address>` cannot use `spec:include`. This keyword is not supported in components",
+		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:85",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
