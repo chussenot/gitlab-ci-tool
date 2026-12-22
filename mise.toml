@@ -144,6 +144,11 @@ run = "scripts/pr-artifact.sh"
 description = "Check docs/upstream-map.yaml; with GITLAB_DIR set to a checkout at the pin, also the upstream files and the entry-class inventory"
 run = 'if [ -d "${GITLAB_DIR:-}" ]; then go run ./tools/upstream check --gitlab "$GITLAB_DIR"; else go run ./tools/upstream check; fi'
 
+[tasks."openspec-check"]
+description = "Validate every OpenSpec spec and open change, strictly (an over-long requirement fails)"
+env = { OPENSPEC_TELEMETRY = "0" }
+run = "openspec validate --all --strict"
+
 [tasks."check-docs"]
 description = "Fail on documentation drift: missing front matter, a page outside the four Diátaxis sections, nav and files disagreeing"
 run = "scripts/check-docs.sh"
@@ -194,6 +199,7 @@ run = [
   "mise run compat-matrix-check",
   "mise run diag-docs-check",
   "mise run upstream-check",
+  "mise run openspec-check",
   "mise run build",
   "mise run check-docs",
   "mise run docs-build",

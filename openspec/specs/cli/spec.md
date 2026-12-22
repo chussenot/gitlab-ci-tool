@@ -21,7 +21,7 @@ than the tool has verified.
 - **THEN** the tool prints an error naming `ci.yml` on standard error and exits 3
 
 ### Requirement: Global flags select mode, format and the GitLab profile
-Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE` and `--feature-flag NAME=BOOL`. An unknown setting or flag name, or a malformed value, SHALL be a usage error.
+Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeline`), `--format`, `--setting NAME=VALUE`, `--feature-flag NAME=BOOL`, `--context FILE` (`evaluation-context` spec), `--locked` and `--offline`; `lock` SHALL also accept `--allow-network`, `--allow-private-network`, `--insecure-http` and `--token-env NAME`. An unknown setting or flag name, a malformed value, an unreadable context file, or `--offline` with `--allow-network` SHALL be a usage error.
 
 #### Scenario: Lint mode
 - **WHEN** `check --mode lint` runs on an entry with a syntax error
@@ -31,19 +31,31 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **WHEN** `--setting no_such_setting=1` is given
 - **THEN** the tool names the setting on standard error and exits 3
 
+#### Scenario: Offline and network together
+- **WHEN** `lock --offline --allow-network` runs
+- **THEN** the tool says the two flags conflict and exits 3
+
+#### Scenario: Network flag outside lock
+- **WHEN** `check --allow-network` runs
+- **THEN** the tool says the flag is unknown to `check` and exits 3
+
 ### Requirement: dump prints the tree after a composition stage
-`dump --stage loaded|included|extended|referenced|merged` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. `merged` SHALL equal GitLab's `merged_yaml`, key order included. Stages after `merged` SHALL be a usage error in this slice.
+`dump --stage loaded|included|extended|referenced|merged|composed|normalized` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. `merged` SHALL equal GitLab's `merged_yaml`, key order included. `normalized` SHALL print the jobs after `parallel` expansion. `injected` SHALL be a usage error until edge stages are implemented.
 
 #### Scenario: Merged snapshot
 - **WHEN** `dump --stage merged` runs on a configuration GitLab loads
 - **THEN** the output parses to a value equal to GitLab's `merged_yaml`, key order included
+
+#### Scenario: Normalized snapshot
+- **WHEN** `dump --stage normalized` runs on a job with `parallel: 2`
+- **THEN** the output holds the jobs `<name> 1/2` and `<name> 2/2` and the command does not exit 3
 
 #### Scenario: Extended snapshot keeps references
 - **WHEN** `dump --stage extended` runs on a configuration with a `!reference`
 - **THEN** the reference tag is still present in the output
 
 #### Scenario: Later stage requested
-- **WHEN** `dump --stage composed` runs
+- **WHEN** `dump --stage injected` runs
 - **THEN** the tool says the stage is not implemented and exits 3
 
 ### Requirement: dump --provenance annotates every value
@@ -52,17 +64,6 @@ With `--provenance`, each value SHALL be annotated with its origin: in text, the
 #### Scenario: JSON provenance
 - **WHEN** `dump --stage merged --provenance --format json` runs
 - **THEN** every value carries a `$prov` id that is a key of the derivations table, and the output size is linear in the number of values
-
-### Requirement: includes prints the include graph
-`includes` SHALL print the documents and include edges in GitLab's processing order, with each edge's including file, position and index, as `--format tree` (default), `dot` or `json`. Unsupported includes SHALL appear with their `TOOL` reason.
-
-#### Scenario: Three-file example as a tree
-- **WHEN** `includes` runs on the three-file example
-- **THEN** it prints `.gitlab-ci.yml` → `templates/language.yml` (include[0], line 1) → `templates/base.yml` (include[0], line 1)
-
-#### Scenario: Unsupported include listed
-- **WHEN** the entry includes a `template:` file
-- **THEN** the graph shows that edge as not followed, with the `TOOL` diagnostic's reason
 
 ### Requirement: explain shows where one value comes from
 `explain PATH` SHALL take a dotted path (`build.image`, `build.script[1]`) into the merged configuration and print the final value, where it was written, the operations on its way, what it overrode and the include chain of each position.
@@ -97,19 +98,8 @@ With `--provenance`, each value SHALL be annotated with its origin: in text, the
 - **WHEN** `where-used nothere.yml` runs
 - **THEN** the tool names the documents of the configuration on standard error and exits 3
 
-### Requirement: check reports both views and never claims validity in this slice
-`check` SHALL print the GitLab view, then the extended view, visually separated. Because keyword validation is not implemented, it SHALL say so and SHALL NOT report a configuration as valid. `--format gitlab` SHALL answer that the CI Lint format is not implemented in this slice.
-
-#### Scenario: Configuration without fatal errors
-- **WHEN** `check` runs on a configuration that loads, includes, extends and references cleanly
-- **THEN** it says keyword validation is not implemented, prints no error, and exits 2
-
-#### Scenario: Missing include
-- **WHEN** `check` runs on an entry including a missing file
-- **THEN** it prints ``Local file `x` does not exist!`` in the GitLab view and exits 1
-
 ### Requirement: Exit codes are 0, 1, 2 and 3
-A configuration command SHALL exit 1 when the GitLab view holds a certain error, 2 when it holds none but the result is incomplete or an error is uncertain, 3 on a usage or internal error, and 0 otherwise. `check` SHALL never exit 0 in this slice. `version` and `help` SHALL exit 0.
+A configuration command SHALL exit 1 when the GitLab view holds a certain error, 2 when it holds none but the result is incomplete or an error is uncertain, 3 on a usage or internal error, and 0 otherwise. `check` SHALL exit 0 only when every stage ran with nothing left unchecked and no error. `version` and `help` SHALL exit 0.
 
 #### Scenario: Uncertain error only
 - **WHEN** the only error follows an unsupported `remote:` include
@@ -123,8 +113,12 @@ A configuration command SHALL exit 1 when the GitLab view holds a certain error,
 - **WHEN** `dump --stage merged` runs on a configuration with no diagnostic of severity error and no unsupported feature
 - **THEN** it exits 0
 
+#### Scenario: Complete and valid
+- **WHEN** `check` runs on a configuration every keyword of which the tool checks, and GitLab accepts it
+- **THEN** the command exits 0
+
 ### Requirement: Commands outside the slice say they are not implemented
-`diff`, `lock` and `simulate` SHALL print a clear not-implemented error and exit 3.
+`simulate` SHALL print a clear not-implemented error and exit 3.
 
 #### Scenario: simulate
 - **WHEN** `gitlab-ci-tool simulate --context ctx.json` runs
@@ -147,3 +141,66 @@ JSON output SHALL carry `"schema": "gitlab-ci-tool/v1"` and a fixed key order. E
 #### Scenario: Version output
 - **WHEN** `gitlab-ci-tool version` runs
 - **THEN** its second line is `gitlab 19.7.0-ee (e550935b1397)`, and it exits 0
+
+### Requirement: The Ruby GitLab runs on is a profile setting
+`--setting ruby=VERSION` SHALL select the Ruby whose behaviour the tool reproduces, among the Rubies `gitlab-pin.yaml` lists. The default SHALL be the first one listed, 3.3.14. Any other version SHALL be a usage error. Every port whose answer depends on the Ruby (`Hash#inspect` in messages, Psych's integer and float resolution and its dumping of `Y` and `N`, `Kernel#Float`) SHALL follow the setting; the rest SHALL not depend on it.
+
+#### Scenario: Default Ruby
+- **WHEN** `check` runs on `job: {script: !reference {b: c}}` with no `ruby` setting
+- **THEN** the GitLab view reports `!reference {"b"=>"c"} is not valid`
+
+#### Scenario: Ruby 3.4.13
+- **WHEN** the same configuration is checked with `--setting ruby=3.4.13`
+- **THEN** the GitLab view reports `!reference {"b" => "c"} is not valid`
+
+#### Scenario: A Ruby outside the pin
+- **WHEN** `--setting ruby=3.3.6` is given
+- **THEN** the tool names the setting and the pinned Rubies on standard error and exits 3
+
+### Requirement: check reports both views and what it did not check
+`check` SHALL print the GitLab view, then the extended view, visually separated. It SHALL report a configuration as valid only when the analysis is complete; otherwise it SHALL list what was not checked and SHALL NOT report the configuration as valid. `--format gitlab` SHALL print the CI Lint API's answer as specified by the entry-stage capability.
+
+#### Scenario: Complete and valid configuration
+- **WHEN** `check` runs on a configuration the tool checks entirely and GitLab accepts
+- **THEN** it prints no error, lists nothing as not checked, and exits 0
+
+#### Scenario: Something not checked
+- **WHEN** `check` runs on a job whose `rules:if` holds an expression
+- **THEN** it lists the expression as not checked, does not say the configuration is valid, and exits 2
+
+#### Scenario: Missing include
+- **WHEN** `check` runs on an entry including a missing file
+- **THEN** it prints ``Local file `x` does not exist!`` in the GitLab view and exits 1
+
+### Requirement: lock reports its result as JSON
+`lock --format json` SHALL print the envelope of the other commands, its `data` holding the exit code, whether the lockfile was written, the keys of the entries added, updated, kept, pruned and dropped, and each unresolved request with its `SRC` code and reason, each list sorted by key. The format SHALL NOT change what is resolved or written, nor the exit code.
+
+#### Scenario: One request not resolved
+- **WHEN** `lock --allow-network --format json` runs on two remote includes, one of which answers 429
+- **THEN** `data.added` holds the other's key, `data.unresolved` holds its key with `SRC013`, `data.written` is `true` and `lock` exits 2 (golden `lock-json`)
+
+### Requirement: includes prints the include graph with every edge's source
+`includes` SHALL print the documents and include edges in GitLab's processing order, with each edge's including file, position, index and type, as `--format tree` (default), `dot` or `json`. A followed edge SHALL name the document it loaded by its source: a path, a template name, a URL, a project file or a component address.
+
+#### Scenario: Three-file example as a tree
+- **WHEN** `includes` runs on the three-file example
+- **THEN** it prints `.gitlab-ci.yml` → `templates/language.yml` (include[0], line 1) → `templates/base.yml` (include[0], line 1)
+
+#### Scenario: Locked include
+- **WHEN** the entry includes a locked remote file
+- **THEN** the graph shows the edge to a document named by the file's URL; the lock entry's key and digest stay in the lockfile (golden `lock-remote`)
+
+#### Scenario: Edge details in JSON
+- **WHEN** `includes --format json` runs
+- **THEN** each edge holds its expanded location, the location as written when expansion changed it, its inputs, and the assumptions and resolved fields of its lock entry (goldens `includes-expanded-location`, `includes-inputs-json`, `lock-includes-json`)
+
+### Requirement: includes shows skipped and unfollowed edges
+An edge dropped by `include:rules` SHALL appear as skipped with the rule that dropped it; an edge not followed SHALL appear with the reason of its `SRC` or `TOOL` diagnostic.
+
+#### Scenario: Skipped include
+- **WHEN** an include is dropped by `rules: [{if: $NOPE}]`
+- **THEN** the graph shows that edge as skipped by `rules[0]` (golden `includes-skipped-by-rule`)
+
+#### Scenario: Include not locked
+- **WHEN** the entry includes a `project:` file with no lock entry
+- **THEN** the graph shows that edge as not followed, with the `SRC` diagnostic's reason

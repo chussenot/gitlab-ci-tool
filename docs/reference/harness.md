@@ -26,6 +26,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
 | `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
 | `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped; with `GITLAB_DIR` set to a checkout at the pin, also check the upstream files and the entry-class inventory (`tools/upstream`, [§ below](#upstream-map)) | `go` (no checkout); `oracle-recheck` (with one) |
+| `openspec-check` | `openspec validate --all --strict`: every spec of `openspec/specs/` and every open change; a requirement over 500 characters fails, archived changes are not checked | `go` |
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `docs-serve` | Local preview with live reload | |
@@ -59,7 +60,7 @@ workflow), and the Ponytail plugin (its marketplace tag in
 
 | Workflow | Runs on | Jobs |
 |---|---|---|
-| [`ci.yml`](../../.github/workflows/ci.yml) | pull requests, pushes to `main` | `go`: fmt-check, lint, test, build, smoke test, binary as an artifact. `scripts`: shellcheck. `commits`: `cog check` on the pull request's commits |
+| [`ci.yml`](../../.github/workflows/ci.yml) | pull requests, pushes to `main` | `go`: fmt-check, lint, test, the generated-page, upstream-map and OpenSpec checks, build, smoke test, binary as an artifact. `scripts`: shellcheck. `commits`: `cog check` on the pull request's commits |
 | [`docs.yml`](../../.github/workflows/docs.yml) | pull requests, pushes to `main` | `build`: check-docs, strict build. `deploy`: GitHub Pages, from `main` only |
 | [`oracle-test.yml`](../../.github/workflows/oracle-test.yml) | pull requests touching `tools/oracle/`, by hand | `test`: the oracle's three Ruby unit test files, in the pinned Ruby 3.3 image. No GitLab container |
 | [`release.yml`](../../.github/workflows/release.yml) | tags `vX.Y.Z` and `vX.Y.Z-*` | `verify`: tag on `main`, changelog section exists. `build`: six targets, archives, `SHA256SUMS`. `publish`: provenance attestation (public repositories), GitHub release |

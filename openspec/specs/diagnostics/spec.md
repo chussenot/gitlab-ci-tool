@@ -59,20 +59,20 @@ A diagnostic SHALL be marked not certain when, in GitLab's processing order, an 
 - **WHEN** a YAML syntax error in the entry precedes any unsupported feature
 - **THEN** the error is certain
 
-### Requirement: Unsupported features produce TOOL diagnostics and an incomplete result
-When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnostic naming the feature and its position, mark the result incomplete, and never approximate the feature's effect. An internal error SHALL also be a `TOOL` diagnostic.
-
-#### Scenario: Header with inputs
-- **WHEN** an included file has a `spec:` header
-- **THEN** a `TOOL` diagnostic names interpolation and inputs as not implemented and the result is incomplete
-
-#### Scenario: Internal error
-- **WHEN** the tool meets a case GitLab answers with a server error, such as a panic in a stage
-- **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete
-
 ### Requirement: A missing source makes the result incomplete
 A local file that cannot be read for a reason other than its absence (permission, escaping path) SHALL produce a `SRC` diagnostic and make the result incomplete; an absent file SHALL produce GitLab's include error.
 
 #### Scenario: Unreadable file
 - **WHEN** an included file exists but cannot be read
 - **THEN** a `SRC` diagnostic is reported and the result is incomplete
+
+### Requirement: Features outside the tool's scope produce TOOL diagnostics
+When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnostic naming the feature and its position, mark the result incomplete, and never approximate the feature's effect. An internal error SHALL also be a `TOOL` diagnostic. A source the tool cannot read, an external include missing from the lockfile among them, SHALL be a `SRC` diagnostic instead.
+
+#### Scenario: Expression construct not implemented
+- **WHEN** an `include:rules:if` uses an expression construct `internal/expr` does not implement
+- **THEN** a `TOOL` diagnostic names the construct and its position, and the result is incomplete
+
+#### Scenario: Internal error
+- **WHEN** the tool meets a case GitLab answers with a server error, such as a panic in a stage
+- **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete

@@ -62,7 +62,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ```bash
 mise install          # the pinned toolchain, from mise.lock
-mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, compat-matrix-check, diag-docs-check, upstream-check, build, check-docs, docs-build
+mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, compat-matrix-check, diag-docs-check, upstream-check, openspec-check, build, check-docs, docs-build
 mise run test         # go test -race ./...
 mise run build        # dist/gitlab-ci-tool, stamped with git describe
 ```
