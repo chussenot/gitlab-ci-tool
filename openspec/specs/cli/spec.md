@@ -117,13 +117,6 @@ A configuration command SHALL exit 1 when the GitLab view holds a certain error,
 - **WHEN** `check` runs on a configuration every keyword of which the tool checks, and GitLab accepts it
 - **THEN** the command exits 0
 
-### Requirement: Commands outside the slice say they are not implemented
-`simulate` SHALL print a clear not-implemented error and exit 3.
-
-#### Scenario: simulate
-- **WHEN** `gitlab-ci-tool simulate --context ctx.json` runs
-- **THEN** it says `simulate` is not implemented and exits 3
-
 ### Requirement: JSON output is versioned and deterministic
 JSON output SHALL carry `"schema": "gitlab-ci-tool/v1"` and a fixed key order. Every command SHALL produce byte-identical output for identical input, with no timestamp, environment or map-iteration dependence.
 
@@ -165,7 +158,7 @@ JSON output SHALL carry `"schema": "gitlab-ci-tool/v1"` and a fixed key order. E
 - **THEN** it prints no error, lists nothing as not checked, and exits 0
 
 #### Scenario: Something not checked
-- **WHEN** `check` runs on a job with `rules: [{changes: {regexp: x}}]`
+- **WHEN** `check` runs on a job with `rules: [{changes: {regexp: '(?!x)'}}]`
 - **THEN** it lists the `regexp` as not checked, does not say the configuration is valid, and exits 2
 
 #### Scenario: Missing include
@@ -204,3 +197,21 @@ An edge dropped by `include:rules` SHALL appear as skipped with the rule that dr
 #### Scenario: Include not locked
 - **WHEN** the entry includes a `project:` file with no lock entry
 - **THEN** the graph shows that edge as not followed, with the `SRC` diagnostic's reason
+
+### Requirement: simulate is a command
+`simulate [FILE] --context FILE` SHALL accept the global flags of `check` that choose the root, the profile, the lockfile and the output format (text or JSON), and SHALL behave as the `simulation` spec says. It SHALL never use the network.
+
+#### Scenario: Help
+- **WHEN** `gitlab-ci-tool simulate --help` runs
+- **THEN** it describes the command and its flags, and exits 0
+
+#### Scenario: GitLab format
+- **WHEN** `simulate --format gitlab` runs
+- **THEN** the tool says that the format is not available for `simulate` and exits 3
+
+### Requirement: explain takes --why-not
+`explain --why-not JOB --context FILE` SHALL answer from the simulation (`simulation` spec). `--why-not` together with a path argument, or without a context that has a `pipeline`, SHALL be a usage error.
+
+#### Scenario: No context
+- **WHEN** `explain --why-not deploy` runs without `--context`
+- **THEN** the tool says that a context with `pipeline` is needed and exits 3
