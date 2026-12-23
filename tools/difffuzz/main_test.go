@@ -344,15 +344,15 @@ func TestRunRefused(t *testing.T) {
 		if err != nil || unknown != tt.unknown || !strings.Contains(string(summary), tt.want) {
 			t.Errorf("%s: unknown %d, %v\n%s", tt.word, unknown, err, summary)
 		}
-		min, _ := filepath.Glob(filepath.Join(o.out, "*", "*[0-9a-f].txtar"))
+		smallest, _ := filepath.Glob(filepath.Join(o.out, "*", "*[0-9a-f].txtar"))
 		ok := false
-		for _, p := range min {
+		for _, p := range smallest {
 			if data, _ := os.ReadFile(p); strings.HasSuffix(string(data), "-- .gitlab-ci.yml --\na: "+tt.word+"\n") {
 				ok = true
 			}
 		}
 		if !ok {
-			t.Errorf("%s: no minimised input among %q", tt.word, min)
+			t.Errorf("%s: no minimised input among %q", tt.word, smallest)
 		}
 	}
 }
