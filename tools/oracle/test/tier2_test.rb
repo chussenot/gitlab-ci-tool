@@ -44,14 +44,36 @@ class Tier2Test < Minitest::Test
     assert_equal ['recording'], Tier2.compare(k, api).first.map(&:field)
   end
 
-  def test_yaml_syntax_compares_line_and_column_not_wording
-    rec = { 'valid' => false, 'errors' => ['x'], 'yaml_error' => { 'line' => 2, 'column' => 3 } }
-    ok = api('valid' => false, 'errors' => ['(<unknown>): other wording at line 2 column 3'])
-    diffs, rules = Tier2.compare(kase(recording: rec), ok)
+  STAMP = { 'psych' => '5.1.2', 'libyaml' => '0.2.5' }.freeze
+
+  def syntax_kase
+    kase(recording: { 'valid' => false, 'errors' => ['(<unknown>): wording at line 2 column 3'],
+                      'yaml_error' => { 'line' => 2, 'column' => 3 }, 'merged_yaml' => nil, 'stamp' => STAMP })
+  end
+
+  def syntax_api(error) = api('valid' => false, 'errors' => [error], 'merged_yaml' => nil)
+
+  def test_yaml_syntax_text_is_exact_unless_versions_are_known_to_differ
+    [{}, STAMP].each do |instance|
+      assert_empty Tier2.compare(syntax_kase, syntax_api('(<unknown>): wording at line 2 column 3'), instance).first
+      diffs, rules = Tier2.compare(syntax_kase, syntax_api('(<unknown>): other at line 2 column 3'), instance)
+      assert_equal ['errors'], diffs.map(&:field)
+      assert_empty rules
+    end
+  end
+
+  def test_yaml_syntax_compares_line_and_column_under_another_libyaml
+    instance = STAMP.merge('libyaml' => '0.2.2')
+    diffs, rules = Tier2.compare(syntax_kase, syntax_api('(<unknown>): other at line 2 column 3'), instance)
     assert_empty diffs
-    assert_includes rules, 'yaml-syntax-category'
-    bad = api('valid' => false, 'errors' => ['(<unknown>): wording at line 2 column 4'])
-    assert_equal ['yaml_error'], Tier2.compare(kase(recording: rec), bad).first.map(&:field)
+    assert_equal ['yaml-syntax-other-version (libyaml: instance 0.2.2, recording 0.2.5)'], rules
+    bad = syntax_api('(<unknown>): wording at line 2 column 4')
+    assert_equal ['yaml_error'], Tier2.compare(syntax_kase, bad, instance).first.map(&:field)
+  end
+
+  def test_instance_versions_are_read_from_the_runner_output
+    assert_equal STAMP, Tier2.versions("warning: x\ntoken-ok psych=5.1.2 libyaml=0.2.5\n")
+    assert_nil Tier2.versions("token-ok\n")
   end
 
   def test_warnings_are_capped_at_25

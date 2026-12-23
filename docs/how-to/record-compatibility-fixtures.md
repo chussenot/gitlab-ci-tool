@@ -431,7 +431,7 @@ the cases each applied to. Anything else is unexplained.
 
 | Rule | What differs, and why it is not a harness bug |
 |---|---|
-| `yaml-syntax-category` | libyaml's wording is compared as a category: one error at the recorded line and column |
+| `yaml-syntax-other-version` | A YAML syntax error's text is libyaml's and Psych's: it is compared exactly, unless `up` read from the instance a Psych or libyaml version other than the recording's stamp. Then only one error at the recorded line and column is required, and the report names the versions |
 | `warnings-cap` | The API returns the first 25 warnings; tier 1 records all |
 | `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
 | `include-type-file` | The API shows an include of type `project` as `file` |

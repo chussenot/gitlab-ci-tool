@@ -198,7 +198,7 @@ Changed:
 
 What does not change:
 
-- **Tier 2 still compares them by category**: one error, at the recorded line and column (rule
-  `yaml-syntax-category`, `tools/oracle/lib/tier2.rb`). Bead `gct-vsc.10` is to tighten it or say why
-  it cannot be.
+- **Tier 2 compares them exactly too** (bead `gct-vsc.10`). It falls back to one error at the
+  recorded line and column only when the instance's Psych or libyaml version is known to differ
+  from the recording's (rule `yaml-syntax-other-version`, `tools/oracle/lib/tier2.rb`).
 - The fuzzer compares under the default Ruby only.

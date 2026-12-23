@@ -523,6 +523,9 @@ func TestFileNotUTF8(t *testing.T) {
 			n := 0
 			for _, d := range r.Diags.All() {
 				if d.Code == diag.YAMLInvalidUTF8 {
+					if d.Span == nil || !strings.Contains(d.Message, "byte offset 15") {
+						t.Errorf("%s: no position: %v", name, d)
+					}
 					n++
 				}
 			}

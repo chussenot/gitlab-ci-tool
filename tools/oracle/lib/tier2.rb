@@ -95,8 +95,14 @@ module Tier2
     end
   end
 
-  # Returns [diffs, explained_rule_names]. `api` is the parsed JSON body of the response.
-  def compare(kase, api)
+  # The line `tier2 up` has the instance print with its token; nil when it is not there.
+  def versions(out)
+    m = out.match(/^token-ok psych=(\S+) libyaml=(\S+)$/) and { 'psych' => m[1], 'libyaml' => m[2] }
+  end
+
+  # Returns [diffs, explained_rule_names]. `api` is the parsed JSON body of the response,
+  # `instance` what `versions` read, empty when unknown.
+  def compare(kase, api, instance = {})
     rec = kase.recording
     return [[Diff.new(case_name: kase.name, field: 'recording', tier1: 'none', tier2: '')], []] unless rec
 
@@ -109,10 +115,13 @@ module Tier2
     # `include:rules`); a single-file case needs no tolerance (1,421 of them ran without one).
     predefined = text.match?(/[$]\{?(CI|GITLAB)_/) && text.match?(/include/)
 
-    # Rule yaml-syntax-category (fixture-format.md): libyaml's wording is not compared, only
-    # that GitLab reports one error at the same line and column.
-    if rec['yaml_error']
-      rules << 'yaml-syntax-category'
+    # Rule yaml-syntax-other-version: the text of a syntax error is libyaml's and Psych's, so
+    # it is compared like any error unless the instance is known to run other versions than the
+    # recording's. Then only one error at the recorded line and column is required.
+    other = instance.reject { |k, v| rec.dig('stamp', k) == v }
+    if rec['yaml_error'] && !other.empty?
+      why = other.map { |k, v| "#{k}: instance #{v}, recording #{rec.dig('stamp', k)}" }.join('; ')
+      rules << "yaml-syntax-other-version (#{why})"
       e = Array(b['errors'])
       m = e.first.to_s.match(/line (\d+) column (\d+)/)
       ok = e.size == 1 && m && m[1].to_i == rec['yaml_error']['line'] && m[2].to_i == rec['yaml_error']['column']

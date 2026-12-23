@@ -1,4 +1,4 @@
 exit: 2
 --- stdout ---
-{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["Content is not valid UTF-8"]}
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":[".gitlab-ci.yml is not valid UTF-8: the first invalid sequence is at byte offset 15"]}
 --- stderr ---
