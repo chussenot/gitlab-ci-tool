@@ -178,12 +178,15 @@ null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword a
 cause (exit 2), unless GitLab gives an error of the jobs first. That is the case when:
 
 - a job the rules keep holds a string that is not valid UTF-8 in its script, its variables (the
-  global ones it inherits and those of its rule included) or any other keyword but the jobs of the
-  same pipeline it `needs`, where GitLab's dry run accepts the string. The job is listed as
-  undecided. When its rules leave it out, it changes nothing;
-- a job the rules keep has a name or a stage name that is not valid UTF-8. GitLab's dry run accepts
-  it, but its database refuses such text when the pipeline is saved. This rests on the database's
-  refusal, not on an observed pipeline;
+  global ones it inherits and those of its rule included) or any other keyword that
+  GitLab writes in the job's definition. The job is listed as undecided. When its rules leave it
+  out, it changes nothing;
+- a text that GitLab saves in a column of its own is not valid UTF-8: the name of a job the rules
+  keep, its stage name, the name of a job it `needs` in the same pipeline (an optional need that is
+  dropped included), or the `workflow:name` once its variables are expanded. GitLab's dry run accepts
+  these four, but its database refuses such text when the pipeline is saved. This rests on the
+  database's refusal, not on an observed pipeline. A string that GitLab only reads, such as a
+  `cache:key:files` beside a `prefix`, changes nothing;
 - the configuration has a `workflow:name` and a global variable that is not valid UTF-8;
 - non-ASCII `!!binary` text, valid or not, can meet other non-ASCII text: in a tag or a variable
   that refers to another variable, or among the files of a `cache:key:files`;
