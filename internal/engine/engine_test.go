@@ -2,6 +2,8 @@ package engine_test
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -314,6 +316,55 @@ func TestCrash(t *testing.T) {
 			r = run(t, fs, engine.Options{Mode: include.ModeLint})
 			if r.Complete || r.ExitCode != diag.ExitIncomplete || strings.Contains(strings.Join(gitlabErrors(r), ""), "Undefined error") {
 				t.Errorf("lint: complete=%v exit=%d %v", r.Complete, r.ExitCode, r.Diags.All())
+			}
+		})
+	}
+}
+
+// TestMessageNotUTF8: GitLab does not crash on these messages, but the CI Lint
+// cannot write them as JSON. No case can record them: tier 1 writes JSON too.
+// Observed on GitLab 19.7.0-ee: HTTP 500, except for a warning after the 25th.
+func TestMessageNotUTF8(t *testing.T) {
+	const bin = `!!binary "//5B"`
+	warn := func(n int) string {
+		var sb strings.Builder
+		for i := range n {
+			fmt.Fprintf(&sb, "j%d: {script: x, rules: [{when: always}]}\n", i)
+		}
+		return sb.String() + "? " + bin + "\n: {script: x, rules: [{when: always}]}\n"
+	}
+	for name, tc := range map[string]struct {
+		src      string
+		pipeline []string // nil for a valid configuration
+		lintExit int
+	}{
+		"not a job": {bin + ": 5\njob: {script: echo}\n",
+			[]string{"jobs \xff\xfea config should implement the script:, run:, or trigger: keyword"}, diag.ExitIncomplete},
+		"input rule's default": {"spec: {inputs: {a: , x: {rules: [{if: '$[[ inputs.a ]] == \"a\"', options: [b], default: " + bin + "}]}}}\n---\njob: {script: echo}\n",
+			[]string{"`.gitlab-ci.yml`: `x` input: default '\xff\xfea' must be one of the options"}, diag.ExitIncomplete},
+		"extends": {"j: {script: x, extends: " + bin + "}\n", []string{"j: unknown keys in `extends` (\xff\xfeA)"}, diag.ExitIncomplete},
+		"stage 8, after a warning": {"j: {script: x, rules: [{when: always}], needs: [" + bin + "]}\n",
+			[]string{"j job: undefined need: \xff\xfeA"}, diag.ExitIncomplete},
+		"25th warning": {warn(24), nil, diag.ExitIncomplete},
+		"26th warning": {warn(25), nil, diag.ExitValid},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte(tc.src)}
+			r := run(t, fs, engine.Options{})
+			if got := gitlabErrors(r); !slices.Equal(got, tc.pipeline) || !r.Complete || (r.ExitCode == diag.ExitInvalid) != (tc.pipeline != nil) {
+				t.Errorf("pipeline: exit=%d complete=%v %q", r.ExitCode, r.Complete, got)
+			}
+			failed := r.Failed()
+			r = run(t, fs, engine.Options{Mode: include.ModeLint})
+			if r.ExitCode != tc.lintExit || r.Failed() != failed {
+				t.Errorf("lint: exit=%d failed=%v %v", r.ExitCode, r.Failed(), r.Diags.All())
+			}
+			if tc.lintExit != diag.ExitIncomplete {
+				return
+			}
+			all := r.Diags.All()
+			if last := all[len(all)-1]; r.Complete || len(r.Diags.GitLabView()) != 0 || last.Code != diag.TOOLUnsupported || !strings.Contains(last.Message, "HTTP 500") {
+				t.Errorf("lint: complete=%v view=%v last=%v", r.Complete, r.Diags.GitLabView(), last)
 			}
 		})
 	}
