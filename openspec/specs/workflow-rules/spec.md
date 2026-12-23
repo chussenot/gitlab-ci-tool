@@ -24,7 +24,7 @@ Without `workflow:rules` the pipeline SHALL go on. Otherwise the first matching 
 - **THEN** the pipeline is filtered by the first (fixture `workflow-rules/never-first`)
 
 ### Requirement: The workflow context has no job
-Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, whatever sets it, nor any job's variables. `CI_PIPELINE_IID` SHALL be an empty string, even when an entry gives it: GitLab numbers the pipeline later.
+Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, whatever sets it, nor any job's variables. GitLab's own `CI_PIPELINE_IID` SHALL be an empty string there, because GitLab numbers the pipeline later; an entry of another origin with that name SHALL keep its value.
 
 #### Scenario: Root variable
 - **WHEN** the root has `variables: {RUN: "yes"}` and the workflow rule is `if: $RUN == "yes"`

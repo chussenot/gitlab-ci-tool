@@ -94,8 +94,8 @@ Decision:
 
 - The two slice 4 limits are compared with GitLab's recordings and pass.
 - A released context format is a public contract: a field can be added later, not changed.
-- Until `simulate` exists, only include locations, `include:rules` and `expand_vars` read
-  these facts.
+- At this date, before `simulate` existed, only include locations, `include:rules` and
+  `expand_vars` read these facts. [Since slice 5, `simulate` reads them too.]
 
 ## As built, 2026-12-22
 
@@ -111,8 +111,9 @@ Built differently:
 
 Not built:
 
-- The `simulate` command of the [Decision](#decision): it answers that it is not implemented and
-  exits 3. It is part of slice 5 of the [implementation plan](../implementation-plan.md).
+- The `simulate` command of the [Decision](#decision) was not built at this date. [Built since:
+  slice 5 of the [implementation plan](../implementation-plan.md) added it; see
+  [`simulate`](../../reference/cli.md).]
 - Recording a context from a real pipeline ([Consequences](#consequences)): the user writes the file.
   [Built since: see [as built, 2026-12-23](#as-built-2026-12-23-accepted-owner).]
   Planned after slice 5 as a change of its own (owner, 2026-12-23; decision `gct-n9i`, bead
