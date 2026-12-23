@@ -109,7 +109,7 @@ When the pattern as written in the configuration, before expansion, holds a cons
 
 #### Scenario: Look-ahead written in a rule
 - **WHEN** one of two jobs has `rules: [{changes: {regexp: '^(?!docs/)'}}]`
-- **THEN** a `TOOL` diagnostic names the look-ahead, the outcome is `undecided`, neither job has a decision, and `simulate` exits 2 (no recorded case: a limit of the tool)
+- **THEN** a `TOOL` diagnostic names the look-ahead, the outcome is `undecided`, neither job has a decision, and `simulate` exits 2 (golden `simulate-regexp-written`; GitLab evaluates the pattern: fixture `rules/regexp-look-ahead`)
 
 ### Requirement: A pattern GitLab refuses on its text is GitLab's error
 A subroutine call (`\g`), and a repeat bound above 1000, in a character class too, SHALL give GitLab's error, not a `TOOL` diagnostic: GitLab refuses them on the text of the pattern, before Ruby compiles it. Written in the configuration, the pattern SHALL make it invalid; brought by a variable, it SHALL be a rule that cannot be parsed, with `rules:changes:regexp is invalid: <reason>` or `rules:exists:regexp is invalid: <reason>`.

@@ -264,6 +264,7 @@ var goldenCases = []goldenCase{
 	{"simulate-exists-project", "../simulate", []string{"simulate", "--context", "main.json", "exists-project.yml"}, 2},
 	{"simulate-existing-files", "../simulate", []string{"simulate", "--context", "files.json", "exists.yml"}, 0},
 	{"simulate-regexp-not-checked", "../simulate", []string{"simulate", "--context", "regexp.json", "regexp.yml"}, 2},
+	{"simulate-regexp-written", "../simulate", []string{"simulate", "--context", "regexp.json", "regexp-written.yml"}, 2},
 	{"simulate-undecided-workflow", "../simulate", []string{"simulate", "--context", "main.json", "workflow-undecided.yml"}, 2},
 	{"simulate-undecided-project-path", "../simulate", []string{"simulate", "--context", "main.json", "project-path.yml"}, 2},
 	{"simulate-undecided-kubernetes", "../simulate", []string{"simulate", "--context", "main.json", "kubernetes.yml"}, 2},
