@@ -136,6 +136,10 @@ for v in $(sed -n 's/^ruby: *"\\(.*\\)"$/\\1/p' gitlab-pin.yaml); do
 done
 """
 
+[tasks.difffuzz]
+description = "Fuzz the tool against the tier-1 oracle, not in `check`: mise run difffuzz -- -seed 1 -count 5000 (needs the oracle; .github/workflows/difffuzz.yml runs it nightly)"
+run = "go run ./tools/difffuzz"
+
 [tasks.bench]
 description = "Run the baseline benchmarks (internal/bench), five times each, for benchstat; the numbers are in docs/explanation/testing.md §7"
 run = "go test -run '^$' -bench . -benchmem -count 5 ./internal/bench"

@@ -7,8 +7,9 @@ audience: contributors
 # Testing strategy
 
 > Status: **partly implemented (slice 3)**. Implemented: the unit, stage golden, CLI golden,
-> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
-> and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
+> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`),
+> differential fuzz (`tools/difffuzz`)
+> and benchmark (`internal/bench`) layers. Planned: the corpus and
 > scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
 > recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
 > [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
@@ -30,7 +31,7 @@ the provenance model that GitLab does not have.
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
 | Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
-| Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | `tools/difffuzz` (needs oracle container) | nightly |
+| Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | [`tools/difffuzz`](#25-differential-fuzzing) (needs the oracle) | nightly |
 | Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
 | Benchmarks | Provenance stays cheap on large configurations | `*_bench_test.go` | nightly, tracked |
 
@@ -89,7 +90,7 @@ include: templates/base.yml
 |---|---|---|
 | `valid` | exact | |
 | `errors` | exact, ordered | GitLab stops at the first fatal error at most stages; only diagnostics with `reported_by_gitlab = true` are compared ([ADR-0006](decisions/0006-dual-diagnostics-model.md)). |
-| YAML syntax errors | `category` + line and column | libyaml's wording (`did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11`) is compared by category and position until a differential fuzz run shows the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)). |
+| YAML syntax errors | exact | One error, a YAML syntax error, at the recorded line and column, with the recorded text. Until a differential fuzz run showed that the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)) the text was not compared. |
 | `warnings` | exact, ordered | capped at 25 by GitLab |
 | `merged` | exact, **order-sensitive** | Parsed `merged_yaml`. Key order is observable in GitLab and is compared. |
 | `stages` | exact | |
@@ -125,6 +126,25 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
   the feature (it does not silently approximate).
 
 A pull request cannot mark a feature implemented by editing prose.
+
+### 2.5 Differential fuzzing
+
+`tools/difffuzz` asks the tool and the tier-1 oracle the same question about inputs nobody
+wrote: a committed case with one file changed by one to three mutations of its YAML syntax or
+its bytes. It compares as the replay does, with two outcomes that are no divergence: what the
+tool says it does not check, and an input the oracle cannot answer (invalid UTF-8, mostly).
+Both are counted by reason. Every other difference is a divergence, minimised and written as a
+case; one that `tools/difffuzz/known.txt` does not list, with a reason, fails the run.
+
+It is a driver, not a `go test -fuzz` target: the oracle needs seconds to load GitLab's code and
+milliseconds per case, so inputs are recorded a thousand at a time. Input *n* of a seed number is
+always the same bytes. The nightly workflow uses its run number as the seed; it uploads what it
+finds and changes nothing: turning a finding into a case is done
+[by hand](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle).
+
+Its limits: it compares under the default Ruby only; it mutates syntax and does not know the
+keywords; and where GitLab's own code raises, the recorder refuses the input, so what the tool
+answers there is not compared.
 
 ## 3. Where cases come from
 

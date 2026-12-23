@@ -29,6 +29,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `openspec-check` | `openspec validate --all --strict`: every spec of `openspec/specs/` and every open change; a requirement over 500 characters fails, archived changes are not checked | `go` |
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
+| `difffuzz` | The differential fuzzer (`tools/difffuzz`): `mise run difffuzz -- -seed 1 -count 5000`. Needs the oracle; [how to run it and read a run](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle) | `difffuzz` (nightly) |
 | `docs-serve` | Local preview with live reload | |
 | `trim` | Prints what would free disk; `-- --apply` removes it ([Cloud session limits](#cloud-session-limits), [`scripts/trim.sh`](../../scripts/trim.sh)) | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
@@ -65,6 +66,7 @@ workflow), and the Ponytail plugin (its marketplace tag in
 | [`docs.yml`](../../.github/workflows/docs.yml) | pull requests, pushes to `main` | `build`: check-docs, strict build. `deploy`: GitHub Pages, from `main` only |
 | [`oracle-test.yml`](../../.github/workflows/oracle-test.yml) | pull requests touching `tools/oracle/` or `testdata/compat/keywords/`, by hand | `test`: `tier2_test.rb`, `txtar_test.rb`, `minispec_test.rb` and `context_test.rb` of `tools/oracle/test/`, in the pinned Ruby 3.3 image. No GitLab container, so the test of `context_test.rb` that needs a checkout is skipped |
 | [`oracle-recheck.yml`](../../.github/workflows/oracle-recheck.yml) | weekly, by hand | `record-check`, on each pinned Ruby in the oracle image: `bundle_test.rb`, `runner_test.rb`, `record --check`, and `context_test.rb` with Ruby's default json and with the bundle's (a skip fails it). On Ruby 3.3 also `upstream-check` and the spec miner |
+| [`difffuzz.yml`](../../.github/workflows/difffuzz.yml) | nightly, by hand | `difffuzz`: the differential fuzzer for 30 minutes on Ruby 3.3.14 in the oracle image, the run number as the seed. The findings are the `difffuzz-findings` artifact; an unknown divergence fails the job. It pushes nothing and opens no issue |
 | [`release.yml`](../../.github/workflows/release.yml) | tags `vX.Y.Z` and `vX.Y.Z-*` | `verify`: tag on `main`, changelog section exists. `build`: six targets, archives, `SHA256SUMS`. `publish`: provenance attestation (public repositories), GitHub release |
 
 Actions are pinned to commit SHAs; Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml))
