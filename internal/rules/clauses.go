@@ -124,8 +124,8 @@ func (t *trace) expand(s string, at *tree.Node) (out, shown string, err error) {
 
 // reach reports the first variable that is not known among name and those its
 // value refers to.
-// shortcut: a value that is not known and not reached (a commit message holding
-// "$X") could close a circular reference, on which GitLab expands nothing at
+// shortcut: a value that is not known and not reached (a project description
+// holding "$X") could close a circular reference, on which GitLab expands nothing at
 // all; to be reported once the context can say which of them hold no reference.
 func (t *trace) reach(name string, at *tree.Node, seen map[string]bool) error {
 	if seen[name] {

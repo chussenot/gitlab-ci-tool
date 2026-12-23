@@ -548,11 +548,12 @@ Algorithm:
 4. Raw items:
    - `raw?` items have no `depends_on` and are not expanded (`item.rb:50-53`).
    - When referenced, a raw item's value is **inlined as is**: `C: $R`, `R: "r-$A"` (raw) gives `C="r-$A"` [harness].
+   - A lazy item has no `depends_on` either (`collection/lazy_item.rb`): its value is kept as written and inlined as is, and closes no cycle.
    - With `expand_raw_refs: false`, the `$R` text is kept instead. That mode is for runner payloads (`collection.rb:186-201`).
 5. File variables are inlined as their content (`expand_file_refs: true` default) [harness].
 6. Errors:
    - On a cycle error the *original, unexpanded* collection is returned with `errors` set.
-   - If the expanded size exceeds 10 MB: `"expanded variables exceed the limit of 10 MB at variable `#{key}`"` (`collection.rb:146-154`).
+   - If the expanded size exceeds 10 MiB: `"expanded variables exceed the limit of 10 MiB at variable `#{key}`"` (`collection.rb:146-154`).
    - Seed reports both as `"#{job}: #{errors}"`.
 
 Surprising ordering effects [harness]:

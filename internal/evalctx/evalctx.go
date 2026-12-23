@@ -426,6 +426,9 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 			return "", fmt.Errorf("%s contradicts the field \"pipeline.source\": the trigger API sets it", at)
 		}
 	}
+	if origin == "predefined" && (key == "CI_PIPELINE_NAME" || key == "CI_PIPELINE_CREATED_AT") {
+		return "", nil // the pipeline will have it, but nothing the tool evaluates reads it yet
+	}
 	if origin == "predefined" {
 		if want, from := c.Derived(key); want.state != Unknown {
 			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {

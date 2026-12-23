@@ -1,4 +1,6 @@
 // Upstream: lib/gitlab/ci/variables/builder.rb
+// Upstream: lib/gitlab/ci/variables/builder/pipeline.rb
+// Upstream: lib/gitlab/ci/variables/collection/lazy_item.rb
 // Upstream: lib/gitlab/ci/variables/builder/project.rb
 // Upstream: lib/gitlab/ci/variables/builder/group.rb
 // Upstream: lib/gitlab/ci/variables/builder/instance.rb
@@ -90,7 +92,19 @@ func (b Builder) Include() Collection {
 	return c
 }
 
+// lazy are the predefined variables GitLab appends as a Collection::LazyItem,
+// whose depends_on is nil: a `$` in the value is kept, and closes no circle.
+// The persisted environment's CI_ENVIRONMENT_TIER and CI_ENVIRONMENT_URL are
+// lazy only with a flag that is off at the pin.
+var lazy = []string{
+	"CI_COMMIT_DEFAULT_BRANCH_BASE_SHA", "CI_COMMIT_MESSAGE", "CI_COMMIT_MESSAGE_IS_TRUNCATED", "CI_COMMIT_TITLE",
+	"CI_COMMIT_DESCRIPTION", "CI_COMMIT_TIMESTAMP", "CI_COMMIT_AUTHOR", "CI_COMMIT_USER_LOGIN", "CI_COMMIT_TAG",
+	"CI_COMMIT_TAG_MESSAGE", "CI_MERGE_REQUEST_PIPELINE_BASE_SHA", "CI_OPEN_MERGE_REQUESTS", "CI_KUBERNETES_ACTIVE",
+	"CI_DEPLOY_FREEZE",
+}
+
 func (b Builder) entry(v evalctx.Variable) Variable {
+	raw := v.Raw || v.Origin == "predefined" && slices.Contains(lazy, v.Name)
 	source := v.Origin
 	if source != "predefined" {
 		label := b.Label
@@ -99,7 +113,7 @@ func (b Builder) entry(v evalctx.Variable) Variable {
 		}
 		source = label + ": " + source
 	}
-	return Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File, Raw: v.Raw, Source: source}
+	return Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File, Raw: raw, Source: source}
 }
 
 // Workflow is what workflow:rules read (Build::Context::Global), lowest
@@ -162,7 +176,15 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 		}
 	}
 	for _, r := range evalctx.Table {
-		if given[r.Name] || b.Context.Null(r.Name) {
+		if given[r.Name] {
+			for _, v := range b.Context.Variables {
+				if v.Name == r.Name && replaces(v) {
+					place(b.entry(v))
+				}
+			}
+			continue
+		}
+		if b.Context.Null(r.Name) {
 			continue
 		}
 		var f evalctx.Fact[string]
@@ -177,24 +199,21 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 		default:
 			f, need = b.Context.Derived(r.Name)
 		}
-		v := Variable{Key: r.Name, Source: "predefined"}
+		v := Variable{Key: r.Name, Source: "predefined", Raw: r.Name == "CI_RELEASE_DESCRIPTION" || slices.Contains(lazy, r.Name)}
 		switch value, state := f.Get(); state {
 		case evalctx.Given:
 			v.Value = value
-			v.Raw = r.Name == "CI_RELEASE_DESCRIPTION"
 		case evalctx.Unknown:
 			if v.Need = need; need == "" {
 				v.Need = "variables"
+			}
+			if r.Name == "CI_CONFIG_REF_URI" {
+				v.Value = b.refPath()
 			}
 		default:
 			continue
 		}
 		place(v)
-	}
-	for _, v := range b.Context.Variables {
-		if replaces(v) {
-			place(b.entry(v))
-		}
 	}
 	c = append(c, yaml...)
 	c = append(c, user...)
@@ -230,6 +249,18 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 		}
 	}
 	return append(c, release...)
+}
+
+// refPath is what CI_CONFIG_REF_URI ends with (Ci::Pipeline#source_ref_path);
+// the rest of it is the server, the project and ci_config_path.
+func (b Builder) refPath() string {
+	p := b.Context.Pipeline
+	if p != nil && p.Tag != "" {
+		return "@refs/tags/" + p.Tag
+	}
+	ref, _ := b.Context.Derived("CI_COMMIT_REF_NAME")
+	name, _ := ref.Get()
+	return "@refs/heads/" + name
 }
 
 // scopeMayMatch is HasEnvironmentScope.for_environment: without an environment

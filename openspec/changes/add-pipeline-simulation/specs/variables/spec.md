@@ -114,12 +114,42 @@ Where GitLab reads expanded values (`changes` and `exists` patterns, `compare_to
 - **WHEN** `A` is `{value: "$B", expand: false}` and a pattern is `$A/x`
 - **THEN** the pattern is `$B/x` with a literal `$B` (fixture `variables/expand-raw`)
 
+### Requirement: Lazy variables are taken as written
+A lazy variable is a predefined variable GitLab appends as a `LazyItem`: the names set by `append_variable` in `builder/pipeline.rb`, among them `CI_COMMIT_TAG`, `CI_COMMIT_MESSAGE` and `CI_OPEN_MERGE_REQUESTS`. A reference in its value SHALL NOT be expanded and SHALL NOT take part in a cycle; the value SHALL be inserted as it is where another variable refers to it. An entry of the same name with another origin SHALL be an ordinary variable.
+
+#### Scenario: Tag that holds a reference
+- **WHEN** the tag is `v$Z`, a job has `A: "$CI_COMMIT_TAG"` and `exists: ["d/$A.txt"]`, and the file `d/v$Z.txt` exists
+- **THEN** the clause is true (fixture `variables/lazy-tag-through-variable`)
+
+#### Scenario: No cycle through a lazy variable
+- **WHEN** the tag is `v$A` and a job has `A: "$CI_COMMIT_TAG"`
+- **THEN** the job is created (fixture `variables/lazy-tag-no-cycle`)
+
+### Requirement: The pipeline has no name while rules are evaluated
+`CI_PIPELINE_NAME` and `CI_PIPELINE_CREATED_AT` SHALL be null in includes, `workflow:rules` and job rules, whatever `workflow:name` is and whatever a predefined entry gives; the entry SHALL be accepted. A variable of that name from the configuration, or from an entry of another origin, SHALL be read with the precedence of its source.
+
+#### Scenario: Named pipeline
+- **WHEN** `workflow:name` is `abc` and a job has `rules: [{if: '$CI_PIPELINE_NAME == null'}]`
+- **THEN** the job is created (fixture `variables/pipeline-name-null`)
+
+#### Scenario: Project variable of that name
+- **WHEN** the context gives `CI_PIPELINE_NAME` as `project` with the value `mine`
+- **THEN** rules read `mine` (fixture `variables/pipeline-name-project-variable`)
+
 ### Requirement: Expansion errors are GitLab's
-A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle.
+A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle. The names SHALL be in the order GitLab gives them, which follows the order of its variables; when a variable that may not exist could change it, the outcome SHALL be kept and the names withheld.
 
 #### Scenario: Cycle
 - **WHEN** a created job has `variables: {A: "$B", B: "$A"}`
 - **THEN** the outcome is `config_error` with GitLab's message (fixture `variables/cycle`)
+
+#### Scenario: Order of the names
+- **WHEN** the branch is `b$A` and a created job has `variables: {A: "$CI_COMMIT_REF_NAME"}`
+- **THEN** the message names `["A", "CI_COMMIT_REF_NAME"]` (fixture `variables/cycle-branch-name`)
+
+#### Scenario: Size limit
+- **WHEN** the expanded values of a created job exceed the limit at `D`
+- **THEN** the message is ``<job>: expanded variables exceed the limit of 10 MiB at variable `D` `` (fixture `variables/expand-size-limit`)
 
 #### Scenario: Cycle in a job not created
 - **WHEN** the same job is dropped by its rules

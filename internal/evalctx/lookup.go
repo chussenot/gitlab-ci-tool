@@ -45,6 +45,8 @@ func (c Context) Derived(name string) (value Fact[string], field string) {
 		return c.server(name)
 	case "CI_PIPELINE_SOURCE":
 		return Value(p.Source), "pipeline.source"
+	case "CI_PIPELINE_NAME", "CI_PIPELINE_CREATED_AT": // set once the rules are evaluated
+		return no, ""
 	case "CI_PIPELINE_SCHEDULE_DESCRIPTION":
 		if p.Source != "schedule" {
 			return no, "pipeline.source"

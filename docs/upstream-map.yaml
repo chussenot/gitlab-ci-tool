@@ -401,6 +401,8 @@ entries:
     note: "scoped_variables_for_pipeline_seed, the workflow context and yaml_variables inheritance; only_workload_variables, EE and runner variables are not ported"
     upstream:
       - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: lib/gitlab/ci/variables/collection/lazy_item.rb
       - path: lib/gitlab/ci/variables/builder/project.rb
       - path: lib/gitlab/ci/variables/builder/group.rb
       - path: lib/gitlab/ci/variables/builder/instance.rb

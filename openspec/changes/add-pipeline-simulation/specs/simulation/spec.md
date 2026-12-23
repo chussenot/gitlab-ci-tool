@@ -34,6 +34,17 @@ The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `f
 - **WHEN** rules drop every job except one in `.pre`
 - **THEN** the outcome is `filtered_by_rules` with `The resulting pipeline would have been empty. Review the rules configuration.` (fixture `simulate/only-pre-post`)
 
+### Requirement: An unknown text that could close a circle is undecided
+When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec) SHALL NOT make the outcome undecided for that reason.
+
+#### Scenario: Description
+- **WHEN** a created job has `variables: {A: $CI_PROJECT_DESCRIPTION}` and the context does not give the description
+- **THEN** the outcome is `undecided` and the diagnostic names `CI_PROJECT_DESCRIPTION`
+
+#### Scenario: Commit message
+- **WHEN** a created job has `variables: {A: $CI_COMMIT_MESSAGE}` and the context does not give the message
+- **THEN** the outcome is `created`
+
 ### Requirement: A pipeline GitLab can crash on is not simulated
 When GitLab can raise an error it does not rescue while it creates a job the rules keep, because the job holds a `!!binary` string that is not valid UTF-8 where GitLab writes the job's definition, `simulate` SHALL report it as not checked, naming the job, the keyword and the cause, SHALL NOT list the job as created, and SHALL exit 2. An error of the jobs that GitLab reports before that crash SHALL still be reported. A job the rules leave out SHALL change nothing.
 
