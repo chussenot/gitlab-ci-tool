@@ -248,6 +248,7 @@ Entries: keys, types and values of the composed configuration. Stage: `composed`
 | `KEY015` | error | Value of no known shape | `<location> has to be either <shapes>` |
 | `KEY016` | warning | Entry warning | `<location> <message>` |
 | `KEY017` | error | Key in both top level and default: | `` <key> is defined in top-level and `default:` entry `` |
+| `KEY018` | error | GitLab crashes on the value of a `release` | `Undefined error (<correlation id>)` |
 
 - **`KEY001`** (`diag.KEYUnknownKeys`): An entry has keys it does not know, listed in configuration order. The entry is invalid, so none of its children is created and none of their errors is reported. Upstream: `lib/gitlab/config/entry/validators.rb:14`.
 - **`KEY002`** (`diag.KEYDisallowedKeys`): An entry has keys that a condition rules out, such as `only` with `rules`. Upstream: `lib/gitlab/config/entry/validators.rb:26`.
@@ -266,6 +267,7 @@ Entries: keys, types and values of the composed configuration. Stage: `composed`
 - **`KEY015`** (`diag.KEYUnknownShape`): A value matches none of the shapes an entry accepts (its UnknownStrategy). GitLab builds this message outside the validator, so it keeps its case. Upstream: `lib/gitlab/ci/config/entry/policy.rb:61`.
 - **`KEY016`** (`diag.KEYWarning`): An entry warns, for example about `rules:when` without `workflow:rules`. A warning keeps its case. Upstream: `lib/gitlab/config/entry/node.rb:68`.
 - **`KEY017`** (`diag.KEYInheritConflict`): A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings. Upstream: `lib/gitlab/ci/config/entry/default.rb:79`.
+- **`KEY018`** (`diag.KEYReleaseCrash`): This is a crash of GitLab, not a validation. A `release` is not a hash, or its `ref` or `released_at` is not a string (a symbol such as `:main` included, save a `ref` that looks like a commit SHA or starts with `refs/heads/` or `refs/remotes/`), and Ruby raises a `TypeError` or a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.release`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
 
 ## `NRM`
 

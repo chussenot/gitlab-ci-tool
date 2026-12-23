@@ -22,7 +22,7 @@ framework of `add-entry-validation`, with GitLab's messages byte for byte
 - **THEN** job `a`'s composed value holds `id_tokens` with a `default` derivation pointing at the `default:` value
 
 ### Requirement: release is a hash whose assets links are not validated item by item
-`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries. A `release:` that is not a hash, or whose `released_at` or `ref` is one GitLab crashes on, SHALL be a `TOOL` diagnostic.
+`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries. A `release:` that is not a hash, or whose `released_at` or `ref` is one GitLab crashes on, SHALL be reported as the crash `diagnostics` specifies (`KEY018`; `TOOL001`, `keyword.release`, in `lint` mode).
 
 #### Scenario: Links accepted unchecked
 - **WHEN** job `job` has `release: {tag_name: v1, description: d, assets: {links: [{name: n}, {foo: 1}]}}`
@@ -34,11 +34,15 @@ framework of `add-entry-validation`, with GitLab's messages byte for byte
 
 #### Scenario: Non-hash release
 - **WHEN** job `job` has `release: v1`
-- **THEN** a `TOOL` diagnostic names `release`, and `check` exits 2
+- **THEN** in `pipeline` mode the GitLab view holds `Undefined error (00000000000000000000000000)` alone and `check` exits 1 (fixture `keywords/release-string-raises`); in `lint` mode a `TOOL001` diagnostic names `release` and `check` exits 2
+
+#### Scenario: Crash after an error of another job
+- **WHEN** job `a` has `when: bogus` and the job `b` after it has `release: v1`
+- **THEN** in `pipeline` mode the crash is the only error (fixture `keywords/release-string-raises-after-error`)
 
 #### Scenario: Symbol ref
 - **WHEN** job `job` has `release: {tag_name: v1, description: d}` with `ref: :main`
-- **THEN** a `TOOL` diagnostic names `ref`, and `check` exits 2; with `ref: :abcdef1`, a commit SHA, it exits 0 (fixture `keywords/release-ref-symbol-sha`)
+- **THEN** in `pipeline` mode GitLab crashes, and `check` exits 1 (fixture `keywords/release-ref-symbol-raises`); with `ref: :abcdef1`, a commit SHA, it exits 0 (fixture `keywords/release-ref-symbol-sha`)
 
 ### Requirement: merged takes the release rewrite
 When stage 6 reports no error, the GitLab-view `merged` SHALL hold `release:assets` and `release:assets:links` as their entries rewrite them in place when the job's value is read, with a `normalize` derivation, as for the rewrites of slice 2; the slice-2 `TOOL` diagnostic for `release:assets` SHALL go.

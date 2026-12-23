@@ -60,6 +60,7 @@ KEY014 KEYInvalid
 KEY015 KEYUnknownShape
 KEY016 KEYWarning
 KEY017 KEYInheritConflict
+KEY018 KEYReleaseCrash
 LOG001 LOGStageUndefined
 LOG002 LOGStageReserved
 LOG003 LOGNeedUndefined
