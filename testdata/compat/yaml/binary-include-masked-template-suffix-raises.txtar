@@ -1,0 +1,62 @@
+GitLab raises when it masks a non-ASCII raw value in the message about a template whose name has not the suffix, its location a non-ASCII !!binary.
+area: yaml
+features: [yaml.tags, include.template, simulate]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "variables": [{"key": "V", "value": "secreté1", "origin": "project", "raw": true, "masked": true}]}
+-- .gitlab-ci.yml --
+include: [{template: !!binary w6kueW1s}]
+j: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "certificate_based_clusters": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:38:32Z"
+  },
+  "valid": false,
+  "errors": [
+    "Undefined error (00000000000000000000000000)"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null,
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "Undefined error (00000000000000000000000000)"
+    ],
+    "jobs": []
+  }
+}
