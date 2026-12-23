@@ -448,6 +448,8 @@ module OracleDryRun
     Job.define_singleton_method(:failure_reasons) { reasons }
     replace('Ci::Build', Job)
     replace('Ci::Bridge', Class.new(Job))
+    # PopulateMetadata cuts the name of the pipeline there.
+    Ci::PipelineMetadata.const_set(:NAME_MAX_LENGTH, OracleStubs.git_constant('app/models/ci/pipeline_metadata.rb', 'NAME_MAX_LENGTH'))
     replace('Ci::Stage', Class.new(Stage) { def initialize(attrs) = super(attrs.fetch(:name)) })
     replace('Ci::BuildNeed', Class.new(OpenStruct) { const_set(:MAX_JOB_NAME_LENGTH, Ci::BuildNeed::MAX_JOB_NAME_LENGTH) })
     replace('Ci::ProjectPipelines', Class.new do
