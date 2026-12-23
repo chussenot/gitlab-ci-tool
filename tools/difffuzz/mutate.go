@@ -201,7 +201,7 @@ func scalars(r *rand.Rand, b []byte) []byte {
 	s := pick(r, "~", "yes", "No", "on", "0o7", "017", "0x1F", "0b11", "1_000", "1,000", "1:20", "1e3", "1.5e3", "-.inf", ".nan", "+1", "1.", "2001-01-01",
 		"2001-01-01 00:00:00", ":a", ":\"a b\"", "=", "<<", "|", ">", "|-", ">+", "|2", "|0", "|+3-", "> x", "|10", "@x", "`x", "%x", "? a", "? ", "- ", "- - a", ": ", "a: b", "a: b: c",
 		"!", "! a", "!<x> a", "!<", "!!str ", "!!int ", "!!float ", "!!set {a}", "!!binary aGk=", "!!null ", "!reference [a, b]", "!reference ", "!foo ", "!a!b c", "!!", "!ruby/object:A ", "!%zz ", "!!str,a",
-		`"\x4"`, `"\x41"`, `"\u00e9"`, `"\ud800"`, `"\U00110000"`, `"\q"`, `"\/"`, `"a\`, `"\0"`, `'a''b'`, `"a" b`, `'a' 'b'`, `"a": b`, `"a"b: c`)
+		`"\x4"`, `"\x41"`, `"\u00e9"`, `"\ud800"`, `"\U00110000"`, `"\q"`, `"\/"`, `"a\`, `"\0"`, `"\u00a0"`, `'a''b'`, `"a" b`, `'a' 'b'`, `"a": b`, `"a"b: c`)
 	at := atValue(r, b)
 	if end := bytes.IndexByte(b[at:], '\n'); end >= 0 && r.IntN(2) == 0 {
 		return slices.Concat(b[:at], []byte(s), b[at+end:]) // in place of the value
