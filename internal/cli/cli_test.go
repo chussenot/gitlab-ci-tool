@@ -281,6 +281,7 @@ var goldenCases = []goldenCase{
 	{"simulate-binary-script", "../simulate", []string{"simulate", "--context", "main.json", "binary-script.yml"}, 2},
 	{"simulate-binary-script-json", "../simulate", []string{"simulate", "--context", "main.json", "binary-script.yml", "--format", "json"}, 2},
 	{"simulate-binary-variable", "../simulate", []string{"simulate", "--context", "main.json", "binary-variable.yml"}, 2},
+	{"simulate-binary-name", "../simulate", []string{"simulate", "--context", "main.json", "binary-name.yml"}, 2},
 	{"simulate-binary-left-out", "../simulate", []string{"simulate", "--context", "main.json", "binary-left-out.yml"}, 0},
 	{"explain-why-not", "../simulate", []string{"explain", "--why-not", "deploy", "--context", "main.json", "-f", "why-not.yml"}, 0},
 	{"explain-why-not-json", "../simulate", []string{"explain", "--why-not", "deploy", "--context", "main.json", "-f", "why-not.yml", "--format", "json"}, 0},

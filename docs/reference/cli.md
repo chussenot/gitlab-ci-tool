@@ -173,14 +173,17 @@ Neither accepts `--mode lint` or `--format gitlab`. Not simulated: child pipelin
 policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
 `rules:exists:project` is reported not checked (`TOOL001`).
 
-Nor is a pipeline that GitLab can crash on while it creates it, because of a `!!binary` string
-or a null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
+Nor is a pipeline that GitLab can crash on, or cannot save, because of a `!!binary` string or a
+null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
 cause (exit 2), unless GitLab gives an error of the jobs first. That is the case when:
 
 - a job the rules keep holds a string that is not valid UTF-8 in its script, its variables (the
-  global ones it inherits and those of its rule included) or any other keyword but its name, its
-  `stage` and the jobs of the same pipeline it `needs`. GitLab accepts the string in those three.
-  The job is listed as undecided. When its rules leave it out, it changes nothing;
+  global ones it inherits and those of its rule included) or any other keyword but the jobs of the
+  same pipeline it `needs`, where GitLab's dry run accepts the string. The job is listed as
+  undecided. When its rules leave it out, it changes nothing;
+- a job the rules keep has a name or a stage name that is not valid UTF-8. GitLab's dry run accepts
+  it, but its database refuses such text when the pipeline is saved. This rests on the database's
+  refusal, not on an observed pipeline;
 - the configuration has a `workflow:name` and a global variable that is not valid UTF-8;
 - non-ASCII `!!binary` text, valid or not, can meet other non-ASCII text: in a tag or a variable
   that refers to another variable, or among the files of a `cache:key:files`;
