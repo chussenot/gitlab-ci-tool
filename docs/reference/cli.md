@@ -243,7 +243,7 @@ pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
 | `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION` | 1,000,000 bytes: 11 references are too many |
 | `CI_COMMIT_TAG_MESSAGE` | 30 MiB: one reference is too many |
 | `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES`, `CI_MERGE_REQUEST_ASSIGNEES` | no known bound: one reference is too many |
-| Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
+| Paths, the name of the project, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
 | Numbers, SHAs, slugs and flags | 64 bytes |
 
 GitLab also expands the references in a text that no variable refers to. A lazy text and a `raw`
@@ -283,7 +283,7 @@ reader on one line; `--format json` keeps one diagnostic for each:
 - whether a variable exists (`ref_protected` is not given);
 - a text that people write, that GitLab reads before it reaches the circle and in which it
   follows references: a project description that holds `$B` makes GitLab start with `B`. For a
-  circle of the configuration's variables in a push, they are `CI_PROJECT_TITLE`,
+  circle of the configuration's variables in a push, they are
   `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`,
   `CI_CONFIG_PATH` and `KUBECONFIG`, as [`variables`](#variables) entries (`null` for one GitLab
   does not set), and `project.default_branch`. A schedule, a merge request or an `environment`

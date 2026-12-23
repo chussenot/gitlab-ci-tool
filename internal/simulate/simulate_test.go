@@ -381,7 +381,7 @@ func TestCircleOrderOfAnUnknownText(t *testing.T) {
 		without = "circular variable reference detected"
 	)
 	big := "{script: x, variables: {A: " + strings.Repeat("x", 100) + ", B: " + strings.Repeat("$A", 100) + ", C: " + strings.Repeat("$B", 100) + ", D: " + strings.Repeat("$C", 11) + "}}"
-	project := []string{"CI_PROJECT_TITLE", "CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PROJECT_CLASSIFICATION_LABEL", "CI_DEFAULT_BRANCH", "CI_CONFIG_PATH", "KUBECONFIG"}
+	project := []string{"CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PROJECT_CLASSIFICATION_LABEL", "CI_DEFAULT_BRANCH", "CI_CONFIG_PATH", "KUBECONFIG"}
 	push := func(branch, entries string) string {
 		return `"pipeline": {"source": "push", "branch": "` + branch + `"}, "variables": [` + entries + `]`
 	}
@@ -431,7 +431,9 @@ func TestSizeOfAnUnknownText(t *testing.T) {
 		"given":              {job("A: " + refs("CI_COMMIT_MESSAGE", 11)), `"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "m"}]`, Created, nil, ""},
 		"with a known part":  {job("K: " + kib + ", B: " + refs("K", 500) + ", A: " + refs("CI_COMMIT_MESSAGE", 10)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, "up to 1000000 bytes"},
 		"through a variable": {job("A: " + refs("CI_COMMIT_TITLE", 3) + ", B: " + refs("A", 3)), "", Undecided, []string{"CI_COMMIT_TITLE"}, "the variable B of the job a"},
-		"no bound":           {job("A: $CI_COMMIT_AUTHOR"), "", Undecided, []string{"CI_COMMIT_AUTHOR"}, "no bound on the length of this text is known"},
+		// A project's name takes neither `$` nor `%`: it closes no circle, and is at most 255 characters.
+		"project name": {job("A: $CI_PROJECT_TITLE"), "", Created, nil, ""},
+		"no bound":     {job("A: $CI_COMMIT_AUTHOR"), "", Undecided, []string{"CI_COMMIT_AUTHOR"}, "no bound on the length of this text is known"},
 		// Only what is needed to decide is named.
 		"beside a short text": {job("A: $CI_PROJECT_ID" + refs("CI_COMMIT_MESSAGE", 11)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, ""},
 		"short texts":         {job("A: " + refs("CI_PROJECT_ID", 2000) + ", B: " + refs("CI_REGISTRY_IMAGE", 200)), "", Created, nil, ""},

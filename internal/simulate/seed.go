@@ -245,11 +245,12 @@ func (s *simulation) why(j *job) []diag.Related {
 }
 
 // plain are the predefined variables whose value holds no variable reference:
-// numbers, commits, slugs, paths, hosts and logins. The others are written by
-// people. The lazy ones (vars.Variable.Raw) are not here: GitLab does not look
+// numbers, commits, slugs, paths, hosts, logins, and the project's name, whose
+// format takes neither `$` nor `%` (lib/gitlab/regex.rb:14). The others are written
+// by people. The lazy ones (vars.Variable.Raw) are not here: GitLab does not look
 // for a reference in them.
 var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|GITLAB_FEATURES` +
-	`|CI_PROJECT_(?:ID|NAME|PATH|URL|VISIBILITY|REPOSITORY_LANGUAGES|\w+_SLUG|(?:ROOT_)?NAMESPACE|NAMESPACE_ID)` +
+	`|CI_PROJECT_(?:ID|NAME|TITLE|PATH|URL|VISIBILITY|REPOSITORY_LANGUAGES|\w+_SLUG|(?:ROOT_)?NAMESPACE|NAMESPACE_ID)` +
 	`|CI_PIPELINE_(?:IID|SOURCE|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN|CI_DEFAULT_BRANCH_SLUG` +
 	`|CI_COMMIT_(?:\w*SHA|REF_SLUG|REF_PROTECTED)` +
 	`|CI_MERGE_REQUEST_(?:\w*ID|REF_PATH|\w*PROJECT_(?:PATH|URL)|\w+_SHA|\w+_PROTECTED|DRAFT|EVENT_TYPE|ASSIGNEES|SQUASH_ON_MERGE|\w+_IS_TRUNCATED)` +
@@ -380,12 +381,13 @@ var bounds = []struct {
 	// 10 MiB (lib/gitlab/git/tag.rb:13), before the conversion to UTF-8 makes up to three bytes of one.
 	{regexp.MustCompile(`\ACI_COMMIT_TAG_MESSAGE\z`), 3 * 10 << 20},
 	// Paths of 255 (app/models/route.rb:29-30), alone, four in CI_OPEN_MERGE_REQUESTS
-	// (app/models/ci/pipeline.rb:24) or after the instance's address; user names; and
+	// (app/models/ci/pipeline.rb:24) or after the instance's address; names of users and,
+	// of 255 characters, of projects (app/models/project.rb:688-689); and
 	// the 1024 characters of a release (lib/gitlab/ci/variables/builder/release.rb:12).
 	// shortcut: GitLab sets no limit on the address, which is in its configuration
 	// file. This takes a host name (253 in DNS) and a path that a web server accepts
 	// in a request line (8 KiB); to raise if an instance has a longer one.
-	{regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|CI_PROJECT_(?:NAME|PATH|URL|(?:ROOT_)?NAMESPACE)` +
+	{regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|CI_PROJECT_(?:NAME|TITLE|PATH|URL|(?:ROOT_)?NAMESPACE)` +
 		`|CI_MERGE_REQUEST_(?:REF_PATH|\w*PROJECT_(?:PATH|URL))|CI_OPEN_MERGE_REQUESTS|GITLAB_USER_LOGIN|CI_COMMIT_USER_LOGIN|CI_RELEASE_DESCRIPTION)\z`), 10_000},
 }
 
@@ -442,8 +444,6 @@ func sizeDepends(all vars.Collection, limitAt string) []vars.Variable {
 // references it expands, each time it creates a job, whether a variable refers to
 // them or not (lib/gitlab/ci/variables/collection.rb:133-157; Item#depends_on is
 // nil only for a raw item, and always for a lazy one).
-// CI_PROJECT_TITLE is not one: its format takes neither `$` nor `%`
-// (lib/gitlab/regex.rb:14).
 // shortcut: a text without a limit in GitLab's code outside ee/ is not here, so
 // not counted: one could hold any number of references, and a push never gives
 // all of them (CI_DEFAULT_BRANCH, KUBECONFIG).

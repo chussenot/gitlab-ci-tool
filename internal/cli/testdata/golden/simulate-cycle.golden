@@ -16,5 +16,5 @@ not created
   dropped: rules[0] at cycle.yml:13:7: when: never
 --- stderr ---
 cycle.yml:2:3: error RUL005: a: circular variable reference detected
-cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_TITLE, CI_PROJECT_DESCRIPTION, CI_PROJECT_TOPICS, CI_PROJECT_CLASSIFICATION_LABEL, CI_CONFIG_PATH, KUBECONFIG and does not determine CI_DEFAULT_BRANCH, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_TITLE`, `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`, `CI_CONFIG_PATH`, `KUBECONFIG` in `variables`, with the value null if GitLab does not set it; give `project.default_branch`
+cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_DESCRIPTION, CI_PROJECT_TOPICS, CI_PROJECT_CLASSIFICATION_LABEL, CI_CONFIG_PATH, KUBECONFIG and does not determine CI_DEFAULT_BRANCH, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`, `CI_CONFIG_PATH`, `KUBECONFIG` in `variables`, with the value null if GitLab does not set it; give `project.default_branch`
 -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
