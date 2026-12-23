@@ -150,6 +150,7 @@ func TestUndecided(t *testing.T) {
 		`[{changes: {paths: [x]}}]`:                   "changed_paths is not given",
 		`[{changes: {paths: [x], compare_to: main}}]`: `diffs["main"] is not given`,
 		`[{changes: {paths: [x], compare_to: $M}}]`:   "M is not given",
+		`[{changes: {paths: [x], compare_to: null}}]`: "project.default_branch is not given",
 	} {
 		r := rules.Include(prov.Path{}, node(t, src), ctx)
 		var u *rules.UndecidedError
@@ -186,7 +187,6 @@ func TestUndecided(t *testing.T) {
 	}
 	for src, want := range map[string]string{
 		`[{changes: {regexp: '^.t./', compare_to: accents}}]`: "rules.regexp: rules:changes:regexp with compare_to on a path that is not ASCII (GitLab matches its bytes)",
-		`[{changes: {paths: [x], compare_to: null}}]`:         "include.rules: a null rules:changes:compare_to (GitLab compares with the default branch)",
 		`[{changes: {regexp: null, compare_to: $A}}]`:         "rules.regexp: a null rules:changes:regexp (GitLab raises NoMethodError)",
 		`[{changes: {regexp: '(?!a)', compare_to: $A}}]`:      "rules.regexp: rules:changes:regexp with a look-ahead `(?!` (offset 0)",
 		`[{exists: {regexp: '\s'}}]`:                          "rules.regexp: rules:exists:regexp with the escape `\\s` (offset 0)",

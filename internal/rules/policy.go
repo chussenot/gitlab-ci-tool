@@ -132,7 +132,7 @@ func (t *trace) changesPolicy(v *tree.Node) (bool, error) {
 	return len(t.Files) > 0, nil
 }
 
-// fact records a field of the context a policy read.
+// fact records a field of the context a clause read.
 func (t *trace) fact(name, value string, state evalctx.State) {
 	r := prov.VarRead{Name: name, Source: t.e.ctx.Label}
 	switch state {

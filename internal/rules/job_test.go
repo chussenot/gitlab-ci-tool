@@ -54,6 +54,11 @@ func TestJobRules(t *testing.T) {
 			"main": evalctx.Value([]string{"a", "b"}), "nope": evalctx.None[[]string](),
 		}}
 	}
+	onDefault := func(branch string) evalctx.Context {
+		c := diff("c")
+		c.DefaultBranch = evalctx.Value(branch)
+		return c
+	}
 	for _, tt := range []struct {
 		job   string
 		vars  vars.Collection
@@ -100,6 +105,13 @@ func TestJobRules(t *testing.T) {
 			"undecided; 0 changes `a` undecided (diffs[\"develop\"] is not given)"},
 		{`{when: on_success, rules: [{changes: {paths: [a], compare_to: nope}}, {when: always}]}`, nil, diff("a"),
 			"failed; 0 changes `a` undecided (rules:changes:compare_to is not a valid ref)"},
+		// A null compare_to is the default branch.
+		{`{when: on_success, rules: [{changes: {paths: [a], compare_to: null}}]}`, nil, onDefault("main"),
+			"when:on_success by rules[0]; 0 changes `a` true project.default_branch=\"main\" files a"},
+		{`{when: on_success, rules: [{changes: {paths: [c], compare_to: null}}]}`, nil, onDefault("main"),
+			"excluded; 0 changes `c` false project.default_branch=\"main\" (no path of the diff against \"main\" matches (2 changed))"},
+		{`{when: on_success, rules: [{changes: {paths: [c], compare_to: null}}]}`, nil, onDefault("trunk"),
+			"undecided; 0 changes `c` undecided project.default_branch=\"trunk\" (diffs[\"trunk\"] is not given)"},
 		{`{when: on_success, rules: [{changes: {regexp: '\.(rb|js)$'}}]}`, nil, diff("src/a.rb"),
 			"when:on_success by rules[0]; 0 changes `regexp: \\.(rb|js)$` true files src/a.rb"},
 		{`{when: on_success, rules: [{changes: {regexp: '^(?!docs/)'}}]}`, nil, diff("src/a.rb"),

@@ -17,6 +17,10 @@
 - **WHEN** the context does not list `main` in `diffs`
 - **THEN** a diagnostic names `diffs["main"]` and the result is incomplete
 
+#### Scenario: Null compare_to
+- **WHEN** a rule has `compare_to: null` and the context gives the diff against the default branch
+- **THEN** that diff is matched, not the changes of the push (fixture `include-forms/rules-changes-compare-to-null`)
+
 ### Requirement: exists matches the includer's repository tree with File.fnmatch
 `exists` SHALL match its globs, variables expanded and unknown ones kept, against the files of the current include context's project at its SHA (the working tree at the root, a locked `project-tree` otherwise) with Ruby's `File.fnmatch?` and `FNM_PATHNAME | FNM_DOTMATCH | FNM_EXTGLOB`, and evaluate `exists:regexp`, which uses Ruby's engine, as the `job-rules` spec says. More than 50 000 comparisons SHALL count as a match; no project in the context SHALL be false.
 
