@@ -22,9 +22,8 @@ const rubySpace = "\x00\t\n\v\f\r "
 // with (a config_error) for pipeline variables of these keys, as written; ""
 // when it builds them. The number of variables, their sizes and the user's
 // permission, which GitLab checks there too, are not facts of a context.
-//
-// shortcut: GitLab strips HTML from the message, so with `<` or `&` in a
-// repeated key its text differs; port the sanitizer when a case needs it.
+// GitLab sanitizes it on its way to the pipeline, which internal/simulate does
+// (Sanitize), after it masked what a key may hold.
 func variablesError(keys []string) string {
 	count := map[string]int{}
 	var repeated []string

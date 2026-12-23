@@ -308,7 +308,7 @@ entries:
       - path: lib/gitlab/ci/pipeline/seed/build.rb
       - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
   - go: internal/simulate/sanitize.go
-    note: "the escaping of the pipeline's error; a message with other markup than Psych's <unknown> gives TOOL"
+    note: "the escaping of the pipeline's error; bare <b> and <i> tags go; a message with other markup than those and Psych's <unknown> gives TOOL"
     upstream:
       - path: lib/gitlab/ci/pipeline/chain/helpers.rb
   - go: internal/include/ruby.go

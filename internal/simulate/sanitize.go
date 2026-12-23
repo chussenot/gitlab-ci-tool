@@ -12,6 +12,12 @@ import (
 // comment, a character reference, and a control character.
 var markup = regexp.MustCompile(`<[a-zA-Z/!?]|&(?:#|[a-zA-Z][a-zA-Z0-9]*;)|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]`)
 
+// bareTag is a tag the sanitizer only removes, keeping what it holds.
+//
+// shortcut: only <b> and <i> without attributes, as recorded in
+// simulate/variables-repeated-key-{html,element}; add a tag when a case records it.
+var bareTag = regexp.MustCompile(`</?[bi]>`)
+
 // escaper writes a text as HTML; U+FFFE and U+FFFF go once the tags are found, so
 // they can part what would be one.
 var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\ufffe", "", "\uffff", "")
@@ -27,12 +33,12 @@ func latin1(message string) string {
 	return b.String()
 }
 
-// sanitize is ActionController's sanitize(message, tags: []), which every
+// Sanitize is ActionController's sanitize(message, tags: []), which every
 // error passes through on its way to the pipeline: tags go, and what is left is
 // HTML text. ok is false for a message with markup the tool does not reproduce;
 // Psych's `(<unknown>)` is the one tag GitLab's own messages hold.
-func sanitize(message string) (text string, ok bool) {
-	message = strings.ReplaceAll(message, "<unknown>", "")
+func Sanitize(message string) (text string, ok bool) {
+	message = bareTag.ReplaceAllString(strings.ReplaceAll(message, "<unknown>", ""), "")
 	if markup.MatchString(message) || !utf8.ValidString(message) {
 		return "", false
 	}

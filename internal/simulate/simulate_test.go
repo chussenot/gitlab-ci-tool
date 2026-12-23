@@ -129,7 +129,7 @@ func TestRun(t *testing.T) {
 		"null byte of a rule":          {`a: {script: x, rules: [{when: always, variables: {A: "\0"}}]}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
 			[]diag.Code{diag.RULParse}},
-		"markup in the message": {"<b>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<b> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
+		"markup in the message": {"<s>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
 		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
 			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.RULVariablesRefused}},
 		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
@@ -172,9 +172,9 @@ func TestUncertainMessage(t *testing.T) {
 		"undecided": {"b&b", "", "", []string{missing("b&b", "a")}},
 		"decided": {"b&b", given, strings.Replace(missing("b&b", "a"), "&", "&amp;", 1) + "\n" + missing("c", "a"),
 			[]string{missing("b&b", "a"), missing("c", "a")}},
-		"tag":            {"a<b>c", given, "", []string{missing("a<b>c", "a"), missing("c", "a")}},
+		"tag":            {"a<s>c", given, "", []string{missing("a<s>c", "a"), missing("c", "a")}},
 		"comment":        {"a<!--", given, "", []string{missing("a<!--", "a"), missing("c", "a")}},
-		"tag, undecided": {"a<b>c", "", "", []string{missing("a<b>c", "a")}},
+		"tag, undecided": {"a<s>c", "", "", []string{missing("a<s>c", "a")}},
 	} {
 		p, res := run(t, "a: "+drop+"\n"+c.job+": {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}", c.context)
 		view := res.Diags.GitLabView()
@@ -350,13 +350,14 @@ func TestSanitize(t *testing.T) {
 		"a && b": "a &amp;&amp; b", "a > b": "a &gt; b", "a < b": "a &lt; b", "a<1": "a&lt;1", "a <= b": "a &lt;= b", "<> x": "&lt;&gt; x",
 		"(<unknown>): did not": "(): did not", "q \"d\" 'e' `f`": "q \"d\" 'e' `f`", "a\nb\tc": "a\nb\tc", "&copy 1": "&amp;copy 1", "é\u00a0&é": "é\u00a0&amp;é",
 		"a\ufffeb\uffffc\U0001fffe": "abc\U0001fffe", "a<\ufffeb>": "a&lt;b&gt;", "&\ufffelt;": "&amp;lt;", // once the tags are found
+		"a<b>&": "a&amp;", "<i>x</i>y": "xy", "</b>x": "x", "<b><i>y": "y",
 	} {
-		if got, ok := sanitize(in); !ok || got != want {
+		if got, ok := Sanitize(in); !ok || got != want {
 			t.Errorf("%q: %q %v, want %q", in, got, ok, want)
 		}
 	}
-	for _, in := range []string{"x <a> y", "a <b", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff", "<unk\ufffenown>"} {
-		if got, ok := sanitize(in); ok {
+	for _, in := range []string{"x <a> y", "a <b", "<B>", "<b c>", "<<b>b>", "&<b>amp;", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff", "<unk\ufffenown>"} {
+		if got, ok := Sanitize(in); ok {
 			t.Errorf("%q: %q, want not reproduced", in, got)
 		}
 	}
