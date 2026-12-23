@@ -195,8 +195,8 @@ func TestPipelineParity(t *testing.T) {
 		t.Logf("not checked: %s: %d", why, reasons[why])
 	}
 	t.Logf("O4: %d of %d recorded pipelines compared equal", passed, total)
-	if passed < 214 {
-		t.Errorf("%d of %d recorded pipelines pass, want at least 214", passed, total)
+	if passed < 216 {
+		t.Errorf("%d of %d recorded pipelines pass, want at least 216", passed, total)
 	}
 }
 
