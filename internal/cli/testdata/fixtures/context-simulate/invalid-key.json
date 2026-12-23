@@ -1,0 +1,14 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {
+  "source": "web",
+  "branch": "main"
+ },
+ "variables": [
+  {
+   "key": "MY-VAR",
+   "value": "1",
+   "origin": "pipeline"
+  }
+ ]
+}

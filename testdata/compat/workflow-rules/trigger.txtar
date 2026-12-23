@@ -1,0 +1,274 @@
+In a trigger pipeline workflow:rules see `CI_PIPELINE_TRIGGERED` and no `CI_TRIGGER_SHORT_TOKEN`; job rules see both.
+area: workflow-rules
+features: [simulate, workflow.rules]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "trigger", "branch": "main"}}
+-- .gitlab-ci.yml --
+workflow:
+  rules:
+    - if: $CI_TRIGGER_SHORT_TOKEN
+      variables: {SEEN: token}
+    - if: $CI_PIPELINE_TRIGGERED == "true"
+      variables: {SEEN: triggered}
+    - when: always
+token: {script: x, rules: [{if: $SEEN == "token"}]}
+triggered: {script: x, rules: [{if: $SEEN == "triggered"}]}
+job-token: {script: x, rules: [{if: $CI_TRIGGER_SHORT_TOKEN}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_enforce_pipeline_variables_total_size_limit": true,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_trigger_request_body_variable": false,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T21:54:26Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "workflow": {
+      "rules": [
+        {
+          "if": "$CI_TRIGGER_SHORT_TOKEN",
+          "variables": {
+            "SEEN": "token"
+          }
+        },
+        {
+          "if": "$CI_PIPELINE_TRIGGERED == \"true\"",
+          "variables": {
+            "SEEN": "triggered"
+          }
+        },
+        {
+          "when": "always"
+        }
+      ]
+    },
+    "token": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$SEEN == \"token\""
+        }
+      ]
+    },
+    "triggered": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$SEEN == \"triggered\""
+        }
+      ]
+    },
+    "job-token": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_TRIGGER_SHORT_TOKEN"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$CI_TRIGGER_SHORT_TOKEN\"\n    variables:\n      SEEN: token\n  - if: $CI_PIPELINE_TRIGGERED == \"true\"\n    variables:\n      SEEN: triggered\n  - when: always\ntoken:\n  script: x\n  rules:\n  - if: $SEEN == \"token\"\ntriggered:\n  script: x\n  rules:\n  - if: $SEEN == \"triggered\"\njob-token:\n  script: x\n  rules:\n  - if: \"$CI_TRIGGER_SHORT_TOKEN\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "token",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$SEEN == \"token\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "triggered",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$SEEN == \"triggered\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job-token",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_TRIGGER_SHORT_TOKEN"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "token": {
+        "name": {
+          "$sym": "token"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$SEEN == \"token\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "triggered": {
+        "name": {
+          "$sym": "triggered"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$SEEN == \"triggered\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job-token": {
+        "name": {
+          "$sym": "job-token"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_TRIGGER_SHORT_TOKEN"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "triggered",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "job-token",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

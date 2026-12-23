@@ -74,6 +74,24 @@ A variable a rule reads SHALL be: set; null because GitLab does not set this pre
 - **WHEN** a branch is pushed and a rule reads `$CI_COMMIT_MESSAGE`, which no entry gives
 - **THEN** the job is undecided, and the diagnostic says to give `CI_COMMIT_MESSAGE` in `variables`, `null` if it is not set (golden `simulate-undecided-reached`)
 
+### Requirement: Variables of the trigger API are undecided unless given
+In a pipeline of source `trigger` or `pipeline`, `TRIGGER_PAYLOAD` and `TRIGGER_REQUEST_BODY` SHALL be undecided in include rules, `workflow:rules` and job rules unless a `variables` entry of origin `pipeline` gives them; an entry of a lower origin SHALL NOT decide them, since the pipeline's variable would win. With any other source they are null when nothing sets them.
+
+#### Scenario: Presence of the payload
+- **WHEN** the source is `trigger` and a job rule has `if: $TRIGGER_PAYLOAD == null`
+- **THEN** the job is undecided and the record names `TRIGGER_PAYLOAD` (GitLab does not create it: fixture `variables/trigger-payload`)
+
+#### Scenario: Another source
+- **WHEN** the source is `push` and a job rule has `if: $TRIGGER_PAYLOAD`
+- **THEN** the clause is false (fixture `variables/trigger-payload-push`)
+
+### Requirement: workflow:rules do not see the trigger's token
+In a pipeline of source `trigger`, `CI_TRIGGER_SHORT_TOKEN` SHALL be null in `workflow:rules`, even when an entry gives it, and undecided in job rules unless an entry gives it. `CI_PIPELINE_TRIGGERED` SHALL be `true` in both.
+
+#### Scenario: Token in both kinds of rule
+- **WHEN** the source is `trigger` and a workflow rule and a job rule have `if: $CI_TRIGGER_SHORT_TOKEN`
+- **THEN** the workflow rule does not match, and GitLab creates the job (fixture `workflow-rules/trigger`)
+
 ### Requirement: Runtime facts are undecided unless given
 `CI_PIPELINE_IID` read by a job rule, and `CI_PAGES_DOMAIN`, `CI_PAGES_HOSTNAME` and `CI_PROJECT_REPOSITORY_LANGUAGES` read by any rule, SHALL be undecided unless a `variables` entry gives them: no other field of the context determines them.
 

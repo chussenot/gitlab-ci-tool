@@ -56,17 +56,48 @@ func TestPrecedence(t *testing.T) {
 		{"key":"B","value":"pipeline","origin":"pipeline"},
 		{"key":"B","value":"group","origin":"group"},
 		{"key":"C","value":"instance","origin":"instance"},
-		{"key":"D","value":"schedule","origin":"schedule"},
-		{"key":"D","value":"pipeline","origin":"pipeline"},
 		{"key":"GITLAB_USER_LOGIN","value":"me"}]`)}
 	c := b.Job(Job{Name: "j"}, yaml("job variables", "A", "job", "B", "job", "C", "job",
 		"CI_COMMIT_BRANCH", "other", "GITLAB_USER_LOGIN", "yaml", "GITLAB_USER_ID", "yaml"))
 	check(t, "job", c, map[string]string{
-		"A": "=server", "B": "=pipeline", "C": "=instance", "D": "=schedule",
+		"A": "=server", "B": "=pipeline", "C": "=instance",
 		"CI_COMMIT_BRANCH": "=other", "GITLAB_USER_LOGIN": "=me",
 		// The user's own variable is above the configuration's, and unknown.
 		"GITLAB_USER_ID": "unknown", "NOPE": "undefined",
 	})
+	b = Builder{Context: context(t, `"pipeline":{"source":"schedule","branch":"main"},"variables":[
+		{"key":"D","value":"schedule","origin":"schedule"},{"key":"D","value":"project"}]`)}
+	check(t, "schedule", b.Job(Job{Name: "j"}, nil), map[string]string{"D": "=schedule"})
+}
+
+// The variables the trigger API adds are above every other but an entry of
+// origin pipeline, in the three collections.
+func TestTriggerVariables(t *testing.T) {
+	yamls := yaml("global variables", "TRIGGER_PAYLOAD", "yaml")
+	for _, tc := range []struct{ source, entry, include, others string }{
+		{"trigger", "", "undefined", "unknown"}, // the include stage asks Context.Variable first
+		{"pipeline", "", "undefined", "unknown"},
+		{"trigger", `,"variables":[{"key":"TRIGGER_PAYLOAD","value":"p","origin":"project"}]`, "undefined", "unknown"},
+		{"trigger", `,"variables":[{"key":"TRIGGER_PAYLOAD","value":"{}","origin":"pipeline"}]`, "={}", "={}"},
+		{"pipeline", `,"variables":[{"key":"TRIGGER_PAYLOAD","value":null}]`, "undefined", "=yaml"},
+		{"push", "", "undefined", "=yaml"},
+	} {
+		b := Builder{Context: context(t, `"pipeline":{"source":"`+tc.source+`","branch":"main"}`+tc.entry)}
+		label := tc.source + tc.entry
+		check(t, label+" include", b.Include(), map[string]string{"TRIGGER_PAYLOAD": tc.include})
+		check(t, label+" workflow", b.Workflow(yamls), map[string]string{"TRIGGER_PAYLOAD": tc.others})
+		check(t, label+" job", b.Job(Job{Name: "j"}, yamls), map[string]string{"TRIGGER_PAYLOAD": tc.others})
+	}
+}
+
+// workflow:rules never see the trigger's token, job rules do
+// (testdata/compat/workflow-rules/trigger).
+func TestTriggerShortToken(t *testing.T) {
+	for entry, job := range map[string]string{"": "unknown", `,"variables":[{"key":"CI_TRIGGER_SHORT_TOKEN","value":"abcd"}]`: "=abcd"} {
+		b := Builder{Context: context(t, `"pipeline":{"source":"trigger","branch":"main"}`+entry)}
+		check(t, "workflow"+entry, b.Workflow(nil), map[string]string{"CI_TRIGGER_SHORT_TOKEN": "undefined", "CI_PIPELINE_TRIGGERED": "=true"})
+		check(t, "job"+entry, b.Job(Job{Name: "j"}, nil), map[string]string{"CI_TRIGGER_SHORT_TOKEN": job, "CI_PIPELINE_TRIGGERED": "=true"})
+	}
 }
 
 func TestInherit(t *testing.T) {

@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  -: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---

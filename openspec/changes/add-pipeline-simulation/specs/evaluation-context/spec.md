@@ -48,7 +48,7 @@ does not change: every new field is optional, and a file without `pipeline` mean
 - **THEN** the clause is true (fixture `rules/if-default-branch`)
 
 ### Requirement: changed_paths is given, known not to exist, or not known
-With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHALL mean that GitLab has no diff, as for a new branch. An absent field SHALL mean "no diff" for a tag and for the sources `web`, `api`, `trigger` and `schedule`, created without a previous commit, and "not known" otherwise. An array for a pipeline that cannot have a diff SHALL be a usage error.
+With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHALL mean that GitLab has no diff, as for a new branch. An absent field SHALL mean "no diff" for a tag and for every source but `push` and `merge_request_event`, and "not known" otherwise. An array for a pipeline that cannot have a diff, and `null` for a merge request, which always has one, SHALL be usage errors.
 
 #### Scenario: Changed files not given
 - **WHEN** a push to a branch is simulated, the context has no `changed_paths`, and a rule has `changes: [src/**/*]`
@@ -66,12 +66,24 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 - **WHEN** `pipeline.tag` is set and `changed_paths` is an array
 - **THEN** the tool names `changed_paths` and exits 3 (golden `context-tag-with-diff`)
 
+#### Scenario: Pipeline of another pipeline
+- **WHEN** the source is `pipeline` and the context has no `changed_paths`
+- **THEN** every `changes` is true (fixture `rules/changes-source-pipeline`; one `rules/changes-source-<source>` per source)
+
+#### Scenario: Merge request without a diff
+- **WHEN** the source is `merge_request_event` and `changed_paths` is `null`
+- **THEN** the tool names `changed_paths` and exits 3
+
 ### Requirement: diffs gives the changes against other refs
-`diffs` (object, optional) SHALL map a ref, as `compare_to` names it after expansion, to the array of files changed since the merge base with it, or to `null` when the ref does not resolve. A ref that is not listed SHALL be not known.
+`diffs` (object, optional) SHALL map a ref, exactly as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the array of files changed since the merge base with it, or to `null` when the ref does not resolve. A ref that is not listed SHALL be not known.
 
 #### Scenario: Unresolved ref
 - **WHEN** `diffs` is `{"gone": null}` and a job rule has `changes: {paths: [a], compare_to: gone}`
 - **THEN** the rule fails with `rules:changes:compare_to is not a valid ref` (fixture `simulate/parse-failure-alone`)
+
+#### Scenario: One branch, two names
+- **WHEN** `diffs` lists `develop` only and a job has `compare_to: refs/heads/develop`
+- **THEN** the job is undecided, and is decided once `diffs` lists `refs/heads/develop` too (fixture `rules/compare-to-match`)
 
 ### Requirement: Existing files default to the working tree
 `existing_files` (array of strings, optional) SHALL be the repository's files at the pipeline's commit, for `exists`. Without it, the files under the root SHALL be used, as for `include:rules`.
@@ -90,6 +102,42 @@ A `variables` entry MAY hold `origin`: `predefined`, `instance`, `group`, `proje
 #### Scenario: Misspelt predefined name
 - **WHEN** an entry has `"key": "CI_COMIT_BRANCH", "origin": "predefined"`
 - **THEN** the tool names the key and exits 3 (golden `context-unknown-predefined`)
+
+### Requirement: The trigger API's own variables are given or not known
+GitLab adds the pipeline variable `TRIGGER_PAYLOAD` to every pipeline of the trigger API, and `TRIGGER_REQUEST_BODY` behind a feature flag. For the sources `trigger` and `pipeline`, each SHALL be not known unless an entry of origin `pipeline`, their default origin there, gives it. The value `null` SHALL say that it is not set, except for `TRIGGER_PAYLOAD` with the source `trigger`, a usage error. For any other source they are ordinary names.
+
+#### Scenario: Payload not given
+- **WHEN** the source is `trigger` and an include rule has `if: $TRIGGER_PAYLOAD`
+- **THEN** the include is neither kept nor dropped and `check` exits 2 (golden `check-trigger-payload`)
+
+#### Scenario: Created by a trigger job
+- **WHEN** the source is `pipeline` and an entry gives `TRIGGER_PAYLOAD` the value `null`
+- **THEN** a rule `if: $TRIGGER_PAYLOAD` is false (fixture `variables/trigger-payload-not-set`)
+
+### Requirement: Origins agree with the source
+An entry of origin `schedule` SHALL be a usage error unless the source is `schedule`, and one of origin `pipeline` SHALL be one when it is: GitLab gives a scheduled pipeline the schedule's variables only.
+
+#### Scenario: Schedule variable in a push
+- **WHEN** the source is `push` and an entry has `"origin": "schedule"`
+- **THEN** the tool names the entry's key and exits 3
+
+### Requirement: Pipeline variables GitLab refuses are reported
+GitLab creates no pipeline when two pipeline variables have the same key as written, or a key is blank, longer than 255 characters or not made of letters, digits and `_` once stripped. The tool SHALL then report the result as not checked, with GitLab's error, and SHALL NOT call the file a usage error or the configuration valid. `--mode lint` has no pipeline variables, so it SHALL NOT report them.
+
+#### Scenario: Invalid key
+- **WHEN** an entry of origin `pipeline` has the key `MY-VAR`
+- **THEN** `check` exits 2 with GitLab's message (golden `check-invalid-variable-key`, fixture `simulate/variables-invalid-key`)
+
+#### Scenario: Repeated key
+- **WHEN** two entries of origin `pipeline` have the key `A`
+- **THEN** `check` exits 2 with `Duplicate variable name: A` (golden `check-repeated-variable-key`, fixture `simulate/variables-repeated-key`)
+
+### Requirement: The draft state agrees with the title
+GitLab reads `draft` from the title. When the merge request gives both, they SHALL agree, or the file is a usage error.
+
+#### Scenario: Draft title
+- **WHEN** `title` is `Draft: x` and `draft` is false
+- **THEN** the tool names `pipeline.merge_request.draft` and exits 3
 
 ### Requirement: A variable entry says when it applies
 An entry MAY hold `raw` (boolean, default false), `protected` (boolean, default false) and `environment_scope` (string, default `*`). `protected` SHALL be accepted for the origins `instance`, `group` and `project`, `environment_scope` for `group` and `project`; for another origin they SHALL be a usage error.
