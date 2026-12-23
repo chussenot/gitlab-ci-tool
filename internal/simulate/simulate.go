@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
@@ -318,13 +319,18 @@ func (s *simulation) outcome(root []vars.Variable, b vars.Builder, workflow *tre
 		s.plan.Outcome, s.plan.Message = FilteredByRules, rulesMessage
 	default:
 		expanded, _ := b.Workflow(root).SortAndExpand()
-		if name, _ := vars.Expand(textOf(get(workflow, "name")), expanded); strings.Contains(name, "\x00") {
+		name, _ := vars.Expand(textOf(get(workflow, "name")), expanded)
+		if strings.Contains(name, "\x00") {
 			s.tool("simulate", "a workflow:name that holds a null byte: the pipeline is not simulated", prov.KeyPath("workflow", "name"), get(workflow, "name").Span())
 			return
 		}
 		if v := binaryVariable(root); v != nil && get(workflow, "name") != nil { // whether the name or a job reads it or not
 			s.tool("simulate", "a workflow:name beside a global variable that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it names the pipeline: the pipeline is not simulated",
 				prov.KeyPath("workflow", "name"), originPos(*v))
+			return
+		}
+		if !utf8.ValidString(name) {
+			s.notSaved("the workflow:name", prov.KeyPath("workflow", "name"), get(workflow, "name").Span())
 			return
 		}
 		s.plan.Outcome = Created
