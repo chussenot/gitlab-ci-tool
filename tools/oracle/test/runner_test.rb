@@ -24,9 +24,27 @@ class RunnerTest < Minitest::Test
     assert_includes out, "Undefined error (#{'0' * 26})"
   end
 
-  # The same classes, from the YAML loader and from the entry of a job input.
+  def test_a_crash_on_input_options_or_an_include_is_recorded
+    ["x: 1}\ninclude: {local: a.yml, rules: [null]}\nb: {script: echo", 'inputs: {a: {default: 1, options: 1.5}}', "x: 1}\ninclude: [\"\\0.yml\"]\nb: {script: echo"].each do |keyword|
+      out, status = run_job(keyword)
+      assert status.success?, "#{keyword}: #{out}"
+      assert_includes out, "Undefined error (#{'0' * 26})", keyword
+    end
+  end
+
+  # The CI Lint has no answer there, and record says where GitLab raised.
+  def test_a_crash_in_mode_lint_is_refused_with_its_place
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, 'a.txtar'), "-- case.yaml --\nmode: lint\n-- .gitlab-ci.yml --\njob: {script: echo, release: v1}\n")
+      out, status = Open3.capture2e(RbConfig.ruby, File.join(__dir__, '../oracle'), 'record', '--this-ruby', dir)
+      refute status.success?, out
+      assert_match(%r{^error .*a\.txtar \(lib/gitlab/ci/config/entry/release\.rb:\d+\): OracleRunner::CaseError: mode lint has no answer where GitLab crashes: TypeError}, out)
+    end
+  end
+
+  # The same classes, from the YAML loader.
   def test_the_same_error_from_another_file_is_refused
-    { 'x: !!float ~' => 'TypeError', 'inputs: {a: {default: 1, options: 1.5}}' => 'NoMethodError' }.each do |keyword, error|
+    { 'x: !!float ~' => 'TypeError', 'x: !!omap [a]' => 'NoMethodError' }.each do |keyword, error|
       out, status = run_job(keyword)
       refute status.success?, "#{keyword}: #{out}"
       assert_includes out, "(#{error})", keyword

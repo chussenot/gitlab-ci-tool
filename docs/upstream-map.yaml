@@ -731,6 +731,10 @@ entries:
     note: "the validate block of Concerns::BaseInclude, shared by Entry::Include and Header::Include"
     upstream:
       - path: lib/gitlab/ci/config/entry/concerns/base_include.rb
+  - go: internal/entry/input.go
+    note: "the check of BaseInput on options, shared by Header::Input and JobInput"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/base_input.rb
   - go: internal/entry/jsonschema.go
     note: "JsonSchemaValidator with detail_errors and hash_conversion; Oj's rails-mode dump is reproduced for the size limit, not byte for byte"
     upstream:

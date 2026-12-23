@@ -58,8 +58,8 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (15 of 15 cases pass; needs a valid and an invalid case) | slice 1 (exact text since slice 6) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (235 of 236 cases pass) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (132 of 134 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (255 of 256 cases pass) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (145 of 147 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Implemented | slice 4 |
@@ -70,14 +70,14 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (99 of 100 cases pass) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (103 of 104 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (70 of 77 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (76 of 83 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
@@ -260,6 +260,9 @@ These differences are deliberate. Each will have an entry in
 | Invalid UTF-8 content | GitLab raises an uncaught `ArgumentError` (a 500) | Internal-error diagnostic |
 | A message that holds a `!!binary` string that is not valid UTF-8, on which GitLab does not crash (`needs: [!!binary "//5B"]`, for example) | The CI Lint cannot write its answer as JSON and answers HTTP 500, unless the message is a warning after the 25th, which it leaves out. With `dry_run`, which simulates pipeline creation, it answers with the message and shows each invalid byte as the character of that number (`\xFF` as `ÿ`) | `lint` mode: not checked (`TOOL001`, exit 2). `pipeline` mode: the message, with the bytes as they are. No recorded case covers it, because recordings are JSON too: `TestMessageNotUTF8` in `internal/engine` holds what GitLab 19.7.0-ee answered |
 | `release` that is not a hash, or whose `released_at` or `ref` is not a string (a symbol included) | GitLab crashes: Ruby raises a `TypeError` or a `NoMethodError` that nothing rescues. Seen on GitLab 19.7.0-ee: the CI Lint answers HTTP 500, and with `dry_run`, which simulates pipeline creation, the catch-all error alone | `pipeline` mode: the catch-all error (`KEY018`). `lint` mode: not checked (`TOOL001`, exit 2) |
+| An include location, of any type but `component`, that holds a null byte | GitLab crashes: `File.basename` raises an `ArgumentError` that nothing rescues, before any file of the list is read | `pipeline` mode: the catch-all error (`INC029`). `lint` mode: not checked (`TOOL001`, exit 2) |
+| A null rule in an include's `rules`, or in `workflow:rules` | GitLab crashes: a `NoMethodError` that nothing rescues, even when a rule before it matches. For `workflow:rules` that is outside the code that gives the catch-all error, so there is no error message at all | `include:rules` in `pipeline` mode: the catch-all error (`INC030`); in `lint` mode: not checked (`TOOL001`, exit 2). `workflow:rules` in `simulate`: not checked |
+| Input `options` that are a decimal, a boolean or, in `spec:inputs`, a `!reference` | GitLab crashes when it counts them: a `NoMethodError` that nothing rescues | `pipeline` mode: the catch-all error (`INP017`, in a job `KEY019`). `lint` mode: not checked (`TOOL001`, exit 2) |
 | Non-ASCII `!!binary` path in `include:rules:exists` | GitLab crashes when the path names a variable with a non-ASCII value, or when a `**/*.<ext>` or `<dir>/` path is compared with a non-ASCII file name | `pipeline` mode: the catch-all error (`YAML011`) when the variable's own value is not ASCII. Not checked (`TOOL001`, exit 2) for the comparison, for a value that is not ASCII only through another variable, for a `regexp`, and for any path in `lint` mode |
 | Non-ASCII `!!binary` item in an array input | GitLab crashes when one message joins it with other non-ASCII text, such as another item that is not an option or the input's name; otherwise it is an ordinary value | As GitLab: in `pipeline` mode the catch-all error (`YAML011`) for the crash. Not checked (`TOOL001`, exit 2) when the crash is met in `lint` mode, or when an interpolation block inserts the item itself in a larger string |
 | Non-ASCII `!!binary` location of an include, with a masked variable whose value is not ASCII | GitLab masks the variables in the location of each message about the file, and crashes there. Only a raw variable can be masked with such a value | `pipeline` mode: the catch-all error (`YAML011`). `lint` mode: not checked (`TOOL001`, exit 2). A [context file](cli.md#context-file) refuses such a value, and so does the recorder, so no recorded case covers it: `TestMaskedBinaryLocation` in `internal/engine` holds what GitLab's code answered |

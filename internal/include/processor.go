@@ -238,7 +238,8 @@ func spanPtr(s prov.Span) *prov.Span {
 // {} ← each file in order ← values and deletes include. It returns values
 // unchanged when the list resolves to no file, include: included.
 func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
-	items := includeItems(values, prov.KeyPath("include"))
+	inc, _ := values.Get("include")
+	items := includeItems(inc, prov.KeyPath("include"))
 	if len(items) == 0 {
 		return values
 	}

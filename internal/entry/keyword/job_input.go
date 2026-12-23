@@ -6,15 +6,13 @@
 package keyword
 
 import (
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 const jobInputUpstream = "lib/gitlab/ci/config/entry/job_input.rb"
-
-// inputAllowedOptions is BaseInput::ALLOWED_OPTIONS_LIMIT.
-const inputAllowedOptions = 50
 
 // inputAttr reads an attribute BaseInput declares with prefix: :input.
 func inputAttr(name string) func(n *entry.Node) *tree.Node {
@@ -42,20 +40,7 @@ var JobInput = &entry.Def{
 		entry.Validates("input_regex", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("input_type", entry.AllowedValues(inputs.Types...)).AllowNil(),
 		entry.Validates("input_options", entry.Type(entry.ClassArray)).AllowNil(),
-		entry.Validate(func(v *entry.V) {
-			o := v.Attr("input_options")
-			if inputOptionsSize(o) > inputAllowedOptions {
-				v.Add("config", "cannot define more than 50 options")
-			}
-			if isKind(o, tree.KindSeq) {
-				for _, it := range o.ItemSlice() {
-					if isNil(it) {
-						v.Add("config", "options array cannot contain null values")
-						break
-					}
-				}
-			}
-		}),
+		entry.Validate(entry.InputOptionsChecks(diag.KEYInputOptionsCrash)),
 		entry.Validates("config", entry.Type(entry.ClassHash), entry.AllowedKeys("default", "description", "options", "regex", "type")),
 		entry.Validate(func(v *entry.V) {
 			if isKind(v.Config(), tree.KindMap) && isNil(v.Attr("default")) {
@@ -70,22 +55,6 @@ var JobInput = &entry.Def{
 		}
 		return merged(n, n.Config(), false, kv{"type", t})
 	},
-}
-
-// inputOptionsSize is `input_options&.size.to_i`.
-// shortcut: a Float or boolean `options` makes GitLab raise NoMethodError;
-// it is counted as 0 here, upgrade with a recorded case.
-func inputOptionsSize(o *tree.Node) int {
-	switch {
-	case isKind(o, tree.KindSeq), isKind(o, tree.KindMap):
-		return o.Len()
-	case isStr(o):
-		s, _ := o.Text()
-		return len([]rune(s))
-	case isKind(o, tree.KindInt):
-		return 8
-	}
-	return 0
 }
 
 // JobInputs is the ComposableHash a job declares for `inputs:`, with

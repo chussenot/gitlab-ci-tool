@@ -240,7 +240,8 @@ when 'record'
     warn format('%-9s %-6s %5d ms  %s', status, result['valid'] ? 'valid' : 'invalid', ms, path)
   rescue StandardError, NotImplementedError => e
     failed += 1
-    warn "error     #{path}: #{e.class}: #{e.message}"
+    frame = OracleRunner.frame(e)
+    warn "error     #{path}#{" (#{frame})" if frame}: #{e.class}: #{e.message}"
   end
   exit(failed.zero? ? 0 : 1)
 end

@@ -220,10 +220,10 @@ func truthy(n *tree.Node) bool {
 }
 
 // includeItems is `Array.wrap(values.fetch(:include, [])).compact`, each item
-// with its path (under base, the address of the include: value) and span.
-func includeItems(values *tree.Node, base prov.Path) []*location {
-	inc, ok := values.Get("include")
-	if !ok || inc.Kind() == tree.KindNull {
+// with its path (under base, the address of the include: value) and span. inc is
+// values[:include], nil for none.
+func includeItems(inc *tree.Node, base prov.Path) []*location {
+	if inc == nil || inc.Kind() == tree.KindNull {
 		return nil
 	}
 	if inc.Kind() != tree.KindSeq {
@@ -427,6 +427,10 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		}
 		if len(res.Errors) > 0 || len(res.Tools) > 0 {
 			continue
+		}
+		if slices.ContainsFunc(res.Value().ItemSlice(), rules.NullRule) {
+			p.crash(diag.INCNullRule, l, lvl, "NoMethodError", "a null rule in the `rules` of an include")
+			return nil
 		}
 		rctx := rules.Context{Facts: *p.opts.Facts, Variables: lvl.vars, Unset: p.noteUnset}
 		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
