@@ -108,7 +108,8 @@ module OracleDryRun
 
     def cached_tag_message(_tag) = ''
     def merge_base(*refs) = refs.map { |r| commit(r).id }.find { |sha| sha != OracleFake::SHA } || OracleFake::SHA
-    def diff_stats(left, _right) = Gitlab::Git::DiffStatsCollection.new(paths_since(left).map { |p| ChangedPath.new(p) })
+    # Bytes, as in OracleFake::Repository.
+    def diff_stats(left, _right) = Gitlab::Git::DiffStatsCollection.new(paths_since(left).map { |p| ChangedPath.new(p.b) })
 
     def find_changed_paths(trees, merge_commit_diff_mode: nil)
       trees.flat_map { |t| paths_since(t.left_tree_id) }.map { |p| ChangedPath.new(p) }
@@ -307,8 +308,8 @@ module OracleDryRun
     def merge_request_diff_for(*, **) = (Diff.new(1, diff_base_sha, diff_head_sha) unless project.context.changed_paths == [])
     def diff_base_sha = project.commit(target_branch).id
     def diff_head_sha = OracleFake::SHA
-    # merge_request_diff.modified_paths: the diff's files.
-    def modified_paths(**) = project.repository.diff_stats(diff_base_sha, diff_head_sha).paths
+    # merge_request_diff.modified_paths: the diff's files, which are text in the database.
+    def modified_paths(**) = project.repository.diff_stats(diff_base_sha, diff_head_sha).paths.map { |p| p.force_encoding('UTF-8') }
     def self.merge_request_ref?(ref) = ref&.start_with?('refs/merge-requests/') || false
     OracleBorrow.defs(self, 'app/models/merge_request.rb', :'self.draft?', :draft?, :predefined_variables,
       :source_project_variables, :changed_paths, :ref_path, :merge_ref_path, :truncate_mr_description)

@@ -168,9 +168,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Not implemented | slice 5 |
 | `expr` | `rules:if` expression language | Partial (167 of 177 cases pass) | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 42 cases pass) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 43 cases pass) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (1 of 9 cases pass) | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (5 of 12 cases pass) | slice 5 (subset) |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (5 of 13 cases pass) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
