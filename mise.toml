@@ -68,6 +68,10 @@ _.file = ".env"
 MKDOCS_MATERIAL = "mkdocs-material==9.8.3"
 # No cgo: a static binary that runs on any Linux, and the build CI releases.
 CGO_ENABLED = "0"
+# No directory in the build cache key, so git worktrees share entries instead of
+# keeping one copy each (a full disk, bead gct-gh8). Appended to the caller's
+# GOFLAGS; test failures and panics name files by module path.
+GOFLAGS = "{{ env.GOFLAGS | default(value='') | replace(from='-trimpath', to='') | trim }} -trimpath"
 
 [tasks.build]
 description = "Build the gitlab-ci-tool binary into dist/"
@@ -104,8 +108,11 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
-run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity, then the self-test of scripts/trim.sh"
+run = [
+  "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup",
+  "scripts/trim_test.sh",
+]
 
 [tasks."oracle-tier2-test"]
 description = "The oracle's Ruby unit tests: the tier-2 comparison, the case archive, the spec miner and the context of a dry_run case (no GitLab checkout; Ruby 3.3 or later with its bundled gems; not in `check`: Ruby is not a pinned tool)"
@@ -163,6 +170,10 @@ run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs build"
 [tasks."docs-serve"]
 description = "Serve the documentation site locally with live reload"
 run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs serve"
+
+[tasks.trim]
+description = "Print what would free disk (old Go build cache entries, finished git worktrees); mise run trim -- --apply does it"
+run = "scripts/trim.sh"
 
 [tasks."commits-check"]
 description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
