@@ -94,7 +94,7 @@ include: templates/base.yml
 | `stages` | exact | |
 | `jobs` | exact per job, order-sensitive | `YamlProcessor::Result#builds`: tier-1 only, richer than the Lint API. |
 | `includes` | exact | GitLab's include metadata projection (type, location, blob, raw, extra, context_project, context_sha). |
-| `pipeline` | exact, ordered | Mode `dry_run` only: the outcome, GitLab's messages, the created jobs with stage, `when`, `allow_failure` and `failure_reason`. |
+| `pipeline` | exact, ordered | Mode `dry_run` only: the outcome, GitLab's messages, the created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs` and `start_in`. |
 
 ### 2.3 Known differences
 

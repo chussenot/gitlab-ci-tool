@@ -362,15 +362,18 @@ A job's `created` is `true`, `false`, or `null` when undecided or when GitLab ca
 pipeline. `decision` is `null` when the job was not evaluated: `workflow:rules` leaves the
 pipeline out, or is undecided. A created job also has `when` and `allow_failure`, and, when
 set, `start_in`, each `{"value", "position"}` with a `null` position for a value GitLab gives;
-`needs` when the job has the keyword, and `dropped_needs`, the optional needs of jobs that are
+`needs` when GitLab orders the job by its needs or the job needs one of this pipeline (empty with
+`needs: []`, or when no other need is left; absent, the job waits for the stages before it), and
+`dropped_needs`, the optional needs of jobs that are
 not created (GitLab gives no error for them and still keeps their records; `needs` leaves
 them out), each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
 (`rules_parse_failure`) when GitLab creates it already failed.
 
 Only part of this is compared with GitLab. A recorded pipeline holds its outcome, its error,
-and for each created job the name, `stage`, `when`, `allow_failure` and `failure_reason`; the
-[compatibility cases](fixture-format.md) compare those. `start_in`, `needs`, `dropped_needs`,
-every position and every decision record come from reading GitLab's code and are checked by the
+and for each created job the name, `stage`, `when`, `allow_failure`, `failure_reason`, `start_in`
+and the needs GitLab keeps, which are `needs` and `dropped_needs` together; the
+[compatibility cases](fixture-format.md#comparison) compare those. Every position and every
+decision record come from reading GitLab's code and are checked by the
 tool's own tests only, as is what a matching rule does to a job's variables.
 
 A **decision** is:

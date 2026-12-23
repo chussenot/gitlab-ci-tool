@@ -164,11 +164,15 @@ For each created job, a need that is not optional and names a job not created SH
 - **THEN** the outcome is `config_error` with `b: one job can only need 50 others, but you have listed 51. See needs keyword documentation for more details` (fixture `simulate/needs-limit`)
 
 ### Requirement: A dropped need is listed apart
-For an optional need of a job that is not in the pipeline GitLab gives no error, and it still builds the need's record. The tool SHALL list such a need under `dropped_needs` and not under `needs`, so "dropped" SHALL NOT mean that GitLab has no record of it. A job that has the `needs` keyword SHALL have the member `needs`, empty when every need was dropped.
+For an optional need of a job that is not in the pipeline GitLab gives no error, and it still builds the need's record. The tool SHALL list such a need under `dropped_needs` and not under `needs`, so "dropped" SHALL NOT mean that GitLab has no record of it. A job that GitLab orders by its needs (`needs: []` included) SHALL have the member `needs`, empty when no other need is left.
 
 #### Scenario: The only need is dropped
 - **WHEN** `b` needs only `{job: a, optional: true}` and rules drop `a`
-- **THEN** `b` is created with `"needs": []`, and `dropped_needs` holds `a` (fixture `simulate/needs-optional`, for the created job: a recording holds no needs)
+- **THEN** `b` is created with `"needs": []`, and `dropped_needs` holds `a` (fixture `simulate/needs-optional`)
+
+#### Scenario: An empty list of needs
+- **WHEN** `b` has `needs: []` and `c` no `needs`
+- **THEN** `b` has `"needs": []`, and `c` has no member `needs` (fixture `simulate/needs-empty-or-none`)
 
 ### Requirement: The needs checked are the job's own
 The existence check and the limit SHALL read the job's `needs` keyword, not the `needs` of the matching rule, as GitLab does; the created job SHALL have the rule's `needs`.
