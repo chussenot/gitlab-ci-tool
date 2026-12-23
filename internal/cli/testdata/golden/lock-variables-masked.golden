@@ -11,6 +11,7 @@ Extended view
   .gitlab-ci.yml:3:5: error SRC007: remote https://example.com/ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/ci.yml)
   .gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
   .gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
@@ -76,6 +77,7 @@ Extended view
   .gitlab-ci.yml:2:5: warning TOOL001: remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
   .gitlab-ci.yml:4:5: warning TOOL001: project include {"project":"Grp/$TOKEN","file":"a.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
   .gitlab-ci.yml:6:5: warning TOOL001: component include {"component":"gitlab.com/grp/lib/$TOKEN@1.0.0"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - remote include {"remote":"https://example.com/$TOKEN/ci.yml"} uses the masked variable TOKEN: it is not resolved, as that would send the value over the network or write it to .gitlab-ci-tool.lock

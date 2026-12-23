@@ -18,8 +18,8 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 
 | Command | Effect |
 |---|---|
-| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
+| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)), `--format codequality` a Code Quality report ([below](#check---format-codequality)) |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|injected\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `--stage injected` prints the merged configuration with the [recorded injections](#recorded-injections) |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path the merged configuration does not hold is read as `JOB.ATTRIBUTE` of the builds GitLab creates (`build.when`, `"build 1/2".stage_idx`), when the configuration is valid. A path neither holds exits 3 and names the nearest one in the merged configuration |
 | `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults`. A name the merged configuration does not hold is looked up in the jobs `parallel` generates (`--job 'build: [gcp, x]'`, `--job 'test 2/5'`): the trace then shows the normalised job and starts with an `expanded` line naming the original job, the instance and, for a matrix, the row's position and the combination |
@@ -30,6 +30,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
 | `simulate [FILE] --context FILE` | Print the pipeline GitLab would create in the context: its outcome, the jobs it has, those it has not, and the rule that decided each ([below](#simulate)) |
 | `explain --why-not JOB --context FILE` | Print the whole decision that leaves a job out of that pipeline, or keeps it in ([below](#simulate)) |
+| `record-context` | In a job of a GitLab pipeline, print the context file of that pipeline ([below](#record-context)) |
 
 ## Flags
 
@@ -41,10 +42,11 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON, and `codequality`, a GitLab Code Quality report (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown. `simulate` and `explain --why-not` need it, with a `pipeline` |
+| `--injections FILE` | [Recorded server-side injections](#recorded-injections), applied after stage 5 |
 | `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 | `--debug-stages` | Print to standard error one line per stage that ran, `stage NAME  TIME ms  COUNT nodes`: its wall time and the number of values (collections and scalars, not keys) in the tree it left, `-` when it left none. `loaded` has the time of loading every document but counts the entry document, as `dump --stage loaded` prints it; `included` has the rest of the include stage; `logic` counts the build attributes of the jobs. `diff` starts each line with its side, `a:` or `b:`. The times differ from run to run; standard output and the exit code do not change |
@@ -58,6 +60,48 @@ The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
 [first tutorial](../tutorials/first-provenance.md), and of `simulate` in the
 [second](../tutorials/first-simulation.md).
+
+## Recorded injections
+
+A GitLab server can add content to a project's configuration that the repository does not
+hold: a required pipeline template, pipeline execution policies. The tool is offline and
+cannot know them. `--injections FILE` gives it what you recorded:
+
+```json
+{"schema": "gitlab-ci-tool/injections/v1",
+ "injections": [
+   {"kind": "required_template", "source": "Acme baseline", "merge": "under",
+    "content": "image: busybox\n"},
+   {"kind": "execution_policy", "source": "Acme security", "merge": "over",
+    "content": "scan:\n  script: [make scan]\n"}
+ ]}
+```
+
+**The tool applies what the file says; it does not check that GitLab would inject the same.**
+The combination logic is GitLab EE code, and no recording of it exists: the merge below is the
+tool's own rule.
+
+| Field | Value |
+|---|---|
+| `kind` | `required_template` or `execution_policy`; a label, both combine the same way |
+| `source` | Your name for where the content came from; `explain` shows it |
+| `merge` | `over`: the injected value wins a conflict; `under`: the project's value wins |
+| `content` | One YAML mapping. `include`, a `spec:` header, `extends` in a job and `!reference` are refused |
+
+All four fields are required, and unknown or repeated field names are refused. A wrong file
+is a usage error (exit 3) naming the field.
+
+Injections apply in file order after stage 5. Mappings merge key by key, the project's keys
+keeping their order and new keys coming after them; anything else, sequences included, is
+replaced by the winner. A changed `stages` list is wrapped in `.pre` and `.post` again. Each
+injected value has a `policy-inject` derivation without a position, and a replaced value an
+`override`. A mapping that only receives keys keeps its derivation. Policy jobs in
+`.pipeline-policy-pre` or `.pipeline-policy-post` are still refused (`LOG`), and the variable
+precedence and job renaming of policy pipelines are not modelled.
+
+The diagnostic `TOOL003` (info, no effect on the exit code) says what happened. Without a
+file, `check`, `simulate` and `dump --stage injected` say the injections were not applied;
+with one, every command that applied it says so.
 
 ## check --format gitlab
 
@@ -107,6 +151,31 @@ diagnostic's own message, which `--format gitlab` does not print, says that GitL
 In `lint` mode the CI Lint answers HTTP 500 and nothing else. When the tool knows that GitLab
 reaches the crash, the GitLab view holds no message, neither error nor warning; the extended
 view keeps them all, and `check` exits 2.
+
+## check --format codequality
+
+`check --format codequality` prints a GitLab Code Quality report: a JSON array with one
+entry for each diagnostic of the extended view (which holds the GitLab view's), `[]` when
+there is none. It has no envelope, writes nothing on standard error, runs in `pipeline`
+mode by default and exits as `check --format json` does. A usage error (exit 3) prints no
+report. To publish it from a job, see
+[Show diagnostics in merge requests](../how-to/report-code-quality.md).
+
+| Key | Value |
+|---|---|
+| `description` | The diagnostic's message |
+| `check_name` | The [diagnostic code](diagnostics.md) |
+| `fingerprint` | SHA-256 of the code, the file, the value's path and the message. It holds no line or column, so it survives lines added elsewhere. A repeat of all four also hashes its ordinal, because GitLab keeps one entry per fingerprint |
+| `severity` | `critical` for an error, `major` for an error the tool is not certain GitLab reports, `minor` for a warning (which includes what was not checked), `info` for a remark |
+| `location.path` | The file, relative to the repository root |
+| `location.lines.begin` | The line |
+
+GitLab requires a path, so no diagnostic of the configuration is left out; the one remark
+about the run, `TOOL003` when no `--injections` file was given, is not in the report. One with no position (some warnings of
+GitLab's, the lockfile's) takes the entry file and line 1. One whose position is in no file
+of the repository (an external include, the context file) takes the same, and its
+description starts with `<document>:<line>: `. Masked values are replaced as in every other
+output, before the fingerprint is computed.
 
 ## simulate
 
@@ -288,7 +357,8 @@ names are matched with their case, all in lower case: `Pipeline` is not a field.
 twice in one object, at any depth (`inputs` and `diffs` included), is a usage error too. A
 `null` inside a list of strings (`changed_paths`, `existing_files`, a list of `diffs`, `labels`)
 is a usage error too, naming the item (`changed_paths[0]`). The tool reads no environment
-variable but the token variable of `lock --allow-network`.
+variable but the token variable of `lock --allow-network` and, in
+[`record-context`](#record-context), which writes such a file, those of the CI job.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -399,7 +469,9 @@ it, the files under the root.
 
 ### variables
 
-An entry has a `key` and a `value`, and may have:
+An entry with a `key` and no other field says that the variable may be set and that its value is
+not known: what reads it, also when only its presence counts, is undecided, whatever a field or
+another entry says of that name. Any other entry has a `key` and a `value`, and may have:
 
 - `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
   `predefined` for a predefined name and `project` otherwise (but see the trigger API below).
@@ -465,6 +537,43 @@ characters of any kind but the space, tab and line breaks of ASCII (`MASK_AND_RA
 message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
+
+## record-context
+
+`record-context` runs in a job of a GitLab pipeline and prints on standard output the
+[context file](#context-file) of that pipeline, from the job's environment variables and its clone.
+It uses no network and no token. The job to add, and what to check before sharing the file, are in
+[Record a context file from a pipeline](../how-to/record-a-context-file.md).
+
+| Flag | Meaning |
+|---|---|
+| `-C DIR` | The job's clone, which `git` reads the changed paths from (default the current directory) |
+| `--value NAME` | Record the value of a variable that is otherwise recorded by name (repeatable) |
+| `--masked-value NAME` | The same, marked `masked`: no command prints the value, but the file holds it (repeatable). The value must be one GitLab masks |
+
+| In the job | In the file |
+|---|---|
+| A predefined variable GitLab has when it creates the pipeline | The field it stands for, or an entry with its value; the value `null` when the job does not have it |
+| `CI_JOB_*`, `CI_RUNNER_*` and the others GitLab or the runner adds to a job; `CI_PIPELINE_NAME` and `CI_PIPELINE_CREATED_AT` | Nothing: rules do not see them |
+| `CI_JOB_TOKEN`, `CI_JOB_JWT`, `CI_JOB_JWT_V1`, `CI_JOB_JWT_V2`, `CI_REGISTRY_PASSWORD`, `CI_REPOSITORY_URL`, `CI_DEPLOY_PASSWORD`, `CI_DEPENDENCY_PROXY_PASSWORD`, `CI_TRIGGER_SHORT_TOKEN`, `CI_RUNNER_SHORT_TOKEN`, `KUBE_TOKEN`, `KUBE_CA_PEM`, `KUBE_CA_PEM_FILE`, `KUBECONFIG` | Nothing, and `--value` refuses them |
+| Any other variable: the project's, the image's | An entry with only its `key`, unless a flag names it |
+| `GITLAB_USER_EMAIL` | Nothing, unless a flag names it. The user's ID, login and name are recorded |
+| The changes of the push or the merge request | `changed_paths`, when the clone has both commits; `null` for the first push of a branch |
+
+Standard error says, by name and never with a value, which variables were recorded without their value and what was left
+out for another reason: `changed_paths` when git cannot compare the two commits; a variable that is
+empty where GitLab may have none (`CI_PROJECT_DESCRIPTION`, `CI_PROJECT_CLASSIFICATION_LABEL`,
+`CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_DESCRIPTION`, `CI_MERGE_REQUEST_DIFF_BASE_SHA`); a variable whose
+value holds that of a credential above; and a commit message, title, description or similar text
+that holds the value of a variable recorded by name. Values under 8 characters are not looked for. `diffs`,
+`inputs` and `existing_files` are never recorded, nor are variables with an environment scope, which the job
+does not have; a last line always recalls the inputs and those variables.
+
+The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an
+`environment`, for a pipeline of a source that is not [simulated](#pipeline), when a branch, a tag or a
+path holds the value of a credential, and when a flag names a variable that is not set, is a job's own, a
+credential, a file variable or cannot be masked, or whose value holds that of a credential or of a
+variable recorded by name.
 
 ## lock
 

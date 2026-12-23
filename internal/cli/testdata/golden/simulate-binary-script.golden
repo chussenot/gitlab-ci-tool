@@ -8,3 +8,4 @@ undecided
   j: no rules, only or except
 --- stderr ---
 binary-script.yml:2:11: warning TOOL001: the `script` of the job j holds a string that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it creates the job: the pipeline is not simulated
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

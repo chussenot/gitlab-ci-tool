@@ -1,0 +1,6 @@
+deploy:
+  script: make deploy
+  rules:
+    - if: $DEPLOY
+test:
+  script: make test

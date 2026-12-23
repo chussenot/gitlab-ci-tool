@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:3:9: error KEY006: jobs:a when should be one of: on_success, on_failure, always, manual, delayed
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

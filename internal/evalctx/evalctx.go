@@ -7,8 +7,9 @@
 // that GitLab consults while composing a configuration. It is layer L0.
 //
 // The facts come from the `--context` file (Parse), never from the
-// environment: the variables, the pipeline inputs, the project, the simulated
-// pipeline and its diffs. A fact is given, absent or unknown (Fact); Variable
+// environment (Record writes such a file from that of a CI job): the
+// variables, the pipeline inputs, the project, the simulated pipeline and its
+// diffs. A fact is given, absent or unknown (Fact); Variable
 // and IncludeVariables answer for what include locations and include:rules
 // read (GitLab's config_variables).
 package evalctx
@@ -20,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -123,6 +125,8 @@ type Context struct {
 	VariablesError string
 	// nulls are the names an entry says are not set.
 	nulls map[string]bool
+	// unknown are the names an entry gives without a value (NotGiven).
+	unknown []string
 	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
 	fqdnGiven bool
 }
@@ -218,7 +222,7 @@ func Parse(data []byte) (Context, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Context{}, errors.New("more than one JSON value")
 	}
-	if err := checkNames(data); err != nil {
+	if err := CheckNames(data); err != nil {
 		return Context{}, err
 	}
 	if f.Schema == nil || *f.Schema != Schema {
@@ -301,11 +305,11 @@ func inputsOffset(data []byte) int {
 	return at
 }
 
-// checkNames refuses a field name given twice in one object, at any depth
+// CheckNames refuses a field name given twice in one object, at any depth
 // (encoding/json merges the two, the recorder's JSON.parse keeps the last), and
 // a field name that is not written as defined: encoding/json, which has already
 // refused the unknown ones, matches a name whatever its case.
-func checkNames(data []byte) error {
+func CheckNames(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber() // a number no float64 holds is still a token
 	// defined: the names of the value are the file's own, not a ref or an input.
@@ -486,8 +490,12 @@ func (c *Context) parseDiffs(f file) error {
 // the variable is not set.
 func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 	var value *string
+	if v.Key != nil && reflect.DeepEqual(v, fileVariable{Key: v.Key}) {
+		c.unknown = append(c.unknown, *v.Key)
+		return "", nil
+	}
 	if v.Key == nil || len(v.Value) == 0 || json.Unmarshal(v.Value, &value) != nil {
-		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value (or only a key: the value is then not known)", i)
 	}
 	key := *v.Key
 	at := fmt.Sprintf("field \"variables[%d]\": %s", i, key)

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -134,5 +135,28 @@ func TestInheritedGitEnvIgnored(t *testing.T) {
 	}
 	if f, err := source.Local(ctx, r, "a.yml"); err != nil || string(f.Bytes) != "committed\n" {
 		t.Errorf("a.yml: %+v, %v; want the bytes of the repository at dir", f, err)
+	}
+}
+
+// A renamed file is two paths, a path is not quoted, equal trees give an empty
+// list, and a commit the repository lacks is an error, not an empty diff.
+func TestChangedPaths(t *testing.T) {
+	dir := repo(t)
+	head := func() string { return strings.TrimSpace(gitIn(t, dir, "rev-parse", "HEAD")) }
+	from := head()
+	gitIn(t, dir, "mv", "ci/b.yml", "ci/é c.yml")
+	gitIn(t, dir, "commit", "-q", "-m", "rename")
+	to := head()
+	ctx := context.Background()
+	if got, err := ChangedPaths(ctx, filepath.Join(dir, "ci"), from, to); err != nil || !slices.Equal(got, []string{"ci/b.yml", "ci/é c.yml"}) {
+		t.Errorf("%q, %v", got, err)
+	}
+	if got, err := ChangedPaths(ctx, dir, to, to); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("no change: %q, %v", got, err)
+	}
+	for _, sha := range []string{strings.Repeat("ab", 20), "HEAD", "--output=x", ""} {
+		if got, err := ChangedPaths(ctx, dir, sha, to); err == nil {
+			t.Errorf("%q: %q", sha, got)
+		}
 	}
 }

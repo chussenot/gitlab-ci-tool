@@ -40,7 +40,7 @@ func TestParse(t *testing.T) {
 		t.Errorf("null changed paths: %#v, %v", c.ChangedPaths, err)
 	}
 	for _, bad := range []string{`{"schema": "gitlab-ci-tool/context/v1", "variabels": []}`, `{"schema": "v2"}`, `{}`, `[`,
-		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A"}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "origin": "project"}]}`,
 		// Ci::Maskable::REGEX: 8 characters at least, of its alphabet.
 		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "1234567", "masked": true}]}`,
 		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "12345678 ", "masked": true}]}`,

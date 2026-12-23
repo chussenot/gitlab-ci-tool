@@ -5,3 +5,4 @@ context:  main.json: push, branch main
 --- stderr ---
 invalid-unchecked.yml:3:23: error KEY015: retry config has to be either an integer or a hash
 invalid-unchecked.yml:2:55: warning TOOL001: jobs:a:secrets:DB:gitlab_secrets_manager: keyword `gitlab_secrets_manager` is not checked (unsupported feature keyword.secrets): the analysis is incomplete from here
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

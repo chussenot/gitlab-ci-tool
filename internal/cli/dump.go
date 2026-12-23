@@ -10,7 +10,7 @@ import (
 )
 
 // dumpStages are the stages dump can print in this slice, in order.
-var dumpStages = []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageComposed, prov.StageNormalized}
+var dumpStages = []prov.Stage{prov.StageLoaded, prov.StageIncluded, prov.StageExtended, prov.StageReferenced, prov.StageMerged, prov.StageInjected, prov.StageComposed, prov.StageNormalized}
 
 func runDump(inv *invocation) (int, error) {
 	fs := newFlagSet("dump")
@@ -40,6 +40,7 @@ func runDump(inv *invocation) (int, error) {
 	if stage == prov.StageMerged {
 		stop = prov.StageComposed
 	}
+	c.stage = stage
 	s, err := c.run(inv, pos, stop)
 	if err != nil {
 		return 0, err

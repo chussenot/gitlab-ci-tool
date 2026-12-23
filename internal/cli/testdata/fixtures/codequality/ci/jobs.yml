@@ -1,0 +1,11 @@
+warns:
+  script: make
+  rules:
+    - when: always
+unchecked:
+  script: make
+  rules:
+    - if: /a/ == "a"
+broken:
+  stage: nope
+  script: make

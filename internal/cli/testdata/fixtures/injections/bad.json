@@ -1,0 +1,4 @@
+{
+  "schema": "gitlab-ci-tool/injections/v1",
+  "injections": [{"kind": "execution_policy", "source": "x", "merge": "replace", "content": "a: {script: b}"}]
+}

@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:4:13: warning RUL007: the context does not give CI_COMMIT_MESSAGE, which this include reads: it is neither kept nor dropped; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - the context does not give CI_COMMIT_MESSAGE, which this include reads: it is neither kept nor dropped; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it

@@ -10,3 +10,4 @@ created
   test
     b: when on_success, no rules, only or except
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

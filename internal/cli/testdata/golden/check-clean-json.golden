@@ -10,6 +10,19 @@ exit: 0
     "gitlab_view": [],
     "not_checked": []
   },
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    }
+  ]
 }
 --- stderr ---

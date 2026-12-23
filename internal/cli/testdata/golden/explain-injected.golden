@@ -1,0 +1,8 @@
+exit: 0
+--- stdout ---
+build.tags[0] = "hardened"
+  policy-inject    execution_policy: Acme security
+derivation
+  injected policy-inject {injection execution_policy: Acme security}
+--- stderr ---
+-: info TOOL003: server-side injections of --injections injections.json were applied as the file says; the tool does not check that GitLab would inject the same

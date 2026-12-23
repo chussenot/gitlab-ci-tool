@@ -1,0 +1,16 @@
+exit: 0
+--- stdout ---
+---
+stages:
+- ".pre"
+- build
+- ".post"
+image: alpine
+build:
+  stage: build
+  script:
+  - make
+  tags:
+  - docker
+--- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

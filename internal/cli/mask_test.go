@@ -99,7 +99,7 @@ func writeMaskedFacts(t *testing.T, dir string, raw bool, fields map[string]any,
 func everyCommand(t *testing.T, dir string, rt http.RoundTripper, extra ...[]string) map[string]result {
 	t.Helper()
 	steps := [][]string{
-		{"check"}, {"check", "--format", "json"}, {"check", "--format", "gitlab"},
+		{"check"}, {"check", "--format", "json"}, {"check", "--format", "gitlab"}, {"check", "--format", "codequality"},
 		{"includes"}, {"includes", "--format", "json"}, {"includes", "--format", "dot"},
 		{"dump", "--format", "json"}, {"dump", "--provenance"},
 		{"explain", "job.script"}, {"explain", "inc.script"}, {"trace", "--job", "inc"},

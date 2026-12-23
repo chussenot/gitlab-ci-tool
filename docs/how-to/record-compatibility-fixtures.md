@@ -278,6 +278,7 @@ from the oracle's output, not from `ee/` text.
 ```sh
 tools/oracle/oracle run testdata/compat/include/local-missing-file.txtar   # print the JSON
 tools/oracle/oracle record testdata/compat                                  # write expected/ files
+tools/oracle/oracle job-env testdata/compat > internal/compat/testdata/job-env.json   # after a change to a dry_run case
 ```
 
 `record` runs once per Ruby of the pin, the default first: the oracle starts itself again

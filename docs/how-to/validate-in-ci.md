@@ -72,6 +72,9 @@ You cannot make the tool check it without changing the configuration. Decide per
 - To treat it as a failure, gate on exit 0 alone. A configuration that uses the feature then
   never passes, until it is implemented.
 
+To see the diagnostics on the merge request itself, publish them as a
+[Code Quality report](report-code-quality.md).
+
 ## Read the answer in a script
 
 `check --format gitlab` prints one line in the shape of GitLab's CI Lint API answer

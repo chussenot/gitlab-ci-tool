@@ -217,6 +217,18 @@ exit: 1
       "path": "u",
       "span": {"doc": "needs-undecided.yml", "start": {"line": 5, "col": 55, "offset": 194}, "end": {"line": 5, "col": 87, "offset": 226}},
       "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

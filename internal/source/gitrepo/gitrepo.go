@@ -89,12 +89,35 @@ func Open(ctx context.Context, dir, rev string) (*Repo, error) {
 	return r, nil
 }
 
+// ChangedPaths are the paths that differ between two commits, given by their
+// full SHAs, of the repository holding dir, from its root and in byte order; a
+// renamed file is two paths, as GitLab's find_changed_paths gives it. A commit
+// that the repository does not have, as in a shallow clone, is an error.
+func ChangedPaths(ctx context.Context, dir, from, to string) ([]string, error) {
+	for _, sha := range []string{from, to} {
+		if strings.Trim(sha, "0123456789abcdef") != "" || len(sha) < 40 {
+			return nil, &RevisionError{Rev: sha, Msg: "not a full SHA"}
+		}
+	}
+	out, err := git(ctx, dir, "diff-tree", "-r", "-z", "--name-only", "--no-renames", "--no-ext-diff", from, to)
+	if err != nil {
+		return nil, err
+	}
+	paths := []string{}
+	for p := range strings.SplitSeq(strings.TrimSuffix(string(out), "\x00"), "\x00") {
+		if p != "" {
+			paths = append(paths, p)
+		}
+	}
+	return paths, nil
+}
+
 // git runs git in dir and returns its standard output. It reads the
 // repository at dir and nothing else, offline: every inherited GIT_*
 // variable (GIT_DIR, GIT_OBJECT_DIRECTORY, GIT_CONFIG_*, ...) is dropped, no
 // transport is allowed, so an object a partial clone lacks is an error, not
 // a fetch, and no terminal prompt is shown. The commands used (rev-parse,
-// ls-tree, cat-file blob) read no index and run no hook, pager, textconv or
+// ls-tree, cat-file blob, diff-tree) read no index and run no hook, pager, textconv or
 // external diff; core.fsmonitor is turned off all the same.
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "-c", "core.fsmonitor=false"}, args...)...)

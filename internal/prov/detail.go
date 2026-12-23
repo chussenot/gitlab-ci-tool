@@ -261,8 +261,8 @@ type MatrixExpandDetail struct {
 
 // PolicyInjectDetail is the Detail of OpPolicyInject.
 type PolicyInjectDetail struct {
-	// Fixture is the identifier of the recorded GitLab result the value
-	// came from.
+	// Fixture names the record the value came from: for a recorded injection,
+	// "<kind>: <source>".
 	Fixture string
 }
 
@@ -428,4 +428,4 @@ func (d MatrixExpandDetail) String() string {
 }
 
 // String summarises the detail: `fixture <id>`.
-func (d PolicyInjectDetail) String() string { return "fixture " + d.Fixture }
+func (d PolicyInjectDetail) String() string { return "injection " + d.Fixture }

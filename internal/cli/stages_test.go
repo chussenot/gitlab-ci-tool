@@ -30,6 +30,8 @@ func TestDebugStages(t *testing.T) {
 		{"dump loaded", "threefile", []string{"dump", "--stage", "loaded"}, all[:1]},
 		{"dump included", "threefile", []string{"dump", "--stage", "included"}, all[:2]},
 		{"diff", "threefile", []string{"diff", ".gitlab-ci.yml", ".gitlab-ci.yml"}, append(sides("a"), sides("b")...)},
+		{"injected", "injections", []string{"dump", "--stage", "injected", "--injections", "injections.json"},
+			[]string{"loaded 10", "included 10", "extended 10", "referenced 10", "merged 12", "injected 19"}},
 		{"invalid", "entry-error", []string{"check"}, nil},
 		{"simulate", "context-simulate", []string{"simulate", "--context", "trigger-given.json", "-f", "payload.yml"}, nil},
 		{"entry not loaded", "threefile", []string{"check", "nope.yml"}, []string{}},

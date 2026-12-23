@@ -207,6 +207,7 @@ class OracleContext
   end
 
   def read_variable(at, entry)
+    refuse(at, "#{entry['key']}: its value is not given, and a recording needs it") if entry.keys == ['key']
     refuse(at, 'want a string key and value') unless entry['key'] && entry.key?('value')
     key, value, origin = entry.values_at('key', 'value', 'origin')
     no = ->(why) { refuse(at, "#{key}: #{why}") }

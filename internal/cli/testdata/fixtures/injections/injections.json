@@ -1,0 +1,9 @@
+{
+  "schema": "gitlab-ci-tool/injections/v1",
+  "injections": [
+    {"kind": "required_template", "source": "Acme baseline", "merge": "under",
+     "content": "image: busybox\nvariables:\n  SCAN: \"1\"\n"},
+    {"kind": "execution_policy", "source": "Acme security", "merge": "over",
+     "content": "stages: [build, scan]\nbuild:\n  tags: [hardened]\nscan:\n  stage: scan\n  script: [scan]\n"}
+  ]
+}

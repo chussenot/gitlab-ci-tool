@@ -8,3 +8,4 @@ undecided
   a: rules[0] at reached.yml:4:11: if: $CI_COMMIT_MESSAGE =~ /x/ is undecided (CI_COMMIT_MESSAGE is not given)
 --- stderr ---
 reached.yml:4:11: warning RUL007: the context does not give CI_COMMIT_MESSAGE, read by rules[0] of the job a: undecided; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

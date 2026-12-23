@@ -22,3 +22,4 @@ needs-undecided.yml:4:35: error RUL002: 'a' job needs 'gone' job, but 'gone' doe
   needs-undecided.yml:2:38: the job gone is left out: rules[0]
 needs-undecided.yml:5:35: error RUL002: 'u' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
   needs-undecided.yml:2:38: the job gone is left out: rules[0]
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -46,7 +46,7 @@ func TestExitCodes(t *testing.T) {
 		{"two entries is 3", "threefile", []string{"check", "a.yml", "b.yml"}, 3},
 		{"entry given twice is 3", "threefile", []string{"check", "-f", "a.yml", "b.yml"}, 3},
 		{"version with an argument is 3", "threefile", []string{"version", "x"}, 3},
-		{"later stage is 3", "threefile", []string{"dump", "--stage", "injected"}, 3},
+		{"later stage is 3", "threefile", []string{"dump", "--stage", "logic"}, 3},
 		{"-C to a missing directory is 3", "threefile", []string{"check", "-C", "no/such/dir"}, 3},
 		{"entry outside the root is 3", "threefile", []string{"check", "../x.yml"}, 3},
 		{"diff of two valid sides is 0, even when they differ", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml"}, 0},

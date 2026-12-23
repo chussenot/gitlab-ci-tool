@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --injections bad.json: field "injections[0].merge": want over or under
+Run 'gitlab-ci-tool help' for the usage.

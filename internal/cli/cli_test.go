@@ -55,6 +55,13 @@ type goldenCase struct {
 }
 
 var goldenCases = []goldenCase{
+	// recorded injections (stage 5b)
+	{"dump-injected", "injections", []string{"dump", "--stage", "injected", "--injections", "injections.json"}, 0},
+	{"dump-injected-provenance", "injections", []string{"dump", "--stage", "injected", "--provenance", "--injections", "injections.json"}, 0},
+	{"dump-injected-no-file", "injections", []string{"dump", "--stage", "injected"}, 0},
+	{"explain-injected", "injections", []string{"explain", "build.tags[0]", "--injections", "injections.json"}, 0},
+	{"check-injected", "injections", []string{"check", "--injections", "injections.json"}, 0},
+	{"check-injections-bad", "injections", []string{"check", "--injections", "bad.json"}, 3},
 	// dump
 	{"dump-merged", "threefile", []string{"dump"}, 0},
 	{"dump-merged-json", "threefile", []string{"dump", "--format", "json"}, 0},
@@ -173,6 +180,8 @@ var goldenCases = []goldenCase{
 	// check
 	{"check-clean", "threefile", []string{"check"}, 0},
 	{"check-clean-json", "threefile", []string{"check", "--format", "json"}, 0},
+	{"check-codequality", "codequality", []string{"check", "--format", "codequality"}, 2},
+	{"check-codequality-clean", "threefile", []string{"check", "--format", "codequality"}, 0},
 	{"check-entry-error", "entry-error", []string{"check"}, 1},
 	{"check-entry-error-json", "entry-error", []string{"check", "--format", "json"}, 1},
 	{"check-logical-error", "logical-error", []string{"check"}, 1},
@@ -249,6 +258,7 @@ var goldenCases = []goldenCase{
 	{"simulate-workflow-raises", "../simulate", []string{"simulate", "--context", "gone.json", "workflow-raises.yml"}, 0},
 	{"simulate-refused-variables", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml"}, 1},
 	{"simulate-refused-variables-json", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml", "--format", "json"}, 1},
+	{"simulate-undecided-key-alone", "../simulate", []string{"simulate", "--context", "key-alone.json", "key-alone.yml"}, 2},
 	{"simulate-undecided-labels", "../simulate", []string{"simulate", "--context", "mr.json", "labels.yml"}, 2},
 	{"simulate-undecided-label-order", "../simulate", []string{"simulate", "--context", "mr-labels.json", "labels.yml"}, 2},
 	{"simulate-branch", "../simulate", []string{"simulate", "--context", "main.json", "branch.yml"}, 0},

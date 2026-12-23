@@ -4,7 +4,7 @@
 // tree plus diagnostics, and Run chains them.
 //
 // It is layer L3: it imports the stage packages (include, extends, reference,
-// edgestages, entry and its keywords, normalize, logic), yamlx for stage 1,
+// edgestages, inject, entry and its keywords, normalize, logic), yamlx for stage 1,
 // and lower layers.
 //
 // # Stage order
@@ -18,6 +18,9 @@
 //  3. Config::Extendable (extends);
 //  4. Config::Yaml::Tags::Resolver (!reference);
 //  5. Config::Stages#inject_edge_stages! (.pre / .post).
+//
+// With recorded injections, inject.Apply (stage 5b) then adds the server-side
+// content to the merged tree.
 //
 // then builds Entry::Root (stage 6, entry.Run with keyword.Root), and
 // YamlProcessor, once Config is valid, runs Config::Normalizer (stage 7,

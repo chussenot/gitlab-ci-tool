@@ -40,7 +40,7 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **THEN** the tool says the flag is unknown to `check` and exits 3
 
 ### Requirement: dump prints the tree after a composition stage
-`dump --stage loaded|included|extended|referenced|merged|composed|normalized` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. `merged` SHALL equal GitLab's `merged_yaml`, key order included. `normalized` SHALL print the jobs after `parallel` expansion. `injected` SHALL be a usage error until edge stages are implemented.
+`dump --stage loaded|included|extended|referenced|merged|injected|composed|normalized` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. Without `--injections`, `merged` SHALL equal GitLab's `merged_yaml`, key order included. `injected` SHALL print the merged configuration with the recorded injections. `normalized` SHALL print the jobs after `parallel` expansion.
 
 #### Scenario: Merged snapshot
 - **WHEN** `dump --stage merged` runs on a configuration GitLab loads
@@ -54,8 +54,12 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **WHEN** `dump --stage extended` runs on a configuration with a `!reference`
 - **THEN** the reference tag is still present in the output
 
+#### Scenario: Injected snapshot
+- **WHEN** `dump --stage injected --injections FILE` runs
+- **THEN** the output holds the injected values (golden `dump-injected`)
+
 #### Scenario: Later stage requested
-- **WHEN** `dump --stage injected` runs
+- **WHEN** `dump --stage logic` runs
 - **THEN** the tool says the stage is not implemented and exits 3
 
 ### Requirement: dump --provenance annotates every value
@@ -215,3 +219,21 @@ An edge dropped by `include:rules` SHALL appear as skipped with the rule that dr
 #### Scenario: No context
 - **WHEN** `explain --why-not deploy` runs without `--context`
 - **THEN** the tool says that a context with `pipeline` is needed and exits 3
+
+### Requirement: check emits a Code Quality report
+`check --format codequality` SHALL print a JSON array, one entry per diagnostic, with `description`, `check_name` (the code), `fingerprint`, `severity` and `location` (`path`, `lines.begin`). Errors are `critical` (`major` if uncertain), warnings `minor`, infos `info`. It SHALL exit as `check --format json` does and print no masked value.
+
+#### Scenario: Error, warning and unchecked feature
+- **WHEN** the configuration has one of each
+- **THEN** the report holds an entry for each and two runs give identical bytes
+
+#### Scenario: No diagnostic
+- **WHEN** `check --format codequality` runs on a clean configuration
+- **THEN** it prints `[]` and exits 0
+
+### Requirement: A Code Quality entry names a file of the repository
+An entry whose diagnostic has no position, or one outside the repository's files, SHALL take the root configuration file and line 1; an outside position SHALL start the description. The fingerprint SHALL NOT depend on line or column, and SHALL differ between entries.
+
+#### Scenario: Unrelated line added
+- **WHEN** a line unrelated to a diagnostic is added above it
+- **THEN** its `lines.begin` changes and its fingerprint does not

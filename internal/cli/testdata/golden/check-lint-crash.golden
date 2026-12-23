@@ -8,6 +8,7 @@ Extended view
 -------------
   .gitlab-ci.yml:1:27: error TOOL001: the error of é.yml joins this location and a non-ASCII !!binary string: GitLab itself crashes here (Encoding::CompatibilityError): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500
   .gitlab-ci.yml:1:11: error SRC001: b.yml: source: local "b.yml": not found (include chain: .gitlab-ci.yml → b.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - the error of é.yml joins this location and a non-ASCII !!binary string: GitLab itself crashes here (Encoding::CompatibilityError): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500

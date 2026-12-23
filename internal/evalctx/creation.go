@@ -67,20 +67,24 @@ func variablesError(keys []string) string {
 // list: the sparse checkout has no app/services).
 var generated = []string{"TRIGGER_PAYLOAD", "TRIGGER_REQUEST_BODY"}
 
+// sourcesOfTriggerAPI are the sources of the pipelines it creates: pipeline is
+// that of a request with a job token.
+var sourcesOfTriggerAPI = []string{"trigger", "pipeline"}
+
 // maybeGenerated reports whether name is one the trigger API adds, in a
 // pipeline it can have created: source trigger, or pipeline (a job token; the
 // other pipelines of that source come from a trigger job).
 func (c Context) maybeGenerated(name string) bool {
-	return c.Pipeline != nil && (c.Pipeline.Source == "trigger" || c.Pipeline.Source == "pipeline") && slices.Contains(generated, name)
+	return c.Pipeline != nil && slices.Contains(sourcesOfTriggerAPI, c.Pipeline.Source) && slices.Contains(generated, name)
 }
 
-// NotGiven are the pipeline variables GitLab may have added to the pipeline
-// that no entry gives or says are not set: their values come from a request
-// the context does not hold.
+// NotGiven are the variables that may be set and whose values the context does
+// not hold: those of an entry with only a key, and the pipeline variables
+// GitLab may have added from a request, that no entry gives or says are not set.
 func (c Context) NotGiven() []string {
-	var out []string
+	out := slices.Clone(c.unknown)
 	for _, name := range generated {
-		if c.maybeGenerated(name) && !c.nulls[name] &&
+		if c.maybeGenerated(name) && !c.nulls[name] && !slices.Contains(out, name) &&
 			!slices.ContainsFunc(c.Variables, func(v Variable) bool { return v.Name == name && v.Origin == "pipeline" }) {
 			out = append(out, name)
 		}
