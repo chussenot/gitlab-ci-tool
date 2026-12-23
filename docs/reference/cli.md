@@ -601,6 +601,10 @@ that holds the value of a variable recorded by name. Values under 8 characters a
 and `existing_files` are never recorded. Nor are `inputs`, variables with an environment scope, which the job
 does not have, and variables named like those of a job: the file says so in [`not_known`](#not_known), and standard error says how to complete it.
 
+A recorded context can still be wrong, and taken for certain, when a branch, a tag or the config path holds `$NAME`, or
+when the project has a variable named `CI_PIPELINE_IID`:
+[what to do](../how-to/record-a-context-file.md#when-a-recorded-context-can-be-wrong).
+
 The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an
 `environment`, for a pipeline of a source that is not [simulated](#pipeline), when a branch, a tag or a
 path holds the value of a credential, and when a flag names a variable that is not set, is a job's own, a
