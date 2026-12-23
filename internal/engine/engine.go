@@ -240,7 +240,9 @@ func (r *run) stages() {
 	var ctxFile *source.Document // the context file, when it gives inputs
 	loader := include.ArgsLoaderFunc(func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
 		if ctxFile != nil { // doc is the root: its includes come after
-			res.Registry.Register(*ctxFile)
+			if id := res.Registry.Register(*ctxFile).ID; id != contextDoc {
+				panic(fmt.Sprintf("engine: the context file is document %d, its inputs are positioned in %d", id, contextDoc))
+			}
 			ctxFile = nil
 		}
 		n, ds := interp.Load(doc, args, r.prof)
