@@ -160,8 +160,8 @@ After composition, needs of a type the job does not allow (`job` and `cross_depe
 - **THEN** the message is `jobs:a:rules:rule if invalid expression syntax`
 
 #### Scenario: Regexp clause not checked
-- **WHEN** a rule of job `a` has a `regexp` in `changes` or in `exists`
-- **THEN** a `TOOL` diagnostic names the `regexp`, and the result is incomplete
+- **WHEN** a rule of job `a` has, in `changes` or in `exists`, a `regexp` with a construct outside the subset of the `job-rules` spec
+- **THEN** a `TOOL` diagnostic names the `regexp` and the construct, and the result is incomplete
 
 #### Scenario: Rules remove the implicit only
 - **WHEN** job `a` has a `rules` key, even `rules: null`

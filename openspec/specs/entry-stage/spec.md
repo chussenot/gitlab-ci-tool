@@ -120,7 +120,7 @@ In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the 
 - **THEN** `errors` does not hold `jobs config should contain at least one visible job`, `uncertain_errors` holds it, `not_checked` names the include, and the tool exits 2
 
 #### Scenario: Certain error next to a skipped check
-- **WHEN** one job has `when: bogus` and another has `rules: [{changes: {regexp: x}}]`
+- **WHEN** one job has `when: bogus` and another has `rules: [{changes: {regexp: '(?!x)'}}]`
 - **THEN** `errors` holds the `when` error, `uncertain_errors` is absent, and the tool exits 1
 
 ### Requirement: The CI Lint format prints the jobs key
@@ -135,7 +135,7 @@ In `check --format gitlab`, `errors` SHALL hold only the GitLab-view errors the 
 - **THEN** `jobs` is `[]` and the tool exits 1
 
 #### Scenario: Incomplete analysis
-- **WHEN** a job has `rules: [{changes: {regexp: x}}]` and no error is found
+- **WHEN** a job has `rules: [{changes: {regexp: '(?!x)'}}]` and no error is found
 - **THEN** the answer has `not_checked` and no `jobs` key, and the tool exits 2
 
 #### Scenario: Recorded cases
