@@ -130,6 +130,27 @@ func TestJobRules(t *testing.T) {
 	}
 }
 
+// TestJobRegexp: a regexp the tool does not read as GitLab does is not decided,
+// and one GitLab refuses once expanded fails the job.
+func TestJobRegexp(t *testing.T) {
+	ctx := rules.Context{
+		Variables: vars.Collection{{Key: "MANY", Value: "[{1001}]"}},
+		Facts:     evalctx.Context{Diffs: map[string]evalctx.Fact[[]string]{"main": evalctx.Value([]string{"src/a.rb", "\u00e9t\u00e9/a"})}},
+		Files:     func() ([]string, error) { return []string{"yml"}, nil },
+	}
+	for _, tt := range []struct{ rule, outcome, err string }{
+		{`{exists: {regexp: '^y{001}ml$'}}`, "undecided", "rules:exists:regexp with the repeat `{001}` (offset 2) is not evaluated"},
+		{`{changes: {regexp: '^.t./', compare_to: main}}`, "undecided",
+			"rules:changes:regexp with compare_to on a path that is not ASCII (GitLab matches its bytes) is not evaluated"},
+		{`{exists: {regexp: '^$MANY'}}`, "failed", "rules:exists:regexp is invalid: repeats 1001 times, over the 1000 limit: /^[{1001}]/"},
+	} {
+		r := rules.Job(node(t, `{when: on_success, rules: [`+tt.rule+`]}`), ctx)
+		if r.Decision.Outcome != tt.outcome || r.Err == nil || r.Err.Error() != tt.err {
+			t.Errorf("%s: %s, %v; want %s, %s", tt.rule, r.Decision.Outcome, r.Err, tt.outcome, tt.err)
+		}
+	}
+}
+
 // TestComparisons: the trace of an if lists what it compared, so that a
 // compound expression says which half was false (ADR-0015). What || skips is
 // not there, and a pattern read from a variable is the string that was read.

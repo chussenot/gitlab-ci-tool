@@ -131,11 +131,12 @@ func TestUndecided(t *testing.T) {
 	ctx := rules.Context{
 		Variables: vars.Collection{
 			{Key: "A", Value: "1"}, {Key: "INM", Value: "x/$M"}, {Key: "P", Need: "pipeline.ref_protected"},
-			{Key: "LONG", Value: strings.Repeat("a", 250)},
+			{Key: "LONG", Value: strings.Repeat("a", 250)}, {Key: "MANY", Value: "[{1001}]"},
 		},
 		Undetermined: func(name string) bool { return name == "M" },
 		Facts: evalctx.Context{Diffs: map[string]evalctx.Fact[[]string]{
 			"1": evalctx.Value([]string{"x"}), "gone": evalctx.None[[]string](),
+			"accents": evalctx.Value([]string{"src/a.rb", "été/à.md"}),
 		}},
 		Files: func() ([]string, error) { return []string{"x"}, nil },
 	}
@@ -170,6 +171,8 @@ func TestUndecided(t *testing.T) {
 		`[{changes: {paths: [x], compare_to: gone}}]`:            "rules:changes:compare_to is not a valid ref",
 		`[{changes: {regexp: "${LONG}bcdefg", compare_to: $A}}]`: "rules:changes:regexp is too long (maximum is 255 characters after variable expansion)",
 		`[{exists: {regexp: "${LONG}bcdefg"}}]`:                  "rules:exists:regexp is too long (maximum is 255 characters after variable expansion)",
+		`[{exists: {regexp: 'a$MANY'}}]`:                         "rules:exists:regexp is invalid: repeats 1001 times, over the 1000 limit: /a[{1001}]/",
+		`[{changes: {regexp: '$MANY', compare_to: accents}}]`:    "rules:changes:regexp is invalid: repeats 1001 times, over the 1000 limit: /[{1001}]/",
 	} {
 		r := rules.Include(prov.Path{}, node(t, src), ctx)
 		var p *rules.ParseError
@@ -177,13 +180,18 @@ func TestUndecided(t *testing.T) {
 			t.Errorf("%s: %s, %v; want failed, %s", src, r.Decision.Outcome, r.Err, want)
 		}
 	}
+	// GitLab matches the paths since compare_to as bytes, but globs as text.
+	if i, _, err := include(t, `[{changes: {paths: ["?t?/*"], compare_to: accents}}]`, ctx); err != nil || i != 0 {
+		t.Errorf("a glob with compare_to on a path that is not ASCII: %d %v", i, err)
+	}
 	for src, want := range map[string]string{
-		`[{changes: {paths: [x], compare_to: null}}]`:    "include.rules: a null rules:changes:compare_to (GitLab compares with the default branch)",
-		`[{changes: {regexp: null, compare_to: $A}}]`:    "rules.regexp: a null rules:changes:regexp (GitLab raises NoMethodError)",
-		`[{changes: {regexp: '(?!a)', compare_to: $A}}]`: "rules.regexp: rules:changes:regexp with a look-ahead `(?!` (offset 0)",
-		`[{exists: {regexp: '\s'}}]`:                     "rules.regexp: rules:exists:regexp with the escape `\\s` (offset 0)",
-		`[{exists: {paths: [x], project: a/b}}]`:         "include.rules: rules:exists:project (another project's tree)",
-		`[{exists: {regexp: x, project: a/b}}]`:          "include.rules: rules:exists:project (another project's tree)",
+		`[{changes: {regexp: '^.t./', compare_to: accents}}]`: "rules.regexp: rules:changes:regexp with compare_to on a path that is not ASCII (GitLab matches its bytes)",
+		`[{changes: {paths: [x], compare_to: null}}]`:         "include.rules: a null rules:changes:compare_to (GitLab compares with the default branch)",
+		`[{changes: {regexp: null, compare_to: $A}}]`:         "rules.regexp: a null rules:changes:regexp (GitLab raises NoMethodError)",
+		`[{changes: {regexp: '(?!a)', compare_to: $A}}]`:      "rules.regexp: rules:changes:regexp with a look-ahead `(?!` (offset 0)",
+		`[{exists: {regexp: '\s'}}]`:                          "rules.regexp: rules:exists:regexp with the escape `\\s` (offset 0)",
+		`[{exists: {paths: [x], project: a/b}}]`:              "include.rules: rules:exists:project (another project's tree)",
+		`[{exists: {regexp: x, project: a/b}}]`:               "include.rules: rules:exists:project (another project's tree)",
 	} {
 		r := rules.Include(prov.Path{}, node(t, src), ctx)
 		var u *rules.UnsupportedError
@@ -199,6 +207,7 @@ func TestNULMessage(t *testing.T) {
 	const secret = "S3cr3tV4lue"
 	for _, tt := range []struct{ rules, path, want string }{
 		{`[{changes: {regexp: '$TOKEN(?!x)'}}]`, "a.yml", "rules:changes:regexp with a construct outside the subset, in a pattern holding a masked value,"},
+		{`[{changes: {regexp: '$TOKEN{1001}'}}]`, "a.yml", "rules:changes:regexp with a construct outside the subset, in a pattern holding a masked value,"},
 		{`[{changes: {paths: ["$DIR/*\0"]}}]`, "a.yml", `File.fnmatch?("ci/*\x00", "a.yml"): fnmatch: string contains null byte`},
 		{`[{changes: {paths: ["$TOKEN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},
 		{`[{changes: {paths: ["$IN/*\0"]}}]`, "a.yml", `File.fnmatch?("[MASKED]xxx/*\x00", "a.yml"): fnmatch: string contains null byte`},
