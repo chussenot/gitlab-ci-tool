@@ -235,17 +235,16 @@ machine would decide. One operation is `engine.Run` with every stage, up to `Res
 
 | Workload | Baseline time | Time budget | Baseline allocations | Allocation budget |
 |---|---:|---:|---:|---:|
-| `auto-devops` | 68 ms | 204 ms | 240150 | 300187 |
-| `synthetic-1000` | 306 ms | 918 ms | 1680860 | 2101075 |
-| `matrix-200` | 9 ms | 27 ms | 48545 | 60681 |
+| `auto-devops` | 40 ms | 120 ms | 240150 | 300187 |
+| `synthetic-1000` | 186 ms | 558 ms | 1680860 | 2101075 |
+| `matrix-200` | 5.4 ms | 16.2 ms | 48545 | 60681 |
 
 - **Workloads.** `auto-devops` includes the bundled `Auto-DevOps.gitlab-ci.yml` (64 jobs);
   `synthetic-1000` is described in § 7.2; `matrix-200` is one job with a 10 × 20
   `parallel:matrix`, GitLab's limit, and a job that needs it.
-- **Baseline.** The minimum of 27 runs of one second or more, on a 4-vCPU Xeon 2.1 GHz
-  container (Go 1.27.5) that other processes were loading (load average 10 to 24): the
-  minimum, because load only ever adds time. An idle machine should be faster. The runs are in
-  `internal/bench/baseline-budgets.txt`.
+- **Baseline.** The minimum of 15 runs of about one second each, on a 4-vCPU Xeon 2.1 GHz container
+  (Go 1.27.5), recorded 2026-12-23: the minimum, because load only ever adds time, and other
+  processes ran during the last eleven. The runs are in `internal/bench/baseline-budgets.txt`.
 - **Rule.** Time: 3 × the baseline, room for a slower or a loaded runner, so it catches a
   change of order and not a slow drift. Allocations: 1.25 × the baseline; they vary by less
   than 0.1 % between runs, so this is the budget that catches a regression. The nightly run
@@ -261,18 +260,18 @@ It has not been measured yet.
 To see where the time of one configuration goes, use
 [`--debug-stages`](../reference/cli.md#flags).
 
-**Provenance.** `mise run bench-overhead` on the same workloads, medians of 27 interleaved
-runs with derivations and with the stub of § 7.2:
+**Provenance.** `mise run bench-overhead` compares a run with derivations and one with the
+stub of § 7.2. Medians of the first four of the 15 runs, alternating, on a quiet machine:
 
-| Workload | with derivations | stub | time ratio | allocation ratio |
-|---|---:|---:|---:|---:|
-| `auto-devops` | 99 ms | 89 ms | 1.11 | 1.19 |
-| `synthetic-1000` | 508 ms | 415 ms | 1.23 | 1.22 |
-| `matrix-200` | 14.4 ms | 12.9 ms | 1.12 | 1.40 |
+| Workload | with derivations | stub | time ratio | allocations, with / stub | allocation ratio |
+|---|---:|---:|---:|---:|---:|
+| `auto-devops` | 41.7 ms | 45.2 ms | 0.92 | 240,154 / 202,384 | 1.19 |
+| `synthetic-1000` | 211 ms | 209 ms | 1.01 | 1,680,864 / 1,377,903 | 1.22 |
+| `matrix-200` | 6.3 ms | 5.7 ms | 1.12 | 48,547 / 34,657 | 1.40 |
 
-All are inside the 2× target. The time ratios are noisy, as the machine was loaded; the
-allocation ratios are not. The stub is a lower bound (§ 7.2), and the ratio is recorded
-every night but no gate fails on it.
+All are inside the 2× target. Four runs leave noise of 10 % or more in a time ratio (one is
+below 1), so the time says "small", not how small; the allocation ratios are exact. The stub
+is a lower bound (§ 7.2). The nightly run records the ratio; no gate fails on it.
 
 ### 7.2 Baseline (slice 1)
 

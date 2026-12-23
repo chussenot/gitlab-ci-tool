@@ -101,9 +101,9 @@ func (w workload) budgetAllocs() int64 { return int64(float64(w.baseAllocs) * al
 
 func workloads() []workload {
 	return []workload{
-		{"auto-devops", autoDevOps, 64, 68, 240150},
-		{"synthetic-1000", synthetic(1000), 1000, 306, 1680860},
-		{"matrix-200", matrix200(), 201, 9, 48545},
+		{"auto-devops", autoDevOps, 64, 40, 240150},
+		{"synthetic-1000", synthetic(1000), 1000, 186, 1680860},
+		{"matrix-200", matrix200(), 201, 5.4, 48545},
 	}
 }
 

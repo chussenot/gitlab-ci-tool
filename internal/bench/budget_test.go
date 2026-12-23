@@ -36,9 +36,9 @@ func TestBudgets(t *testing.T) {
 					allocs = a
 				}
 			}
-			t.Logf("%s: %.1f ms (budget %.0f), %d allocs (budget %d)", w.name, ms, w.budgetMS(), allocs, w.budgetAllocs())
+			t.Logf("%s: %.1f ms (budget %.3g), %d allocs (budget %d)", w.name, ms, w.budgetMS(), allocs, w.budgetAllocs())
 			if ms > w.budgetMS() {
-				t.Errorf("%s takes %.1f ms, over its budget of %.0f ms", w.name, ms, w.budgetMS())
+				t.Errorf("%s takes %.1f ms, over its budget of %.3g ms", w.name, ms, w.budgetMS())
 			}
 			if allocs > w.budgetAllocs() {
 				t.Errorf("%s makes %d allocations, over its budget of %d", w.name, allocs, w.budgetAllocs())
@@ -64,7 +64,7 @@ func TestBudgetsAreDocumented(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, w := range workloads() {
-		row := fmt.Sprintf("| `%s` | %.0f ms | %.0f ms | %d | %d |\n", w.name, w.baseMS, w.budgetMS(), w.baseAllocs, w.budgetAllocs())
+		row := fmt.Sprintf("| `%s` | %.3g ms | %.3g ms | %d | %d |\n", w.name, w.baseMS, w.budgetMS(), w.baseAllocs, w.budgetAllocs())
 		if !strings.Contains(string(doc), row) {
 			t.Errorf("docs/explanation/testing.md §7.1 has no row\n%s", row)
 		}
