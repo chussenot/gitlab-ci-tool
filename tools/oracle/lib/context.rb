@@ -10,6 +10,9 @@ require 'json'
 class OracleContext
   Refused = Class.new(StandardError)
 
+
+  # A JSON string, a comment or a mark: all that says where a name is.
+  TOKEN = %r{"(?:[^"\\]++|\\.)*+"|//[^\n]*|/\*.*?\*/|[{}\[\],:]}m
   FILE = 'context.json'
   SCHEMA = 'gitlab-ci-tool/context/v1'
   BOOLEAN = ->(v) { [true, false].include?(v) }
@@ -50,6 +53,7 @@ class OracleContext
   # repository files of the case.
   def initialize(raw, instance:, files:)
     doc = JSON.parse(raw)
+    once(raw)
     refuse(FILE, 'want an object') unless doc.is_a?(Hash)
     doc = fields(FILE, doc)
     refuse('schema', "want #{SCHEMA}") unless doc['schema'] == SCHEMA
@@ -101,6 +105,31 @@ class OracleContext
 
   def refuse(field, why)
     raise Refused, "field #{field.inspect}: #{why}"
+  end
+
+  # Refuses a name given twice in one object, at any depth, the first in the file's order. The
+  # text is read, which JSON.parse has accepted: the parsed Hash keeps only the last of a name,
+  # and the recorder's json gem builds it before any object_class hook sees the members.
+  def once(raw)
+    tokens = raw.b.scan(TOKEN).grep_v(%r{\A/})
+    open = [] # one [path, names seen or last index, path of the value being read] a level
+    tokens.each_with_index do |token, i|
+      at, seen, child = open.last
+      case token
+      when '{' then open << [child, {}, nil]
+      when '[' then open << [child, 0, "#{child}[0]"]
+      when '}', ']' then open.pop
+      when ',' then open.last[1..] = [seen + 1, "#{at}[#{seen + 1}]"] if seen.is_a?(Integer)
+      else
+        next unless tokens[i + 1] == ':'
+
+        name = JSON.parse(token.force_encoding(Encoding::UTF_8))
+        field = [at, name].compact.join('.')
+        refuse(field, 'repeated: a field name is written once') if seen.key?(name)
+        seen[name] = true
+        open.last[2] = field
+      end
+    end
   end
 
   def fields(where, hash, at = where)

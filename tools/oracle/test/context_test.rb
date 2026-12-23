@@ -54,7 +54,7 @@ class ContextTest < Minitest::Test
   def test_shared_contexts
     ROWS.each do |row|
       error = begin
-        OracleContext.new(JSON.generate(row['context']), instance: INSTANCE, files: ['.gitlab-ci.yml'])
+        OracleContext.new(row['raw'] || JSON.generate(row['context']), instance: INSTANCE, files: ['.gitlab-ci.yml'])
         nil
       rescue OracleContext::Refused => e
         e
