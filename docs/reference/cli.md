@@ -65,6 +65,13 @@ tool cannot print as GitLab does (a sequence or mapping that holds a `!reference
 hash key: GitLab prints the address of a Ruby object) is `null` and listed in `not_checked`,
 and exit 0 becomes 2. `dump` then prints a `TOOL001` diagnostic and no configuration.
 
+A job whose name, script or other printed key is a `!!binary` string that is not valid UTF-8
+cannot be written as JSON, and GitLab's CI Lint answers HTTP 500. `check --format gitlab`
+then exits 2 with a `TOOL001` entry in `not_checked`, and `jobs` is absent. In `lint` mode
+`errors` and `warnings` are empty too, as the HTTP 500 answer has no message; with
+`--mode pipeline` the messages are kept. The other formats of `check` do not print the jobs
+and are not affected.
+
 | Key | Value |
 |---|---|
 | `valid` | `true` only when `check` exits 0 |

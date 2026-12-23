@@ -48,6 +48,13 @@ In `lint` mode, when an error of the GitLab view or one of its first 25 warnings
 - **WHEN** a job has `needs: [!!binary "//5B"]`
 - **THEN** `check --mode lint` exits 2 with nothing in the GitLab view, and `--mode pipeline` exits 1 with the undefined need
 
+### Requirement: Jobs the CI Lint cannot write are not checked
+When a job of `check --format gitlab` holds a `!!binary` string that is not valid UTF-8, the command SHALL exit 2 with a `TOOL001` diagnostic and no `jobs`, and in `lint` mode an empty GitLab view. The other formats of `check` SHALL not change.
+
+#### Scenario: Script that is not UTF-8
+- **WHEN** a job has `script: !!binary "//5B"`
+- **THEN** `check --format gitlab` exits 2 and lists the job under `not_checked`, and `check` exits 0
+
 ### Requirement: The extended view adds what GitLab hides
 The extended view SHALL hold every diagnostic, including those found after GitLab would have stopped, with the tool's message, original case, sequence indexes, source positions, the include chain and related definitions, de-duplicated.
 
