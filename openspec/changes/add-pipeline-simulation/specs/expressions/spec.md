@@ -61,11 +61,19 @@ An unset variable SHALL be null. The result of a whole expression, and the opera
 - **THEN** `$A =~ /^$/` is true (fixture `rules/expr-pattern-null-left`)
 
 ### Requirement: Limits and errors are GitLab's
-An expression of more than 99 tokens SHALL give `Too many tokens!`; a syntax error SHALL be reported where GitLab reports it, by the entry stage, with its message. A construct the tool cannot evaluate SHALL be a `TOOL` diagnostic.
+An expression of 100 tokens or more, or with a syntax error, SHALL be reported where GitLab reports it, by the entry stage, as `invalid expression syntax`; GitLab's internal reason, such as `Too many tokens!`, SHALL NOT be part of that error. A construct the tool cannot evaluate SHALL be a `TOOL` diagnostic.
 
 #### Scenario: Syntax error in a job rule
 - **WHEN** a job has `rules: [{if: $A ==}]`
 - **THEN** `check` and `simulate` report GitLab's `invalid expression syntax` error and exit 1 (fixture `rules/expr-syntax-error`)
+
+#### Scenario: Token limit
+- **WHEN** the `if` of a rule of the job `refused` has 100 tokens
+- **THEN** the message is `jobs:refused:rules:rule if invalid expression syntax`, and an `if` of 99 tokens is accepted (fixtures `rules/expr-token-limit`, `rules/expr-token-limit-accepted`)
+
+#### Scenario: Token limit in the other keywords
+- **WHEN** an expression of `workflow:rules:if`, `only:variables` or `except:variables` has 100 tokens
+- **THEN** the message ends in the same `invalid expression syntax` (fixtures `workflow-rules/expr-token-limit`, `only-except/variables-token-limit`)
 
 ### Requirement: An evaluation records what it read
 Every evaluation SHALL yield, besides its value, the variables read in order of first read with their values and origins, and the result of each comparison evaluated, with its position in the expression.

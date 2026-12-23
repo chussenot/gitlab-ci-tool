@@ -132,9 +132,13 @@ A lazy variable is a predefined variable GitLab appends as a `LazyItem`: the nam
 - **WHEN** `workflow:name` is `abc` and a job has `rules: [{if: '$CI_PIPELINE_NAME == null'}]`
 - **THEN** the job is created (fixture `variables/pipeline-name-null`)
 
+#### Scenario: Name given by a predefined entry
+- **WHEN** a predefined entry gives `CI_PIPELINE_NAME` the value `abc`
+- **THEN** the entry is accepted and rules read null (fixture `variables/pipeline-name-given`)
+
 #### Scenario: Project variable of that name
 - **WHEN** the context gives `CI_PIPELINE_NAME` as `project` with the value `mine`
-- **THEN** rules read `mine` (fixture `variables/pipeline-name-project-variable`)
+- **THEN** rules read `mine` (fixture `variables/pipeline-name-project-variable`; for a job variable, `variables/pipeline-name-job-variable`)
 
 ### Requirement: Expansion errors are GitLab's
 A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle. The names SHALL be in the order GitLab gives them, which follows the order of its variables; when a variable that may not exist could change it, the outcome SHALL be kept and the names withheld.

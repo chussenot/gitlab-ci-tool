@@ -63,6 +63,8 @@ subset, limits and permissions, and anything after creation.
 - `evaluation-context`: the new fields, and what an absent fact means.
 - `include-rules`: `compare_to` and `regexp` are evaluated as far as the context allows.
 - `cli`: `simulate` stops being not implemented; `explain` gains `--why-not`.
+- `entry-job`, `entry-stage` and `cli`: a `regexp` clause is no longer always "not checked";
+  their scenarios name a pattern that still is.
 - `diagnostics`: the `RUL` family, and the code for a fact the context does not give.
 - `provenance`: what a decision record holds (ADR-0015).
 

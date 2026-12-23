@@ -22,6 +22,13 @@ does not change: every new field is optional, and a file without `pipeline` mean
 - **WHEN** `source` is `parent_pipeline`
 - **THEN** the tool says that pipelines of this source are not simulated and exits 3 (golden `context-source-not-simulated`)
 
+### Requirement: The source webide simulates the configuration
+The pipeline GitLab creates for the Web IDE holds a single terminal job and does not come from `.gitlab-ci.yml`. With the source `webide` the tool SHALL still simulate the configuration, as GitLab's creation chain does when it is given that source, so its answer SHALL NOT be read as the pipeline the Web IDE creates.
+
+#### Scenario: Source read by a rule
+- **WHEN** the source is `webide` and a job has `rules: [{if: $CI_PIPELINE_SOURCE == "webide"}]`
+- **THEN** the job is created (fixture `variables/source-webide`)
+
 ### Requirement: The merge_request object gives the merge request's facts
 `pipeline.merge_request` SHALL hold `iid` (integer), `source_branch` and `target_branch` (strings), all required, and MAY hold `event_type` (`detached` or `merged_result`), `title` (string), `draft` (boolean) and `labels` (array of strings). A fact not given SHALL be treated as not known, never as empty.
 
@@ -78,7 +85,7 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 `diffs` (object, optional) SHALL map a ref, exactly as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the array of files changed since the merge base with it, or to `null` when the ref does not resolve. A ref that is not listed SHALL be not known.
 
 #### Scenario: Unresolved ref
-- **WHEN** `diffs` is `{"gone": null}` and a job rule has `changes: {paths: [a], compare_to: gone}`
+- **WHEN** `diffs` is `{"nope": null}` and a job rule has `changes: {paths: [a], compare_to: nope}`
 - **THEN** the rule fails with `rules:changes:compare_to is not a valid ref` (fixture `simulate/parse-failure-alone`)
 
 #### Scenario: One branch, two names
@@ -147,11 +154,15 @@ An entry MAY hold `raw` (boolean, default false), `protected` (boolean, default 
 - **THEN** the tool names the entry's key and `environment_scope`, and exits 3 (golden `context-scope-origin`)
 
 ### Requirement: A predefined entry that contradicts the context is an error
-An entry for a predefined variable the tool derives from another field SHALL be accepted when both agree, and otherwise SHALL be a usage error naming the key and the field.
+An entry for a predefined variable the tool derives from another field SHALL be accepted when both agree, and otherwise SHALL be a usage error naming the key and the field. An entry for `CI_PIPELINE_NAME` or `CI_PIPELINE_CREATED_AT` SHALL be accepted and ignored, whatever its value (`variables` spec).
 
 #### Scenario: Contradiction
 - **WHEN** `pipeline.branch` is `main` and an entry sets `CI_COMMIT_BRANCH` to `dev`
 - **THEN** the tool names `CI_COMMIT_BRANCH` and `pipeline.branch` and exits 3 (golden `context-contradiction`)
+
+#### Scenario: Name of the pipeline
+- **WHEN** a predefined entry gives `CI_PIPELINE_NAME` the value `abc`
+- **THEN** the file is accepted and rules read null (fixture `variables/pipeline-name-given`)
 
 ### Requirement: The same context serves every command
 With a `pipeline`, the derived variables SHALL also be seen by include locations, `include:rules` and `expand_vars`, in every command, so `simulate` composes the configuration `check` composes with the same file. In `--mode lint`, `pipeline` SHALL NOT change the result.

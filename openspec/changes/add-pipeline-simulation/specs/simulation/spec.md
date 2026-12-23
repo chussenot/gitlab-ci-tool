@@ -23,19 +23,59 @@ If GitLab would reject the configuration, `simulate` SHALL report the diagnostic
 - **WHEN** a job names a stage that does not exist
 - **THEN** `simulate` prints the diagnostics of `check`, `pipeline.outcome` is `config_error`, `jobs` is `null`, and it exits 1 (golden `simulate-invalid`)
 
+### Requirement: Rules that leave out every include give an empty pipeline
+When the only error of a configuration is that it has no visible job, and `include:rules` left out an include, `simulate` SHALL give the outcome `filtered_by_rules` with GitLab's message and exit 0, as GitLab does when it creates the pipeline; `check` SHALL still report the error. With another error or something not checked, this rule SHALL NOT apply.
+
+#### Scenario: The only include is left out
+- **WHEN** the configuration is `include: [{local: a.yml, rules: [{when: never}]}]`
+- **THEN** the outcome is `filtered_by_rules` and `simulate` exits 0 (no recorded case yet; `TestRun` and `TestInvalidMessage` in `internal/simulate`)
+
 ### Requirement: The pipeline has one outcome
 The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.
 
 #### Scenario: Created
-- **WHEN** at least one job outside `.pre` and `.post` is created and nothing fails
+- **WHEN** at least one job outside `.pre` and `.post` is created, not already failed, and there is no error
 - **THEN** the outcome is `created` (fixture `simulate/created`)
 
 #### Scenario: Only .pre and .post jobs left
 - **WHEN** rules drop every job except one in `.pre`
 - **THEN** the outcome is `filtered_by_rules` with `The resulting pipeline would have been empty. Review the rules configuration.` (fixture `simulate/only-pre-post`)
 
+### Requirement: Jobs created already failed do not make a pipeline
+A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitLab decides that a pipeline is empty, like a job of `.pre` or `.post`. A pipeline that would hold only such jobs SHALL have the outcome `filtered_by_rules`, with GitLab's message.
+
+#### Scenario: Only a failed job
+- **WHEN** the only job has a rule GitLab cannot evaluate
+- **THEN** the outcome is `filtered_by_rules` and `simulate` exits 0 (fixture `simulate/only-failed-job`)
+
+#### Scenario: A failed job and a job of .pre
+- **WHEN** the pipeline would hold that job and a job of `.pre`
+- **THEN** the outcome is `filtered_by_rules` (fixture `simulate/only-failed-job-and-pre`)
+
+### Requirement: message is the text GitLab stores and errors are its parts
+`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` and removes U+FFFE and U+FFFF.
+
+#### Scenario: Characters of HTML
+- **WHEN** the job `a & b <> c` needs a job that is not created
+- **THEN** `message` names the job as `a &amp; b &lt;&gt; c`, and `errors` as `a & b <> c` (fixture `simulate/error-escaped`)
+
+#### Scenario: Characters the sanitizer removes
+- **WHEN** the name of that job holds U+FFFE and U+FFFF
+- **THEN** `message` holds the name without them (fixture `simulate/error-noncharacter`)
+
+### Requirement: message is null when GitLab's text is not known
+`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
+
+#### Scenario: Certain error beside an undecided job
+- **WHEN** a created job needs a job that is not created, and another job is undecided
+- **THEN** the outcome is `config_error`, `errors` holds the missing need, `message` is null, and `simulate` exits 1 (golden `simulate-errors-beside-undecided-json`)
+
+#### Scenario: Job name that looks like a tag
+- **WHEN** the job `a<b>c` needs a job that is not created
+- **THEN** `errors` holds the raw text, `message` is null, and `simulate` exits 1 (golden `simulate-error-with-markup-json`)
+
 ### Requirement: An unknown text that could close a circle is undecided
-When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec) SHALL NOT make the outcome undecided for that reason.
+When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec), or a predefined one whose value cannot hold a reference (a number, a slug, a host), SHALL NOT make the outcome undecided for that reason.
 
 #### Scenario: Description
 - **WHEN** a created job has `variables: {A: $CI_PROJECT_DESCRIPTION}` and the context does not give the description
@@ -44,6 +84,10 @@ When a variable of a created job refers to a text the context does not give, and
 #### Scenario: Commit message
 - **WHEN** a created job has `variables: {A: $CI_COMMIT_MESSAGE}` and the context does not give the message
 - **THEN** the outcome is `created`
+
+#### Scenario: Number
+- **WHEN** a created job has `variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}` and the context gives neither
+- **THEN** the outcome is `created` (no recorded case: what is unknown is the tool's own state; `TestRun` in `internal/simulate`)
 
 ### Requirement: A pipeline GitLab can crash on is not simulated
 When GitLab can raise an error it does not rescue while it creates a job the rules keep, because the job holds a `!!binary` string that is not valid UTF-8 where GitLab writes the job's definition, `simulate` SHALL report it as not checked, naming the job, the keyword and the cause, SHALL NOT list the job as created, and SHALL exit 2. An error of the jobs that GitLab reports before that crash SHALL still be reported. A job the rules leave out SHALL change nothing.
@@ -57,7 +101,7 @@ When GitLab can raise an error it does not rescue while it creates a job the rul
 - **THEN** the outcome is `created` and `simulate` exits 0 (golden `simulate-binary-left-out`)
 
 ### Requirement: Exit codes say whether the question was answered
-`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
+`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
 
 #### Scenario: Filtered pipeline
 - **WHEN** `workflow:rules` excludes the pipeline
@@ -83,7 +127,7 @@ The output SHALL list every normalised job (after `parallel` expansion), in stag
 - **THEN** `test 1/2` and `test 2/2` each have a record (fixture `simulate/parallel`)
 
 ### Requirement: JSON output has a fixed shape
-With `--format json`, `data` SHALL hold, in this order, `context` (the file's label, the source and the ref), `pipeline` (`outcome`, `message`, `errors`), `workflow` (a decision record), `stages` (the stages that hold a created job) and `jobs`. A decision record SHALL hold `outcome`, `matched`, `position`, `default` (true when no rule decided) and `clauses`, each with `rule`, `kind`, `expression`, `result`, `reason`, `variables`, `files` and `position`. A masked value SHALL never appear.
+With `--format json`, `data` SHALL hold, in this order, `context` (file label, source, ref), `pipeline` (`outcome`, `message`, `errors`), `workflow` (a decision record), `stages` (the stages that hold a created job) and `jobs`. A decision record SHALL hold `outcome`, `matched`, `position`, `default` (true when no rule decided) and `clauses`, each with `rule`, `kind`, `expression`, `result`, `reason`, `variables`, `comparisons`, `files` and `position`. A masked value SHALL never appear.
 
 #### Scenario: Two runs
 - **WHEN** `simulate --format json` runs twice on the same files
@@ -119,6 +163,13 @@ For each created job, a need that is not optional and names a job not created SH
 - **WHEN** `b` lists 51 needs
 - **THEN** the outcome is `config_error` with `b: one job can only need 50 others, but you have listed 51. See needs keyword documentation for more details` (fixture `simulate/needs-limit`)
 
+### Requirement: A dropped need is listed apart
+For an optional need of a job that is not in the pipeline GitLab gives no error, and it still builds the need's record. The tool SHALL list such a need under `dropped_needs` and not under `needs`, so "dropped" SHALL NOT mean that GitLab has no record of it. A job that has the `needs` keyword SHALL have the member `needs`, empty when every need was dropped.
+
+#### Scenario: The only need is dropped
+- **WHEN** `b` needs only `{job: a, optional: true}` and rules drop `a`
+- **THEN** `b` is created with `"needs": []`, and `dropped_needs` holds `a` (fixture `simulate/needs-optional`, for the created job: a recording holds no needs)
+
 ### Requirement: The needs checked are the job's own
 The existence check and the limit SHALL read the job's `needs` keyword, not the `needs` of the matching rule, as GitLab does; the created job SHALL have the rule's `needs`.
 
@@ -142,7 +193,7 @@ A clause that raises GitLab's `ParseError` SHALL give `Failed to parse rule for 
 - **THEN** `a` is listed as created with `failure_reason: rules_parse_failure` and `allow_failure: true`, and the pipeline is created (fixture `simulate/parse-failure-alone`)
 
 ### Requirement: explain --why-not names the excluding decision
-`explain --why-not JOB --context FILE` SHALL print the decision that kept `JOB` out: the workflow decision when the pipeline was filtered, otherwise the job's own. For a created job it SHALL say that the job is created and by which decision. It SHALL exit 0 when the question is answered, whatever the answer; 2 when the job is undecided; 1 when the configuration is invalid; 3 when no such job exists.
+`explain --why-not JOB --context FILE` SHALL print the decision that kept `JOB` out: the workflow decision when the pipeline was filtered, otherwise the job's own. For a created job it SHALL say that the job is created and by which decision. It SHALL exit 0 when the question is answered, whatever the answer; 2 when the job is undecided; 1 when the configuration is invalid or GitLab refuses the pipeline's variables; 3 when no such job exists, refused variables or not.
 
 #### Scenario: Excluded job
 - **WHEN** rule 1 of `deploy` matches with `when: never`
@@ -155,3 +206,7 @@ A clause that raises GitLab's `ParseError` SHALL give `Failed to parse rule for 
 #### Scenario: Hidden or unknown job
 - **WHEN** `JOB` is not a job of the normalised configuration
 - **THEN** the tool says so and exits 3 (golden `explain-why-not-unknown`)
+
+#### Scenario: Pipeline variables GitLab refuses
+- **WHEN** a pipeline variable has a key GitLab refuses, and `JOB` is a job of the configuration
+- **THEN** the tool says that the job was not evaluated and exits 1 (golden `explain-why-not-refused-variables`); for a `JOB` that does not exist it exits 3 (golden `explain-why-not-unknown-refused-variables`)

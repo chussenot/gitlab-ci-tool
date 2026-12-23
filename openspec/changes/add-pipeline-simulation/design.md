@@ -4,9 +4,9 @@
 
 The engine composes, validates and normalises a configuration without any runtime fact
 ([ADR-0009](../../../docs/explanation/decisions/0009-scope-config-processing-vs-pipeline-simulation.md)).
-Slice 4 added the `--context` file, `internal/expr` (the whole language, 158 recorded cases),
-`internal/vars` (one flat list) and `internal/rules` (`include:rules` only). GitLab evaluates
-job rules later, in the pipeline creation chain, against variables and a diff that come from
+Slice 4 added the `--context` file, `internal/expr` (the whole language; 213 recorded cases when
+this change started, 387 now), `internal/vars` (one flat list) and `internal/rules`
+(`include:rules` only). GitLab evaluates job rules later, in the pipeline creation chain, against variables and a diff that come from
 the server.
 
 Constraints: standard library only; no network and no environment variable in the engine;
@@ -114,14 +114,21 @@ beside another job; a `rules:needs` naming a dropped job gives no error (cases 1
 `changes:regexp` and `exists:regexp` run on Ruby's engine, which the standard library does not
 have. A pattern is evaluated with RE2 when it holds only: literal characters and escaped
 punctuation; `.`; bracket classes of literals and ranges, negated or not, without nesting,
-`&&` or POSIX classes; `\d` and `\w`; groups `( )` and `(?: )`; `|`; the anchors `^`, `$` (line
-anchors in Ruby, so compiled with `(?m)`), `\A` and `\z`; and one quantifier per item among
+`&&` or POSIX classes; `\d` and `\w` outside a class; groups `( )` and
+`(?: )`; `|`; the anchors `^`, `$` (line anchors in Ruby, so compiled with `(?m)`), `\A` and `\z`; and one quantifier per item among
 `*`, `+`, `?`, their lazy forms, `{n}`, `{n,}` and `{n,m}`. Only "does it match" is read, so
 leftmost-first differences do not matter. Everything else is `TOOL`: look-around, back-references,
-possessive and stacked quantifiers, a quantifier on a group that holds one, a bound above 100,
-`{,n}`, `\h`, `\s`, `\b`, properties, inline flags. The restrictions on repeats keep
-patterns away from GitLab's guards on time and compiled size, which RE2 cannot reproduce.
-`gct-q5k` checks the list against Ruby (task 7.2) and shortens it where it does not hold.
+possessive and stacked quantifiers, a quantifier on a group that holds one, a bound above 100
+or written with a leading zero, `{,n}`, `\d` or `\w` in a class (`[\w-]`), `\h`, `\s`, `\b`,
+properties, inline flags. Two kinds of pattern are GitLab's error instead, because GitLab
+refuses them on their text before Ruby compiles them: a subroutine call (`\g`), and a repeat
+bound above 1000, in a character class too.
+
+The restrictions on repeats do not keep every pattern away from GitLab's limits on time (50 ms
+for a match, 2 s for a clause): three `a{1,100}` in a row time out on a path of 256 characters.
+The code therefore estimates the cost of a match from the pattern and the length of the path,
+and leaves the clause undecided (`TOOL`) when Ruby could need half of either limit.
+`internal/rubycompat/onigmo` holds the list, compared with recorded answers of both Rubies.
 *Rejected:* porting Onigmo (large, for one clause) and treating every pattern as RE2 (silently
 wrong).
 
@@ -152,7 +159,9 @@ D4 still ends a decision at the first undecided clause.
 | Child and multi-project child pipelines (`parent_pipeline`), policy, DAST, external and workload sources | their configuration or variables come from another pipeline or from EE services | usage error: source not simulated |
 | `chat` pipelines | GitLab keeps only the job the chat command names, and the context has no field for the command (found by the oracle spike, `gct-djd`) | usage error: source not simulated |
 | `exists:project` in job rules | needs another project's tree; `lock` collects requests of includes, not of job rules, and the project name can depend on the job | `TOOL`, job undecided |
-| Ruby patterns outside D8 | no such engine in the standard library | `TOOL`, job undecided |
+| Ruby patterns outside D8 | no such engine in the standard library | `TOOL`: the whole configuration when it is written with the pattern, the job alone when a variable brings it |
+| `compare_to: null` | GitLab compares with the default branch, a diff the tool does not look up | `TOOL`, job undecided |
+| The pipeline the Web IDE creates (`webide`) | GitLab gives it a single terminal job and does not read `.gitlab-ci.yml` through this chain (reported by the recorder's author, `gct-djd`) | the source is accepted, and the answer is what the configuration would give, which no real pipeline shows |
 | EE pipeline execution policies and compliance injections | not in the repository, server-side | documented |
 | Permissions, rate and size limits other than the needs limit, external validation, the seeding timeout | depend on the server's state | documented |
 | `[skip ci]`, the `ci.skip` push option, and the project setting that skips branch pipelines when a merge request is open (assumed off, its default) | they precede the configuration; the user asked about a pipeline that starts | documented |
@@ -215,11 +224,13 @@ files and lockfiles stay valid. `simulate` was an error before.
 ## Open Questions
 
 The oracle spike and the owner answered the six questions first listed here: 1 and 2 (which
-oracle, which contexts) in D12, 3 (which fields) in D9, 4 (the fixture layout) in D13, 5
-(ADR-0015) in D10, 6 (parse failures, `rules:needs`) in D7. Still open:
+oracle, which contexts) in D12, 3 (which fields, `start_in` excepted) in D9, 4 (the fixture
+layout) in D13, 5 (ADR-0015) in D10, 6 (parse failures, `rules:needs`) in D7. Still open:
 
 - **`start_in`.** The spike did not check whether a recording can give it, so it is not compared.
 - **Contexts neither route tried**: `origin: instance`, `protected`, `environment_scope`, a
   `ref_protected` other than GitLab's default, a `default_branch` other than `main`,
   `kubernetes_active` and `event_type: merged_result`. A scenario whose context the recorder
   cannot create becomes a golden (task 3.3).
+- **A push to a branch that has an open merge request** cannot be recorded: the recorder refuses
+  a value of `CI_OPEN_MERGE_REQUESTS`. Its value comes from the context, or is not known.

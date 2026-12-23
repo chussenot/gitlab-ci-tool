@@ -20,6 +20,23 @@
 - **WHEN** `explain --why-not deploy` runs without `--context`
 - **THEN** the tool says that a context with `pipeline` is needed and exits 3
 
+## MODIFIED Requirements
+
+### Requirement: check reports both views and what it did not check
+`check` SHALL print the GitLab view, then the extended view, visually separated. It SHALL report a configuration as valid only when the analysis is complete; otherwise it SHALL list what was not checked and SHALL NOT report the configuration as valid. `--format gitlab` SHALL print the CI Lint API's answer as specified by the entry-stage capability.
+
+#### Scenario: Complete and valid configuration
+- **WHEN** `check` runs on a configuration the tool checks entirely and GitLab accepts
+- **THEN** it prints no error, lists nothing as not checked, and exits 0
+
+#### Scenario: Something not checked
+- **WHEN** `check` runs on a job with `rules: [{changes: {regexp: '(?!x)'}}]`
+- **THEN** it lists the `regexp` as not checked, does not say the configuration is valid, and exits 2
+
+#### Scenario: Missing include
+- **WHEN** `check` runs on an entry including a missing file
+- **THEN** it prints ``Local file `x` does not exist!`` in the GitLab view and exits 1
+
 ## REMOVED Requirements
 
 ### Requirement: Commands outside the slice say they are not implemented

@@ -17,6 +17,21 @@
 - **WHEN** the context does not list `main` in `diffs`
 - **THEN** a diagnostic names `diffs["main"]` and the result is incomplete
 
+### Requirement: exists matches the includer's repository tree with File.fnmatch
+`exists` SHALL match its globs, variables expanded and unknown ones kept, against the files of the current include context's project at its SHA (the working tree at the root, a locked `project-tree` otherwise) with Ruby's `File.fnmatch?` and `FNM_PATHNAME | FNM_DOTMATCH | FNM_EXTGLOB`, and evaluate `exists:regexp`, which uses Ruby's engine, as the `job-rules` spec says. More than 50 000 comparisons SHALL count as a match; no project in the context SHALL be false.
+
+#### Scenario: File present
+- **WHEN** the working tree has `Dockerfile` and an include has `rules: [{exists: [Dockerfile]}]`
+- **THEN** the file is included (fixture `include-forms/rules-exists-present`)
+
+#### Scenario: Extended glob
+- **WHEN** a rule has `exists: ['**/*.{rb,yaml}']` and the tree holds `ci/a.yaml`
+- **THEN** the rule matches (fixture `include-forms/rules-exists-braces`)
+
+#### Scenario: Inside a remote file
+- **WHEN** a locked remote file includes with `rules: [{exists: [Dockerfile]}]`
+- **THEN** the rule does not match (fixture `include-forms/rules-exists-in-remote`)
+
 ## ADDED Requirements
 
 ### Requirement: compare_to is evaluated in lint mode

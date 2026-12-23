@@ -64,7 +64,7 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **THEN** the clause is true (fixture `rules/changes-variable`)
 
 ### Requirement: compare_to reads another diff
-`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref.
+`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref. A null `compare_to`, for which GitLab compares with the default branch, SHALL be reported as not checked, and the job undecided.
 
 #### Scenario: Given diff
 - **WHEN** `diffs` is `{"main": ["a"]}` and a rule has `changes: {paths: [a], compare_to: main}`
@@ -73,6 +73,10 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 #### Scenario: Ref not in the context
 - **WHEN** `diffs` does not list `main`
 - **THEN** the job is undecided and the record names `diffs["main"]` (golden `simulate-undecided-compare-to`)
+
+#### Scenario: Null compare_to
+- **WHEN** a rule has `changes: {paths: [a], compare_to: null}`
+- **THEN** a `TOOL` diagnostic names the null `compare_to` and the clause is undecided (no recorded case: a limit of the tool; `TestUndecided` in `internal/rules`)
 
 ### Requirement: exists matches the commit's files
 `exists` SHALL be true when a file of the repository matches a pattern, expanded with the job's expanded variables, under the same flags as `changes`; no pattern SHALL be false; more than 50 000 comparisons SHALL be true. `exists:project` SHALL be reported not checked, and the job undecided.
@@ -86,15 +90,48 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **THEN** a `TOOL` diagnostic names `rules:exists:project`, the job is undecided, and `simulate` exits 2 (golden `simulate-exists-project`)
 
 ### Requirement: regexp clauses are evaluated only where Ruby and Go agree
-`changes:regexp` and `exists:regexp` use Ruby's engine. The tool SHALL evaluate a pattern, after expansion, made only of the constructs design D8 lists, which mean the same in RE2, and SHALL report any other as not checked, leaving the decision undecided. A pattern longer than 255 characters after expansion SHALL raise GitLab's `rules:changes:regexp is too long (maximum is 255 characters after variable expansion)`, or `rules:exists:regexp …`.
+`changes:regexp` and `exists:regexp` use Ruby's engine. The tool SHALL evaluate a pattern, after expansion, made only of the constructs design D8 lists, which mean the same in RE2, and SHALL report any other that GitLab does not refuse as not checked, leaving the decision undecided. A pattern longer than 255 characters after expansion SHALL raise GitLab's `rules:changes:regexp is too long (maximum is 255 characters after variable expansion)`, or `rules:exists:regexp …`.
 
 #### Scenario: Portable pattern
 - **WHEN** `changes: {regexp: '\.(rb|js)$'}` and `src/a.rb` changed
 - **THEN** the clause is true (fixture `rules/changes-regexp`)
 
-#### Scenario: Lookahead
-- **WHEN** a pattern holds `(?!docs/)`
-- **THEN** a `TOOL` diagnostic names the construct and the job is undecided (golden `simulate-regexp-not-checked`)
+#### Scenario: Look-ahead brought by a variable
+- **WHEN** a rule has `changes: {regexp: $NOT_DOCS}` and `NOT_DOCS` is `^(?!docs/)`
+- **THEN** a `TOOL` diagnostic names the construct, that job is undecided and the others are decided (golden `simulate-regexp-not-checked`)
+
+#### Scenario: Bound with a leading zero
+- **WHEN** a pattern holds `y{001}`, a repeat for Ruby and plain text for Go
+- **THEN** the clause is undecided (`TestJobRegexp` in `internal/rules`; GitLab repeats: fixture `rules/regexp-zero-bound`)
+
+### Requirement: An unsupported pattern in the configuration stops the simulation
+When the pattern as written in the configuration, before expansion, holds a construct outside the subset, the entry stage SHALL report it as not checked, for a job the rules would drop too. The configuration is then not fully analysed, so `simulate` SHALL make no decision for any job and exit 2.
+
+#### Scenario: Look-ahead written in a rule
+- **WHEN** one of two jobs has `rules: [{changes: {regexp: '^(?!docs/)'}}]`
+- **THEN** a `TOOL` diagnostic names the look-ahead, the outcome is `undecided`, neither job has a decision, and `simulate` exits 2 (no recorded case: a limit of the tool)
+
+### Requirement: A pattern GitLab refuses on its text is GitLab's error
+A subroutine call (`\g`), and a repeat bound above 1000, in a character class too, SHALL give GitLab's error, not a `TOOL` diagnostic: GitLab refuses them on the text of the pattern, before Ruby compiles it. Written in the configuration, the pattern SHALL make it invalid; brought by a variable, it SHALL be a rule that cannot be parsed, with `rules:changes:regexp is invalid: <reason>` or `rules:exists:regexp is invalid: <reason>`.
+
+#### Scenario: Written in the configuration
+- **WHEN** job `subroutine` has a rule with a `\g` call in `exists:regexp`
+- **THEN** the message is `jobs:subroutine:rules:rule:exists regexp is invalid: uses a subroutine call (\g), which is not allowed` (fixture `keywords/rules-regexp-refused-text`)
+
+#### Scenario: Brought by a variable
+- **WHEN** the expanded pattern holds `[{1001}]`
+- **THEN** the rule fails with `rules:exists:regexp is invalid: repeats 1001 times, over the 1000 limit: /<pattern>/` (fixture `rules/regexp-refused-expanded`)
+
+### Requirement: A regexp match GitLab could stop or read otherwise is undecided
+A clause with a supported pattern SHALL still be reported as not checked, and undecided, when Ruby could need so long that GitLab's limits on time could stop it, as estimated from the pattern and the paths; when a path is not valid UTF-8 or ends in a line break; and when `changes:regexp` has a `compare_to` and a path of that diff is not ASCII, since GitLab matches its bytes. Globs SHALL still match such a diff as text.
+
+#### Scenario: Match that could time out
+- **WHEN** a pattern that repeats `a{1,100}` three times is matched with a path of 256 letters `a`
+- **THEN** the clause is undecided (no recorded case: the answer depends on the server's speed; `TestRecorded` in `internal/rubycompat/onigmo`)
+
+#### Scenario: Path that is not ASCII in the diff of compare_to
+- **WHEN** a rule has `changes: {regexp: '^.t./', compare_to: main}` and `diffs["main"]` holds `été/a`
+- **THEN** the clause is undecided and a `TOOL` diagnostic says why (`TestJobRegexp` in `internal/rules`; GitLab's answers: fixture `rules/compare-to-non-ascii-path`)
 
 ### Requirement: The first undecided clause ends the decision
 When GitLab's evaluation order reaches a clause that reads a fact the context does not give, the decision SHALL be `undecided`; no later clause or rule SHALL be evaluated, and the record SHALL name the clause and the fact. A clause GitLab would not reach SHALL NOT make a decision undecided.
