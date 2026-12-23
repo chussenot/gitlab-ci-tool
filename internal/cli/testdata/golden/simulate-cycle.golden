@@ -1,7 +1,8 @@
 exit: 1
 --- stdout ---
 pipeline: config_error
-  GitLab: a: circular variable reference detected: ["A", "B"]
+  certain errors (GitLab's message is not certain: it may hold more, or differ):
+    a: circular variable reference detected
 context:  main.json: push, branch main
 workflow: included, no workflow:rules
 
@@ -14,4 +15,11 @@ created
 not created
   dropped: rules[0] at cycle.yml:13:7: when: never
 --- stderr ---
-cycle.yml:2:3: error RUL005: a: circular variable reference detected: ["A", "B"]
+cycle.yml:2:3: error RUL005: a: circular variable reference detected
+cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_TITLE, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_TITLE` in `variables`, with the value null if GitLab does not set it
+cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_DESCRIPTION, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_DESCRIPTION` in `variables`, with the value null if GitLab does not set it
+cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_TOPICS, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_TOPICS` in `variables`, with the value null if GitLab does not set it
+cycle.yml:2:3: warning RUL007: the context does not give CI_PROJECT_CLASSIFICATION_LABEL, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_PROJECT_CLASSIFICATION_LABEL` in `variables`, with the value null if GitLab does not set it
+cycle.yml:2:3: warning RUL007: the context does not determine CI_DEFAULT_BRANCH, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `project.default_branch`
+cycle.yml:2:3: warning RUL007: the context does not give CI_CONFIG_PATH, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `CI_CONFIG_PATH` in `variables`, with the value null if GitLab does not set it
+cycle.yml:2:3: warning RUL007: the context does not give KUBECONFIG, read by the order in which GitLab's error on the job a names the circle ["A", "B"]: undecided; give `KUBECONFIG` in `variables`, with the value null if GitLab does not set it

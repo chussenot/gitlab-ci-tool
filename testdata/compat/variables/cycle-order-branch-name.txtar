@@ -6,7 +6,15 @@ source: hand-written
 mode: dry_run
 -- context.json --
 {"schema": "gitlab-ci-tool/context/v1",
- "pipeline": {"source": "push", "branch": "b$B"}}
+ "project": {"default_branch": "main"},
+ "pipeline": {"source": "push", "branch": "b$B"},
+ "variables": [
+   {"key": "CI_PROJECT_TITLE", "value": "compat", "origin": "predefined"},
+   {"key": "CI_PROJECT_DESCRIPTION", "value": null, "origin": "predefined"},
+   {"key": "CI_PROJECT_TOPICS", "value": "", "origin": "predefined"},
+   {"key": "CI_PROJECT_CLASSIFICATION_LABEL", "value": null, "origin": "predefined"},
+   {"key": "CI_CONFIG_PATH", "value": ".gitlab-ci.yml", "origin": "predefined"},
+   {"key": "KUBECONFIG", "value": null, "origin": "predefined"}]}
 -- .gitlab-ci.yml --
 job: {script: x, variables: {A: "$B", B: "$A"}}
 -- expected/gitlab-src@v19.7.0-ee.json --

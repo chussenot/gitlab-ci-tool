@@ -202,15 +202,10 @@ var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_
 // another variable refers to it and people write it.
 // shortcut: an unknown text could also take the expansion past 10 MiB, which is
 // not reported; to do when a real configuration comes near that limit.
-// shortcut: an unknown text that comes before the variables of a certain circle
-// (a project description holding "$B") could change the name GitLab starts it
-// with; to be said when one is met: every circle would lose its message.
 func (s *simulation) expansion(j *job) {
 	_, message := j.vars.SortAndExpand()
-	known := slices.DeleteFunc(slices.Clone(j.vars), func(v vars.Variable) bool {
-		// The ref in CI_CONFIG_REF_URI is known: it leads to the variables the ref names.
-		return v.Need != "" && (v.Key != "CI_CONFIG_REF_URI" || v.Source != "predefined")
-	})
+	// An unknown value refers to nothing here, but for the end of CI_CONFIG_REF_URI.
+	known := slices.DeleteFunc(slices.Clone(j.vars), mayExist)
 	certain := message
 	if message != "" && len(known) < len(j.vars) {
 		_, certain = known.SortAndExpand()
@@ -220,7 +215,7 @@ func (s *simulation) expansion(j *job) {
 		presence := mayExist(v)
 		switch {
 		case v.Need == "", presence && message == certain: // its value is known, whether it exists is not
-		case presence, !v.Raw && !plain.MatchString(v.Key):
+		case presence, unknownText(v):
 			unknown[v.Key] = v.Need
 		}
 	}
@@ -252,17 +247,52 @@ func (s *simulation) expansion(j *job) {
 		}
 	}
 	if certain != "" && !open {
-		if message != certain { // a variable that may exist leads to those of the error: their names are not certain
-			certain, _, _ = strings.Cut(certain, ": [")
-			certain, _, _ = strings.Cut(certain, " at variable")
-			for _, v := range j.vars {
-				if mayExist(v) && len(v.References()) > 0 {
-					s.missing(v.Key, v.Need, reader{what: "the order of the variables of the job " + j.Name + ", which GitLab's error follows", path: prov.KeyPath(j.Name, "variables"), pos: j.Pos})
-				}
+		if doubts := namesDepend(j.vars, known, message, certain); len(doubts) > 0 {
+			text, names, _ := strings.Cut(certain, ": [")
+			text, _, _ = strings.Cut(text, " at variable")
+			what := "the variable GitLab's error on the job " + j.Name + " names"
+			if names != "" {
+				what = "the order in which GitLab's error on the job " + j.Name + " names the circle [" + names
+			}
+			certain = text
+			for _, v := range doubts {
+				s.missing(v.Key, v.Need, reader{what: what, path: prov.KeyPath(j.Name, "variables"), pos: j.Pos})
 			}
 		}
 		s.problem(diag.RULVariableExpansion, prov.KeyPath(j.Name, "variables"), j.Pos, j.Name+": "+certain)
 	}
+}
+
+// namesDepend are the variables that can change which names the error of all
+// holds, or their order: TSort (collection/sort.rb) starts at each variable in
+// the order of the collection, and follows the references it meets. message is
+// the error of all, certain that of known: all without those that may not exist.
+// CI_CONFIG_REF_URI is never one: what precedes the ref in it is the server, the
+// project's path and CI_CONFIG_PATH (app/models/ci/pipeline.rb:1993-1997), and of
+// these only the last, a variable of its own that comes before, can hold a `$`.
+func namesDepend(all, known vars.Collection, message, certain string) []vars.Variable {
+	var out []vars.Variable
+	for _, v := range all {
+		if mayExist(v) && len(v.References()) > 0 && message != certain {
+			out = append(out, v)
+		}
+	}
+	for i, v := range known {
+		// What the variables before the unknown text lead to is settled before it.
+		if !unknownText(v) || v.Need == vars.NeedBinary || v.Key == "CI_CONFIG_REF_URI" { // the references of the last two are known
+			continue
+		}
+		if _, before := known.From(i).SortAndExpand(); before != certain {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// unknownText reports whether v's value is not known and may hold a reference
+// that GitLab follows.
+func unknownText(v vars.Variable) bool {
+	return v.Need != "" && !mayExist(v) && !v.Raw && !plain.MatchString(v.Key)
 }
 
 // mayExist reports whether v's value is known, but not whether GitLab has it.

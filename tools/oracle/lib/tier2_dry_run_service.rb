@@ -69,6 +69,7 @@ class State
     # No Pages: the recorder's project has none, and the instance's domain is not a case's fact.
     params = { name: plan['path'], path: plan['path'], namespace_id: parent.id, visibility_level: Gitlab::VisibilityLevel::PRIVATE,
                skip_repository: true, skip_wiki: true, pages_access_level: 'disabled' }
+    params[:description] = plan['description'] if plan['description']
     params[:ci_config_path] = plan['entry'] unless plan['entry'] == '.gitlab-ci.yml'
     project = Projects::CreateService.new(@user, params).execute
     raise "project #{plan['path']}: #{project.errors.full_messages.join(', ')}" unless project.persisted?

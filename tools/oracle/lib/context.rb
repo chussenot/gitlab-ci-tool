@@ -81,6 +81,9 @@ class OracleContext
 
   def variables_of(origin) = variables.select { |v| v['origin'] == origin }
 
+  # The project's description, which only its predefined variable gives.
+  def project_description = variables_of('predefined').reverse.find { |v| v['key'] == 'CI_PROJECT_DESCRIPTION' }&.fetch('value')
+
   # The variables the creation service is given: the file's, and, in a pipeline of the trigger API,
   # the one Ci::PipelineTriggerService#payload_variable adds. Its value is the recorder's own: the
   # file does not hold the request.
@@ -173,7 +176,8 @@ class OracleContext
     no.call("GitLab does not mask a #{origin} variable") if entry['masked'] && %w[pipeline schedule].include?(origin)
     return entry unless origin == 'predefined'
 
-    no.call('it depends on the job, so the recorder cannot check it') if key.match?(OF_A_JOB)
+    # No agent is authorised in the recorder's GitLab, so no job has a KUBECONFIG.
+    no.call('it depends on the job, so the recorder cannot check it') if key.match?(OF_A_JOB) && [key, value] != ['KUBECONFIG', nil]
     no.call('raw, masked and file are what GitLab makes them') if entry.values_at('raw', 'masked', 'file').any?
     entry
   end
