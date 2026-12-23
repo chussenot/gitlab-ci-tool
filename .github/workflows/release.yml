@@ -74,8 +74,7 @@ jobs:
             GOOS="$goos" GOARCH="$goarch" mise exec -- go build -trimpath \
               -ldflags "-s -w -X main.version=${TAG}" \
               -o "stage/$name/gitlab-ci-tool${ext}" ./cmd/gitlab-ci-tool
-            cp README.md CHANGELOG.md "stage/$name/"
-            if [ -f LICENSE ]; then cp LICENSE "stage/$name/"; fi
+            cp README.md CHANGELOG.md LICENSE NOTICE "stage/$name/"
             if [ "$goos" = windows ]; then
               (cd stage && zip -qr "../dist/$name.zip" "$name")
             else
