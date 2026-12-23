@@ -78,8 +78,10 @@ Cocogitto cannot parse.
 A message is checked when the commit is made, where fixing it is free: the `commit-msg`
 hook ([`.beads/hooks/commit-msg`](../../.beads/hooks/commit-msg), beside the hooks `bd`
 installs) runs `cog verify` and refuses what CI would refuse. Merge commits pass, as in
-CI. Where `cog` is not on `PATH` the hook says so and lets the commit through. A message
-that is already pushed can only be fixed by rewriting the branch.
+CI. Where `cog` is not on `PATH`, or cannot run, the hook says so and lets the commit
+through: `cog` stops where no git config file gives `user.name`, and an identity given by
+the environment alone (`GIT_AUTHOR_NAME`) is such a case. A message that is already pushed
+can only be fixed by rewriting the branch.
 
 A revert is `revert: <subject of the reverted commit>`. Git's default message,
 `Revert "..."`, is not a conventional commit, so never `git revert --no-edit`: run
