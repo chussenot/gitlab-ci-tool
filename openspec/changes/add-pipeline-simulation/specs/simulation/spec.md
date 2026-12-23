@@ -64,7 +64,7 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **THEN** `message` holds the name without them (fixture `simulate/error-noncharacter`)
 
 ### Requirement: message is null when GitLab's text is not known
-`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
+`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
 
 #### Scenario: Certain error beside an undecided job
 - **WHEN** a created job needs a job that is not created, and another job is undecided

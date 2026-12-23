@@ -146,11 +146,22 @@ which is an error. The pipeline is then `undecided`. A [lazy variable](#variable
 `$CI_COMMIT_MESSAGE`, closes no circle, so it leaves the pipeline decided.
 
 GitLab's error lists the variables of a circle from the first one that its order of the
-variables leads to. The tool gives them in that order. When a variable that may not exist
-(`ref_protected` is not given) could change the order, the outcome is still `config_error`, but
-the error is given without the names, and `RUL007` says what to give. A project title,
-description or other text the context does not give could change it too, if it holds a reference
-to one of them: the tool does not say so.
+variables leads to. The tool gives them in that order when it is certain. When something the
+context does not give could change it, the outcome is still `config_error` (exit 1), but the
+error is given without the names and there is no `GitLab:` message. A `RUL007` for each such
+fact shows the circle and says what to give:
+
+- whether a variable exists (`ref_protected` is not given);
+- a text that people write, that GitLab reads before it reaches the circle and in which it
+  follows references: a project description that holds `$B` makes GitLab start with `B`. For a
+  circle of the configuration's variables in a push, they are `CI_PROJECT_TITLE`,
+  `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`,
+  `CI_CONFIG_PATH` and `KUBECONFIG`, as [`variables`](#variables) entries (`null` for one GitLab
+  does not set), and `project.default_branch`. A schedule, a merge request or an `environment`
+  adds its own. For a circle of project, group or pipeline variables, `GITLAB_USER_EMAIL` and
+  `GITLAB_USER_NAME` count too.
+
+The same holds for the variable named by the error on expanded values beyond 10 MiB.
 
 `explain --why-not JOB --context FILE` prints every clause GitLab evaluates for one job, with
 the comparisons of its expressions and the variables it reads. It exits 0 when the job's
