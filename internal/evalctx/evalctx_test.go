@@ -227,6 +227,16 @@ func TestSharedContexts(t *testing.T) {
 	}
 }
 
+// The table is UTF-8 text, so it cannot hold these bytes: one U+FFFD each, as the
+// recorder's reader is tested to read them (test_bytes_that_are_not_utf8 in
+// tools/oracle/test/context_test.rb).
+func TestBytesThatAreNotUTF8(t *testing.T) {
+	c, err := Parse([]byte(head + "\"variables\": [{\"key\": \"A\", \"value\": \"x\xE2\x82y\", \"origin\": \"project\"}]}"))
+	if v, _ := c.Variable("A").Get(); err != nil || v != "x\uFFFD\uFFFDy" {
+		t.Errorf("A is %q, %v", v, err)
+	}
+}
+
 // What the trigger API adds is not known, unless an entry of origin pipeline
 // gives it or says it is not set. An entry of a lower origin does not: the
 // pipeline's variable would win.
