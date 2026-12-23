@@ -60,7 +60,10 @@ file does not hold, by name:
 
 ```text
 record-context: GITLAB_USER_EMAIL is left out: it is a person's address; --value GITLAB_USER_EMAIL records it
-record-context: a job sees neither the pipeline's inputs nor the variables scoped to an environment: if there are any, add them by hand
+record-context: CI_PIPELINE_CREATED_AT is recorded without its value: a job cannot tell a variable of the project from GitLab's own, which rules do not see; if the project has none, remove the entry
+record-context: a job does not see the pipeline's inputs: add them as "inputs" if there are any, then remove "inputs" from "not_known"; until then a configuration that declares inputs is undecided
+record-context: a job does not see the variables scoped to an environment: add them if there are any, then remove "environment_scoped_variables" from "not_known"; until then the rules of a job with an environment that read a variable are undecided
+record-context: a variable of the project with the name of one that GitLab or the runner sets for a job, such as CI_JOB_NAME or CI_REGISTRY_USER, is left out: add it by hand if there is one
 record-context: recorded without their values (--value NAME records one): DEPLOY_ENV, GOPATH, HOME, PATH, REGISTRY_TOKEN
 ```
 
@@ -86,13 +89,28 @@ machine.
 
 ## Add what no job can see
 
+The file holds this line, and while it does, what reads these facts is undecided (exit 2), never guessed:
+
+```json
+"not_known": ["inputs", "environment_scoped_variables"]
+```
+
+- **The pipeline's inputs** matter when your `.gitlab-ci.yml` has `spec:inputs`. Add those the pipeline was
+  started with, for example `"inputs": {"env": "prod"}`, and remove `"inputs"` from the list. If it was started
+  with none, only remove it: each input then takes its default.
+- **Variables with an environment scope** matter for jobs with an `environment` whose rules read a
+  variable, whatever its name. Look in the CI/CD settings of the project and of its groups. Add each one as an entry,
+  for example `{"key": "URL", "value": "https://example.com", "environment_scope": "prod/*"}`, and remove
+  `"environment_scoped_variables"` from the list. If there are none, only remove it.
+
+Once both are removed, delete the whole line. Then look at the rest:
+
 | Missing | What to do |
 |---|---|
 | The diff of `changes:compare_to` | Add `diffs`, with the output of `git diff --name-only REF...HEAD` |
 | `changed_paths`, when the log says that it is left out | The log gives git's reason; fetch the history, or add the paths by hand |
-| Pipeline inputs | Add `inputs`: without them `simulate` takes the defaults, and does not warn you |
-| Variables with an environment scope | Add them with their `environment_scope`: without them `simulate` takes them as not set, and does not warn you |
-| A project variable named `CI_PIPELINE_NAME` or `CI_PIPELINE_CREATED_AT` | Add it: the job cannot tell it from GitLab's own, which rules do not see, so it is left out without a message |
+| `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT`, recorded without a value | Rules see them only when the project has a variable of that name. If it has none, remove the entry; if it has one, give its `value` and `"origin": "project"` |
+| A project variable with the name of one that GitLab or the runner sets for a job, such as `CI_JOB_NAME` or `CI_REGISTRY_USER` | Add it with `"origin": "project"`: the job cannot tell it from GitLab's own, so it is left out, and `simulate` does not warn you |
 | A file variable | Add an entry with the content of the file and `"file": true` |
 
 The fields are in the [reference](../reference/cli.md#context-file).

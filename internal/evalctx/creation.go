@@ -77,6 +77,10 @@ func (c Context) maybeGenerated(name string) bool {
 	return c.Pipeline != nil && slices.Contains(sourcesOfTriggerAPI, c.Pipeline.Source) && slices.Contains(generated, name)
 }
 
+// ByKeyAlone reports whether an entry has only a key: neither the value nor
+// whether GitLab masks it is known.
+func (c Context) ByKeyAlone() bool { return len(c.unknown) > 0 }
+
 // NotGiven are the variables that may be set and whose values the context does
 // not hold: those of an entry with only a key, and the pipeline variables
 // GitLab may have added from a request, that no entry gives or says are not set.

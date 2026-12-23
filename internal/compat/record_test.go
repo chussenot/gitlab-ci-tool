@@ -50,22 +50,44 @@ func jobEnvironments(t *testing.T) map[string]map[string]string {
 	return out
 }
 
-// unseen are the cases, by the start of their name, whose recorded context gives
-// another pipeline, and why: the last column says whether it does so with the
-// values too.
-var unseen = []struct {
-	name, why  string
-	withValues bool
-}{
-	{"variables/environment-scope.", "a job without an environment does not see the variables of one", true},
-	{"variables/pipeline-name-project-variable.", "a project variable named CI_PIPELINE_NAME looks like the pipeline's name", true},
-	{"simulate/pipeline-inputs.", "no variable gives the pipeline's inputs", false},
-	{"yaml/binary-include-masked-", "GitLab's message for the failed include depends on a variable being masked", false},
+// complete is the recorded file data as a user completes it: with the case's
+// inputs and diffs, which no job sees, and when all is set with its scoped
+// variables and those a job cannot tell from GitLab's own, so that nothing is
+// left in `not_known`.
+func complete(t *testing.T, data []byte, contextFile string, all bool) []byte {
+	t.Helper()
+	var f, given map[string]json.RawMessage
+	var entries, own []map[string]any
+	for _, err := range []error{json.Unmarshal(data, &f), json.Unmarshal([]byte(contextFile), &given), json.Unmarshal(f["variables"], &entries)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, field := range []string{"diffs", "inputs"} {
+		if v, ok := given[field]; ok {
+			f[field] = v
+		}
+	}
+	f["not_known"] = json.RawMessage(`["` + evalctx.NotKnownScoped + `"]`)
+	if all {
+		delete(f, "not_known")
+		_ = json.Unmarshal(given["variables"], &own) // none: nil
+		late := []any{"CI_PIPELINE_NAME", "CI_PIPELINE_CREATED_AT"}
+		entries = slices.DeleteFunc(entries, func(e map[string]any) bool { return slices.Contains(late, e["key"]) })
+		for _, e := range own {
+			if scope, _ := e["environment_scope"].(string); scope != "" && scope != "*" || slices.Contains(late, e["key"]) {
+				entries = append(entries, e)
+			}
+		}
+	}
+	f["variables"], _ = json.Marshal(entries)
+	out, _ := json.Marshal(f)
+	return out
 }
 
 // The proof of the context-recorder spec: simulate with the context recorded
-// from a job of a pipeline gives that pipeline. With the values and the diffs
-// left out, it gives it or is undecided, never another.
+// from a job of a pipeline gives that pipeline or is undecided, never another:
+// as printed, with the values asked for, and once completed by hand.
 func TestRecordedContextGivesThePipeline(t *testing.T) {
 	envs := jobEnvironments(t)
 	opts, err := DefaultOptions()
@@ -93,10 +115,6 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 		if facts.VariablesError != "" {
 			continue // GitLab creates no pipeline with these variables, whatever the configuration
 		}
-		var given map[string]json.RawMessage
-		if err := json.Unmarshal([]byte(c.ContextFile), &given); err != nil {
-			t.Fatal(err)
-		}
 		var values, masked []string // the case's own variables, which the job has
 		for _, v := range facts.Variables {
 			value, set := env[v.Name]
@@ -108,7 +126,8 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 				values = append(values, v.Name)
 			}
 		}
-		for _, all := range []bool{true, false} {
+		for _, mode := range []string{"by name", "with values", "completed"} {
+			all := mode != "by name"
 			rec := evalctx.Recording{ChangedPaths: facts.ChangedPaths} // as git gives them
 			if all {
 				rec.Values, rec.Masked = values, masked
@@ -128,29 +147,13 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 					}
 				}
 			}
-			if all { // what no job sees
-				var f map[string]json.RawMessage
-				_ = json.Unmarshal(data, &f)
-				for _, field := range []string{"diffs", "inputs"} {
-					if v, ok := given[field]; ok {
-						f[field] = v
-					}
-				}
-				data, _ = json.Marshal(f)
+			if all {
+				data = complete(t, data, c.ContextFile, mode == "completed")
 			}
 			recorded := *c
 			recorded.ContextFile = string(data)
 			obs := LocalEngine{}.Run(&recorded)
-			mode := map[bool]string{true: "with values", false: "by name"}[all]
-			why := ""
-			for _, u := range unseen {
-				if strings.HasPrefix(name, "testdata/compat/"+u.name) && (!all || u.withValues) {
-					why = u.why
-				}
-			}
 			switch {
-			case why != "":
-				count[mode+", unseen"]++
 			case !obs.Implemented.Has(FieldPipeline):
 				count[mode+", undecided"]++
 				if len(obs.Blocked) == 0 {
@@ -167,7 +170,7 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 		}
 	}
 	t.Log(len(envs), count)
-	if count["with values, equal"] < 190 || count["by name, equal"] < 130 {
+	if count["with values, equal"] < 190 || count["by name, equal"] < 130 || count["completed, equal"] < 210 {
 		t.Errorf("fewer cases than when this was written: %v", count)
 	}
 }

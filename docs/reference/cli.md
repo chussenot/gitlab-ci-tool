@@ -390,7 +390,8 @@ is undecided, unless this table or the sections below say what leaving it out me
 | `pipeline.ref_protected` | `CI_COMMIT_REF_PROTECTED` and every `protected` variable are not known |
 | `pipeline.merge_request.event_type`, `title`, `draft`, `labels` | The matching `CI_MERGE_REQUEST_*` variable is not known |
 | `changed_paths`, `diffs`, `existing_files` | [Below](#changed_paths-diffs-and-existing_files) |
-| `inputs` | No pipeline input is given |
+| `inputs` | No pipeline input is given, unless [`not_known`](#not_known) says otherwise |
+| `not_known` | The file has every input and every environment-scoped variable |
 | `variables` | Only the derived variables are known ([below](#pipeline)) |
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
@@ -403,6 +404,17 @@ and that `simulate` evaluates rules with.
 Each fact is given, known to be absent, or not known. An include that reads a fact the context
 does not know is neither kept nor dropped: a `RUL007` diagnostic names the fact, `includes`
 lists it as not followed, and the exit code is 2.
+
+### not_known
+
+`not_known` lists facts the file does not have. [`record-context`](#record-context) always writes it, as no job
+sees them: `"not_known": ["inputs", "environment_scoped_variables"]`. Remove a name once you have added the
+facts, or when there are none: answers are then certain again. Any other name is a usage error.
+
+| Name | What is undecided |
+|---|---|
+| `inputs` | In `pipeline` mode, a configuration whose entry file declares an input in `spec:inputs`: it is not loaded. One that declares none is read as usual. The field `inputs` beside this name is a usage error |
+| `environment_scoped_variables` | In a job with an `environment`, a rule that reads a variable, and a variable that refers to another. A scoped variable wins over the project's other variables, the configuration's and the predefined ones, so this counts for every name (`CI_COMMIT_BRANCH` too) but one that an entry of origin `pipeline` or `schedule`, or a release, gives. Jobs without an environment, `workflow:rules` and includes never see a scoped variable. Entries with an `environment_scope` may stand beside this name |
 
 ### pipeline
 
@@ -471,7 +483,9 @@ it, the files under the root.
 
 An entry with a `key` and no other field says that the variable may be set and that its value is
 not known: what reads it, also when only its presence counts, is undecided, whatever a field or
-another entry says of that name. Any other entry has a `key` and a `value`, and may have:
+another entry says of that name. As GitLab may mask such a variable, the text of an include error that
+quotes a location is not certain: [`simulate`](#simulate) gives the outcome `config_error` without a
+`GitLab:` message, and a `RUL007` says why. Any other entry has a `key` and a `value`, and may have:
 
 - `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
   `predefined` for a predefined name and `project` otherwise (but see the trigger API below).
@@ -554,7 +568,8 @@ It uses no network and no token. The job to add, and what to check before sharin
 | In the job | In the file |
 |---|---|
 | A predefined variable GitLab has when it creates the pipeline | The field it stands for, or an entry with its value; the value `null` when the job does not have it |
-| `CI_JOB_*`, `CI_RUNNER_*` and the others GitLab or the runner adds to a job; `CI_PIPELINE_NAME` and `CI_PIPELINE_CREATED_AT` | Nothing: rules do not see them |
+| `CI_JOB_*`, `CI_RUNNER_*` and the others GitLab or the runner adds to a job | Nothing: rules do not see them, unless the project has a variable of that name, which a job cannot tell |
+| `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT` | An entry with only its `key`, when the job has it: rules see only a variable of the project with that name, and a job cannot tell it from GitLab's own. `--value` refuses them |
 | `CI_JOB_TOKEN`, `CI_JOB_JWT`, `CI_JOB_JWT_V1`, `CI_JOB_JWT_V2`, `CI_REGISTRY_PASSWORD`, `CI_REPOSITORY_URL`, `CI_DEPLOY_PASSWORD`, `CI_DEPENDENCY_PROXY_PASSWORD`, `CI_TRIGGER_SHORT_TOKEN`, `CI_RUNNER_SHORT_TOKEN`, `KUBE_TOKEN`, `KUBE_CA_PEM`, `KUBE_CA_PEM_FILE`, `KUBECONFIG` | Nothing, and `--value` refuses them |
 | Any other variable: the project's, the image's | An entry with only its `key`, unless a flag names it |
 | `GITLAB_USER_EMAIL` | Nothing, unless a flag names it. The user's ID, login and name are recorded |
@@ -565,9 +580,9 @@ out for another reason: `changed_paths` when git cannot compare the two commits;
 empty where GitLab may have none (`CI_PROJECT_DESCRIPTION`, `CI_PROJECT_CLASSIFICATION_LABEL`,
 `CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_DESCRIPTION`, `CI_MERGE_REQUEST_DIFF_BASE_SHA`); a variable whose
 value holds that of a credential above; and a commit message, title, description or similar text
-that holds the value of a variable recorded by name. Values under 8 characters are not looked for. `diffs`,
-`inputs` and `existing_files` are never recorded, nor are variables with an environment scope, which the job
-does not have; a last line always recalls the inputs and those variables.
+that holds the value of a variable recorded by name. Values under 8 characters are not looked for. `diffs`
+and `existing_files` are never recorded. Nor are `inputs` and variables with an environment scope, which the job
+does not have: the file says so in [`not_known`](#not_known), and standard error says how to complete it.
 
 The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an
 `environment`, for a pipeline of a source that is not [simulated](#pipeline), when a branch, a tag or a

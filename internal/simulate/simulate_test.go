@@ -501,3 +501,69 @@ func TestBounds(t *testing.T) {
 		t.Errorf("no bound: %q, want %q", none, want)
 	}
 }
+
+// With `not_known`, what reads one of its facts is undecided, and nothing else.
+func TestNotKnown(t *testing.T) {
+	const (
+		scoped = `"not_known": ["environment_scoped_variables"]`
+		inputs = `"not_known": ["inputs"]`
+		main   = `rules: [{if: '$CI_COMMIT_BRANCH == "main"'}]}`
+		deploy = `"variables": [{"key": "DEPLOY", "value": "1", "origin": "`
+		env    = "a: {script: x, environment: prod, "
+		spec   = "spec: {inputs: {b: {default: x}}}\n---\n"
+	)
+	for name, c := range map[string]struct{ ci, context, want string }{
+		"no rules":                {"a: {script: x, environment: prod}", scoped, "created +a"},
+		"a predefined name":       {env + main + "\nb: {script: x, " + main, scoped, "undecided ?a +b"},
+		"without the field":       {env + main, "", "created +a"},
+		"an empty environment":    {`a: {script: x, environment: "$NOPE", ` + main, scoped, "created +a"},
+		"an unknown environment":  {`a: {script: x, environment: "$CI_COMMIT_MESSAGE", ` + main, scoped, "undecided ?a"},
+		"a name nothing sets":     {env + "rules: [{if: $NOPE}]}", scoped, "undecided ?a"},
+		"a project variable":      {env + "rules: [{if: $DEPLOY}]}", deploy + `project"}], ` + scoped, "undecided ?a"},
+		"a pipeline variable":     {env + "rules: [{if: $DEPLOY}]}", deploy + `pipeline"}], ` + scoped, "created +a"},
+		"a variable of the YAML":  {env + "variables: {B: x}, rules: [{if: $B}]}", scoped, "undecided ?a"},
+		"only:variables":          {env + "only: {variables: [$B]}}", scoped, "undecided ?a"},
+		"a path":                  {env + "rules: [{exists: [$B.yml]}]}", scoped, "undecided ?a"},
+		"a path, certain":         {env + "rules: [{exists: [$F]}]}", `"variables": [{"key": "F", "value": "a.yml", "origin": "pipeline"}], ` + scoped, "created +a"},
+		"a reference, a circle?":  {env + "variables: {B: $C}}", scoped, "undecided +a"},
+		"such a job is left out":  {env + "variables: {B: $C}, rules: [{when: never}]}\nb: {script: x}", scoped, "created -a +b"},
+		"workflow:rules":          {"workflow: {" + main + "\na: {script: x}", scoped, "created +a"},
+		"an include":              {"include: [{local: a.yml, " + main + "]", scoped, "created +a"},
+		"inputs, declared":        {spec + "a: {script: x}", inputs, "undecided"},
+		"inputs, not declared":    {"a: {script: x}", inputs, "created +a"},
+		"inputs, an empty header": {"spec: {}\n---\na: {script: x}", inputs, "created +a"},
+		"inputs, given":           {spec + "a: {script: x}", `"inputs": {}`, "created +a"},
+	} {
+		p, res := run(t, c.ci, c.context)
+		undecided := p.Outcome == Undecided
+		if summary(p) != c.want || (res.ExitCode == diag.ExitIncomplete) != undecided {
+			t.Errorf("%s: %s, exit %d, want %s: %v", name, summary(p), res.ExitCode, c.want, res.Diags.All())
+		}
+		if undecided && !slices.ContainsFunc(res.Diags.All(), func(d diag.Diagnostic) bool {
+			return d.Code == diag.RULMissingFact && strings.Contains(d.Message, "`not_known`")
+		}) && name != "an unknown environment" {
+			t.Errorf("%s: no message says what to do: %v", name, res.Diags.All())
+		}
+	}
+}
+
+// GitLab hides a masked value in the location an error quotes: with a variable
+// that may be masked, the outcome is certain and the text is not.
+func TestErrorThatMayHoldAMaskedValue(t *testing.T) {
+	const long, short = "include: ci/production.yml", "include: b.yml"
+	for name, c := range map[string]struct{ ci, entry, message string }{
+		"not known":            {long, `{"key": "NAME"}`, ""},
+		"given":                {long, `{"key": "NAME", "value": "x"}`, "Local file `ci/production.yml` does not exist!"},
+		"too short to be one":  {short, `{"key": "NAME"}`, "Local file `b.yml` does not exist!"},
+		"no location":          {"a: {script: x, retry: nope}", `{"key": "NAME"}`, "retry config has to be either an integer or a hash"},
+		"a binary location":    {"include: [{local: !!binary w6kueW1s}]", `{"key": "NAME"}`, ""},
+		"what the entry holds": {"a: [", `{"key": "NAME"}`, ""},
+	} {
+		p, res := run(t, c.ci, `"variables": [`+c.entry+`]`)
+		view := res.Diags.GitLabView()
+		if p.Outcome != ConfigError || p.Message != c.message || res.ExitCode != diag.ExitInvalid || len(p.Errors) != map[bool]int{true: 0, false: 1}[c.message == ""] ||
+			c.message == "" && (len(view) != 1 || view[0].GitLab != "") {
+			t.Errorf("%s: %s, message %q, errors %q, exit %d, view %v", name, p.Outcome, p.Message, p.Errors, res.ExitCode, view)
+		}
+	}
+}

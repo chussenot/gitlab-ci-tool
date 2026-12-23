@@ -49,6 +49,10 @@ var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT
 var fromFields = strings.Fields(`CI_SERVER_FQDN CI_PROJECT_PATH CI_COMMIT_SHA CI_DEFAULT_BRANCH CI_COMMIT_BRANCH CI_COMMIT_TAG
 	CI_PIPELINE_SOURCE CI_MERGE_REQUEST_SOURCE_BRANCH_NAME CI_MERGE_REQUEST_TARGET_BRANCH_NAME`)
 
+// late are the predefined variables GitLab sets once the pipeline exists. A
+// job has them, rules do not, unless the project has a variable of that name.
+var late = []string{"CI_PIPELINE_NAME", "CI_PIPELINE_CREATED_AT"}
+
 // recordable reports whether Record writes the value of a predefined variable:
 // GitLab has set it when it creates the pipeline, for every job alike.
 func recordable(name string) bool {
@@ -106,6 +110,7 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			DefaultBranch: str("CI_DEFAULT_BRANCH"), KubernetesActive: &active,
 		},
 		Pipeline: &filePipeline{Source: &source},
+		NotKnown: &[]*string{new(NotKnownInputs), new(NotKnownScoped)},
 	}
 	if v, err := strconv.ParseBool(env["CI_COMMIT_REF_PROTECTED"]); err == nil {
 		f.Pipeline.RefProtected = &v
@@ -157,7 +162,7 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 	for _, r := range Table {
 		name := r.Name
 		value, set := env[name]
-		if !recordable(name) || name == "CI_PIPELINE_NAME" || name == "CI_PIPELINE_CREATED_AT" || slices.Contains(asked, name) {
+		if !recordable(name) || slices.Contains(asked, name) {
 			continue
 		}
 		derived, _ := c.Derived(name)
@@ -167,7 +172,10 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			inside = holds(value, byName)
 		}
 		switch {
-		case inside != "":
+		case set && slices.Contains(late, name):
+			unvalued(name)
+			note("%s is recorded without its value: a job cannot tell a variable of the project from GitLab's own, which rules do not see; if the project has none, remove the entry", name)
+		case inside != "" && state == Unknown:
 			note("%s is left out: it holds the value of %s", name, inside)
 		case state == Given && set && value == want, state == Absent && !set:
 			// the fields say it
@@ -204,6 +212,8 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			return nil, nil, fmt.Errorf("%s is a variable of the job: GitLab evaluates no rule with it", name)
 		case !set:
 			return nil, nil, fmt.Errorf("%s is not set in this job", name)
+		case slices.Contains(late, name):
+			return nil, nil, fmt.Errorf("%s: a job cannot tell a variable of the project from GitLab's own, which rules do not see: add the project's by hand, with its \"origin\"", name)
 		case inside != "":
 			return nil, nil, fmt.Errorf("the value of %s holds the one of %s, which is never recorded", name, inside)
 		case strings.HasSuffix(value, ".tmp/"+name): // where the runner writes it
@@ -217,7 +227,9 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 	for _, name := range byName {
 		unvalued(name)
 	}
-	note("a job sees neither the pipeline's inputs nor the variables scoped to an environment: if there are any, add them by hand")
+	note("a job does not see the pipeline's inputs: add them as \"inputs\" if there are any, then remove %q from \"not_known\"; until then a configuration that declares inputs is undecided", NotKnownInputs)
+	note("a job does not see the variables scoped to an environment: add them if there are any, then remove %q from \"not_known\"; until then the rules of a job with an environment that read a variable are undecided", NotKnownScoped)
+	note("a variable of the project with the name of one that GitLab or the runner sets for a job, such as CI_JOB_NAME or CI_REGISTRY_USER, is left out: add it by hand if there is one")
 	if len(byName) > 0 {
 		note("recorded without their values (--value NAME records one): %s", strings.Join(byName, ", "))
 	}

@@ -35,6 +35,12 @@ func (c Context) Null(name string) bool { return c.nulls[name] }
 // Schema is the `schema` a context file must declare.
 const Schema = "gitlab-ci-tool/context/v1"
 
+// The names `not_known` can hold.
+const (
+	NotKnownInputs = "inputs"
+	NotKnownScoped = "environment_scoped_variables"
+)
+
 // DefaultServerFQDN is the server name when the context gives none.
 const DefaultServerFQDN = "gitlab.com"
 
@@ -98,6 +104,9 @@ type Context struct {
 	Ref string
 	// SHA is the commit the configuration is read at; empty when unknown.
 	SHA string
+	// InputsNotKnown and ScopedNotKnown: `not_known` names the pipeline inputs,
+	// and the variables of an environment scope: the file may lack some.
+	InputsNotKnown, ScopedNotKnown bool
 	// ServerFQDN is the instance's host (with a non-default port and relative
 	// URL root); DefaultServerFQDN when the context gives none.
 	ServerFQDN string
@@ -158,6 +167,7 @@ type file struct {
 	Diffs        map[string]*[]*string `json:"diffs,omitempty"`
 	Files        *[]*string            `json:"existing_files,omitempty"`
 	Inputs       json.RawMessage       `json:"inputs,omitempty"`
+	NotKnown     *[]*string            `json:"not_known,omitempty"`
 	Variables    []fileVariable        `json:"variables,omitempty"`
 }
 
@@ -259,6 +269,24 @@ func Parse(data []byte) (Context, error) {
 			return Context{}, err
 		}
 		c.ExistingFiles = files
+	}
+	if f.NotKnown != nil {
+		names, err := listOf("not_known", f.NotKnown)
+		if err != nil {
+			return Context{}, err
+		}
+		for i, name := range names {
+			switch {
+			case name == NotKnownInputs && len(f.Inputs) > 0:
+				return Context{}, fmt.Errorf("field \"not_known[%d]\": the file has the field \"inputs\"; remove one of the two", i)
+			case name == NotKnownInputs:
+				c.InputsNotKnown = true
+			case name == NotKnownScoped:
+				c.ScopedNotKnown = true
+			default:
+				return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, name)
+			}
+		}
 	}
 	var keys []string // of the pipeline variables, as written
 	for i, v := range f.Variables {

@@ -291,6 +291,9 @@ func (c Context) IncludeVariables() []Variable {
 	return out
 }
 
+// Masked is the fact that an entry with only a key does not give.
+const Masked = "whether its variables are masked"
+
 // Missing says that the context does not give a fact, a variable or a field,
 // and how to give it. field is what determines the variable
 // (vars.Variable.Need): a context field, or "" or "variables" when only an
@@ -298,6 +301,13 @@ func (c Context) IncludeVariables() []Variable {
 func Missing(fact, field string) (lack, give string) {
 	lack = "the context does not give " + fact
 	switch {
+	case fact == NotKnownInputs:
+		return lack, "give `inputs` (`{}` if there are none) and remove it from `not_known`"
+	case fact == Masked:
+		return lack, "give each variable that has only a `key` its value, and `masked` when GitLab masks it"
+	case field == NotKnownScoped:
+		return "the context does not determine " + fact,
+			"give the variables of the environment scopes, if there are any, then remove `" + NotKnownScoped + "` from `not_known`"
 	case field != "" && field != "variables" && field != fact:
 		lack = "the context does not determine " + fact
 		if strings.Contains(field, " ") { // not a field: vars.NeedEnvironment

@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -54,6 +55,8 @@ type processor struct {
 	// loadUnknown is a variable of unknown value expand_vars read in the
 	// file being loaded, "" for none.
 	loadUnknown string
+	// inputsAt is the header that declares inputs the context does not give.
+	inputsAt *prov.Span
 	// unset lists, once each in first-read order, the variables read but
 	// not set.
 	unset []string
@@ -529,6 +532,9 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if f.kind == source.KindComponent {
 			args.ComponentAddress = f.shown
 		}
+		if f.root && p.opts.Facts.InputsNotKnown {
+			args.InputsNotKnown = func(at *prov.Span) { p.inputsAt = at }
+		}
 		outer := p.loadUnknown
 		p.loadUnknown = ""
 		node, ds = al.LoadArgs(doc, args)
@@ -537,6 +543,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		}
 		unknown := p.loadUnknown
 		p.loadUnknown = outer
+		if p.inputsAt != nil {
+			f.status = EdgeUnsupported
+			p.missingFact(prov.KeyPath("spec", "inputs"), p.inputsAt, lvl, evalctx.NotKnownInputs, "", "the header of "+f.shown+" declares: it was not loaded")
+			return 0, false
+		}
 		if unknown != "" {
 			// expand_vars read it: the content and its errors rest on a
 			// guess, so none is reported.
