@@ -197,8 +197,8 @@ type fileVariable struct {
 // Ci::Pipeline#changed_paths is nil: only a push to a branch and a merge request
 // have changes.
 var (
-	sources  = []string{"push", "web", "trigger", "schedule", "api", "pipeline", "webide", "merge_request_event"}
-	diffless = []string{"web", "api", "trigger", "schedule", "pipeline", "webide"}
+	sources  = []string{"push", "web", "trigger", "schedule", "api", "pipeline", "merge_request_event"}
+	diffless = []string{"web", "api", "trigger", "schedule", "pipeline"}
 	origins  = []string{"predefined", "instance", "group", "project", "pipeline", "schedule"}
 )
 
@@ -364,6 +364,9 @@ var draftTitle = regexp.MustCompile(`\A(?i:\[draft\]|\(draft\)|draft:)`)
 func parsePipeline(f *filePipeline) (*Pipeline, error) {
 	if f.Source == nil {
 		return nil, errors.New(`field "pipeline.source": want a string`)
+	}
+	if *f.Source == "webide" {
+		return nil, errors.New(`field "pipeline.source": pipelines of source "webide" are not simulated: GitLab builds a Web IDE pipeline from its own terminal configuration, not from .gitlab-ci.yml`)
 	}
 	if !slices.Contains(sources, *f.Source) {
 		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", *f.Source, strings.Join(sources, ", "))

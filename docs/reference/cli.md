@@ -268,15 +268,17 @@ lists it as not followed, and the exit code is 2.
 
 ### pipeline
 
-`source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `webide`
-and `merge_request_event`; pipelines of any other source are not simulated (exit 3). Exactly
-one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
+`source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline` and
+`merge_request_event`; pipelines of any other source are not simulated (exit 3). `webide` is refused
+because GitLab builds a Web IDE pipeline from its own terminal configuration, not from
+`.gitlab-ci.yml`: `if: $CI_PIPELINE_SOURCE == "webide"` never matches in a pipeline of this file.
+Exactly one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
-`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads
-`draft` from the title, so the two must agree when both are given. `ref_protected`
-says whether the ref is protected. [`simulate`](#simulate) reads all of it; in the other
-commands only the variables below reach a result, through include locations, `include:rules`
-and `expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
+`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads `draft`
+from the title, so the two must agree when both are given. `ref_protected` says whether the ref is
+protected. [`simulate`](#simulate) reads all of it; in the other commands only the variables below
+reach a result, through include locations, `include:rules` and `expand_vars`. `--mode lint` ignores
+`pipeline`, as CI Lint has none.
 
 With a `pipeline` the tool derives these variables, and only these:
 

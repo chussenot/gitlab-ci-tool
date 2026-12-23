@@ -106,6 +106,7 @@ var goldenCases = []goldenCase{
 	{"context-unknown-field", "include-rules", []string{"check", "--context", "bad-ctx.json"}, 3},
 	{"context-two-refs", "context-simulate", []string{"check", "--context", "two-refs.json"}, 3},
 	{"context-source-not-simulated", "context-simulate", []string{"check", "--context", "source.json"}, 3},
+	{"context-source-webide", "context-simulate", []string{"check", "--context", "webide.json"}, 3},
 	{"context-tag-with-diff", "context-simulate", []string{"check", "--context", "tag-diff.json"}, 3},
 	{"context-unknown-predefined", "context-simulate", []string{"check", "--context", "unknown-predefined.json"}, 3},
 	{"context-contradiction", "context-simulate", []string{"check", "--context", "contradiction.json"}, 3},
