@@ -2,7 +2,9 @@
 
 ## Purpose
 
-TBD - created by archiving change add-performance-budgets. Update Purpose after archive.
+Defines the performance budgets of the engine: the workloads measured, how a budget is derived
+from a baseline, and what enforces it (`internal/bench`, `mise run bench-budgets`, the nightly
+`bench.yml`). The measured values are in `docs/explanation/testing.md` §7.
 
 ## Requirements
 
