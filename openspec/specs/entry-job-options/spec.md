@@ -22,7 +22,7 @@ framework of `add-entry-validation`, with GitLab's messages byte for byte
 - **THEN** job `a`'s composed value holds `id_tokens` with a `default` derivation pointing at the `default:` value
 
 ### Requirement: release is a hash whose assets links are not validated item by item
-`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries. A `release:` that is not a hash, or whose `released_at` or `ref` is one GitLab crashes on, SHALL be reported as the crash `diagnostics` specifies (`KEY018`; `TOOL001`, `keyword.release`, in `lint` mode).
+`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries.
 
 #### Scenario: Links accepted unchecked
 - **WHEN** job `job` has `release: {tag_name: v1, description: d, assets: {links: [{name: n}, {foo: 1}]}}`
@@ -31,6 +31,9 @@ framework of `add-entry-validation`, with GitLab's messages byte for byte
 #### Scenario: Empty links
 - **WHEN** job `job` has `release: {tag_name: v1, description: d, assets: {links: []}}`
 - **THEN** the GitLab view holds `jobs:job:release:assets links can't be blank`
+
+### Requirement: A release GitLab crashes on is a crash of GitLab
+A `release:` that is not a hash, or whose `released_at` or `ref` is one GitLab crashes on, SHALL be reported as the crash `diagnostics` specifies (`KEY018`; `TOOL001`, `keyword.release`, in `lint` mode).
 
 #### Scenario: Non-hash release
 - **WHEN** job `job` has `release: v1`
