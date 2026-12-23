@@ -64,7 +64,7 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **THEN** the clause is true (fixture `rules/changes-variable`)
 
 ### Requirement: compare_to reads another diff
-`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref. A null `compare_to`, for which GitLab compares with the default branch, SHALL be reported as not checked, and the job undecided.
+`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref.
 
 #### Scenario: Given diff
 - **WHEN** `diffs` is `{"main": ["a"]}` and a rule has `changes: {paths: [a], compare_to: main}`
@@ -74,9 +74,24 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **WHEN** `diffs` does not list `main`
 - **THEN** the job is undecided and the record names `diffs["main"]` (golden `simulate-undecided-compare-to`)
 
+### Requirement: A null compare_to is the default branch
+A null `compare_to` compares with the default branch, not with the changes of the push. It SHALL be looked up in `diffs` as the ref `project.default_branch` names. When the context gives no `project.default_branch`, or no entry of `diffs` for it, the clause SHALL be undecided and name that fact.
+
 #### Scenario: Null compare_to
-- **WHEN** a rule has `changes: {paths: [a], compare_to: null}`
-- **THEN** a `TOOL` diagnostic names the null `compare_to` and the clause is undecided (no recorded case: a limit of the tool; `TestUndecided` in `internal/rules`)
+- **WHEN** a push to `feature` changed `src/a.go`, `project.default_branch` is `trunk`, `diffs` is `{"trunk": ["docs/index.md"]}`, and a rule has `changes: {paths: ["docs/*"], compare_to: null}`
+- **THEN** the clause is true, and one with the path `src/*.go` is false (fixture `rules/compare-to-null`); without the key it is the reverse (fixture `rules/compare-to-left-out`)
+
+#### Scenario: Null compare_to on a new branch
+- **WHEN** `changed_paths` is `null`
+- **THEN** a rule with `compare_to: null` still reads the diff against the default branch (fixture `rules/compare-to-null-new-branch`)
+
+#### Scenario: Null compare_to on the default branch
+- **WHEN** the pipeline is of the default branch, whose entry of `diffs` is `[]`
+- **THEN** the clause is false, whatever the push changed (fixture `rules/compare-to-null-default-branch`)
+
+#### Scenario: Null compare_to without the default branch
+- **WHEN** a rule has `compare_to: null` and the context gives no `project.default_branch`
+- **THEN** the clause is undecided and names `project.default_branch` (`TestUndecided` in `internal/rules`)
 
 ### Requirement: exists matches the commit's files
 `exists` SHALL be true when a file of the repository matches a pattern, expanded with the job's expanded variables, under the same flags as `changes`; no pattern SHALL be false; more than 50 000 comparisons SHALL be true. `exists:project` SHALL be reported not checked, and the job undecided.

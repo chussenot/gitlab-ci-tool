@@ -287,7 +287,7 @@ is undecided, unless this table or the sections below say what leaving it out me
 | Left out | What it means |
 |---|---|
 | `server_fqdn` | `lock` calls `gitlab.com`. `CI_SERVER_FQDN`, `CI_SERVER_HOST` and `CI_SERVER_PORT` are not set without a `pipeline`, and not known with one |
-| `project.full_path`, `project.sha`, `project.default_branch`, `project.kubernetes_active` | The variables [derived](#pipeline) from the field are not known |
+| `project.full_path`, `project.sha`, `project.default_branch`, `project.kubernetes_active` | The variables [derived](#pipeline) from the field are not known, nor, without `project.default_branch`, what a null `changes:compare_to` compares with |
 | `pipeline` | No variable is derived. `simulate` and `explain --why-not` refuse to run (exit 3) |
 | `pipeline.ref_protected` | `CI_COMMIT_REF_PROTECTED` and every `protected` variable are not known |
 | `pipeline.merge_request.event_type`, `title`, `draft`, `labels` | The matching `CI_MERGE_REQUEST_*` variable is not known |
@@ -362,7 +362,9 @@ since the merge base with it, or to `null` when the ref does not resolve, which 
 error `rules:changes:compare_to is not a valid ref` (`INC026`). A ref that is not listed is
 not known: `develop` and `refs/heads/develop` are two keys, so list each name the
 configuration uses. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
-it reads, so for that commit's own branch give an empty list. `existing_files` are the files `exists` matches in the analysed project; without
+it reads, so for that commit's own branch give an empty list. A null `compare_to` compares with the
+default branch: it reads `project.default_branch` and the entry of `diffs` with that name, so in a
+pipeline of the default branch give that branch an empty list too. `existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
 ### variables
@@ -634,8 +636,7 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   slash after `http:` or `https:`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
-- the `include:rules` clauses `exists:project` and a null `changes:compare_to`, which compares
-  with the default branch, or a clause holding a non-ASCII `!!binary` string
+- the `include:rules` clause `exists:project`, or a clause holding a non-ASCII `!!binary` string
   (`include.rules`, or `rules.regexp` for a `regexp`). One such clause is decided in `pipeline`
   mode: an `exists` path that is a non-ASCII `!!binary` string and names a variable with a
   non-ASCII value, on which GitLab crashes (`YAML011`);

@@ -153,13 +153,7 @@ func (t *trace) changes(v *tree.Node) (bool, error) {
 	changed, state := facts.ChangedPaths.Get()
 	fact, diff := "changed_paths", "the diff"
 	if to, ok := v.Get("compare_to"); ok {
-		if to.Kind() == tree.KindNull {
-			return false, &UnsupportedError{Feature: t.e.feature("rules.changes"), What: "a null rules:changes:compare_to (GitLab compares with the default branch)", At: v}
-		}
-		if err := t.e.binary(to, "rules.changes"); err != nil {
-			return false, err
-		}
-		ref, shown, err := t.expand(textOf(to), v)
+		ref, shown, err := t.compareTo(to, v)
 		if err != nil {
 			return false, err
 		}
@@ -205,6 +199,24 @@ func (t *trace) changes(v *tree.Node) (bool, error) {
 		t.Reason = fmt.Sprintf("no path of %s matches (%d changed)", diff, len(changed))
 	}
 	return len(t.Files) > 0, nil
+}
+
+// compareTo is the ref compare_to names, expanded, and its display. A null one
+// is the default branch: Repository#commit takes root_ref for a nil ref.
+func (t *trace) compareTo(to, at *tree.Node) (ref, shown string, err error) {
+	if to.Kind() == tree.KindNull {
+		const field = "project.default_branch"
+		branch, state := t.e.ctx.Facts.DefaultBranch.Get()
+		t.fact(field, branch, state)
+		if state != evalctx.Given {
+			return "", "", &UndecidedError{Fact: field, At: at}
+		}
+		return branch, branch, nil
+	}
+	if err := t.e.binary(to, "rules.changes"); err != nil {
+		return "", "", err
+	}
+	return t.expand(textOf(to), at)
 }
 
 // globs are the patterns of a clause, expanded, and the display of each.

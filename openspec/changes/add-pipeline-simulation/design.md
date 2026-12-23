@@ -160,7 +160,6 @@ D4 still ends a decision at the first undecided clause.
 | `chat` pipelines | GitLab keeps only the job the chat command names, and the context has no field for the command (found by the oracle spike, `gct-djd`) | usage error: source not simulated |
 | `exists:project` in job rules | needs another project's tree; `lock` collects requests of includes, not of job rules, and the project name can depend on the job | `TOOL`, job undecided |
 | Ruby patterns outside D8 | no such engine in the standard library | `TOOL`: the whole configuration when it is written with the pattern, the job alone when a variable brings it |
-| `compare_to: null` | GitLab compares with the default branch, a diff the tool does not look up | `TOOL`, job undecided |
 | The pipeline the Web IDE creates (`webide`) | GitLab builds it from the Web IDE's own terminal configuration, as one terminal job, and never from `.gitlab-ci.yml` (`app/services/ci/create_web_ide_terminal_service.rb`) | usage error saying why: a rule that tests for `webide` never matches in a pipeline of this file |
 | EE pipeline execution policies and compliance injections | not in the repository, server-side | documented |
 | Permissions, rate and size limits other than the needs limit, external validation, the seeding timeout | depend on the server's state | documented |
@@ -169,6 +168,11 @@ D4 still ends a decision at the first undecided clause.
 | `CI_ENVIRONMENT_TIER`, `CI_ENVIRONMENT_URL` when GitLab reads them from the database, Kubernetes and deployment variables | stored on the server | undecided unless given as entries |
 | `only:changes` display limits on very large diffs | depend on how the server stores the diff | documented |
 | Feature flags that are off at the pin | as in every slice | `TOOL` when turned on |
+
+`compare_to: null` was in this table and is now evaluated: GitLab compares with the default branch
+(fixture `rules/compare-to-null`), so the tool looks up `project.default_branch` in `diffs`. When
+the context gives no default branch, or no diff against it, the clause is undecided and names that
+fact.
 
 ### D12. O4 is recorded outside Rails and calibrated on a real GitLab
 

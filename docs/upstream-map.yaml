@@ -252,12 +252,14 @@ entries:
       - path: lib/gitlab/ci/pipeline/seed/build.rb
       - path: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
   - go: internal/rules/clauses.go
-    note: "changes:compare_to read from the context's diffs; a null compare_to, exists:project and a regexp outside internal/rubycompat/onigmo give TOOL"
+    note: "changes:compare_to read from the context's diffs, a null one as the default branch's; exists:project and a regexp outside internal/rubycompat/onigmo give TOOL"
     upstream:
       - path: lib/gitlab/ci/build/rules/rule/clause/if.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb
+      - path: app/models/repository.rb
+        lines: 126-131
   - go: internal/rules/policy.go
     note: "only and except; ActiveSupport's pluralize is written out for the pipeline sources the context takes; a null kubernetes policy, on which GitLab crashes, gives TOOL"
     upstream:
