@@ -16,7 +16,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `fmt-check` | Fails if a Go file is not `gofmt`-clean | `ci` |
 | `fmt` | Formats the Go code | |
 | `lint` | `go vet`, then `golangci-lint` ([`.golangci.yml`](../../.golangci.yml)) | `ci` |
-| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh` and `.claude/hooks/*.sh`, then the self-test of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)) | `ci` |
+| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh`, `.claude/hooks/*.sh` and the `commit-msg` hook, then the self-tests of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)) and of the hook ([`scripts/commit-msg_test.sh`](../../scripts/commit-msg_test.sh)) | `ci` |
 | `test` | `go test -race` on every package | `ci` |
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
@@ -74,6 +74,16 @@ proposes updates weekly.
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/):
 `type(scope): description`. CI rejects a pull request containing a commit that
 Cocogitto cannot parse.
+
+A message is checked when the commit is made, where fixing it is free: the `commit-msg`
+hook ([`.beads/hooks/commit-msg`](../../.beads/hooks/commit-msg), beside the hooks `bd`
+installs) runs `cog verify` and refuses what CI would refuse. Merge commits pass, as in
+CI. Where `cog` is not on `PATH` the hook says so and lets the commit through. A message
+that is already pushed can only be fixed by rewriting the branch.
+
+A revert is `revert: <subject of the reverted commit>`. Git's default message,
+`Revert "..."`, is not a conventional commit, so never `git revert --no-edit`: run
+`git revert --no-commit <sha>`, then `git commit -m "revert: ..."`.
 
 | Type | For | Bumps | Changelog section |
 |---|---|---|---|

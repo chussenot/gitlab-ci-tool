@@ -98,7 +98,9 @@ not checked or undecided (exit 2).
   rule for `tasks.md` versus beads is in `docs/explanation/agent-workflow.md`.
 - **Conventional commits**, always: `feat(scope): ...`, `fix: ...`, `docs: ...`,
   `build: ...`, `ci: ...`. CI rejects a pull request containing a commit Cocogitto
-  cannot parse; the changelog and version are derived from them.
+  cannot parse; the changelog and version are derived from them. A `commit-msg` hook
+  refuses such a message. A revert is `revert: <subject>`, never git's default
+  `Revert "..."` (`git revert --no-commit`, then commit).
 - **Documentation** lives in `docs/`, in one of the four Diátaxis sections, every page
   with `title`/`description`/`audience` front matter and listed in `mkdocs.yml` nav.
   After a user-visible change, use the `docs-curator` agent.
