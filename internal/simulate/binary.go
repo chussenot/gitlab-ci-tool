@@ -1,6 +1,7 @@
 // Upstream: app/models/ci/job_definition.rb
 // Upstream: lib/gitlab/ci/build/cache.rb
 // Upstream: lib/gitlab/ci/pipeline/seed/build.rb
+// Upstream: lib/gitlab/ci/pipeline/seed/build/cache.rb
 
 package simulate
 
@@ -39,6 +40,9 @@ func (s *simulation) crashes(j *job) bool {
 		}
 		s.tool("simulate", "the `"+attribute+"` of the job "+j.Name+" holds a string that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it creates the job: the pipeline is not simulated",
 			prov.KeyPath(j.Name, attribute), pos)
+		return true
+	}
+	if s.filesCommits(j, get(attrs, "cache")) {
 		return true
 	}
 	for k, v := range attrs.Map().All() {
@@ -155,6 +159,21 @@ func (s *simulation) cacheFiles(j *job) {
 				prov.KeyPath(j.Name, "cache"), files.Span())
 		}
 	}
+}
+
+// filesCommits is Cache#hash_of_the_latest_changes on a file with a null byte:
+// GitLab asks Gitaly for its last commit, and nothing rescues what that raises.
+// shortcut: a name of null bytes alone is accepted, not simulated either; tell
+// it apart if a real configuration has one.
+func (s *simulation) filesCommits(j *job, cache *tree.Node) bool {
+	for _, c := range caches(cache) {
+		if at := nullByte(get(get(c, "key"), "files_commits")); at != nil {
+			s.tool("simulate", "a cache:key:files_commits of the job "+j.Name+" holds a null byte, on which GitLab can crash (HTTP 500) while it computes the key: the pipeline is not simulated",
+				prov.KeyPath(j.Name, "cache"), at.Span())
+			return true
+		}
+	}
+	return false
 }
 
 // tags is Seed::Build#evaluate_runner_tags: whether Ruby can raise.

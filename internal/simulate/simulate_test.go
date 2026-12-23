@@ -55,6 +55,7 @@ const (
 	drop    = "{script: x, rules: [{if: $NOPE}]}"
 	open    = "{script: x, rules: [{if: $CI_COMMIT_MESSAGE}]}"
 	invalid = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
+	commits = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
 	noDiff  = `"diffs": {"nope": null}`
 )
 
@@ -106,7 +107,11 @@ func TestRun(t *testing.T) {
 		"unknown number":                 {"a: {script: x, variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}}", "", "created +a", 0, "", nil},
 		"circle if protected": {"a: {script: x, variables: {A: $P}}", `"variables": [{"key": "P", "value": "$A", "protected": true}]`, "undecided +a", 2, "",
 			[]diag.Code{diag.RULMissingFact}},
-		"null byte":                    {`a: {script: x, variables: {A: "x\0"}}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
+		"null byte": {`a: {script: x, variables: {A: "x\0"}}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
+		// GitLab asks Gitaly for the file's last commit, which answers HTTP 500.
+		"null byte in files_commits":   {"a: " + drop + "\nb: {script: x, needs: [a]}\n" + commits + "}", "", "undecided -a +b ?j", 2, "", []diag.Code{diag.LINTUnsetVariables, diag.TOOLUnsupported}},
+		"files_commits, dropped":       {"b: {script: x}\n" + commits + ", rules: [{when: never}]}", "", "created +b -j", 0, "", nil},
+		"files_commits, failed":        {"b: {stage: deploy, script: x}\n" + commits + ", rules: [{changes: {paths: [x], compare_to: nope}}]}", noDiff, "undecided ?j +b", 2, "", []diag.Code{diag.TOOLUnsupported}},
 		"null byte replaced by a rule": {`a: {script: x, variables: {A: "x\0"}, rules: [{when: always, variables: {A: y}}]}`, "", "created +a", 0, "", nil},
 		"null byte of a rule":          {`a: {script: x, rules: [{when: always, variables: {A: "\0"}}]}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
@@ -141,25 +146,33 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// An error of the pipeline is certain while a job is undecided; the text GitLab
-// joins is not, in the plan and in the GitLab view.
+// GitLab's text is in the GitLab view when the plan has it, and nowhere when it
+// has not: a job is undecided, or a job name looks like HTML, which GitLab takes
+// out of the text, with every error after it when it opens a comment. The errors
+// themselves are certain.
 func TestUncertainMessage(t *testing.T) {
-	ci := "a: " + drop + "\nb&b: {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}"
-	b, c := missing("b&b", "a"), missing("c", "a")
-	for fields, want := range map[string]struct {
-		message, view string
-		errors        []string
+	const given = `"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "deploy now"}]`
+	for name, c := range map[string]struct {
+		job, context, message string
+		errors                []string
 	}{
-		"": {"", strings.Replace(b, "&", "&amp;", 1), []string{b}},
-		`"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "deploy now"}]`: {strings.Replace(b, "&", "&amp;", 1) + "\n" + c, strings.Replace(b, "&", "&amp;", 1) + "\n" + c, []string{b, c}},
+		"undecided": {"b&b", "", "", []string{missing("b&b", "a")}},
+		"decided": {"b&b", given, strings.Replace(missing("b&b", "a"), "&", "&amp;", 1) + "\n" + missing("c", "a"),
+			[]string{missing("b&b", "a"), missing("c", "a")}},
+		"tag":            {"a<b>c", given, "", []string{missing("a<b>c", "a"), missing("c", "a")}},
+		"comment":        {"a<!--", given, "", []string{missing("a<!--", "a"), missing("c", "a")}},
+		"tag, undecided": {"a<b>c", "", "", []string{missing("a<b>c", "a")}},
 	} {
-		p, res := run(t, ci, fields)
-		var view []string
-		for _, d := range res.Diags.GitLabView() {
-			view = append(view, d.GitLab)
+		p, res := run(t, "a: "+drop+"\n"+c.job+": {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}", c.context)
+		view := res.Diags.GitLabView()
+		if p.Outcome != ConfigError || res.ExitCode != diag.ExitInvalid || p.Message != c.message || !slices.Equal(p.Errors, c.errors) ||
+			len(view) != 1 || view[0].GitLab != c.message || view[0].Message != c.errors[0] || !view[0].Certain {
+			t.Errorf("%s: %s, exit %d, message %q, errors %q, view %v", name, p.Outcome, res.ExitCode, p.Message, p.Errors, view)
 		}
-		if p.Outcome != ConfigError || res.ExitCode != diag.ExitInvalid || p.Message != want.message || !slices.Equal(p.Errors, want.errors) || !slices.Equal(view, []string{want.view}) {
-			t.Errorf("%q: %s, exit %d, message %q, errors %q, view %q", fields, p.Outcome, res.ExitCode, p.Message, p.Errors, view)
+		for _, d := range res.Diags.All() {
+			if c.message == "" && d.GitLab != "" {
+				t.Errorf("%s: a GitLab text the plan does not have: %v", name, d)
+			}
 		}
 	}
 }
@@ -300,12 +313,13 @@ func TestSanitize(t *testing.T) {
 	for in, want := range map[string]string{
 		"a && b": "a &amp;&amp; b", "a > b": "a &gt; b", "a < b": "a &lt; b", "a<1": "a&lt;1", "a <= b": "a &lt;= b", "<> x": "&lt;&gt; x",
 		"(<unknown>): did not": "(): did not", "q \"d\" 'e' `f`": "q \"d\" 'e' `f`", "a\nb\tc": "a\nb\tc", "&copy 1": "&amp;copy 1", "é\u00a0&é": "é\u00a0&amp;é",
+		"a\ufffeb\uffffc\U0001fffe": "abc\U0001fffe", "a<\ufffeb>": "a&lt;b&gt;", "&\ufffelt;": "&amp;lt;", // once the tags are found
 	} {
 		if got, ok := sanitize(in); !ok || got != want {
 			t.Errorf("%q: %q %v, want %q", in, got, ok, want)
 		}
 	}
-	for _, in := range []string{"x <a> y", "a <b", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff"} {
+	for _, in := range []string{"x <a> y", "a <b", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff", "<unk\ufffenown>"} {
 		if got, ok := sanitize(in); ok {
 			t.Errorf("%q: %q, want not reproduced", in, got)
 		}

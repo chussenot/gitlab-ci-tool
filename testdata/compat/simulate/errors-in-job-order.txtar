@@ -1,0 +1,432 @@
+Every error of the jobs, joined in one message, in the order of the stages and then of the jobs, whatever its kind.
+area: simulate
+features: [simulate, needs.pruning, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "diffs": {"nope": null}}
+-- .gitlab-ci.yml --
+stages: [a, b]
+z: {stage: a, script: x, needs: [{job: gone}]}
+gone: {stage: a, script: x, rules: [{when: never}]}
+f1: {stage: a, script: x, rules: [{changes: {paths: [a], compare_to: nope}}]}
+y: {stage: b, script: x, needs: [gone, f1, z]}
+f2: {stage: b, script: x, rules: [{changes: {paths: [a], compare_to: nope}}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:22:48Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "z": {
+      "stage": "a",
+      "script": "x",
+      "needs": [
+        {
+          "job": "gone"
+        }
+      ]
+    },
+    "gone": {
+      "stage": "a",
+      "script": "x",
+      "rules": [
+        {
+          "when": "never"
+        }
+      ]
+    },
+    "f1": {
+      "stage": "a",
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ]
+    },
+    "y": {
+      "stage": "b",
+      "script": "x",
+      "needs": [
+        "gone",
+        "f1",
+        "z"
+      ]
+    },
+    "f2": {
+      "stage": "b",
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- a\n- b\n- \".post\"\nz:\n  stage: a\n  script: x\n  needs:\n  - job: gone\ngone:\n  stage: a\n  script: x\n  rules:\n  - when: never\nf1:\n  stage: a\n  script: x\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: nope\n\"y\":\n  stage: b\n  script: x\n  needs:\n  - gone\n  - f1\n  - z\nf2:\n  stage: b\n  script: x\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: nope\n",
+  "stages": [
+    ".pre",
+    "a",
+    "b",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "z",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "gone",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "never"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "f1",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "y",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "f1",
+          "artifacts": true,
+          "optional": false
+        },
+        {
+          "name": "z",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "f2",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "jobs": {
+      "z": {
+        "name": {
+          "$sym": "z"
+        },
+        "stage": "a",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "gone": {
+        "name": {
+          "$sym": "gone"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "f1": {
+        "name": {
+          "$sym": "f1"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "a"
+              ],
+              "compare_to": "nope"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "y": {
+        "name": {
+          "$sym": "y"
+        },
+        "stage": "b",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "f1",
+              "artifacts": true,
+              "optional": false
+            },
+            {
+              "name": "z",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "f2": {
+        "name": {
+          "$sym": "f2"
+        },
+        "stage": "b",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "a"
+              ],
+              "compare_to": "nope"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "'z' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\nFailed to parse rule for f1: rules:changes:compare_to is not a valid ref\n'y' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'y' job needs 'f1' job, but 'f1' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\nFailed to parse rule for f2: rules:changes:compare_to is not a valid ref"
+    ],
+    "jobs": []
+  }
+}

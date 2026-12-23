@@ -1,0 +1,299 @@
+A need on the dropped instance of a matrix only.
+area: simulate
+features: [simulate, needs.pruning]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+stages: [a, b]
+par: {stage: a, script: x, parallel: {matrix: [{X: [a, b]}]}, rules: [{if: '$X == "a"'}]}
+b: {stage: b, script: x, needs: [{job: par, parallel: {matrix: [{X: b}]}}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:22:49Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "par": {
+      "stage": "a",
+      "script": "x",
+      "parallel": {
+        "matrix": [
+          {
+            "X": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      },
+      "rules": [
+        {
+          "if": "$X == \"a\""
+        }
+      ]
+    },
+    "b": {
+      "stage": "b",
+      "script": "x",
+      "needs": [
+        {
+          "job": "par",
+          "parallel": {
+            "matrix": [
+              {
+                "X": "b"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- a\n- b\n- \".post\"\npar:\n  stage: a\n  script: x\n  parallel:\n    matrix:\n    - X:\n      - a\n      - b\n  rules:\n  - if: $X == \"a\"\nb:\n  stage: b\n  script: x\n  needs:\n  - job: par\n    parallel:\n      matrix:\n      - X: b\n",
+  "stages": [
+    ".pre",
+    "a",
+    "b",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "par: [a]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "X",
+          "value": "a"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$X == \"a\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "X": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "total": 2
+        },
+        "instance": 1
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "par: [b]",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "X",
+          "value": "b"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$X == \"a\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "X": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "total": 2
+        },
+        "instance": 2
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "par: [b]",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "jobs": {
+      "par": {
+        "name": {
+          "$sym": "par"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "if": "$X == \"a\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "X": [
+                "a",
+                "b"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "b",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "par",
+              "artifacts": true,
+              "optional": false,
+              "parallel": {
+                "matrix": [
+                  {
+                    "X": [
+                      "b"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "'b' job needs 'par: [b]' job, but 'par: [b]' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    ],
+    "jobs": []
+  }
+}

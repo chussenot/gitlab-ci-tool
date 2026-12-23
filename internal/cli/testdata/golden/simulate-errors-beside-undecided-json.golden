@@ -197,7 +197,7 @@ exit: 1
       "severity": "error",
       "stage": "simulate",
       "message": "'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
-      "gitlab_message": "'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "gitlab_message": null,
       "reported": true,
       "certain": true,
       "path": "a.needs[0]",

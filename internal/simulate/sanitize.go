@@ -12,7 +12,9 @@ import (
 // comment, a character reference, and a control character.
 var markup = regexp.MustCompile(`<[a-zA-Z/!?]|&(?:#|[a-zA-Z][a-zA-Z0-9]*;)|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]`)
 
-var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+// escaper writes a text as HTML; U+FFFE and U+FFFF go once the tags are found, so
+// they can part what would be one.
+var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\ufffe", "", "\uffff", "")
 
 // sanitize is ActionController's sanitize(message, tags: []), which every
 // error passes through on its way to the pipeline: tags go, and what is left is

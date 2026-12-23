@@ -301,11 +301,12 @@ entries:
       - path: lib/gitlab/ci/build/cache.rb
       - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
   - go: internal/simulate/binary.go
-    note: "where a !!binary string makes GitLab raise while it creates a job (generate_checksum, cache_prefix, evaluate_runner_tags) or names the pipeline: all give TOOL"
+    note: "where a !!binary string makes GitLab raise while it creates a job (generate_checksum, cache_prefix, evaluate_runner_tags) or names the pipeline, and a null byte in cache:key:files_commits: all give TOOL"
     upstream:
       - path: app/models/ci/job_definition.rb
       - path: lib/gitlab/ci/build/cache.rb
       - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
   - go: internal/simulate/sanitize.go
     note: "the escaping of the pipeline's error; a message with other markup than Psych's <unknown> gives TOOL"
     upstream:

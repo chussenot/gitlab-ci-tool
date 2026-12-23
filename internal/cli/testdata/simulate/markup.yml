@@ -1,0 +1,2 @@
+gone: {script: x, rules: [{when: never}]}
+"a<b>c": {script: x, needs: [gone]}
