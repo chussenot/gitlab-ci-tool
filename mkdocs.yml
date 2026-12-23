@@ -68,6 +68,7 @@ nav:
   - Tutorials:
       - tutorials/index.md
       - See where every value of a job comes from: tutorials/first-provenance.md
+      - See which jobs a pipeline would have: tutorials/first-simulation.md
   - How-to guides:
       - how-to/index.md
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
