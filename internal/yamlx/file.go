@@ -44,7 +44,7 @@ func LoadUninterpolated(doc *source.Document, prof gitlabversion.Profile) (heade
 		last = p
 		return parse(p)
 	}
-	loaded, err := Load(data, prof.MaxYAMLSizeBytes, tracked)
+	loaded, err := Load(data, prof.MaxYAMLSizeBytes, doc.Binary, tracked)
 	if err != nil {
 		return nil, nil, loadFailure(err, doc, loc, last)
 	}

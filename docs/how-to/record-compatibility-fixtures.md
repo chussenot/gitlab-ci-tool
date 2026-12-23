@@ -122,6 +122,9 @@ remote:                          # URL => the response (status 200, body '' by d
       build:
         script: make
   https://example.com/ci/missing.yml: {status: 404}
+  https://example.com/ci/latin1.yml:
+    content_type: text/plain; charset=iso-8859-1   # the response's Content-Type (none)
+    body: !!binary Y2Fm6TogMQo=  # !!binary for a body that is not UTF-8
 projects:                        # full path => another project of the instance
   my-group/ci-lib:
     default_branch: main         # what HEAD and a project include without ref read (main)
@@ -645,7 +648,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums and `NAME_MAX_LENGTH`, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body); HTTParty's own `TextEncoder` labels the body with the charset of the declared `content_type`, binary without one. First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |
@@ -696,7 +699,7 @@ Two parts of the repository stand-in decide results, so they follow production c
 - **Encoding.** Gitaly blobs normally go through `Gitlab::EncodingHelper#encode!`
   (charlock_holmes detection); the oracle passes the bytes as UTF-8. Cases with invalid
   UTF-8 are not faithful: do not record one. The tool reports such a file as not checked
-  (`YAML010`).
+  (`YAML010`). A remote body is the exception: GitLab converts nothing, and the oracle neither.
 - **Instance identity.** `blob` and `raw` URLs, `context_project` and `context_sha` in
   `includes` use the fixed values above, not a real instance's.
 - **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
@@ -720,7 +723,7 @@ Two parts of the repository stand-in decide results, so they follow production c
   `NoMethodError` or a `JSON::GeneratorError` may also be a gap of the oracle, so each is
   accepted only when the first GitLab file of its backtrace is one where GitLab itself is known
   to raise it: the `release` entry and the ref validator it calls, GitLab's JSON encoder,
-  for a `NoMethodError` alone the logical checks of `yaml_processor.rb` (a `trigger:include`
+  for an `invalid byte sequence` alone `config/loader/multi_doc_yaml.rb` (a remote file its charset makes invalid), for a `NoMethodError` alone the logical checks of `yaml_processor.rb` (a `trigger:include`
   `job` that is not a string), for a call of `size` alone `base_input.rb` (the `options` of an
   input), or, for a call of `each` alone, `build/rules/rule.rb` (a null rule of `include:rules`). The `ArgumentError` of a null byte in an include location is accepted from
   `external/file/base.rb` in the same way. One error is accepted after `Config::Process`, in mode `dry_run`

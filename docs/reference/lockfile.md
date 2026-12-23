@@ -41,6 +41,7 @@ contradicts its entry's request ([Entry types](#entry-types)) is a usage error (
 | `resolved` | Only when `found`: the resolved identity |
 | `digest` | Only when `found`: `sha256:<hex>` of the content |
 | `size` | Only when `found`: the content's length in bytes |
+| `charset` | Only on a `found` `remote` entry, optional: the [charset of the response](#charset-of-a-remote-file) |
 | `assumptions` | Server checks assumed to pass offline: `["download_code"]` on `project-file`, `project-tree` and `component`, `[]` otherwise |
 | `resolved_at` | RFC 3339 UTC time of the resolution. Never compared |
 
@@ -133,6 +134,35 @@ Example, a remote include:
 }
 ```
 
+## Charset of a remote file
+
+`charset` is the `charset` parameter of the response's `Content-Type`, as the server sent it. When
+the response names none, it is absent if the content is all ASCII, and `""` if it is not. GitLab
+labels the content with it and converts nothing before it splits the file into documents, so the
+same bytes give another configuration under another charset:
+
+| `charset` | Content | How `check` reads it, as GitLab does |
+|---|---|---|
+| Any ASCII-compatible one, `""` or absent | All ASCII | As it is |
+| `UTF-8` (`CP65001`) | Valid UTF-8 | As UTF-8 |
+| `UTF-8` (`CP65001`) | Not valid UTF-8 | GitLab crashes (`INC031`) |
+| `US-ASCII` (`ASCII`, `ANSI_X3.4-1968`, `646`) | Not all ASCII | GitLab crashes (`INC031`) |
+| `ISO-8859-1` (`ISO8859-1`) | Not all ASCII | Converted from Latin-1: UTF-8 text served so gives `cafÃ©` for `café` |
+| `""`, `ASCII-8BIT` (`BINARY`), or a name Ruby does not know, such as `utf8` or `latin1` | Not all ASCII | As UTF-8. Invalid bytes are a YAML syntax error, and a leading byte-order mark is not removed: it takes a column, which can end the document after its first key |
+| Absent | Not all ASCII | Not checked (`TOOL001`, `include.remote`): an earlier version of the tool wrote the entry. Run `lock --allow-network`, which resolves it again |
+| Any other name Ruby knows, such as `windows-1252` | Not all ASCII | Not checked (`TOOL001`, `include.remote`) |
+| One that is not ASCII-compatible | Any | Not checked (`TOOL001`, `include.remote`) |
+
+Names match in any case. They are those of `Encoding.name_list` in Ruby 3.3.14 and 3.4.13, the same
+in both. The ones that are not ASCII-compatible (`Encoding#ascii_compatible?`) are `UTF-16`,
+`UTF-16BE`, `UTF-16LE`, `UTF-32`, `UTF-32BE`, `UTF-32LE`, `UTF-7`, `IBM037`, `ISO-2022-JP`,
+`ISO-2022-JP-2`, `ISO-2022-JP-KDDI`, `CP50220`, `CP50221` and their aliases (`UCS-2BE`, `UCS-4BE`,
+`UCS-4LE`, `CP65000`, `ebcdic-cp-us`, `ISO2022-JP`, `ISO2022-JP2`); every other one is. An entry an earlier version
+wrote for an all-ASCII file is read as ASCII, although the server may have named one of these.
+
+A lockfile without the field stays valid. A version of the tool from before the field refuses a
+lockfile that has it (exit 3).
+
 ## Store
 
 The content of every `found` entry is stored once, as fetched, in
@@ -145,6 +175,7 @@ length against `digest` and `size`.
 |---|---|---|
 | A request has no entry, or there is no lockfile | `SRC007` error | Include not followed; incomplete (exit 2) |
 | A store object is missing or does not match | `SRC008` error | Include not followed; incomplete (exit 2) |
+| A `remote` entry does not say, or names a charset the tool does not read | `TOOL001` warning | Include not followed; incomplete (exit 2): [charset](#charset-of-a-remote-file) |
 | An entry records a failure | GitLab's message (`INC011` to `INC020`) | Certain error (exit 1) |
 | The lockfile is stale (below) | `SRC009` warning | Entries used |
 | The lockfile is stale, with `--locked` | `SRC010` error | No stale entry used; incomplete (exit 2) |

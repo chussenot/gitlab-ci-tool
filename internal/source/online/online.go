@@ -266,7 +266,7 @@ func (s *Sources) remote(ctx context.Context, raw string) (*lock.Resolution, err
 	if u.User != nil {
 		return nil, errors.New("the URL holds credentials, which the http source never sends")
 	}
-	code, _, body, err := get(ctx, s.client, raw, nil, s.maxBytes)
+	code, header, body, err := get(ctx, s.client, raw, nil, s.maxBytes)
 	switch {
 	case err != nil:
 		return nil, err
@@ -276,7 +276,8 @@ func (s *Sources) remote(ctx context.Context, raw string) (*lock.Resolution, err
 		// HTTParty reads an empty body as no response (remote.rb:140).
 		return &lock.Resolution{Outcome: lock.EmptyResponse, Failure: &lock.Failure{}}, nil
 	case code >= 200 && code < 300:
-		return &lock.Resolution{Outcome: lock.Found, Resolved: map[string]string{"url": raw}, Content: body}, nil
+		return &lock.Resolution{Outcome: lock.Found, Resolved: map[string]string{"url": raw}, Content: body,
+			Charset: lock.CharsetOf(strings.Join(header.Values("Content-Type"), ", "), body)}, nil
 	}
 	return nil, fmt.Errorf("HTTP %d", code)
 }

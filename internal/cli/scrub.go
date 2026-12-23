@@ -161,6 +161,10 @@ func (s *secrets) scrubEntry(e *lock.Entry) *lock.Entry {
 			ec.Resolved[k] = s.scrub(v)
 		}
 	}
+	if e.Charset != nil {
+		charset := s.scrub(*e.Charset)
+		ec.Charset = &charset
+	}
 	return &ec
 }
 

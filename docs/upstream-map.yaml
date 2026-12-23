@@ -338,6 +338,16 @@ entries:
         lines: 232-242
       - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
         lines: 392-426
+  - go: internal/include/charset.go
+    note: "what the charset label of a remote file's body does in the loader: Ruby's encoding names, the split that raises on invalid bytes, Psych's conversion to UTF-8 (ISO-8859-1 only)"
+    upstream:
+      - path: gem:httparty-0.24.3/lib/httparty/text_encoder.rb
+      - path: lib/gitlab/config/loader/multi_doc_yaml.rb
+        lines: 43-53
+  - go: internal/source/lock/charset.go
+    note: TextEncoder#charset, the charset parameter of a Content-Type.
+    upstream:
+      - path: gem:httparty-0.24.3/lib/httparty/text_encoder.rb
   - go: internal/source/metadata.go
     note: "UrlBlocker's cloud metadata host name and addresses, refused before the DNS lookup."
     upstream:

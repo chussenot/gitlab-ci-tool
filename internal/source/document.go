@@ -131,12 +131,18 @@ type Document struct {
 	// Project, Ref and SHA identify the repository state the document was
 	// read from; empty when unknown or not applicable (the working tree).
 	Project, Ref, SHA string
-	// Digest is the SHA-256 of Bytes, set by Registry.Register.
+	// Digest is the SHA-256 of Raw, or of Bytes without one, set by
+	// Registry.Register.
 	Digest [32]byte
 	// Pieces are the MultiDocYaml pieces, filled by the YAML layer.
 	Pieces []Piece
 	// Bytes are the exact bytes parsed.
 	Bytes []byte
+	// Raw is what Bytes was converted from, nil when it was not (Fetched.Raw).
+	Raw []byte
+	// Binary reports a text Ruby labels ASCII-8BIT: GitLab's loader strips no
+	// byte order mark from it, and invalid UTF-8 in it is a YAML syntax error.
+	Binary bool
 }
 
 // NewDocument returns an unregistered document of kind k with f's location,
@@ -150,6 +156,8 @@ func NewDocument(k Kind, f *Fetched) Document {
 		Ref:      f.Ref,
 		SHA:      f.SHA,
 		Bytes:    f.Bytes,
+		Raw:      f.Raw,
+		Binary:   f.Binary,
 	}
 }
 
@@ -170,6 +178,9 @@ func (r *Registry) Register(d Document) *Document {
 	}
 	d.ID = prov.DocID(len(r.docs))
 	d.Digest = sha256.Sum256(d.Bytes)
+	if d.Raw != nil {
+		d.Digest = sha256.Sum256(d.Raw)
+	}
 	p := &d
 	r.docs = append(r.docs, p)
 	return p

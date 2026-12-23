@@ -801,7 +801,7 @@ spike on both Ruby 3.3.6 and 3.4.13 over the same inputs.
   anything else is decoded from ICU's guess when its confidence is above 50, else its invalid
   bytes are removed. A remote body is not converted: HTTParty labels it with the response's
   `charset`, binary without one, so invalid UTF-8 is a syntax error, or the uncaught
-  `ArgumentError` with `charset=utf-8`. An artifact and a template are read with `File.read`;
+  `ArgumentError` with `charset=utf-8` (recorded: `include-forms/remote-charset-*`). An artifact and a template are read with `File.read`;
   the bundled templates are valid UTF-8. The tool does not reproduce ICU: `YAML010`.
 - Open: whether the v3 port's error texts and marks match libyaml 0.2.5 on all error paths.
   Fuzz this. Until then syntax errors are compared by category and line

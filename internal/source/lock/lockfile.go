@@ -173,6 +173,9 @@ type Entry struct {
 	Resolved map[string]string
 	Digest   string
 	Size     int64
+	// Charset is the charset the server named for a found remote file, as it
+	// sent it, "" when it named none, nil when that is not recorded (CharsetOf).
+	Charset *string
 	// Assumptions are the server checks assumed to pass offline, sorted.
 	Assumptions []string
 	// ResolvedAt is the RFC 3339 UTC time of the resolution; never compared.
@@ -276,6 +279,7 @@ type wireEntry struct {
 	Resolved    map[string]string `json:"resolved"`
 	Digest      *string           `json:"digest"`
 	Size        *int64            `json:"size"`
+	Charset     *string           `json:"charset"`
 	Assumptions *[]string         `json:"assumptions"`
 	ResolvedAt  *string           `json:"resolved_at"`
 }
@@ -393,6 +397,10 @@ func (w wireEntry) entry() (*Entry, error) {
 		}
 		e.Failure = w.Failure
 	}
+	if w.Charset != nil && (e.Type != TypeRemote || e.Outcome != Found) {
+		return nil, fmt.Errorf("%s: only a found remote entry has a charset", e.Key)
+	}
+	e.Charset = w.Charset
 	if want := assumptionsOf(e.Type); !slices.Equal(e.Assumptions, want) {
 		return nil, fmt.Errorf("%s: assumptions %q, want %q", e.Key, e.Assumptions, want)
 	}
@@ -545,6 +553,7 @@ type outEntry struct {
 	Resolved    *ordered `json:"resolved,omitempty"`
 	Digest      string   `json:"digest,omitempty"`
 	Size        *int64   `json:"size,omitempty"`
+	Charset     *string  `json:"charset,omitempty"`
 	Assumptions []string `json:"assumptions"`
 	ResolvedAt  string   `json:"resolved_at"`
 }
@@ -566,7 +575,7 @@ func (f *File) Marshal() []byte {
 			req[k] = e.Request.field(k)
 		}
 		o := outEntry{Key: e.Key, Type: e.Type, Request: ordered{s.request, req}, Outcome: e.Outcome,
-			Failure: e.Failure, Assumptions: e.Assumptions, ResolvedAt: e.ResolvedAt}
+			Failure: e.Failure, Charset: e.Charset, Assumptions: e.Assumptions, ResolvedAt: e.ResolvedAt}
 		if e.Outcome == Found {
 			o.Resolved, o.Digest, o.Size = &ordered{s.resolved, e.Resolved}, e.Digest, &e.Size
 		}

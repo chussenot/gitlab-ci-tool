@@ -237,7 +237,8 @@ module OracleFake
   # declares (looked up by full path, case-insensitively, as routes are), the remote
   # URLs it declares, and the push's changed paths. From `external.yaml`:
   #
-  #   remote:                      # URL => the response: status (200), body ('')
+  #   remote:                      # URL => the response: status (200), body (''; !!binary
+  #                                # for bytes that are not UTF-8), content_type (none)
   #     https://example.com/ci.yml: {status: 200, body: "job: ..."}
   #   projects:                    # full path => another project
   #     group/lib:
@@ -252,7 +253,7 @@ module OracleFake
   class World
     KEYS = %w[remote projects changes compare_to].freeze
     PROJECT_KEYS = %w[default_branch download_code refs commits].freeze
-    REMOTE_KEYS = %w[status body].freeze
+    REMOTE_KEYS = %w[status body content_type].freeze
 
     Invalid = Class.new(StandardError)
 
@@ -316,7 +317,13 @@ module OracleFake
       status = spec.fetch('status', 200)
       raise Invalid, "remote: #{url}: status must be an integer" unless status.is_a?(Integer)
 
-      Response.new(status, string(url, spec.fetch('body', '')))
+      type = spec['content_type']
+      raise Invalid, "remote: #{url}: content_type must be a string" unless type.nil? || type.is_a?(String)
+
+      # HTTParty::Request#handle_response: Net::HTTP's body is binary, and TextEncoder
+      # labels it with the charset of the Content-Type header, converting nothing.
+      body = string(url, spec.fetch('body', '')).b
+      Response.new(status, HTTParty::TextEncoder.new(body, content_type: type).call)
     end
 
     def check_keys(where, hash, allowed)

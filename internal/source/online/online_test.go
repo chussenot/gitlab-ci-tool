@@ -60,6 +60,7 @@ func TestRemote(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/ok.yml":
+			w.Header().Set("Content-Type", "text/plain; charset=ISO-8859-1")
 			fmt.Fprint(w, "a:\n  script: x\n")
 		case "/empty.yml":
 		case "/big.yml":
@@ -78,7 +79,8 @@ func TestRemote(t *testing.T) {
 	s := New(Options{ServerFQDN: fqdn, Token: token, MaxBytes: maxBody, Transport: direct()})
 
 	res := resolve(t, s, lock.Remote(srv.URL+"/ok.yml"))
-	if res.Outcome != lock.Found || string(res.Content) != "a:\n  script: x\n" || res.Resolved["url"] != srv.URL+"/ok.yml" {
+	if res.Outcome != lock.Found || string(res.Content) != "a:\n  script: x\n" || res.Resolved["url"] != srv.URL+"/ok.yml" ||
+		res.Charset == nil || *res.Charset != "ISO-8859-1" {
 		t.Errorf("found: %+v", res)
 	}
 	if res := resolve(t, s, lock.Remote(srv.URL+"/missing.yml")); res.Outcome != lock.HTTPStatus || res.Failure.Status != 404 {

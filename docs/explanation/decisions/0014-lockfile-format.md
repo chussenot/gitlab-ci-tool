@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0014: The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store
 
-- Status: accepted (2026-12-18, owner)
+- Status: accepted (2026-12-18, owner; amended 2026-12-18 and 2026-12-23)
 - Date: 2026-12-18
 - Refines: [ADR-0005](0005-explicit-external-resolution.md), decision 2
 
@@ -174,3 +174,31 @@ the value stays on disk until `lock` runs without `--locked`. The alternative, l
 `--locked` make that one deletion, was not taken: `--locked` is what a CI job runs, and a job
 that rewrites the lockfile it is there to verify is worse than one that fails with an
 instruction.
+
+## Amendment 2026-12-23: a remote entry records the charset of its response (accepted, owner)
+
+**Accepted by the owner on 2026-12-23** (bead `gct-vsc.18`).
+
+**What changes.** A `found` entry of type `remote` has one more optional field, `charset`, after
+`size`: the `charset` parameter of the response's `Content-Type`, as the server sent it. When the
+response names none, the field is absent if the body is all ASCII and `""` if it is not. The
+analysis reads the locked bytes as GitLab does under that charset.
+
+**Why.** GitLab does not read a remote file as UTF-8. HTTParty labels the body with the charset
+of the response and converts nothing, and the label decides the rest: the same bytes are another
+job name under `iso-8859-1`, a crash under `utf-8` when they are not valid, a YAML syntax error
+without a charset. The charset is outside the repository and cannot be recomputed offline, so
+by the rule of this ADR it belongs in the lockfile. Without it the tool gave a wrong answer as
+certain.
+
+**Older lockfiles.** They stay valid. In an entry without the field, an all-ASCII body is read as
+before; a body with other bytes means that the charset is not known, so the include is reported
+not checked (`TOOL001`, exit 2) with the advice to run `lock --allow-network`, which resolves
+that entry again. This is why `""` is written: it tells "the server named none" from "nobody
+looked".
+
+**What does not change.** `lockfile_version` stays `1`: a tool from before this amendment refuses
+a lockfile that holds the field (an unknown field is a usage error), so it cannot misread it. The
+store keeps the bytes as served; `digest` and `size` are theirs. Other entry types have no charset.
+There is no new dependency: a file that is not all ASCII in a charset other than
+`UTF-8`, `ISO-8859-1`, `US-ASCII` and `ASCII-8BIT` is not checked.

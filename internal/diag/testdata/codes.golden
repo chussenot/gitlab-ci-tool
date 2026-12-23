@@ -141,3 +141,4 @@ INC030 INCNullRule
 INP017 INPOptionsCrash
 KEY019 KEYInputOptionsCrash
 RUL010 RULEnvironmentNullByte
+INC031 INCRemoteCharset
