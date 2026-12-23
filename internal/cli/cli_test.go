@@ -193,6 +193,12 @@ var goldenCases = []goldenCase{
 	{"check-gitlab-uncertain", "unsupported-remote", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
+	// The CI Lint answers HTTP 500: no error in the GitLab view, the one of
+	// b.yml included.
+	{"check-lint-crash", "lint-crash", []string{"check", "--mode", "lint"}, 2},
+	{"check-lint-crash-json", "lint-crash", []string{"check", "--mode", "lint", "--format", "json"}, 2},
+	{"check-lint-crash-gitlab", "lint-crash", []string{"check", "--format", "gitlab"}, 2},
+
 	// usage
 	{"missing-entry", "threefile", []string{"check", "ci.yml"}, 3},
 	{"unknown-setting", "threefile", []string{"check", "--setting", "no_such_setting=1"}, 3},

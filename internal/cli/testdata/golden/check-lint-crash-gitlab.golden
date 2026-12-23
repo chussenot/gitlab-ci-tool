@@ -1,0 +1,4 @@
+exit: 2
+--- stdout ---
+{"valid":false,"errors":[],"warnings":[],"merged_yaml":null,"includes":null,"not_checked":["the error of é.yml joins this location and a non-ASCII !!binary string: GitLab itself crashes here (Encoding::CompatibilityError): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500"]}
+--- stderr ---
