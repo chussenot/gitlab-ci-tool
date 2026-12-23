@@ -15,6 +15,9 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source/gitrepo"
 )
 
+// sideNames are the names of diff's sides, in order.
+var sideNames = [2]string{"a", "b"}
+
 // diffSide is one side of diff: its label and its run.
 type diffSide struct {
 	label string
@@ -66,6 +69,7 @@ func runDiff(inv *invocation) (int, error) {
 			}
 			side := *c
 			side.rev = repo
+			side.side = sideNames[i]
 			s, err := side.run(inv, pos, prov.StageNone)
 			if err != nil {
 				return 0, err
@@ -81,6 +85,7 @@ func runDiff(inv *invocation) (int, error) {
 		}
 		for i := range sides {
 			side := *c
+			side.side = sideNames[i]
 			s, err := side.run(inv, pos[i:i+1], prov.StageNone)
 			if err != nil {
 				return 0, err
@@ -111,7 +116,7 @@ func runDiff(inv *invocation) (int, error) {
 	}
 	var sb strings.Builder
 	for i, x := range sides {
-		name := [2]string{"a", "b"}[i]
+		name := sideNames[i]
 		fmt.Fprintf(&sb, "%s: %s (%s)\n", name, x.label, verdict(x.s.res.ExitCode))
 		if text := render.Diagnostics(x.s.res.Diags.All(), x.s.names); text != "" {
 			fmt.Fprintf(inv.stderr, "%s: %s\n  %s\n", name, x.label, strings.ReplaceAll(strings.TrimSuffix(text, "\n"), "\n", "\n  "))
@@ -122,7 +127,7 @@ func runDiff(inv *invocation) (int, error) {
 	case !compared:
 		for i, x := range sides {
 			if stopped(x.s) {
-				fmt.Fprintf(&sb, "Not compared: %s failed: %s\n", [2]string{"a", "b"}[i], failure(x.s))
+				fmt.Fprintf(&sb, "Not compared: %s failed: %s\n", sideNames[i], failure(x.s))
 			}
 		}
 	case !d.Changed:

@@ -65,6 +65,11 @@ type Options struct {
 	// includes: the lockfile (include.Options.External). Nil means a
 	// lockfile without entries; the engine never uses the network.
 	External lock.Source
+	// Observe, when set, is called when a stage starts, and the function it
+	// returns when the stage ends: the caller's clock, as the engine reads
+	// none. StageLoaded starts and ends inside StageIncluded, once per load;
+	// StageLogic runs a second time to build Result.Builds.
+	Observe func(prov.Stage) (end func())
 }
 
 // Snapshot is the configuration after one stage.
@@ -230,6 +235,7 @@ func (r *run) stopAfter(s prov.Stage) bool {
 // guard runs f as stage s, turning a panic into a TOOL002 diagnostic. It
 // reports whether f returned normally.
 func (r *run) guard(s prov.Stage, f func()) (ok bool) {
+	defer r.observe(s)()
 	defer func() {
 		if p := recover(); p != nil {
 			r.internal = true
@@ -240,6 +246,14 @@ func (r *run) guard(s prov.Stage, f func()) (ok bool) {
 	f()
 	r.res.Last = s
 	return true
+}
+
+// observe calls Options.Observe.
+func (r *run) observe(s prov.Stage) (end func()) {
+	if r.opts.Observe == nil {
+		return func() {}
+	}
+	return r.opts.Observe(s)
 }
 
 func (r *run) keep(s prov.Stage, root *tree.Node) {
@@ -265,7 +279,9 @@ func (r *run) stages() {
 			}
 			ctxFile = nil
 		}
+		end := r.observe(prov.StageLoaded)
 		n, ds := interp.Load(doc, args, r.prof)
+		end()
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
 		}

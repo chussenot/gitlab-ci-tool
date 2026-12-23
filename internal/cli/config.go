@@ -50,6 +50,10 @@ type config struct {
 	// rev is the commit diff --rev reads the configuration, the lockfile and
 	// the store from; nil reads the working tree at dir.
 	rev *gitrepo.Repo
+	// debugStages: --debug-stages, the cost of each stage on stderr. side
+	// prefixes its lines: the side of diff, "" elsewhere.
+	debugStages bool
+	side        string
 	// simulate: the pipeline of the context is simulated (session.plan).
 	simulate bool
 }
@@ -66,6 +70,7 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.StringVar(&c.context, "context", "", "evaluation context file")
 	fs.BoolVar(&c.locked, "locked", false, "a stale lockfile is an error")
 	fs.BoolVar(&c.offline, "offline", false, "use no network (the default)")
+	fs.BoolVar(&c.debugStages, "debug-stages", false, "print the time and the node count of each stage to stderr")
 }
 
 // session is one engine run with everything the commands render from.
@@ -209,13 +214,23 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	} else {
 		src = lock.NewReader(lockDir, lf, c.locked && c.stale(lf) != "")
 	}
-	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src})
+	opts := engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src}
+	var timer *stageTimer
+	if c.debugStages {
+		timer = newStageTimer(inv.env.Now)
+		opts.Observe = timer.observe
+	}
+	res := engine.Run(inv.ctx, opts)
 	t := docTable{reg: res.Registry, graph: res.Graph}
 	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf, ectx: ectx}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {
 		c.lockDiagnostics(s, r)
 	}
 	if c.simulate {
+		end := func() {}
+		if timer != nil {
+			end = timer.observe(prov.StageSimulate)
+		}
 		s.plan = simulate.Run(res, simulate.Options{Context: ectx, Label: "--context " + c.context, Files: func() ([]string, error) {
 			files := slices.Clone(ectx.ExistingFiles)
 			if files == nil {
@@ -231,6 +246,10 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 			slices.Sort(files)
 			return files, nil
 		}})
+		end()
+	}
+	if timer != nil {
+		timer.print(inv.stderr, c.side, res)
 	}
 	return s, nil
 }
