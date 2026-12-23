@@ -3,6 +3,7 @@
 //
 //	upstream check [--gitlab DIR]       every mapped Go path and upstream file exists; every entry class of the pin is mapped or listed as unsupported
 //	upstream diff --gitlab DIR OLD NEW  mapped upstream files changed between two commits
+//	upstream diff --trees OLDDIR NEWDIR  the same between two source trees, without git
 //
 // It runs from anywhere inside the repository and uses the standard library only.
 package main
@@ -506,6 +507,45 @@ func ChangedFiles(gitlabDir, oldRev, newRev string, m *Map) ([]string, error) {
 	return out, nil
 }
 
+// TreeDiff compares the mapped upstream files of two source trees, without git.
+// Each line is "<status>\t<path>": changed, removed (in oldDir only), added (in
+// newDir only) or absent (in neither, so not compared). A gem file is changed
+// when newDir's Gemfile.lock no longer pins the mapped version.
+func TreeDiff(oldDir, newDir string, m *Map) ([]string, error) {
+	for _, d := range []string{oldDir, newDir} {
+		if st, err := os.Stat(d); err != nil || !st.IsDir() {
+			return nil, fmt.Errorf("%s is not a directory", d)
+		}
+	}
+	var out []string
+	for _, p := range m.UpstreamPaths() {
+		if gem, ok := strings.CutPrefix(p, "gem:"); ok {
+			if len(checkGem(newDir, "", Source{Path: p}, gem)) > 0 {
+				out = append(out, "changed\t"+p)
+			}
+			continue
+		}
+		a, errA := os.ReadFile(filepath.Join(oldDir, filepath.FromSlash(p)))
+		b, errB := os.ReadFile(filepath.Join(newDir, filepath.FromSlash(p)))
+		for _, err := range []error{errA, errB} {
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+		}
+		switch {
+		case errA != nil && errB != nil:
+			out = append(out, "absent\t"+p)
+		case errB != nil:
+			out = append(out, "removed\t"+p)
+		case errA != nil:
+			out = append(out, "added\t"+p)
+		case !bytes.Equal(a, b):
+			out = append(out, "changed\t"+p)
+		}
+	}
+	return out, nil
+}
+
 // findRoot walks up from the working directory to the directory holding go.mod.
 func findRoot() (string, error) {
 	dir, err := os.Getwd()
@@ -553,6 +593,7 @@ func loadPin(root string) (Pin, error) {
 const usage = `Usage:
   upstream check [--gitlab DIR]       verify docs/upstream-map.yaml against the repository and a GitLab checkout
   upstream diff --gitlab DIR OLD NEW  list mapped upstream files changed between two commits
+  upstream diff --trees OLDDIR NEWDIR  list mapped upstream files that differ between two source trees
 `
 
 // parseFlags extracts --gitlab DIR (or --gitlab=DIR) and returns the positional arguments.
@@ -581,7 +622,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
-	gitlab, rest, err := parseFlags(args[1:])
+	flags := args[1:]
+	trees := len(flags) > 0 && args[0] == "diff" && flags[0] == "--trees"
+	if trees {
+		flags = flags[1:]
+	}
+	gitlab, rest, err := parseFlags(flags)
 	if err != nil {
 		fmt.Fprintf(stderr, "upstream: %v\n%s", err, usage)
 		return 2
@@ -629,7 +675,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "upstream: %d entries ok (pin %s)\n", len(m.Entries), pin.Commit[:12])
 		return 0
 	case "diff":
-		if gitlab == "" || len(rest) != 2 {
+		if trees && gitlab == "" && len(rest) == 2 {
+			lines, err := TreeDiff(rest[0], rest[1], m)
+			if err != nil {
+				fmt.Fprintf(stderr, "upstream: %v\n", err)
+				return 1
+			}
+			for _, l := range lines {
+				fmt.Fprintln(stdout, l)
+			}
+			return 0
+		}
+		if trees || gitlab == "" || len(rest) != 2 {
 			fmt.Fprint(stderr, usage)
 			return 2
 		}

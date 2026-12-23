@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -230,5 +231,38 @@ func TestInventory(t *testing.T) {
 	}
 	if strings.Contains(probs, "x.rb") && !strings.Contains(probs, "y.rb") {
 		t.Errorf("x.rb is listed and present: %s", probs)
+	}
+}
+
+func TestTreeDiff(t *testing.T) {
+	before, after := t.TempDir(), t.TempDir()
+	write := func(dir, name, body string) {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, dir := range []string{before, after} {
+		write(dir, "lib/same.rb", "a")
+	}
+	write(before, "lib/changed.rb", "a")
+	write(after, "lib/changed.rb", "b")
+	write(before, "lib/removed.rb", "a")
+	write(after, "lib/added.rb", "a")
+	write(after, "Gemfile.lock", "specs:\n    g (2.0)\n")
+	m := &Map{Entries: []Entry{{Go: "x", Upstream: []Source{
+		{Path: "gem:g-1.0/lib/g.rb"},
+		{Path: "lib/added.rb"}, {Path: "lib/changed.rb"}, {Path: "lib/nowhere.rb"}, {Path: "lib/removed.rb"}, {Path: "lib/same.rb"},
+	}}}}
+	got, err := TreeDiff(before, after, m)
+	want := []string{"changed\tgem:g-1.0/lib/g.rb", "added\tlib/added.rb", "changed\tlib/changed.rb", "absent\tlib/nowhere.rb", "removed\tlib/removed.rb"}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("TreeDiff = %q, %v; want %q", got, err, want)
+	}
+	if _, err := TreeDiff(before, filepath.Join(after, "nope"), m); err == nil {
+		t.Error("a missing tree: want error")
 	}
 }

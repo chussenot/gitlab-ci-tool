@@ -1,0 +1,257 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# What a newer GitLab would change, one command per step of docs/explanation/testing.md §6.
+# How to read the results and move the pin: docs/how-to/move-the-gitlab-pin.md.
+#
+#   drift prepare --ref TAG       a disposable copy of the oracle side, its pin moved to TAG
+#                                 (OUT/root), and the candidate checkout (OUT/gitlab)
+#   drift record                  1: record the cases of the copy at the candidate
+#   drift cases                   2: compare them with the committed recordings, per area
+#   drift upstream|flags|messages 3, 4, 5: compare the two source trees only
+#   drift calibration             6: says how tier 1 is compared with tier 2
+#   drift summary                 joins the results into OUT/summary.md and summary.json
+#   drift all --ref TAG           everything above, in order
+#
+# Each step writes OUT/<step>.json and OUT/<step>.md. A difference never fails a step; a
+# step that could not run does. Nothing tracked by the repository is written.
+
+require 'fileutils'
+require 'json'
+require 'open3'
+require 'optparse'
+require 'rbconfig'
+require_relative 'lib/drift'
+
+ROOT = File.expand_path('../..', __dir__)
+STEPS = %w[record cases upstream flags messages calibration].freeze
+PIN = YAML.safe_load_file(File.join(ROOT, 'gitlab-pin.yaml'))
+
+opts = { out: File.join(ROOT, 'dist/drift'), base: ENV.fetch('GITLAB_DIR', nil), images: [], fetch: true, record: true,
+         repo: ENV.fetch('GITLAB_REPO', 'https://gitlab.com/gitlab-org/gitlab.git') }
+parser = OptionParser.new do |o|
+  o.banner = 'usage: drift (prepare|record|cases|upstream|flags|messages|calibration|summary|all) [options]'
+  o.on('--ref TAG', 'candidate release tag vX.Y.Z-ee, or "latest"') { |v| opts[:ref] = v }
+  o.on('--commit SHA', 'its commit (default: asked from the GitLab repository)') { |v| opts[:commit] = v }
+  o.on('--out DIR', 'output directory (default dist/drift)') { |v| opts[:out] = v }
+  o.on('--base DIR', 'GitLab checkout at the pin (default: $GITLAB_DIR)') { |v| opts[:base] = v }
+  o.on('--candidate DIR', 'GitLab checkout at the candidate (default: OUT/gitlab, fetched by prepare)') { |v| opts[:candidate] = v }
+  o.on('--no-fetch', 'prepare: the copy only, no checkout') { opts[:fetch] = false }
+  o.on('--image IMAGE', 'record: in this oracle image built from OUT/root (repeat, default Ruby first)') { |v| opts[:images] << v }
+  o.on('--no-record', 'all: skip record and cases') { opts[:record] = false }
+end
+rest = parser.parse(ARGV)
+step = rest.shift
+abort(parser.banner) unless (STEPS + %w[prepare summary all]).include?(step) && rest.empty?
+OUT = File.expand_path(opts[:out])
+COPY = File.join(OUT, 'root')
+
+def candidate_info
+  path = File.join(OUT, 'candidate.json')
+  File.file?(path) ? JSON.parse(File.read(path)) : nil
+end
+
+def run!(*cmd, env: {})
+  system(env, *cmd) or abort("drift: failed: #{cmd.join(' ')}")
+end
+
+def tree(opts, key)
+  dir = opts[key] || (key == :candidate && File.join(OUT, 'gitlab'))
+  abort("drift: no #{key} checkout: pass --#{key} DIR#{key == :base ? ' or set GITLAB_DIR' : ' or run `drift prepare`'}") unless dir && File.directory?(File.join(dir, 'lib'))
+  File.expand_path(dir)
+end
+
+def write(step, result, markdown)
+  FileUtils.mkdir_p(OUT)
+  result = { 'step' => step, 'status' => 'ran', 'candidate' => candidate_info&.fetch('tag') }.merge(result)
+  File.write(File.join(OUT, "#{step}.json"), "#{JSON.pretty_generate(result)}\n")
+  File.write(File.join(OUT, "#{step}.md"), "#{markdown.join("\n")}\n")
+  warn "drift #{step}: #{result['status'] == 'ran' ? "#{result['differences']} difference(s)" : result['status']}"
+end
+
+def bullets(title, items, limit = 50)
+  return [] if items.empty?
+
+  more = items.size > limit ? ["- … #{items.size - limit} more in the JSON file"] : []
+  ['', "#{title} (#{items.size}):", ''] + items.first(limit).map { |i| "- #{i}" } + more
+end
+
+def code(text) = "`#{text.to_s.tr('`', "'")}`"
+
+def prepare(opts)
+  ref = opts[:ref] or abort('drift: prepare needs --ref TAG')
+  commit = opts[:commit] || (ref == PIN['tag'] ? PIN['commit'] : nil)
+  if ref == 'latest' || !commit
+    remote, status = Open3.capture2('git', 'ls-remote', '--tags', opts[:repo], 'v*-ee*')
+    abort("drift: cannot list the tags of #{opts[:repo]}") unless status.success?
+    ref = Drift.latest_tag(remote) if ref == 'latest'
+    commit = Drift.tag_commits(remote)[ref] or abort("drift: no tag #{ref} in #{opts[:repo]}")
+  end
+  pin = Drift.move_pin(File.read(File.join(ROOT, 'gitlab-pin.yaml')), ref, commit)
+  FileUtils.rm_rf(COPY)
+  FileUtils.rm_f((STEPS + %w[summary]).flat_map { |s| ["#{OUT}/#{s}.json", "#{OUT}/#{s}.md"] })
+  FileUtils.mkdir_p(File.join(COPY, 'tools'))
+  File.write(File.join(COPY, 'gitlab-pin.yaml'), pin)
+  FileUtils.cp_r(File.join(ROOT, 'tools/oracle'), File.join(COPY, 'tools'))
+  FileUtils.mkdir_p(File.join(COPY, 'testdata'))
+  FileUtils.cp_r(File.join(ROOT, 'testdata/compat'), File.join(COPY, 'testdata'))
+  # Without the old recordings, a case the candidate cannot be recorded on has none.
+  Dir.glob(File.join(COPY, 'testdata/compat/**/*.txtar')).each do |path|
+    archive = Txtar.parse(File.binread(path))
+    archive.files.reject! { |name, _| name.start_with?('expected/') }
+    File.binwrite(path, Txtar.format(archive))
+  end
+  File.write(File.join(OUT, 'candidate.json'), "#{JSON.generate('tag' => ref, 'commit' => commit)}\n")
+  warn "drift prepare: #{ref} (#{commit}) in #{COPY}"
+  return unless opts[:fetch] && !opts[:candidate]
+
+  # The candidate is fetched the way the pin is: the oracle's own setup, on the moved pin.
+  run!(File.join(COPY, 'tools/oracle/setup'), env: { 'GITLAB_DIR' => File.join(OUT, 'gitlab'), 'GITLAB_REPO' => opts[:repo] })
+end
+
+def record(opts)
+  candidate_info or abort('drift: run `drift prepare` first')
+  cases = File.join(COPY, 'testdata/compat')
+  commands =
+    if opts[:images].empty?
+      [[RbConfig.ruby, File.join(COPY, 'tools/oracle/oracle'), '--gitlab', tree(opts, :candidate), 'record', cases]]
+    else
+      opts[:images].map { |i| ['docker', 'run', '--rm', '-v', "#{COPY}:/work", i, 'record', 'testdata/compat'] }
+    end
+  log = +''
+  failed = commands.count do |cmd|
+    Open3.popen2e(*cmd) do |_, output, wait|
+      output.each_line { |l| log << l }
+      !wait.value.success?
+    end
+  end
+  File.write(File.join(OUT, 'record.log'), log)
+  recorded = log.scrub.scan(/^(?:recorded|unchanged|removed|default) /).size
+  abort("drift: nothing was recorded, see #{OUT}/record.log") if recorded.zero?
+
+  pinned = PIN['ruby'].split
+  skipped = log.scrub[/^oracle: Ruby (.+?) not found/, 1].to_s.split(', ')
+  rubies = opts[:images].empty? ? pinned - skipped : pinned.first(opts[:images].size)
+  errors = log.scrub.lines(chomp: true).grep(/\Aerror /).map { |l| l.sub("#{COPY}/", '').sub(%r{/work/}, '') }
+  write('record', { 'differences' => errors.size, 'rubies' => rubies, 'failed_runs' => failed, 'errors' => errors },
+        ['## 1. Re-record', '', "Recorded under Ruby #{rubies.join(' and ')}; #{errors.size} error(s)."] +
+        bullets('Cases the oracle could not record', errors.map { |e| code(e) }))
+end
+
+def cases_step(_opts)
+  info = candidate_info or abort('drift: run `drift prepare` first')
+  path = File.join(OUT, 'record.json')
+  abort('drift: run `drift record` first') unless File.file?(path)
+  rubies = JSON.parse(File.read(path)).fetch('rubies')
+  result = Drift.cases(File.join(ROOT, 'testdata/compat'), File.join(COPY, 'testdata/compat'),
+                       PIN['tag'], info['tag'], rubies, PIN['ruby'].split.first)
+  n = result['changed'].size + result['not_recorded'].size
+  table = ['', '| Area | Cases | Changed | Not recorded |', '|---|---|---|---|'] +
+          result['areas'].map { |a, v| "| #{a} | #{v['cases']} | #{v['changed']} | #{v['not_recorded']} |" }
+  changed = result['changed'].map { |c| "#{code(c['case'])}: #{code(c['fields'].values.flatten.uniq.first(6).join(' '))}" }
+  stamps = result['stamps'].flat_map { |k, v| v.map { |name, (a, b)| "#{k} #{code(name)}: #{a.inspect} → #{b.inspect}" } }
+  write('cases', { 'differences' => n }.merge(result),
+        ['## 2. Recorded answers per area'] + table + bullets('Changed cases', changed) +
+        bullets('Not recorded', result['not_recorded'].map { |c| code(c) }) +
+        bullets('Flags and settings read while recording', stamps))
+end
+
+def upstream(opts)
+  base = tree(opts, :base)
+  candidate = tree(opts, :candidate)
+  out, status = Open3.capture2('go', 'run', './tools/upstream', 'diff', '--trees', base, candidate, chdir: ROOT)
+  abort('drift: tools/upstream failed') unless status.success?
+  files = out.lines(chomp: true).map { |l| l.split("\t", 2) }.group_by(&:first).transform_values { |v| v.map(&:last) }
+  result = %w[changed removed absent].to_h { |k| [k, files.fetch(k, [])] }
+  result['added'] = files.fetch('added', []) | Drift.added_files(base, candidate)
+  n = %w[changed removed added].sum { |k| result[k].size }
+  write('upstream', { 'differences' => n }.merge(result),
+        ['## 3. Upstream source watch', '', "#{n} mapped or new file(s) differ."] +
+        bullets('Mapped files changed', result['changed'].map { |f| code(f) }) +
+        bullets('Mapped files removed', result['removed'].map { |f| code(f) }) +
+        bullets('New files of the CI configuration code', result['added'].map { |f| code(f) }) +
+        bullets('Mapped files in neither checkout, NOT compared', result['absent'].map { |f| code(f) }))
+end
+
+def flags(opts)
+  go = File.read(File.join(ROOT, 'internal/gitlabversion/profile.go'))
+  consulted = go[/^var defaultFlags = map\[string\]bool\{.*?^\}/m].to_s.scan(/^\s*"(\w+)":/).flatten
+  abort('drift: no defaultFlags in internal/gitlabversion/profile.go') if consulted.empty?
+  result = Drift.flags(tree(opts, :base), tree(opts, :candidate), Drift.mapped_ruby(File.join(ROOT, 'docs/upstream-map.yaml')), consulted)
+  n = %w[newly_consulted no_longer_consulted changed_defaults].sum { |k| result[k].size }
+  write('flags', { 'differences' => n }.merge(result),
+        ['## 4. Feature flags', '', "#{n} difference(s)."] +
+        bullets('Newly consulted', result['newly_consulted'].map { |f| code(f) }) +
+        bullets('No longer consulted', result['no_longer_consulted'].map { |f| code(f) }) +
+        bullets('default_enabled (nil: no definition)', result['changed_defaults'].map { |f| "#{code(f['name'])}: #{f['base'].inspect} → #{f['candidate'].inspect}" }) +
+        bullets('Not in config/feature_flags on either side (EE: see step 2)', result['not_in_config'].map { |f| code(f) }))
+end
+
+def messages(opts)
+  base = tree(opts, :base)
+  candidate = tree(opts, :candidate)
+  files = Drift.mapped_ruby(File.join(ROOT, 'docs/upstream-map.yaml')) | Drift.added_files(base, candidate).grep(/\Alib\/.*\.rb\z/)
+  changes = Drift.messages(base, candidate, files)
+  n = changes.sum { |c| c['added'].size + c['removed'].size + c['reworded'].size }
+  lines = changes.flat_map do |c|
+    c['reworded'].map { |p| "#{code(c['file'])} reworded: #{code(p['from'])} → #{code(p['to'])}" } +
+      c['removed'].map { |m| "#{code(c['file'])} removed: #{code(m)}" } +
+      c['added'].map { |m| "#{code(c['file'])} added: #{code(m)}" }
+  end
+  write('messages', { 'differences' => n, 'files' => changes },
+        ['## 5. Message catalogue', '', "#{n} difference(s) in the string literals of #{files.size} files."] +
+        bullets('Literals', lines))
+end
+
+def calibration(_opts)
+  how = 'Not run by this step. At the pin, .github/workflows/oracle-tier2.yml compares weekly. A candidate is ' \
+        'calibrated on the re-pin pull request, which changes the image digest in tools/oracle/tier2 and so runs it.'
+  write('calibration', { 'status' => 'not_run', 'differences' => nil, 'how' => how },
+        ['## 6. Tier 1 versus tier 2', '', how])
+end
+
+def summary(_opts)
+  tag = candidate_info&.fetch('tag')
+  results = STEPS.to_h do |s|
+    path = File.join(OUT, "#{s}.json")
+    r = File.file?(path) ? JSON.parse(File.read(path)) : { 'status' => 'not_run' }
+    [s, r['candidate'] && tag && r['candidate'] != tag ? { 'status' => 'not_run' } : r]
+  end
+  total = results.values.sum { |r| r['differences'].to_i }
+  head = ["# Drift: #{PIN['tag']} → #{tag || 'the candidate tree'}", '', "#{total} difference(s) in the steps that ran.", '',
+          '| Step | Differences |', '|---|---|'] +
+         results.map { |s, r| "| #{s} | #{r['status'] == 'ran' ? r['differences'] : 'NOT RUN'} |" }
+  body = STEPS.filter_map do |s|
+    path = File.join(OUT, "#{s}.md")
+    File.read(path) if results[s]['candidate'] == tag && File.file?(path)
+  end
+  FileUtils.mkdir_p(OUT)
+  File.write(File.join(OUT, 'summary.md'), "#{head.join("\n")}\n\n#{body.join("\n")}")
+  File.write(File.join(OUT, 'summary.json'), "#{JSON.pretty_generate(
+    'candidate' => tag, 'base' => PIN['tag'], 'differences' => total,
+    'steps' => results.transform_values { |r| r.slice('status', 'differences') }
+  )}\n")
+  puts head
+end
+
+case step
+when 'prepare' then prepare(opts)
+when 'record' then record(opts)
+when 'cases' then cases_step(opts)
+when 'upstream' then upstream(opts)
+when 'flags' then flags(opts)
+when 'messages' then messages(opts)
+when 'calibration' then calibration(opts)
+when 'summary' then summary(opts)
+when 'all'
+  prepare(opts)
+  if opts[:record]
+    record(opts)
+    cases_step(opts)
+  end
+  upstream(opts)
+  flags(opts)
+  messages(opts)
+  calibration(opts)
+  summary(opts)
+end
