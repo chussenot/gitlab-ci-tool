@@ -27,10 +27,10 @@ class OracleContext
   }.freeze
   # Where null says something: elsewhere it is a field left out.
   NULLABLE = %w[changed_paths value].freeze
-  SOURCES = %w[push web trigger schedule api pipeline webide merge_request_event].freeze
+  SOURCES = %w[push web trigger schedule api pipeline merge_request_event].freeze
   # GitLab creates these without a previous commit: no caller of CreatePipelineService but a push gives it one
-  # (app/models/ci/bridge.rb, cross_project_params, for `pipeline`; create_web_ide_terminal_service.rb).
-  WITHOUT_DIFF = %w[web api trigger schedule pipeline webide].freeze
+  # (app/models/ci/bridge.rb, cross_project_params, for `pipeline`).
+  WITHOUT_DIFF = %w[web api trigger schedule pipeline].freeze
   ORIGINS = %w[predefined instance group project pipeline schedule].freeze
   # The variables Ci::PipelineTriggerService adds, and the sources of the pipelines it creates.
   GENERATED = %w[TRIGGER_PAYLOAD TRIGGER_REQUEST_BODY].freeze
@@ -117,6 +117,7 @@ class OracleContext
 
   def read_pipeline(pipeline)
     @source = pipeline['source']
+    refuse('pipeline.source', 'GitLab builds a Web IDE pipeline from its own terminal configuration, not from .gitlab-ci.yml') if source == 'webide'
     refuse('pipeline.source', "want one of #{SOURCES.join(', ')}") unless SOURCES.include?(source)
     refs = pipeline.keys & %w[branch tag merge_request]
     refuse('pipeline', "want exactly one of branch, tag and merge_request, got #{refs.join(' and ')}") unless refs.size == 1

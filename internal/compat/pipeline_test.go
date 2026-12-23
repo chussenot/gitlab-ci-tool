@@ -194,15 +194,15 @@ func TestPipelineParity(t *testing.T) {
 		t.Logf("not checked: %s: %d", why, reasons[why])
 	}
 	t.Logf("O4: %d of %d recorded pipelines compared equal", passed, total)
-	if passed < 212 {
-		t.Errorf("%d of %d recorded pipelines pass, want at least 212", passed, total)
+	if passed < 209 {
+		t.Errorf("%d of %d recorded pipelines pass, want at least 209", passed, total)
 	}
 }
 
 // contextKinds are the kinds of pipeline the corpus covers (the
 // simulation-parity spec); each has a case that shows which predefined
 // variables are unset, empty or set: variables/predefined-names-<kind>.
-var contextKinds = []string{"push-branch", "push-tag", "web", "api", "trigger", "schedule", "pipeline", "webide", "merge-request"}
+var contextKinds = []string{"push-branch", "push-tag", "web", "api", "trigger", "schedule", "pipeline", "merge-request"}
 
 // Each of these cases has one job per name of evalctx.Table, and of the two
 // GitLab sets once the pipeline is saved. What the tool is certain of there,

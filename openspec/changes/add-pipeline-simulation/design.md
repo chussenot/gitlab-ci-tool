@@ -161,7 +161,7 @@ D4 still ends a decision at the first undecided clause.
 | `exists:project` in job rules | needs another project's tree; `lock` collects requests of includes, not of job rules, and the project name can depend on the job | `TOOL`, job undecided |
 | Ruby patterns outside D8 | no such engine in the standard library | `TOOL`: the whole configuration when it is written with the pattern, the job alone when a variable brings it |
 | `compare_to: null` | GitLab compares with the default branch, a diff the tool does not look up | `TOOL`, job undecided |
-| The pipeline the Web IDE creates (`webide`) | GitLab gives it a single terminal job and does not read `.gitlab-ci.yml` through this chain (reported by the recorder's author, `gct-djd`) | the source is accepted, and the answer is what the configuration would give, which no real pipeline shows |
+| The pipeline the Web IDE creates (`webide`) | GitLab builds it from the Web IDE's own terminal configuration, as one terminal job, and never from `.gitlab-ci.yml` (`app/services/ci/create_web_ide_terminal_service.rb`) | usage error saying why: a rule that tests for `webide` never matches in a pipeline of this file |
 | EE pipeline execution policies and compliance injections | not in the repository, server-side | documented |
 | Permissions, rate and size limits other than the needs limit, external validation, the seeding timeout | depend on the server's state | documented |
 | `[skip ci]`, the `ci.skip` push option, and the project setting that skips branch pipelines when a merge request is open (assumed off, its default) | they precede the configuration; the user asked about a pipeline that starts | documented |
@@ -179,8 +179,8 @@ small stand-ins for the models, records the fixtures. `Ci::CreatePipelineService
 in the tier-2 container calibrates every recorded case the container can be put in. On the
 spike's 41 contexts both created the same jobs; three predefined variables differed (below).
 
-Both routes ran: `push` of a branch or a tag, `web`, `api`, `trigger`, `schedule`, `pipeline`,
-`webide` and detached merge requests; `changed_paths`, `diffs` with an unresolved ref,
+Both routes ran: `push` of a branch or a tag, `web`, `api`, `trigger`, `schedule`, `pipeline`
+and detached merge requests; `changed_paths`, `diffs` with an unresolved ref,
 `existing_files`; `project`, `group`, `pipeline` and `schedule` variables. A case that shows which
 of 126 predefined variables are unset, empty or set is recorded in each kind of context, because
 only it caught a wrong stand-in.

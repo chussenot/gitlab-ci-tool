@@ -1,5 +1,5 @@
 exit: 3
 --- stdout ---
 --- stderr ---
-gitlab-ci-tool: --context source.json: field "pipeline.source": pipelines of source "parent_pipeline" are not simulated (simulated: push, web, trigger, schedule, api, pipeline, webide, merge_request_event)
+gitlab-ci-tool: --context source.json: field "pipeline.source": pipelines of source "parent_pipeline" are not simulated (simulated: push, web, trigger, schedule, api, pipeline, merge_request_event)
 Run 'gitlab-ci-tool help' for the usage.
