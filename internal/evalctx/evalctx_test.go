@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,7 +58,7 @@ const head = `{"schema": "gitlab-ci-tool/context/v1", `
 func TestRoundTrip(t *testing.T) {
 	in := []byte(head + `"server_fqdn": "g.example", "project": {"full_path": "g/p", "sha": "a", "default_branch": "main", "kubernetes_active": false},
 	"pipeline": {"source": "merge_request_event", "ref_protected": false, "merge_request": {"iid": 7, "source_branch": "f", "target_branch": "main", "event_type": "detached", "title": "t", "draft": false, "labels": []}},
-	"changed_paths": null, "diffs": {"main": ["a"], "gone": null}, "existing_files": [], "inputs": {},
+	"changed_paths": ["a"], "diffs": {"main": ["a"], "gone": null}, "existing_files": [], "inputs": {},
 	"variables": [{"key": "D", "value": "1", "origin": "project", "protected": true, "environment_scope": "prod/*", "raw": true}, {"key": "CI_OPEN_MERGE_REQUESTS", "value": null}]}`)
 	var f file
 	if err := json.Unmarshal(in, &f); err != nil {
@@ -114,30 +115,138 @@ func TestOriginRank(t *testing.T) {
 	}
 }
 
+// GitLab has changes for a push to a branch and a merge request only. For every
+// source: what a changes clause reads without changed_paths, and whether a list
+// is accepted. Where a recording can be made, rules/changes-source-<source>
+// holds GitLab's answer (TestRulesDecisions, internal/compat).
 func TestChangedPathsStates(t *testing.T) {
-	for pipeline, want := range map[string]State{
-		``: Absent,
-		`"pipeline": {"source": "push", "branch": "m"}`:     Unknown,
-		`"pipeline": {"source": "webide", "branch": "m"}`:   Unknown,
-		`"pipeline": {"source": "push", "tag": "v"}`:        Absent,
-		`"pipeline": {"source": "schedule", "branch": "m"}`: Absent,
-		`"pipeline": {"source": "web", "branch": "m"}`:      Absent,
-	} {
-		comma := ""
-		if pipeline != "" {
-			comma = ", "
+	branch := func(source string) string { return `"pipeline": {"source": "` + source + `", "branch": "m"}` }
+	want := map[string]State{
+		`"inputs": {}`: Absent, // no pipeline
+		`"pipeline": {"source": "push", "tag": "v"}`: Absent,
+	}
+	for _, s := range sources {
+		switch s {
+		case "push":
+			want[branch(s)] = Unknown
+		case "merge_request_event":
+			want[`"pipeline": {"source": "merge_request_event", "merge_request": {"iid": 1, "source_branch": "f", "target_branch": "m"}}`] = Unknown
+		default:
+			want[branch(s)] = Absent
 		}
-		c, err := Parse([]byte(strings.TrimSuffix(head, ", ") + comma + pipeline + "}"))
+	}
+	for fields, want := range want {
+		c, err := Parse([]byte(head + fields + "}"))
 		if _, got := c.ChangedPaths.Get(); err != nil || got != want {
-			t.Errorf("%s: %d %v, want %d", pipeline, got, err, want)
+			t.Errorf("%s: %d %v, want %d", fields, got, err, want)
+		}
+		for _, list := range []string{`["a"]`, `[]`} {
+			_, err := Parse([]byte(head + `"changed_paths": ` + list + ", " + fields + "}"))
+			if refused := want == Absent && c.Pipeline != nil; (err != nil) != refused {
+				t.Errorf("%s with %s: %v", fields, list, err)
+			}
 		}
 		if _, got := c.Diff("main").Get(); got != Unknown {
-			t.Errorf("%s: unlisted diff %d", pipeline, got)
+			t.Errorf("%s: unlisted diff %d", fields, got)
 		}
 		c.RefsComplete = true
 		if _, got := c.Diff("main").Get(); got != Absent {
-			t.Errorf("%s: unlisted diff of a complete list %d", pipeline, got)
+			t.Errorf("%s: unlisted diff of a complete list %d", fields, got)
 		}
+	}
+}
+
+// testdata/contexts.json is one table for this reader and the recorder's
+// (tools/oracle/test/context_test.rb): `refused` is what both errors name.
+// `recorder: refuses` is a context the tool reads and no recording can be made
+// of; `later` one the recorder refuses only once GitLab's code has answered.
+func TestSharedContexts(t *testing.T) {
+	data, err := os.ReadFile("testdata/contexts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		Name, Refused string
+		Context       json.RawMessage
+	}
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) < 100 {
+		t.Fatalf("%d rows, %v", len(rows), err)
+	}
+	for _, r := range rows {
+		_, err := Parse(r.Context)
+		if (err != nil) != (r.Refused != "") || err != nil && !strings.Contains(err.Error(), r.Refused) {
+			t.Errorf("%s: want an error with %q, got %v", r.Name, r.Refused, err)
+		}
+	}
+}
+
+// What the trigger API adds is not known, unless an entry of origin pipeline
+// gives it or says it is not set. An entry of a lower origin does not: the
+// pipeline's variable would win.
+func TestTriggerVariables(t *testing.T) {
+	const payload, body = "TRIGGER_PAYLOAD", "TRIGGER_REQUEST_BODY"
+	entry := func(name, value, more string) string {
+		return `, "variables": [{"key": "` + name + `", "value": ` + value + more + `}]`
+	}
+	for _, tc := range []struct {
+		source, entry string
+		payload, body State
+	}{
+		{"trigger", "", Unknown, Unknown},
+		{"pipeline", "", Unknown, Unknown},
+		{"push", "", Absent, Absent},
+		{"web", "", Absent, Absent},
+		{"api", "", Absent, Absent},
+		{"schedule", "", Absent, Absent},
+		{"webide", "", Absent, Absent},
+		{"trigger", entry(payload, `"{}"`, ``), Given, Unknown},
+		{"trigger", entry(payload, `"{}"`, `, "origin": "pipeline"`), Given, Unknown},
+		{"trigger", entry(payload, `"{}"`, `, "origin": "project"`), Unknown, Unknown},
+		{"trigger", entry(body, `null`, ``), Unknown, Absent},
+		{"pipeline", entry(payload, `null`, ``), Absent, Unknown},
+		{"push", entry(payload, `"x"`, ``), Given, Absent},
+	} {
+		c, err := Parse([]byte(head + `"pipeline": {"source": "` + tc.source + `", "branch": "m"}` + tc.entry + `}`))
+		if err != nil {
+			t.Fatalf("%s%s: %v", tc.source, tc.entry, err)
+		}
+		for name, want := range map[string]State{payload: tc.payload, body: tc.body} {
+			if _, got := c.Variable(name).Get(); got != want {
+				t.Errorf("%s%s: %s: state %d, want %d", tc.source, tc.entry, name, got, want)
+			}
+			held := slices.ContainsFunc(c.IncludeVariables(), func(v Variable) bool { return v.Name == name })
+			if held != (want == Given) {
+				t.Errorf("%s%s: IncludeVariables holds %s: %v", tc.source, tc.entry, name, held)
+			}
+		}
+	}
+}
+
+// GitLab's messages, as recorded in simulate/variables-*.
+func TestVariablesError(t *testing.T) {
+	for _, tc := range []struct {
+		keys []string
+		want string
+	}{
+		{nil, ""},
+		{[]string{"A", "a", " B\n", "1"}, ""},
+		{[]string{"B", "A", "A", "B", "MY-VAR"}, "Duplicate variable names: B, A"},
+		{[]string{"A", "A"}, "Duplicate variable name: A"},
+		{[]string{"A", "A "}, ""}, // compared as written
+		{[]string{"A", "MY-VAR", ""}, "Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'."},
+		{[]string{" "}, "Failed to build pipeline variables: Validation failed: Key can't be blank, Key can contain only letters, digits and '_'."},
+		{[]string{strings.Repeat("A", 256)}, "Failed to build pipeline variables: Validation failed: Key is too long (maximum is 255 characters)"},
+	} {
+		if got := variablesError(tc.keys); got != tc.want {
+			t.Errorf("%q: %q, want %q", tc.keys, got, tc.want)
+		}
+	}
+	c, err := Parse([]byte(head + `"variables": [{"key": "A-B", "value": "1", "origin": "pipeline"}, {"key": " C ", "value": "1", "origin": "pipeline"}]}`))
+	if err != nil || c.VariablesError == "" || c.WithoutPipeline().VariablesError != "" {
+		t.Errorf("%q, lint %q, %v", c.VariablesError, c.WithoutPipeline().VariablesError, err)
+	}
+	if v, _ := c.Variable("C").Get(); v != "1" { // GitLab strips the key
+		t.Errorf("C is %q", v)
 	}
 }
 

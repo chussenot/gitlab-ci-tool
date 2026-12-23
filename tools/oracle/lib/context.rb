@@ -5,33 +5,51 @@ require 'json'
 # A case's context.json, the `--context` file the tool reads (docs/reference/cli.md, "Context
 # file"), as the facts the dry_run recorder (lib/dry_run.rb) puts GitLab in. Every field is used
 # or refused: a field that names what the recorder's GitLab cannot be in is a Refused, never
-# ignored. The JSON types are checked by the Go reader (internal/evalctx), which refuses the case.
+# ignored. It refuses what the tool's own reader refuses (internal/evalctx): both are tested on one
+# table, internal/evalctx/testdata/contexts.json.
 class OracleContext
   Refused = Class.new(StandardError)
 
   FILE = 'context.json'
   SCHEMA = 'gitlab-ci-tool/context/v1'
+  BOOLEAN = ->(v) { [true, false].include?(v) }
+  STRINGS = ->(v) { v.is_a?(Array) && v.all?(String) }
   FIELDS = {
-    FILE => %w[schema server_fqdn project pipeline changed_paths diffs existing_files inputs variables],
-    'project' => %w[full_path sha default_branch kubernetes_active],
-    'pipeline' => %w[source ref_protected branch tag merge_request],
-    'pipeline.merge_request' => %w[iid source_branch target_branch event_type title draft labels],
-    'variables' => %w[key value origin protected environment_scope raw masked file]
+    FILE => { 'schema' => String, 'server_fqdn' => String, 'project' => Hash, 'pipeline' => Hash, 'changed_paths' => STRINGS,
+              'diffs' => ->(v) { v.is_a?(Hash) && v.values.compact.all?(STRINGS) }, 'existing_files' => STRINGS, 'inputs' => Hash,
+              'variables' => ->(v) { v.is_a?(Array) && v.all?(Hash) } },
+    'project' => { 'full_path' => String, 'sha' => String, 'default_branch' => String, 'kubernetes_active' => BOOLEAN },
+    'pipeline' => { 'source' => String, 'ref_protected' => BOOLEAN, 'branch' => String, 'tag' => String, 'merge_request' => Hash },
+    'pipeline.merge_request' => { 'iid' => Integer, 'source_branch' => String, 'target_branch' => String, 'event_type' => String,
+                                  'title' => String, 'draft' => BOOLEAN, 'labels' => STRINGS },
+    'variables' => { 'key' => String, 'value' => String, 'origin' => String, 'protected' => BOOLEAN, 'environment_scope' => String,
+                     'raw' => BOOLEAN, 'masked' => BOOLEAN, 'file' => BOOLEAN }
   }.freeze
-  # GitLab creates these without a previous commit (app/services/ci/pipeline_trigger_service.rb and
-  # create_web_ide_terminal_service.rb for the last two).
+  # Where null says something: elsewhere it is a field left out.
+  NULLABLE = %w[changed_paths value].freeze
+  SOURCES = %w[push web trigger schedule api pipeline webide merge_request_event].freeze
+  # GitLab creates these without a previous commit: no caller of CreatePipelineService but a push gives it one
+  # (app/models/ci/bridge.rb, cross_project_params, for `pipeline`; create_web_ide_terminal_service.rb).
   WITHOUT_DIFF = %w[web api trigger schedule pipeline webide].freeze
+  ORIGINS = %w[predefined instance group project pipeline schedule].freeze
+  # The variables Ci::PipelineTriggerService adds, and the sources of the pipelines it creates.
+  GENERATED = %w[TRIGGER_PAYLOAD TRIGGER_REQUEST_BODY].freeze
+  TRIGGER_API = %w[trigger pipeline].freeze
+  MASKABLE = %r{\A[a-zA-Z0-9_+=/@:.~-]{8,}\z} # Ci::Maskable::REGEX
   # Predefined variables a job adds: one entry of the context cannot give them for every job.
   OF_A_JOB = /\A(CI_(JOB|NODE|ENVIRONMENT|TRIGGER|RELEASE|TRACE)|CI_PIPELINE_TRIGGERED\z|KUBE)/
 
   # changed_paths: the paths, nil when GitLab has no diff, :unknown when the file does not say.
+  # not_set: the variables of the trigger API the file says the pipeline does not have.
   attr_reader :source, :branch, :tag, :merge_request, :ref_protected, :default_branch, :kubernetes_active,
-    :changed_paths, :diffs, :inputs, :variables
+    :changed_paths, :diffs, :inputs, :variables, :not_set
 
   # instance: what the recorder's GitLab always is (server_fqdn, full_path, sha); files: the
   # repository files of the case.
   def initialize(raw, instance:, files:)
-    doc = fields(FILE, JSON.parse(raw))
+    doc = JSON.parse(raw)
+    refuse(FILE, 'want an object') unless doc.is_a?(Hash)
+    doc = fields(FILE, doc)
     refuse('schema', "want #{SCHEMA}") unless doc['schema'] == SCHEMA
     fixed('server_fqdn', doc['server_fqdn'], instance.fetch(:server_fqdn))
     project = fields('project', doc['project'] || {})
@@ -63,16 +81,29 @@ class OracleContext
 
   def variables_of(origin) = variables.select { |v| v['origin'] == origin }
 
+  # The variables the creation service is given: the file's, and, in a pipeline of the trigger API,
+  # the one Ci::PipelineTriggerService#payload_variable adds. Its value is the recorder's own: the
+  # file does not hold the request.
+  def pipeline_variables
+    given = variables_of('pipeline')
+    return given if !TRIGGER_API.include?(source) || [*not_set, *given.map { |v| v['key'] }].include?(GENERATED.first)
+
+    request = { id: '1', ref: ref, variables: given.to_h { |v| v.values_at('key', 'value') } }
+    given + [{ 'key' => GENERATED.first, 'value' => JSON.generate(request), 'origin' => 'pipeline', 'file' => true, 'raw' => true }]
+  end
+
   private
 
   def refuse(field, why)
     raise Refused, "field #{field.inspect}: #{why}"
   end
 
-  def fields(where, hash)
-    unknown = hash.keys - FIELDS.fetch(where)
-    refuse(where, "unknown #{unknown.join(', ')}") unless unknown.empty?
-    hash
+  def fields(where, hash, at = where)
+    types = FIELDS.fetch(where)
+    unknown = hash.keys - types.keys
+    refuse(at, "unknown #{unknown.join(', ')}") unless unknown.empty?
+    hash.each { |k, v| refuse(where == FILE ? k : "#{at}.#{k}", "#{v.inspect} is not of its type") unless v.nil? || types[k] === v }
+    hash.reject { |k, v| v.nil? && !NULLABLE.include?(k) }
   end
 
   def fixed(field, given, value)
@@ -81,42 +112,78 @@ class OracleContext
 
   def read_pipeline(pipeline)
     @source = pipeline['source']
+    refuse('pipeline.source', "want one of #{SOURCES.join(', ')}") unless SOURCES.include?(source)
+    refs = pipeline.keys & %w[branch tag merge_request]
+    refuse('pipeline', "want exactly one of branch, tag and merge_request, got #{refs.join(' and ')}") unless refs.size == 1
+    if pipeline.key?('merge_request') != (source == 'merge_request_event')
+      refuse('pipeline.merge_request', 'it is given exactly when the source is merge_request_event')
+    end
     @branch, @tag, @ref_protected = pipeline.values_at('branch', 'tag', 'ref_protected')
-    @merge_request = pipeline['merge_request']&.then { |mr| fields('pipeline.merge_request', mr) }
-    return if merge_request.nil? || merge_request['event_type'] != 'merged_result'
+    refuse("pipeline.#{refs.first}", 'want a non-empty string') if [branch, tag].include?('')
+    @merge_request = pipeline['merge_request']&.then { |mr| read_merge_request(fields('pipeline.merge_request', mr)) }
+  end
 
+  def read_merge_request(facts)
+    unless facts['iid'] && %w[source_branch target_branch].none? { |k| facts[k].to_s.empty? }
+      refuse('pipeline.merge_request', 'want iid, source_branch and target_branch')
+    end
+    case facts['event_type']
+    when nil, 'detached' then facts
     # GitLab Premium (ee/app/models/gitlab_subscriptions/features.rb:339-350): nothing licensed to calibrate it on.
-    refuse('pipeline.merge_request.event_type', 'merged results pipelines need a licence, so they are not recorded')
+    when 'merged_result' then refuse('pipeline.merge_request.event_type', 'merged results pipelines need a licence, so they are not recorded')
+    else refuse('pipeline.merge_request.event_type', 'want detached or merged_result')
+    end
   end
 
   def read_diffs(doc)
-    @changed_paths = doc.fetch('changed_paths', WITHOUT_DIFF.include?(source) || tag ? nil : :unknown)
-    if changed_paths.is_a?(Array) && (tag || WITHOUT_DIFF.include?(source))
-      refuse('changed_paths', "GitLab has no diff for a #{tag ? 'tag' : "pipeline of source #{source}"}")
-    end
+    diffless = tag || WITHOUT_DIFF.include?(source)
+    @changed_paths = doc.fetch('changed_paths', diffless ? nil : :unknown)
+    refuse('changed_paths', "GitLab has no diff for a #{tag ? 'tag' : "pipeline of source #{source}"}") if diffless && changed_paths
     refuse('changed_paths', 'a merge request always has a diff') if changed_paths.nil? && merge_request
     @diffs = doc['diffs'] || {}
   end
 
   def read_variables(list)
-    seen = {}
-    @variables = list.each do |v|
-      fields('variables', v)
-      key, origin = v.values_at('key', 'origin')
-      refuse('variables', "#{key}: a case says the origin") unless origin
-      if origin == 'schedule' && source != 'schedule' || origin == 'pipeline' && source == 'schedule'
-        refuse('variables', "#{key}: a pipeline of source #{source} has no #{origin} variables")
-      end
-      # A Premium feature (ee/app/models/gitlab_subscriptions/features.rb:151).
-      if origin == 'group' && v.fetch('environment_scope', '*') != '*'
-        refuse('variables', "#{key}: the environment_scope of a group variable needs a licence, so it is not recorded")
-      end
-      if origin == 'predefined' && key.match?(OF_A_JOB)
-        refuse('variables', "#{key}: it depends on the job, so the recorder cannot check it")
-      end
-      row = [key, origin, v.fetch('environment_scope', '*')]
-      refuse('variables', "#{key}: GitLab keeps one #{origin} variable of a name and scope") if seen[row]
-      seen[row] = true
+    entries = list.each_with_index.map { |v, i| read_variable("variables[#{i}]", fields('variables', v, "variables[#{i}]")) }
+    unset, @variables = entries.partition { |v| v['value'].nil? && v['origin'] == 'pipeline' }
+    @not_set = unset.map { |v| v['key'] }
+    # A pipeline's own variables are the exception: GitLab refuses the pipeline (Build::Associations).
+    twice = variables.reject { |v| v['origin'] == 'pipeline' }
+                     .group_by { |v| [v['key'], v['origin'], v.fetch('environment_scope', '*')] }.find { |_, rows| rows.size > 1 }
+    refuse('variables', "#{twice.first.first}: GitLab keeps one #{twice.first[1]} variable of a name and scope") if twice
+  end
+
+  def read_variable(at, entry)
+    refuse(at, 'want a string key and value') unless entry['key'] && entry.key?('value')
+    key, value, origin = entry.values_at('key', 'value', 'origin')
+    no = ->(why) { refuse(at, "#{key}: #{why}") }
+    no.call('a case says the origin') unless origin
+    no.call("origin: want one of #{ORIGINS.join(', ')}") unless ORIGINS.include?(origin)
+    if origin == 'schedule' && source != 'schedule' || origin == 'pipeline' && source == 'schedule'
+      no.call("origin: a pipeline of source #{source} has no #{origin} variables")
     end
+    no.call("protected is not accepted for the origin #{origin}") if entry.key?('protected') && !%w[instance group project].include?(origin)
+    no.call("environment_scope is not accepted for the origin #{origin}") if entry.key?('environment_scope') && !%w[group project].include?(origin)
+    # A Premium feature (ee/app/models/gitlab_subscriptions/features.rb:151).
+    if origin == 'group' && entry.fetch('environment_scope', '*') != '*'
+      no.call('the environment_scope of a group variable needs a licence, so it is not recorded')
+    end
+    read_null(key, origin, no) if value.nil?
+    no.call('the masked value is not one GitLab masks') if entry['masked'] && !value.to_s.match?(MASKABLE)
+    no.call("GitLab does not mask a #{origin} variable") if entry['masked'] && %w[pipeline schedule].include?(origin)
+    return entry unless origin == 'predefined'
+
+    no.call('it depends on the job, so the recorder cannot check it') if key.match?(OF_A_JOB)
+    no.call('raw, masked and file are what GitLab makes them') if entry.values_at('raw', 'masked', 'file').any?
+    entry
+  end
+
+  def read_null(key, origin, no)
+    return if origin == 'predefined'
+
+    unless origin == 'pipeline' && TRIGGER_API.include?(source) && GENERATED.include?(key)
+      no.call('only a predefined variable may have the value null')
+    end
+    no.call('the trigger API sets it, so it is not null') if source == 'trigger' && key == GENERATED.first
   end
 end

@@ -8,6 +8,7 @@ on:
     paths:
       - tools/oracle/**
       - testdata/compat/keywords/**
+      - internal/evalctx/testdata/contexts.json
       - .github/workflows/oracle-test.yml
 
 permissions:

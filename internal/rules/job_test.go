@@ -349,15 +349,17 @@ func TestWorkflow(t *testing.T) {
 		`{rules: [{when: never}, {}]}`: "excluded by rules[0]",
 		`{rules: [{when: always}]}`:    "included by rules[0]",
 		`{rules: [{if: $MSG}, {}]}`:    "undecided; 0 if `$MSG` undecided MSG=unknown (MSG is not given)",
-		`{rules: [{changes: {paths: [a], compare_to: nope}}, {}]}`: "failed; 0 changes `a` undecided (rules:changes:compare_to is not a valid ref)",
+		`{rules: [{changes: {paths: [a], compare_to: nope}}, {}]}`: "excluded; 0 changes `a` undecided (rules:changes:compare_to is not a valid ref)",
+		// GitLab filters the pipeline, although the rule after it would match.
+		`{rules: [{if: $NO}, {exists: {regexp: '^$MANY'}, variables: {A: b}}, {when: always}]}`: "excluded; 0 if `$NO` false NO=undefined; 1 exists `regexp: ^$MANY` undecided MANY=\"[{1001}]\" (rules:exists:regexp is invalid: repeats 1001 times, over the 1000 limit: /^[{1001}]/)",
 	} {
-		r := rules.Workflow(node(t, src), rules.Context{Facts: facts, Variables: vars.Collection{{Key: "B", Value: "1", Source: "global variables"}}, Undetermined: func(n string) bool { return n == "MSG" }})
+		r := rules.Workflow(node(t, src), rules.Context{Facts: facts, Variables: vars.Collection{{Key: "B", Value: "1", Source: "global variables"}, {Key: "MANY", Value: "[{1001}]"}}, Undetermined: func(n string) bool { return n == "MSG" }, Files: func() ([]string, error) { return []string{"a"}, nil }})
 		if got := show(r.Decision); got != want {
 			t.Errorf("%s\n got %s\nwant %s", src, got, want)
 		}
 		var parse *rules.ParseError
-		if errors.As(r.Err, &parse) != (r.Decision.Outcome == prov.OutcomeFailed) {
-			t.Errorf("%s: %v", src, r.Err)
+		if errors.As(r.Err, &parse) != strings.Contains(want, "(rules:") || parse != nil && r.Variables != nil {
+			t.Errorf("%s: %v, variables %v", src, r.Err, r.Variables)
 		}
 	}
 	r := rules.Workflow(node(t, `{rules: [{variables: {KIND: release}}]}`), rules.Context{})

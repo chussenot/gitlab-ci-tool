@@ -8,7 +8,7 @@ mode: dry_run
 {"schema": "gitlab-ci-tool/context/v1",
  "pipeline": {"source": "push", "branch": "main"},
  "changed_paths": ["src/a.go"],
- "diffs": {"develop": ["docs/index.md"]}}
+ "diffs": {"develop": ["docs/index.md"], "refs/heads/develop": ["docs/index.md"]}}
 -- .gitlab-ci.yml --
 go: {script: x, rules: [{changes: {paths: ["src/*.go"], compare_to: develop}}]}
 docs: {script: x, rules: [{changes: {paths: ["docs/*"], compare_to: refs/heads/develop}}]}

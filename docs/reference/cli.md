@@ -119,7 +119,7 @@ not created
 | `created` | GitLab creates the pipeline | 0 |
 | `filtered_by_workflow_rules` | `workflow:rules` leaves the pipeline out | 0 |
 | `filtered_by_rules` | No job is left outside `.pre` and `.post` | 0 |
-| `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)) | 1 |
+| `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)). Or GitLab refuses the pipeline variables of the context, before it reads the configuration | 1 |
 | `undecided` | A decision reads a fact the context does not give (`RUL007` names it and says how to give it), or something the tool does not check (`TOOL001`). The jobs that are decided are still listed | 2 |
 
 A job that GitLab creates already failed, because its rule cannot be parsed and no other job
@@ -205,7 +205,8 @@ lists it as not followed, and the exit code is 2.
 and `merge_request_event`; pipelines of any other source are not simulated (exit 3). Exactly
 one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
-`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. `ref_protected`
+`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads
+`draft` from the title, so the two must agree when both are given. `ref_protected`
 says whether the ref is protected. [`simulate`](#simulate) reads all of it; in the other
 commands only the variables below reach a result, through include locations, `include:rules`
 and `expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
@@ -230,7 +231,8 @@ With a `pipeline` the tool derives these variables, and only these:
 
 A predefined variable that GitLab never sets in such a pipeline (the schedule description
 outside a schedule, the upstream IDs unless the source is `pipeline`, external pull request
-ones) is null too. Variables set for a job only (`CI_JOB_NAME`, `GITLAB_USER_LOGIN`, …) are
+ones) is null too. So is `CI_TRIGGER_SHORT_TOKEN` for `workflow:rules`, whatever an entry says:
+of a trigger pipeline, only job rules see it. Variables set for a job only (`CI_JOB_NAME`, `GITLAB_USER_LOGIN`, …) are
 null in includes. Every other predefined variable is not known until a `variables` entry gives
 it, with the value `null` if GitLab does not set it. A name that is not predefined is null when
 nothing sets it.
@@ -239,14 +241,17 @@ nothing sets it.
 
 `changed_paths` is the pipeline's changed files for `rules:changes`: `null` means GitLab has
 no diff (`changes` then holds), `[]` that nothing changed. When it is left out, there is no
-diff without a `pipeline`, for a tag, and for the sources `web`, `api`, `trigger` and
-`schedule` (an array is then a usage error); otherwise it is not known. `--mode lint` ignores
+diff without a `pipeline`, for a tag, and for every source but `push` and
+`merge_request_event` (with a `pipeline`, an array is then a usage error); otherwise it is not
+known. A merge request always has a diff, so `null` is a usage error there. `--mode lint` ignores
 `changed_paths`, as CI Lint has no push.
 
-`diffs` maps a ref, as `changes:compare_to` names it after expansion, to the files changed
+`diffs` maps a ref, exactly as `changes:compare_to` writes it after its variables are expanded,
+to the files changed
 since the merge base with it, or to `null` when the ref does not resolve, which is GitLab's
 error `rules:changes:compare_to is not a valid ref` (`INC026`). A ref that is not listed is
-not known. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
+not known: `develop` and `refs/heads/develop` are two keys, so list each name the
+configuration uses. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
 it reads, so for that commit's own branch give an empty list. `existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
@@ -255,8 +260,10 @@ it, the files under the root.
 An entry has a `key` and a `value`, and may have:
 
 - `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
-  `predefined` for a predefined name and `project` otherwise. `predefined` with another name is
-  an error, and only a predefined entry may have the value `null`;
+  `predefined` for a predefined name and `project` otherwise (but see the trigger API below).
+  `predefined` with another name is an error, and only a predefined entry may have the value
+  `null`. A scheduled pipeline has `schedule` variables and no `pipeline` ones, and no other
+  pipeline has `schedule` ones: anything else is an error;
 - `protected` (origins `instance`, `group`, `project`): the variable is absent when
   `ref_protected` is false, and not known when it is not given;
 - `environment_scope` (origins `group`, `project`): includes have no environment, so they see
@@ -267,6 +274,20 @@ A predefined entry for a variable derived above must agree with it, or the file 
 error naming the key and the field. Of the entries of one key, the highest origin wins:
 `predefined`, then `instance`, `group`, `project`, `pipeline`, `schedule`; the file's order
 decides only between entries of one origin, the later winning.
+
+GitLab adds a pipeline variable `TRIGGER_PAYLOAD` to every pipeline of the trigger API, and
+`TRIGGER_REQUEST_BODY` when a feature flag is on (off by default) and the request has a JSON
+body. So with the source `trigger`, or `pipeline` (a trigger job, or the trigger API with a job
+token), what reads one of them is not known, also when only its presence counts, until an entry
+gives it. `pipeline` is the origin of such an entry when it names none. The value `null` says
+that it is not set, as in a pipeline of a trigger job; `TRIGGER_PAYLOAD` is always set with the
+source `trigger`, so `null` is an error there. With any other source both are ordinary names.
+
+GitLab refuses to create a pipeline when two entries of origin `pipeline` have the same key, or
+when such a key is blank, longer than 255 characters or has a character other than letters,
+digits and `_` (spaces around it are removed first). The file is accepted, and the result is
+"not checked" (`TOOL001`, exit 2, unless the configuration has an error) with GitLab's message,
+as it is about the pipeline and not about the configuration. `--mode lint` does not report it.
 
 `server_fqdn` is the instance's host, with its port when not the protocol's standard one and
 its relative URL root. When the file gives it, it is also the value of the predefined

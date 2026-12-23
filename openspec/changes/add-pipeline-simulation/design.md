@@ -165,7 +165,7 @@ D4 still ends a decision at the first undecided clause.
 
 Decided by the amendment of 2026-12-22 to
 [ADR-0008](../../../docs/explanation/decisions/0008-oracle-strategy.md), accepted by the owner:
-GitLab's own creation chain (the nine steps `Build` to `StopDryRun`), on the tier-1 boot with
+GitLab's own creation chain (the ten steps `Build` to `StopDryRun`), on the tier-1 boot with
 small stand-ins for the models, records the fixtures. `Ci::CreatePipelineService` with `dry_run`
 in the tier-2 container calibrates every recorded case the container can be put in. On the
 spike's 41 contexts both created the same jobs; three predefined variables differed (below).

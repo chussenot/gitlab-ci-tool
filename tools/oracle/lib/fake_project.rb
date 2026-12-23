@@ -85,10 +85,11 @@ module OracleFake
       raise Unmodelled, "oracle: the merge base of #{from} and #{to} is not declared"
     end
 
-    # Repository#diff_stats: GitLab's own collection over what Gitaly's DiffStats answers.
+    # Repository#diff_stats: GitLab's own collection over what Gitaly's DiffStats answers. Its
+    # paths are the bytes of the message; find_changed_paths and ls_files make theirs UTF-8.
     def diff_stats(left, right)
       paths = left == right ? [] : @diffs.fetch(left)
-      Gitlab::Git::DiffStatsCollection.new(paths.map { |p| ChangedPath.new(p) })
+      Gitlab::Git::DiffStatsCollection.new(paths.map { |p| ChangedPath.new(p.b) })
     end
 
     def blobs_at(items, blob_size_limit: MAX_DATA_DISPLAY_SIZE)

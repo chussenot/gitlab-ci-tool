@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - changes: {paths: [x], compare_to: nope}
+
+a:
+  script: x

@@ -203,8 +203,12 @@ func Slugify(s string) string {
 
 // entry is the variables entry GitLab's config_variables would take name
 // from: the last one that applies. Unknown: it is protected and the context
-// does not say whether the ref is.
+// does not say whether the ref is, or a pipeline variable that no entry gives
+// may win (NotGiven).
 func (c Context) entry(name string) (Variable, State) {
+	if slices.Contains(c.NotGiven(), name) {
+		return Variable{}, Unknown
+	}
 	var protected bool
 	var known State
 	if c.Pipeline != nil {
@@ -298,6 +302,8 @@ func Missing(fact, field string) (lack, give string) {
 			return lack, "give what determines " + field
 		}
 		return lack, "give `" + field + "`"
+	case slices.Contains(generated, fact):
+		return lack, "give `" + fact + "` in `variables`"
 	case !IsPredefined(fact):
 		return lack, "give `" + fact + "`"
 	}
@@ -317,6 +323,6 @@ func (c Context) Diff(ref string) Fact[[]string] {
 // WithoutPipeline is c as lint mode reads it: CI Lint simulates no pipeline
 // and has no push to diff. The diffs stay: it evaluates compare_to.
 func (c Context) WithoutPipeline() Context {
-	c.Pipeline, c.ChangedPaths = nil, None[[]string]()
+	c.Pipeline, c.ChangedPaths, c.VariablesError = nil, None[[]string](), ""
 	return c
 }

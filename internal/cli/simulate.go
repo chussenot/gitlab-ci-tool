@@ -225,8 +225,7 @@ func (s *session) reason(d *prov.Decision) string {
 	switch {
 	case matched:
 		single = true
-	case d.Outcome == prov.OutcomeUndecided, d.Outcome == prov.OutcomeFailed,
-		d.Outcome == prov.OutcomeExcluded && isPolicy(d.Clauses[last]):
+	case last >= 0 && (d.Clauses[last].Result == prov.ResultUndecided || d.Outcome == prov.OutcomeExcluded && isPolicy(d.Clauses[last])):
 		single, pos = true, d.Clauses[last].Pos
 	}
 	var clauses []string

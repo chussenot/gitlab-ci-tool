@@ -26,6 +26,7 @@ group: {script: x, rules: [{if: $A == "group"}]}
       "ci_config_fetch_timeout_override": false,
       "ci_config_local_file_verbose_logging": false,
       "ci_config_skip_unneeded_composed_validation": false,
+      "ci_enforce_pipeline_variables_total_size_limit": true,
       "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
       "ci_pipeline_creation_logger": true,
       "ci_pipeline_creation_step_duration_tracking": false,
@@ -43,7 +44,7 @@ group: {script: x, rules: [{if: $A == "group"}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T20:52:36Z"
+    "recorded_at": "2026-12-22T21:49:01Z"
   },
   "valid": true,
   "errors": [],

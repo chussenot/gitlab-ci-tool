@@ -165,6 +165,12 @@ func Run(res *engine.Result, opts Options) *Plan {
 			s.secrets = append(s.secrets, vars.Variable{Key: v.Name, Value: v.Value, Masked: true})
 		}
 	}
+	if e := opts.Context.VariablesError; e != "" { // Build::Associations, before the configuration is read
+		s.fail([]string{e})
+		s.report()
+		res.ExitCode = diag.ExitInvalid
+		return s.plan
+	}
 	switch {
 	case res.ExitCode == diag.ExitInvalid:
 		if s.invalid() {
@@ -244,7 +250,7 @@ func (s *simulation) pipeline() {
 	case prov.OutcomeUndecided:
 		s.open(w.Err, By(s.plan.Workflow), prov.KeyPath("workflow", "rules"))
 		return
-	case prov.OutcomeExcluded, prov.OutcomeFailed:
+	case prov.OutcomeExcluded:
 		s.plan.Outcome, s.plan.Message = FilteredByWorkflow, workflowMessage
 		for _, j := range s.jobs {
 			j.Created = boolPtr(false)

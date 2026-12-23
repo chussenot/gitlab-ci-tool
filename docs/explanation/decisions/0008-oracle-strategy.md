@@ -209,8 +209,12 @@ tried" says what it would take.
   calibrates them: route A alone would answer, uncalibrated. The owner accepted that they
   stay Partial unless such an instance is provided;
 - `chat`, until the context names the command;
-- what the nine steps leave out: `[skip ci]`, permissions, rate and size limits, external
-  validation, EE policies. A real GitLab may refuse a pipeline that O4 says is created.
+- what the recorder's steps leave out: `[skip ci]`, permissions (the user may set pipeline
+  variables, for one), rate and size limits, the plan's limits on the number and the size of
+  pipeline variables, external validation, EE policies. A real GitLab may refuse a pipeline that
+  O4 says is created. The keys of the pipeline variables are not left out: since 2026-12-22 the
+  recorder runs a tenth step, `Build::Associations`, in which GitLab refuses an invalid or
+  repeated key.
 
 ### What a recorded case would look like
 

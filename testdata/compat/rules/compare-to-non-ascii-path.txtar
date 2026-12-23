@@ -1,0 +1,866 @@
+The paths of a `compare_to` diff are bytes: a `regexp` counts and compares bytes, a glob still characters; those of the pipeline's own changes are text.
+area: rules
+features: [simulate, rules.changes, rules.regexp]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["docs/é.md"],
+ "diffs": {"develop": ["docs/é.md"]}}
+-- .gitlab-ci.yml --
+always: {script: x}
+bytes-one: {script: x, rules: [{changes: {regexp: '^docs/.\.md$', compare_to: develop}}]}
+bytes-two: {script: x, rules: [{changes: {regexp: '^docs/..\.md$', compare_to: develop}}]}
+bytes-ascii: {script: x, rules: [{changes: {regexp: '^docs/', compare_to: develop}}]}
+text-one: {script: x, rules: [{changes: {regexp: '^docs/.\.md$'}}]}
+text-two: {script: x, rules: [{changes: {regexp: '^docs/..\.md$'}}]}
+text-letter: {script: x, rules: [{changes: {regexp: '^docs/é'}}]}
+glob-one: {script: x, rules: [{changes: {paths: ['docs/?.md'], compare_to: develop}}]}
+glob-two: {script: x, rules: [{changes: {paths: ['docs/??.md'], compare_to: develop}}]}
+glob-letter: {script: x, rules: [{changes: {paths: ['docs/é*'], compare_to: develop}}]}
+glob-set: {script: x, rules: [{changes: {paths: ['docs/[é].md'], compare_to: develop}}]}
+only: {script: x, only: {changes: ['docs/?.md']}}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T01:39:42Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "always": {
+      "script": "x"
+    },
+    "bytes-one": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/.\\.md$",
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "bytes-two": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/..\\.md$",
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "bytes-ascii": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/",
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "text-one": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/.\\.md$"
+          }
+        }
+      ]
+    },
+    "text-two": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/..\\.md$"
+          }
+        }
+      ]
+    },
+    "text-letter": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/é"
+          }
+        }
+      ]
+    },
+    "glob-one": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/?.md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "glob-two": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/??.md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "glob-letter": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/é*"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "glob-set": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/[é].md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ]
+    },
+    "only": {
+      "script": "x",
+      "only": {
+        "changes": [
+          "docs/?.md"
+        ]
+      }
+    }
+  },
+  "merged_yaml": "---\nalways:\n  script: x\nbytes-one:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/.\\\\.md$\"\n      compare_to: develop\nbytes-two:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/..\\\\.md$\"\n      compare_to: develop\nbytes-ascii:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/\"\n      compare_to: develop\ntext-one:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/.\\\\.md$\"\ntext-two:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/..\\\\.md$\"\ntext-letter:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/é\"\nglob-one:\n  script: x\n  rules:\n  - changes:\n      paths:\n      - docs/?.md\n      compare_to: develop\nglob-two:\n  script: x\n  rules:\n  - changes:\n      paths:\n      - docs/??.md\n      compare_to: develop\nglob-letter:\n  script: x\n  rules:\n  - changes:\n      paths:\n      - docs/é*\n      compare_to: develop\nglob-set:\n  script: x\n  rules:\n  - changes:\n      paths:\n      - docs/[é].md\n      compare_to: develop\nonly:\n  script: x\n  only:\n    changes:\n    - docs/?.md\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "always",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "bytes-one",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/.\\.md$",
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "bytes-two",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/..\\.md$",
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "bytes-ascii",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/",
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "text-one",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/.\\.md$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "text-two",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/..\\.md$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "text-letter",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/é"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "glob-one",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/?.md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "glob-two",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/??.md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "glob-letter",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/é*"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "glob-set",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/[é].md"
+            ],
+            "compare_to": "develop"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ],
+        "changes": [
+          "docs/?.md"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "always": {
+        "name": {
+          "$sym": "always"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "bytes-one": {
+        "name": {
+          "$sym": "bytes-one"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/.\\.md$",
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "bytes-two": {
+        "name": {
+          "$sym": "bytes-two"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/..\\.md$",
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "bytes-ascii": {
+        "name": {
+          "$sym": "bytes-ascii"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/",
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "text-one": {
+        "name": {
+          "$sym": "text-one"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/.\\.md$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "text-two": {
+        "name": {
+          "$sym": "text-two"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/..\\.md$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "text-letter": {
+        "name": {
+          "$sym": "text-letter"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/é"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "glob-one": {
+        "name": {
+          "$sym": "glob-one"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "docs/?.md"
+              ],
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "glob-two": {
+        "name": {
+          "$sym": "glob-two"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "docs/??.md"
+              ],
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "glob-letter": {
+        "name": {
+          "$sym": "glob-letter"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "docs/é*"
+              ],
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "glob-set": {
+        "name": {
+          "$sym": "glob-set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "docs/[é].md"
+              ],
+              "compare_to": "develop"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only": {
+        "name": {
+          "$sym": "only"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ],
+          "changes": [
+            "docs/?.md"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "always",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "bytes-two",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "bytes-ascii",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "text-one",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "text-letter",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "glob-one",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "glob-letter",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "glob-set",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "only",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}

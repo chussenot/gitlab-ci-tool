@@ -108,10 +108,13 @@ func TestRun(t *testing.T) {
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
 			[]diag.Code{diag.RULParse}},
 		"markup in the message": {"<b>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<b> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
-		"invalid":               {"a: {script: x, stage: nope}", "", "config_error", 1, "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post", nil},
-		"not checked":           {"include: {remote: 'https://example.com/a.yml'}\na: {script: x}", "", "undecided", 2, "", nil},
-		"includes filtered":     {"include: [{local: a.yml, rules: [{when: never}]}]", "", "filtered_by_rules", 0, rulesMessage, nil},
-		"exists:project":        {"a: {script: x, rules: [{exists: {paths: [a], project: g/p}}]}\nb: {script: x}", "", "undecided ?a +b", 2, "", []diag.Code{diag.TOOLUnsupported}},
+		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
+			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.TOOLUnsupported}}, // the engine's
+		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
+		"invalid":           {"a: {script: x, stage: nope}", "", "config_error", 1, "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post", nil},
+		"not checked":       {"include: {remote: 'https://example.com/a.yml'}\na: {script: x}", "", "undecided", 2, "", nil},
+		"includes filtered": {"include: [{local: a.yml, rules: [{when: never}]}]", "", "filtered_by_rules", 0, rulesMessage, nil},
+		"exists:project":    {"a: {script: x, rules: [{exists: {paths: [a], project: g/p}}]}\nb: {script: x}", "", "undecided ?a +b", 2, "", []diag.Code{diag.TOOLUnsupported}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p, res := run(t, c.ci, c.context)

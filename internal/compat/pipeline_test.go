@@ -1,6 +1,7 @@
 package compat
 
 import (
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -157,8 +158,8 @@ func TestPipelineParity(t *testing.T) {
 		t.Logf("not checked: %s: %d", why, reasons[why])
 	}
 	t.Logf("O4: %d of %d recorded pipelines compared equal", passed, total)
-	if passed < 107 {
-		t.Errorf("%d of %d recorded pipelines pass, want at least 107", passed, total)
+	if passed < 130 {
+		t.Errorf("%d of %d recorded pipelines pass, want at least 130", passed, total)
 	}
 }
 
@@ -291,5 +292,42 @@ func TestSimulationFeaturesHaveTwoContexts(t *testing.T) {
 		if ok && !strings.Contains(line, "| never complete: ") && !covered[id] {
 			t.Errorf("%s: no two cases of one repository in two contexts with different answers", id)
 		}
+	}
+}
+
+// GitLab refuses the pipeline variables of a dry_run case exactly where the
+// tool says so, with the same error and no other.
+func TestVariablesErrorIsTheRecordedOne(t *testing.T) {
+	const root = "../../testdata/compat"
+	pin, err := ParsePin(mustRead(t, "../../gitlab-pin.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := 0
+	err = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(file) != ".txtar" {
+			return err
+		}
+		c, err := LoadCase(root, file, pin)
+		if err != nil || c.Mode != ModeDryRun || c.Expected == nil {
+			return err
+		}
+		facts, err := evalctx.Parse([]byte(c.ContextFile))
+		if err != nil {
+			return err
+		}
+		p := c.Expected.Pipeline
+		first := strings.Join(p.Errors, "\n")
+		byGitLab := strings.HasPrefix(first, "Duplicate variable name") || strings.HasPrefix(first, "Failed to build pipeline variables")
+		if want := facts.VariablesError; byGitLab != (want != "") || byGitLab && (first != want || p.Outcome != "config_error") {
+			t.Errorf("%s: the tool says %q, GitLab %s %q", c.Path, want, p.Outcome, first)
+		}
+		if byGitLab {
+			refused++
+		}
+		return nil
+	})
+	if err != nil || refused < 6 {
+		t.Errorf("%d cases, %v", refused, err)
 	}
 }

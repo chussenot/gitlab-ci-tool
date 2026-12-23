@@ -267,6 +267,12 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Message == "" {
 		return
 	}
+	if opts.Context.VariablesError != "" { // the configuration is not read
+		*o = Observed{
+			Implemented: FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes | FieldComposed,
+			Errors:      []string{plan.Message}, Warnings: []string{},
+		}
+	}
 	p := &Pipeline{Outcome: plan.Outcome}
 	if plan.Message != "" {
 		p.Errors = []string{plan.Message}

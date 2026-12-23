@@ -1,0 +1,54 @@
+Two pipeline variables of one name end the creation, whatever their values.
+area: simulate
+features: [simulate]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "web", "branch": "main"},
+ "variables": [{"key": "A", "value": "1", "origin": "pipeline"},
+               {"key": "A", "value": "1", "origin": "pipeline"}]}
+-- .gitlab-ci.yml --
+test: {script: x, rules: [{if: $A == "1"}]}
+other: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false
+    },
+    "settings": {
+      "auto_devops_enabled": true
+    },
+    "recorded_at": "2026-12-22T21:47:32Z"
+  },
+  "valid": false,
+  "errors": [
+    "Duplicate variable name: A"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null,
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "Duplicate variable name: A"
+    ],
+    "jobs": []
+  }
+}

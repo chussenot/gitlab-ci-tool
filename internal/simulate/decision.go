@@ -35,7 +35,7 @@ func By(d *prov.Decision) string {
 	case policy:
 		name, _, _ := strings.Cut(last.Expr, ":")
 		return string(last.Kind) + ":" + name
-	case d.Outcome == prov.OutcomeExcluded:
+	case d.Outcome == prov.OutcomeExcluded && last.Result != prov.ResultUndecided: // else GitLab swallowed its error
 		return "no rule of its " + prefix + "rules matched"
 	}
 	return fmt.Sprintf("%srules[%d]", prefix, last.Rule)

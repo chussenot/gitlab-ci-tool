@@ -10,7 +10,7 @@ list the comparisons of an expression).
 ## ADDED Requirements
 
 ### Requirement: A decision can be undecided or failed
-A decision record SHALL have one of the outcomes `included`, `excluded`, `when:<value>`, `undecided` (a fact is missing or a feature is not implemented) or `failed` (GitLab raises an error while evaluating it). An undecided or failed decision SHALL end with the clause that caused it, and SHALL have no matched rule.
+A decision record SHALL have one of the outcomes `included`, `excluded`, `when:<value>`, `undecided` (a fact is missing or a feature is not implemented) or `failed` (GitLab raises an error while evaluating a job's rules or an include's; for `workflow:rules`, where GitLab filters the pipeline instead, the outcome is `excluded`). An undecided or failed decision SHALL end with the clause that caused it, and SHALL have no matched rule.
 
 #### Scenario: Undecided record
 - **WHEN** a rule's `changes` needs a diff the context does not give

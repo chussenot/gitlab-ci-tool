@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  payload.yml:4:13: warning RUL007: the context does not give TRIGGER_PAYLOAD, which this include reads: it is neither kept nor dropped; give `TRIGGER_PAYLOAD` in `variables`
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - the context does not give TRIGGER_PAYLOAD, which this include reads: it is neither kept nor dropped; give `TRIGGER_PAYLOAD` in `variables`
+--- stderr ---
