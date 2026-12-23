@@ -102,8 +102,9 @@ type Job struct {
 	// When, AllowFailure and StartIn are nil when not set. Those of a job
 	// created failed are GitLab's own.
 	When, AllowFailure, StartIn *Value
-	// Needs is what the pipeline would hold, nil when the job has no `needs`;
-	// Dropped are the optional needs of jobs that are not created.
+	// Needs is what the pipeline would hold, nil when the job is ordered by its
+	// stage, and empty when it is ordered by needs and waits for no job of the
+	// pipeline; Dropped are the optional needs of jobs that are not created.
 	Needs, Dropped []Need
 	// FailureReason is set for a job GitLab creates already failed.
 	FailureReason string

@@ -66,7 +66,8 @@ A `dry_run` recording holds the fields above for the same configuration, and `pi
   "outcome": "created",
   "errors": [],
   "jobs": [
-    {"name": "deploy", "stage": "test", "when": "manual", "allow_failure": true, "failure_reason": null}
+    {"name": "deploy", "stage": "test", "when": "manual", "allow_failure": true, "failure_reason": null,
+     "needs": [{"name": "build", "artifacts": true, "optional": false}], "start_in": null}
   ]
 }
 ```
@@ -74,7 +75,19 @@ A `dry_run` recording holds the fields above for the same configuration, and `pi
 `outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules` or `config_error`;
 `errors` holds the pipeline's messages, in order; `jobs` the created jobs, in order, and none
 unless the outcome is `created`. `failure_reason` is null, or why GitLab creates the job already
-failed (`rules_parse_failure`).
+failed (`rules_parse_failure`). `needs` and `start_in` are always there:
+
+- `needs` is the list of need records GitLab builds for the job, in its order: the needs of the
+  matching rule when it has some, else the job's, after `parallel` expansion. GitLab keeps a record
+  of an optional need of a job that is not created, and of a need it does not check (one of a rule,
+  or of a job created already failed), so a name can be of no job of the pipeline.
+- `needs` is `null` when there is no record and GitLab orders the job by its stage, and `[]` when
+  there is none and GitLab orders the job by its needs (its `scheduling_type` is `dag`), so that it
+  waits for no job. `needs: []` gives `[]`, and so does a list with only needs of another pipeline
+  (`pipeline` and `job`). A job without the keyword, or with `needs: {pipeline: …}` alone, gives
+  `null`.
+- `start_in` is the delay as GitLab keeps it in the job's options, the text of the configuration
+  (`1 day`), or `null` when the job has none.
 
 Numbers keep Ruby's types: a number written with a fraction or an exponent (`1.0`,
 `1.0e+20`; Ruby always writes one for a Float) is a Float, any other an Integer. An
@@ -114,7 +127,7 @@ recorder keeps the previous value when nothing else changed.
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
 | YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
 | `merged`, `jobs`, `composed` | exact, key order included |
-| `pipeline` | exact: the outcome; the messages, in order; the created jobs, in order, each with its stage, `when`, `allow_failure` and `failure_reason`. Nothing else GitLab decides at creation is recorded or compared: not why, nor variable values, `needs`, `start_in`, tags, `workflow:name` or `auto_cancel` |
+| `pipeline` | exact: the outcome; the messages, in order; the created jobs, in order, each with its stage, `when`, `allow_failure`, `failure_reason`, `start_in` and `needs`. The tool's `needs` and `dropped_needs` are together the recorded list: `dropped_needs` must be exactly the optional needs of jobs that are not in the recorded pipeline, `needs` the others, both in GitLab's order, and each need's `created` must say whether the recorded pipeline has its job. `null` and `[]` differ. Nothing else GitLab decides at creation is recorded or compared: not why, nor variable values, tags, `workflow:name` or `auto_cancel` |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |
 
 `stamp` and `merged_yaml` are not compared.

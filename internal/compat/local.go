@@ -279,12 +279,30 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 	}
 	for _, j := range plan.Jobs {
 		if plan.Outcome == simulate.Created && *j.Created {
-			p.Jobs = append(p.Jobs, PipelineJob{Name: j.Name, Stage: j.Stage, When: j.When.Text, AllowFailure: j.AllowFailure != nil && j.AllowFailure.Text == "true", FailureReason: j.FailureReason})
+			job := PipelineJob{
+				Name: j.Name, Stage: j.Stage, When: j.When.Text, AllowFailure: j.AllowFailure != nil && j.AllowFailure.Text == "true", FailureReason: j.FailureReason,
+				Needs: pipelineNeeds(j.Needs), Dropped: pipelineNeeds(j.Dropped),
+			}
+			if j.StartIn != nil {
+				job.StartIn = j.StartIn.Text
+			}
+			p.Jobs = append(p.Jobs, job)
 		}
 	}
 	o.Pipeline = p
 	o.Implemented |= FieldPipeline
 	o.Unsupported = false
+}
+
+func pipelineNeeds(needs []simulate.Need) []PipelineNeed {
+	if needs == nil {
+		return nil
+	}
+	out := []PipelineNeed{}
+	for _, n := range needs {
+		out = append(out, PipelineNeed{Name: n.Job, Artifacts: n.Artifacts, Optional: n.Optional, Created: *n.Created})
+	}
+	return out
 }
 
 // Context is the evaluation context the case stands for: its variables

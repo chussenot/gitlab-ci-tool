@@ -26,14 +26,24 @@ func pipelineRec(body string) string {
 
 func TestParseDryRun(t *testing.T) {
 	c, err := ParseCase(archive(dryRun+pushCtx+pipelineRec(`{"outcome":"created","errors":["w"],"jobs":[
-		{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null},
-		{"name":"b","stage":"test","when":"on_success","allow_failure":false,"failure_reason":"rules_parse_failure"}]}`)), testPin)
+		{"name":"a","stage":"test","when":"delayed","allow_failure":true,"failure_reason":null,"needs":null,"start_in":"1 day"},
+		{"name":"b","stage":"test","when":"on_success","allow_failure":false,"failure_reason":"rules_parse_failure","needs":[],"start_in":null},
+		{"name":"c","stage":"test","when":"manual","allow_failure":false,"failure_reason":null,"start_in":null,"needs":[
+			{"name":"x","artifacts":true,"optional":true},{"name":"a","artifacts":true,"optional":true},
+			{"name":"y","artifacts":true,"optional":false},{"name":"b","artifacts":false,"optional":false}]},
+		{"name":"d","stage":"test","when":"manual","allow_failure":false,"failure_reason":null,"start_in":null,"needs":[
+			{"name":"x","artifacts":false,"optional":true}]}]}`)), testPin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := Pipeline{Outcome: "created", Errors: []string{"w"}, Jobs: []PipelineJob{
-		{Name: "a", Stage: "test", When: "manual", AllowFailure: true},
-		{Name: "b", Stage: "test", When: "on_success", FailureReason: "rules_parse_failure"},
+		{Name: "a", Stage: "test", When: "delayed", AllowFailure: true, StartIn: "1 day"},
+		{Name: "b", Stage: "test", When: "on_success", FailureReason: "rules_parse_failure", Needs: []PipelineNeed{}},
+		{
+			Name: "c", Stage: "test", When: "manual", Dropped: []PipelineNeed{{Name: "x", Artifacts: true, Optional: true}},
+			Needs: []PipelineNeed{{Name: "a", Artifacts: true, Optional: true, Created: true}, {Name: "y", Artifacts: true}, {Name: "b", Created: true}},
+		},
+		{Name: "d", Stage: "test", When: "manual", Needs: []PipelineNeed{}, Dropped: []PipelineNeed{{Name: "x", Optional: true}}},
 	}}
 	if d := diffPipeline(&want, c.Expected.Pipeline); d != nil || len(c.Files) != 1 {
 		t.Fatalf("%v, files %v", d, c.Files)
@@ -45,6 +55,9 @@ func TestParseDryRun(t *testing.T) {
 
 	job := func(j string) string {
 		return archive(dryRun + pushCtx + pipelineRec(`{"outcome":"created","errors":[],"jobs":[`+j+`]}`))
+	}
+	needs := func(list string) string {
+		return job(`{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null,"start_in":null,"needs":` + list + `}`)
 	}
 	for name, arc := range map[string][2]string{
 		"no context":         {archive(dryRun), "context.json"},
@@ -59,10 +72,18 @@ func TestParseDryRun(t *testing.T) {
 		"outcome":            {archive(dryRun + pushCtx + pipelineRec(`{"outcome":"success","errors":[],"jobs":[]}`)), "one of created"},
 		"missing field":      {archive(dryRun + pushCtx + pipelineRec(`{"outcome":"created","jobs":[]}`)), "3 fields"},
 		"jobs of no pipeline": {archive(dryRun + pushCtx + pipelineRec(`{"outcome":"config_error","errors":["e"],"jobs":[
-			{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null}]}`)), "empty unless"},
-		"job field":   {job(`{"name":"a","stage":"test","when":"manual","allow_failure":true,"tags":null}`), `unknown field "tags"`},
-		"job boolean": {job(`{"name":"a","stage":"test","when":"manual","allow_failure":null,"failure_reason":null}`), "boolean"},
-		"job string":  {job(`{"name":"a","stage":null,"when":"manual","allow_failure":true,"failure_reason":null}`), "strings"},
+			{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null,"needs":null,"start_in":null}]}`)), "empty unless"},
+		"job field":      {job(`{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null,"needs":null,"tags":null}`), `unknown field "tags"`},
+		"job field less": {job(`{"name":"a","stage":"test","when":"manual","allow_failure":true,"failure_reason":null,"needs":null}`), "7 fields"},
+		"job boolean":    {job(`{"name":"a","stage":"test","when":"manual","allow_failure":null,"failure_reason":null,"needs":null,"start_in":null}`), "boolean"},
+		"job string":     {job(`{"name":"a","stage":null,"when":"manual","allow_failure":true,"failure_reason":null,"needs":null,"start_in":null}`), "strings"},
+		"start_in":       {job(`{"name":"a","stage":"test","when":"delayed","allow_failure":true,"failure_reason":null,"needs":null,"start_in":5}`), "strings"},
+		"needs":          {needs(`{}`), "needs must be an array or null"},
+		"need":           {needs(`["b"]`), "needs[0] must be an object of 3 fields"},
+		"need field":     {needs(`[{"name":"b","artifacts":true,"parallel":1}]`), `unknown field "parallel"`},
+		"need less":      {needs(`[{"name":"b","artifacts":true}]`), "3 fields"},
+		"need name":      {needs(`[{"name":null,"artifacts":true,"optional":true}]`), "needs[0]: want strings"},
+		"need boolean":   {needs(`[{"name":"b","artifacts":true,"optional":null}]`), "needs[0].optional must be a boolean"},
 	} {
 		if _, err := ParseCase(arc[0], testPin); err == nil || !strings.Contains(err.Error(), arc[1]) {
 			t.Errorf("%s: want %q, got %v", name, arc[1], err)
@@ -72,7 +93,10 @@ func TestParseDryRun(t *testing.T) {
 
 func TestComparePipeline(t *testing.T) {
 	base := func() *Pipeline {
-		return &Pipeline{Outcome: "created", Jobs: []PipelineJob{{Name: "a", Stage: "build", When: "on_success"}, {Name: "b", Stage: "test", When: "manual"}}}
+		return &Pipeline{Outcome: "created", Jobs: []PipelineJob{{Name: "a", Stage: "build", When: "on_success"}, {
+			Name: "b", Stage: "test", When: "manual", StartIn: "1 day",
+			Needs: []PipelineNeed{{Name: "a", Created: true}, {Name: "c"}}, Dropped: []PipelineNeed{{Name: "d", Optional: true}},
+		}}}
 	}
 	for name, c := range map[string]struct {
 		change func(*Pipeline)
@@ -85,9 +109,21 @@ func TestComparePipeline(t *testing.T) {
 		"when":           {func(p *Pipeline) { p.Jobs[1].When = "always" }, []string{`job "b": when: want "manual", got "always"`}},
 		"allow_failure":  {func(p *Pipeline) { p.Jobs[1].AllowFailure = true }, []string{`job "b": allow_failure: want false, got true`}},
 		"failure_reason": {func(p *Pipeline) { p.Jobs[0].FailureReason = "x" }, []string{`job "a": failure_reason: want "", got "x"`}},
-		"missing":        {func(p *Pipeline) { p.Jobs = p.Jobs[:1] }, []string{`job "b" is missing`}},
-		"extra":          {func(p *Pipeline) { p.Jobs = append(p.Jobs, PipelineJob{Name: "c"}) }, []string{`job "c" is not in the recording`}},
-		"order":          {func(p *Pipeline) { slices.Reverse(p.Jobs) }, []string{"another order"}},
+		"start_in":       {func(p *Pipeline) { p.Jobs[1].StartIn = "1 hour" }, []string{`job "b": start_in: want "1 day", got "1 hour"`}},
+		"no start_in":    {func(p *Pipeline) { p.Jobs[1].StartIn = "" }, []string{`start_in: want "1 day", got ""`}},
+		"need lost":      {func(p *Pipeline) { p.Jobs[1].Needs = p.Jobs[1].Needs[:1] }, []string{`job "b": needs: want [{Name:a`}},
+		"needs order":    {func(p *Pipeline) { slices.Reverse(p.Jobs[1].Needs) }, []string{`job "b": needs`}},
+		"artifacts":      {func(p *Pipeline) { p.Jobs[1].Needs[0].Artifacts = true }, []string{`job "b": needs`}},
+		"optional":       {func(p *Pipeline) { p.Jobs[1].Needs[0].Optional = true }, []string{`job "b": needs`}},
+		"need created":   {func(p *Pipeline) { p.Jobs[1].Needs[1].Created = true }, []string{`job "b": needs`}},
+		"empty needs":    {func(p *Pipeline) { p.Jobs[0].Needs = []PipelineNeed{} }, []string{`job "a": needs: want none, got []`}},
+		"dropped lost":   {func(p *Pipeline) { p.Jobs[1].Dropped = nil }, []string{`job "b": dropped_needs: want [{Name:d`}},
+		"dropped kept": {func(p *Pipeline) {
+			p.Jobs[1].Needs, p.Jobs[1].Dropped = append(p.Jobs[1].Needs, p.Jobs[1].Dropped...), nil
+		}, []string{"needs", "dropped_needs"}},
+		"missing": {func(p *Pipeline) { p.Jobs = p.Jobs[:1] }, []string{`job "b" is missing`}},
+		"extra":   {func(p *Pipeline) { p.Jobs = append(p.Jobs, PipelineJob{Name: "c"}) }, []string{`job "c" is not in the recording`}},
+		"order":   {func(p *Pipeline) { slices.Reverse(p.Jobs) }, []string{"another order"}},
 	} {
 		got := base()
 		c.change(got)
@@ -158,8 +194,8 @@ func TestPipelineParity(t *testing.T) {
 		t.Logf("not checked: %s: %d", why, reasons[why])
 	}
 	t.Logf("O4: %d of %d recorded pipelines compared equal", passed, total)
-	if passed < 195 {
-		t.Errorf("%d of %d recorded pipelines pass, want at least 195", passed, total)
+	if passed < 197 {
+		t.Errorf("%d of %d recorded pipelines pass, want at least 197", passed, total)
 	}
 }
 

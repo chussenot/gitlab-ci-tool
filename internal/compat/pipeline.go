@@ -3,6 +3,7 @@ package compat
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -29,6 +30,24 @@ type PipelineJob struct {
 	AllowFailure      bool
 	// FailureReason is set on a job GitLab creates already failed.
 	FailureReason string
+	// StartIn is the job's options[:start_in]; GitLab refuses an empty one, so
+	// "" is none.
+	StartIn string
+	// Needs is nil for a job ordered by its stage, and empty for one ordered by
+	// its needs that waits for no job (`needs: []`). A recording lists every need
+	// GitLab keeps a record of; the optional ones of jobs that are not in the
+	// pipeline are moved to Dropped, as the tool's dropped_needs.
+	Needs, Dropped []PipelineNeed
+}
+
+// PipelineNeed is one job a created job needs.
+type PipelineNeed struct {
+	Name                string
+	Artifacts, Optional bool
+	// Created says that the pipeline has that job. GitLab does not check the
+	// needs of a rule, nor those of a job created failed: one that is not
+	// optional can be of a job the pipeline does not have.
+	Created bool
 }
 
 var outcomes = []string{"created", "filtered_by_workflow_rules", "filtered_by_rules", "config_error"}
@@ -80,35 +99,81 @@ func parsePipeline(v Value) (*Pipeline, error) {
 	for i, it := range jobs.Items {
 		var j PipelineJob
 		where := fmt.Sprintf("pipeline.jobs[%d]", i)
-		str := func(to *string) func(Value) error {
-			return func(v Value) error {
-				if v.Kind != String {
-					return fmt.Errorf("%s: want strings", where)
-				}
-				*to = v.Str
-				return nil
-			}
-		}
 		if err := eachMember(it, where, map[string]func(Value) error{
-			"name": str(&j.Name), "stage": str(&j.Stage), "when": str(&j.When),
-			"allow_failure": func(v Value) error {
-				if j.AllowFailure = v.Bool; v.Kind != Bool {
-					return fmt.Errorf("%s.allow_failure must be a boolean", where)
-				}
-				return nil
-			},
-			"failure_reason": func(v Value) error {
-				if v.Kind == Null {
-					return nil
-				}
-				return str(&j.FailureReason)(v)
-			},
+			"name": readString(&j.Name, where), "stage": readString(&j.Stage, where), "when": readString(&j.When, where),
+			"allow_failure":  readBool(&j.AllowFailure, where+".allow_failure"),
+			"failure_reason": orNull(readString(&j.FailureReason, where)), "start_in": orNull(readString(&j.StartIn, where)),
+			"needs": func(v Value) (err error) { j.Needs, err = parseNeeds(v, where+".needs"); return err },
 		}); err != nil {
 			return nil, err
 		}
 		p.Jobs = append(p.Jobs, j)
 	}
+	for i := range p.Jobs {
+		p.Jobs[i].dropNeeds(p.Jobs)
+	}
 	return &p, nil
+}
+
+func parseNeeds(v Value, where string) ([]PipelineNeed, error) {
+	if v.Kind == Null {
+		return nil, nil
+	}
+	if v.Kind != Array {
+		return nil, fmt.Errorf("%s must be an array or null", where)
+	}
+	needs := make([]PipelineNeed, len(v.Items))
+	for i, it := range v.Items {
+		n, where := &needs[i], fmt.Sprintf("%s[%d]", where, i)
+		if err := eachMember(it, where, map[string]func(Value) error{
+			"name": readString(&n.Name, where), "artifacts": readBool(&n.Artifacts, where+".artifacts"), "optional": readBool(&n.Optional, where+".optional"),
+		}); err != nil {
+			return nil, err
+		}
+	}
+	return needs, nil
+}
+
+// dropNeeds sets Created on j's needs, for a pipeline of jobs, and moves the
+// optional ones of other jobs to j.Dropped.
+func (j *PipelineJob) dropNeeds(jobs []PipelineJob) {
+	kept := j.Needs[:0:0] // nil when j.Needs is
+	for _, n := range j.Needs {
+		n.Created = slices.ContainsFunc(jobs, func(k PipelineJob) bool { return k.Name == n.Name })
+		if n.Optional && !n.Created {
+			j.Dropped = append(j.Dropped, n)
+		} else {
+			kept = append(kept, n)
+		}
+	}
+	j.Needs = kept
+}
+
+func readString(to *string, where string) func(Value) error {
+	return func(v Value) error {
+		if *to = v.Str; v.Kind != String {
+			return fmt.Errorf("%s: want strings", where)
+		}
+		return nil
+	}
+}
+
+func orNull(read func(Value) error) func(Value) error {
+	return func(v Value) error {
+		if v.Kind == Null {
+			return nil
+		}
+		return read(v)
+	}
+}
+
+func readBool(to *bool, where string) func(Value) error {
+	return func(v Value) error {
+		if *to = v.Bool; v.Kind != Bool {
+			return fmt.Errorf("%s must be a boolean", where)
+		}
+		return nil
+	}
 }
 
 // eachMember reads an object that has exactly the members of read.
@@ -126,6 +191,16 @@ func eachMember(v Value, where string, read map[string]func(Value) error) error 
 		}
 	}
 	return nil
+}
+
+// show is %#v, and for a list of needs what the messages need of it.
+func show(v any) string {
+	if needs, ok := v.([]PipelineNeed); ok && needs != nil {
+		return fmt.Sprintf("%+v", needs)
+	} else if ok {
+		return "none"
+	}
+	return fmt.Sprintf("%#v", v)
 }
 
 // diffPipeline lists every difference between the recorded and the observed
@@ -162,9 +237,10 @@ func diffPipeline(want, got *Pipeline) []string {
 		for _, f := range []struct {
 			name      string
 			want, got any
-		}{{"stage", w.Stage, g.Stage}, {"when", w.When, g.When}, {"allow_failure", w.AllowFailure, g.AllowFailure}, {"failure_reason", w.FailureReason, g.FailureReason}} {
-			if f.want != f.got {
-				add("job %q: %s: want %#v, got %#v", w.Name, f.name, f.want, f.got)
+		}{{"stage", w.Stage, g.Stage}, {"when", w.When, g.When}, {"allow_failure", w.AllowFailure, g.AllowFailure}, {"failure_reason", w.FailureReason, g.FailureReason},
+			{"start_in", w.StartIn, g.StartIn}, {"needs", w.Needs, g.Needs}, {"dropped_needs", w.Dropped, g.Dropped}} {
+			if !reflect.DeepEqual(f.want, f.got) { // a nil list is not an empty one
+				add("job %q: %s: want %s, got %s", w.Name, f.name, show(f.want), show(f.got))
 			}
 		}
 	}
@@ -173,7 +249,7 @@ func diffPipeline(want, got *Pipeline) []string {
 			add("job %q is not in the recording", g.Name)
 		}
 	}
-	if len(out) == 0 && !slices.Equal(want.Jobs, got.Jobs) {
+	if len(out) == 0 && !reflect.DeepEqual(want.Jobs, got.Jobs) {
 		add("the jobs are in another order: want %+v, got %+v", want.Jobs, got.Jobs)
 	}
 	return out

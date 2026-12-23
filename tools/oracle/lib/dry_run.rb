@@ -642,9 +642,21 @@ module OracleDryRun
       'jobs' => (outcome == 'created' ? pipeline.stages : []).flat_map do |stage|
         stage.statuses.map do |job|
           { 'name' => OracleEncode.key(job.name), 'stage' => OracleEncode.key(stage.name), 'when' => job.when,
-            'allow_failure' => !!job.allow_failure, 'failure_reason' => job.failure_reason&.to_s }
+            'allow_failure' => !!job.allow_failure, 'failure_reason' => job.failure_reason&.to_s,
+            'needs' => needs(job), 'start_in' => OracleEncode.value(job.options[:start_in]) }
         end
       end
     }
+  end
+
+  # The need records the seed built, in its order. A job without one is ordered by its stage (nil)
+  # or, with `needs: []`, waits for nothing ([]): GitLab keeps the two apart in scheduling_type only.
+  def needs(job)
+    return { stage: nil, dag: [] }.fetch(job.scheduling_type) if job.needs.empty?
+
+    job.needs.map do |need|
+      name, artifacts, optional = need.to_h.fetch_values(:name, :artifacts, :optional)
+      { 'name' => OracleEncode.key(name), 'artifacts' => artifacts, 'optional' => optional }
+    end
   end
 end

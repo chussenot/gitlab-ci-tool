@@ -43,7 +43,7 @@ b: {stage: test, script: x, needs: [a]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T03:22:49Z"
+    "recorded_at": "2026-12-23T04:54:41Z"
   },
   "valid": true,
   "errors": [],
@@ -1827,357 +1827,710 @@ b: {stage: test, script: x, needs: [a]}
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 2/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 3/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 4/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 5/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 6/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 7/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 8/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 9/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 10/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 11/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 12/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 13/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 14/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 15/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 16/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 17/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 18/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 19/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 20/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 21/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 22/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 23/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 24/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 25/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 26/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 27/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 28/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 29/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 30/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 31/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 32/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 33/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 34/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 35/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 36/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 37/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 38/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 39/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 40/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 41/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 42/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 43/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 44/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 45/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 46/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 47/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 48/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 49/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "a 50/50",
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "b",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "a 1/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 2/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 3/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 4/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 5/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 6/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 7/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 8/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 9/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 10/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 11/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 12/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 13/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 14/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 15/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 16/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 17/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 18/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 19/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 20/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 21/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 22/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 23/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 24/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 25/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 26/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 27/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 28/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 29/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 30/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 31/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 32/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 33/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 34/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 35/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 36/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 37/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 38/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 39/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 40/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 41/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 42/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 43/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 44/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 45/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 46/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 47/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 48/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 49/50",
+            "artifacts": true,
+            "optional": false
+          },
+          {
+            "name": "a 50/50",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
       }
     ]
   }

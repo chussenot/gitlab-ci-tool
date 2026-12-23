@@ -53,7 +53,7 @@ except-other-project: {script: x, except: [main@gitlab-ci-tool/other]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T01:27:06Z"
+    "recorded_at": "2026-12-23T04:54:37Z"
   },
   "valid": true,
   "errors": [],
@@ -695,42 +695,54 @@ except-other-project: {script: x, except: [main@gitlab-ci-tool/other]}
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "only-any-branch",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "only-regexp",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "only-source",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "only-second-item",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "except-other-project",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

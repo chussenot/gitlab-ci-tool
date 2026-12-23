@@ -48,7 +48,7 @@ labels-sorted: {script: x, rules: [{if: '$CI_MERGE_REQUEST_LABELS == "backend,do
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T19:45:10Z"
+    "recorded_at": "2026-12-23T04:54:44Z"
   },
   "valid": true,
   "errors": [],
@@ -487,49 +487,63 @@ labels-sorted: {script: x, rules: [{if: '$CI_MERGE_REQUEST_LABELS == "backend,do
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "no-branch",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "target",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "iid",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "detached",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "draft",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "labels-sorted",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

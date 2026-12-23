@@ -42,7 +42,7 @@ test: {script: x, parallel: 3, rules: [{if: $CI_NODE_TOTAL == "3"}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T04:28:42Z"
+    "recorded_at": "2026-12-23T04:54:49Z"
   },
   "valid": true,
   "errors": [],
@@ -201,21 +201,27 @@ test: {script: x, parallel: 3, rules: [{if: $CI_NODE_TOTAL == "3"}]}
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "test 2/3",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "test 3/3",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

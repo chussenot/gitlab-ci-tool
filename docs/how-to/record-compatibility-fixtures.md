@@ -196,7 +196,7 @@ package a
 
 Declare the feature `simulate`, and those the case is about. Record it like any other case, and
 read the `pipeline` it recorded: every job the case is about should be told apart by being
-created or not, or by its `when`. A variable's value is not recorded, so test it in a rule.
+created or not, by its `when`, its `needs` or its `start_in`. A variable's value is not recorded, so test it in a rule.
 
 The recorder puts GitLab in the context, field by field, or refuses the case and names the field
 (`tools/oracle/lib/context.rb`). It never ignores one. It also refuses every file the tool refuses:
@@ -403,7 +403,8 @@ restored from a bundle, as an import does, so no push event and no pipeline is m
 [ADR-0008](../explanation/decisions/0008-oracle-strategy.md)), all in one `gitlab-rails runner`.
 
 Compared, exactly and in order: the outcome, the messages, and each job's name, stage, `when`,
-`allow_failure` and `failure_reason`. The last lines are each difference (`different:`), each case
+`allow_failure`, `failure_reason`, `needs` and `start_in`. A field that GitLab's job does not give is a
+difference, shown as `(not given)`, even where the recording has `null`. The last lines are each difference (`different:`), each case
 that could not be asked because of an error (`failed:`), each case left out (`not buildable:`, with
 the reason) and the count. They are also in `calibration.txt` in the output directory. A difference
 or a failure exits 1. There is no list of explained differences: a difference is a wrong stand-in

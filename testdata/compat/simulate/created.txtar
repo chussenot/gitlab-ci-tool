@@ -51,7 +51,7 @@ on-failure: {stage: deploy, script: x, when: on_failure, allow_failure: true}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T19:39:25Z"
+    "recorded_at": "2026-12-23T04:54:40Z"
   },
   "valid": true,
   "errors": [],
@@ -620,56 +620,72 @@ on-failure: {stage: deploy, script: x, when: on_failure, allow_failure: true}
         "stage": "build",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "manual",
         "stage": "test",
         "when": "manual",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "manual-in-rule",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "manual-in-rule-may-fail",
         "stage": "test",
         "when": "manual",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "job-when-kept",
         "stage": "test",
         "when": "manual",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "delayed",
         "stage": "test",
         "when": "delayed",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": "1 hour"
       },
       {
         "name": "delayed-in-rule",
         "stage": "test",
         "when": "delayed",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": "2 minutes"
       },
       {
         "name": "on-failure",
         "stage": "deploy",
         "when": "on_failure",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

@@ -44,7 +44,7 @@ exit-codes: {script: x, allow_failure: {exit_codes: 3}, rules: [{allow_failure: 
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T20:52:33Z"
+    "recorded_at": "2026-12-23T04:54:37Z"
   },
   "valid": true,
   "errors": [],
@@ -301,28 +301,36 @@ exit-codes: {script: x, allow_failure: {exit_codes: 3}, rules: [{allow_failure: 
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "strict",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "lenient",
         "stage": "test",
         "when": "on_success",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "exit-codes",
         "stage": "test",
         "when": "on_success",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

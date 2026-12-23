@@ -398,7 +398,9 @@ func (s *simulation) attributes(j *job, byName map[string]*job) {
 	}
 	j.StartIn = value(get(get(attrs, "options"), "start_in"))
 	needs := get(attrs, "needs_attributes")
-	if needs == nil {
+	// `needs: []` has no needs_attributes (Entry::Needs#value groups nothing);
+	// only the scheduling_type says that the job waits for no stage.
+	if needs == nil && textOf(get(attrs, "scheduling_type")) != "dag" {
 		return
 	}
 	j.Needs = []Need{}

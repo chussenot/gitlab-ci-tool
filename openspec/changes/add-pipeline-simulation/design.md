@@ -134,11 +134,11 @@ wrong).
 
 ### D9. O4 compares what GitLab shows
 
-Compared: outcome, error messages, created jobs in order with stage, `when`, `allow_failure`
-and `failure_reason`. The outcome is a value (`created`, or GitLab's failure reason), so
+Compared: outcome, error messages, created jobs in order with stage, `when`, `allow_failure`,
+`failure_reason`, `needs` and `start_in`. The outcome is a value (`created`, or GitLab's failure reason), so
 `filtered_by_workflow_rules` and `filtered_by_rules` are told apart without the message;
 `failure_reason` tells a job that GitLab creates already failed. Not compared: the reasons
-(GitLab gives none), variable values, `needs`, `start_in`, and anything after creation. The reasons are checked indirectly, because each feature is recorded in contexts
+(GitLab gives none), variable values, and anything after creation. The reasons are checked indirectly, because each feature is recorded in contexts
 that lead to different answers.
 
 ### D10. The `Decision` record says what it could not: ADR-0015
@@ -197,7 +197,7 @@ request, schedule or trigger among them, and always simulates a push without a p
 is not a repository file, so the tool and the recorder read the same bytes. In this mode
 `variables` of `case.yaml` and `changes` and `compare_to` of `external.yaml` are refused, since
 the context has them. The recording adds `pipeline`: `outcome`, `errors` and `jobs`, each job with
-`name`, `stage`, `when`, `allow_failure` and `failure_reason`.
+`name`, `stage`, `when`, `allow_failure`, `failure_reason`, `needs` and `start_in`.
 
 ## Risks / Trade-offs
 
@@ -224,10 +224,9 @@ files and lockfiles stay valid. `simulate` was an error before.
 ## Open Questions
 
 The oracle spike and the owner answered the six questions first listed here: 1 and 2 (which
-oracle, which contexts) in D12, 3 (which fields, `start_in` excepted) in D9, 4 (the fixture
+oracle, which contexts) in D12, 3 (which fields) in D9, 4 (the fixture
 layout) in D13, 5 (ADR-0015) in D10, 6 (parse failures, `rules:needs`) in D7. Still open:
 
-- **`start_in`.** The spike did not check whether a recording can give it, so it is not compared.
 - **Contexts neither route tried**: `origin: instance`, `protected`, `environment_scope`, a
   `ref_protected` other than GitLab's default, a `default_branch` other than `main`,
   `kubernetes_active` and `event_type: merged_result`. A scenario whose context the recorder
