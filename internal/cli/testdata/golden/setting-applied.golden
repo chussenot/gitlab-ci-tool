@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:3:5: error INC004: more than 1 includes: ci/b.yml is include number 2 (include chain: .gitlab-ci.yml → ci/b.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

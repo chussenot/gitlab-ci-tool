@@ -15,7 +15,7 @@ cannot know them, and today it does not say so. The architecture plans stage 5b 
   (`gitlab-ci-tool/injections/v1`) of content the user recorded, applied at stage 5b. Every
   value it adds or changes carries a `policy-inject` derivation naming its source.
 - **`dump --stage injected`** prints the result.
-- **Without the file** `check`, `simulate`, `explain --why-not` and `dump --stage injected`
+- **Without the file** `check`, `simulate` and `dump --stage injected`
   say that server-side injections were not applied (`TOOL003`, info; the exit code does not
   change).
 

@@ -8,7 +8,9 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/inject"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
@@ -240,6 +242,27 @@ func TestRefusedVariablesClean(t *testing.T) {
 		if vs := invariants.Check(res); len(vs) != 0 || res.ExitCode != diag.ExitInvalid || len(view) != 1 || view[0].Code != diag.RULVariablesRefused || !view[0].Certain {
 			t.Errorf("%q simulated: %v, exit %d\n%v", src, vs, res.ExitCode, res.Diags.All())
 		}
+	}
+}
+
+// TestInjectedClean: recorded injections that add, replace and lose to values,
+// and change stages:, break no invariant, in either merge.
+func TestInjectedClean(t *testing.T) {
+	const src = "stages: [a]\nimage: alpine\n.t: {tags: [x]}\njob: {extends: .t, stage: a, script: [x]}\n"
+	for _, merge := range []string{inject.Over, inject.Under} {
+		inj, err := inject.Parse([]byte(`{"schema": "`+inject.Schema+`", "injections": [
+			{"kind": "required_template", "source": "r", "merge": "`+merge+`", "content": "image: busybox\nstages: [b, a]\njob: {tags: [y], script: [z]}\n"},
+			{"kind": "execution_policy", "source": "p", "merge": "`+merge+`", "content": "image: debian\nnew: {stage: a, script: [n]}\n"}]}`),
+			gitlabversion.DefaultProfile())
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := input{files: map[string]string{".gitlab-ci.yml": src}, opts: engine.Options{Injections: inj}}
+		res := in.run()
+		if vs := invariants.Check(res); len(vs) != 0 || res.ExitCode != diag.ExitValid {
+			t.Errorf("%s: exit %d, %v\n%v", merge, res.ExitCode, vs, res.Diags.All())
+		}
+		invariants.Outputs(res)
 	}
 }
 

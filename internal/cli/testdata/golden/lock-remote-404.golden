@@ -41,6 +41,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:1:10: error INC016: Remote file `https://example.com/missing.yml` could not be fetched after 1 attempt because of HTTP code `404` error! (lock entry remote https://example.com/missing.yml) (include chain: .gitlab-ci.yml → https://example.com/missing.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

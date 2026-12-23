@@ -56,7 +56,7 @@ tool. `artifact:` includes are not locked; GitLab rejects them outside a child p
 
    Extended view
    -------------
-     nothing reported
+     -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
    The configuration is valid: every stage ran and nothing out of scope was met.
    ```

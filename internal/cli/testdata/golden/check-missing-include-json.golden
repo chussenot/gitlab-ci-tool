@@ -28,6 +28,18 @@ exit: 1
       "path": "include",
       "span": {"doc": ".gitlab-ci.yml", "start": {"line": 2, "col": 3, "offset": 11}, "end": {"line": 3, "col": 1, "offset": 24}},
       "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

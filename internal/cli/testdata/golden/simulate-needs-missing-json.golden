@@ -174,6 +174,18 @@ exit: 1
       "related": [
         {"label": "the job a is left out: no rule of its rules matched", "path": "a", "span": {"doc": "needs-missing.yml", "start": {"line": 5, "col": 11, "offset": 49}, "end": {"line": 5, "col": 25, "offset": 63}}}
       ]
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

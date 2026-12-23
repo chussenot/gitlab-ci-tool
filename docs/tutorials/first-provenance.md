@@ -247,7 +247,7 @@ GitLab view
 
 Extended view
 -------------
-  nothing reported
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is valid: every stage ran and nothing out of scope was met.
 ```
@@ -255,7 +255,8 @@ The configuration is valid: every stage ran and nothing out of scope was met.
 and the command exits with status 0 (`echo $?` prints `0`).
 
 `check` reports what GitLab would report: the GitLab view holds GitLab's own messages, the
-extended view the tool's, with a position for each. Both are empty. The tool says "valid"
+extended view the tool's, with a position for each. Neither holds an error; the one line of the extended view says that
+server-side injections were not applied, which only a GitLab server knows. The tool says "valid"
 only when it checked everything GitLab checks for this configuration; when it meets
 something it does not check (a remote include that is not locked, an `include:rules`
 clause it does not evaluate), it lists

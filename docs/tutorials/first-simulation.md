@@ -69,6 +69,7 @@ Run the command. You should see:
 ```console
 $ gitlab-ci-tool simulate --context push.json
 .gitlab-ci.yml:15:16: warning RUL007: the context does not give changed_paths, read by rules[0] of the job lint: undecided; give `changed_paths`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 pipeline: undecided
 context:  push.json: push, branch feature
 workflow: included, by workflow:rules[0] at .gitlab-ci.yml:3:7: if: $CI_PIPELINE_SOURCE == "push" is true (CI_PIPELINE_SOURCE="push" from --context push.json: pipeline.source)
@@ -109,6 +110,7 @@ Run the command again with it:
 
 ```console
 $ gitlab-ci-tool simulate --context feature.json
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 pipeline: created
 context:  feature.json: push, branch feature
 workflow: included, by workflow:rules[0] at .gitlab-ci.yml:3:7: if: $CI_PIPELINE_SOURCE == "push" is true (CI_PIPELINE_SOURCE="push" from --context feature.json: pipeline.source)
@@ -144,6 +146,7 @@ Create `main.json`: a push to `main` that changes a source file.
 
 ```console
 $ gitlab-ci-tool simulate --context main.json
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 pipeline: created
 context:  main.json: push, branch main
 workflow: included, by workflow:rules[0] at .gitlab-ci.yml:3:7: if: $CI_PIPELINE_SOURCE == "push" is true (CI_PIPELINE_SOURCE="push" from --context main.json: pipeline.source)

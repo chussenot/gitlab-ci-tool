@@ -89,6 +89,18 @@ exit: 2
       "path": "a",
       "span": {"doc": "reached.yml", "start": {"line": 4, "col": 11, "offset": 34}, "end": {"line": 4, "col": 36, "offset": 59}},
       "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

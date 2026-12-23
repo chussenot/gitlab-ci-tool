@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:3:1: error YAML001: (<unknown>): did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

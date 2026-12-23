@@ -36,7 +36,7 @@ Every value an injection adds or puts in place of another SHALL carry a `policy-
 - **THEN** it shows `policy-inject` and the source label (golden `explain-injected`)
 
 ### Requirement: The tool states what happened to injections
-Without `--injections`, `check`, `simulate`, `explain --why-not` and `dump --stage injected` SHALL report `TOOL003` saying they were not applied. With it, commands SHALL report `TOOL003` saying they were applied as the file says, not checked against GitLab. It SHALL NOT change the exit code.
+Without `--injections`, `check`, `simulate` and `dump --stage injected` SHALL report `TOOL003` saying they were not applied. With it, commands SHALL report `TOOL003` saying they were applied as the file says, not checked against GitLab. It SHALL NOT change the exit code.
 
 #### Scenario: No file
 - **WHEN** `check` runs on a valid configuration without `--injections`

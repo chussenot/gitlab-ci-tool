@@ -34,6 +34,10 @@ Flags of the configuration commands:
                         CI variables include locations and include:rules read, the
                         changed paths of rules:changes; without it, none are set.
                         simulate and explain --why-not need it, with a pipeline
+  --injections FILE     recorded server-side injections (JSON, schema
+                        gitlab-ci-tool/injections/v1): required templates and
+                        execution policies, merged as the file says, which is not
+                        checked against GitLab
   --locked              a stale lockfile is an error (exit 2), not a warning
   --offline             use no network: the default of every command
 

@@ -7,3 +7,4 @@ workflow: undecided, by workflow:rules[0] at workflow-undecided.yml:3:11: if: $C
 no job was evaluated: a, b
 --- stderr ---
 workflow-undecided.yml:3:11: warning RUL007: the context does not give CI_OPEN_MERGE_REQUESTS, read by workflow:rules[0]: undecided; give `CI_OPEN_MERGE_REQUESTS` in `variables`, with the value null if GitLab does not set it
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

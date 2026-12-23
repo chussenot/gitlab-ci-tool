@@ -27,6 +27,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:1:10: error SRC007: remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - remote https://example.com/busy.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://example.com/busy.yml)

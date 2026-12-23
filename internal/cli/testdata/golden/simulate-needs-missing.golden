@@ -17,3 +17,4 @@ not created
 --- stderr ---
 needs-missing.yml:9:11: error RUL002: 'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
   needs-missing.yml:5:11: the job a is left out: no rule of its rules matched
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

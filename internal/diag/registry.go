@@ -315,6 +315,8 @@ const (
 	TOOLUnsupported Code = "TOOL001"
 	// TOOLInternal: a bug in the tool.
 	TOOLInternal Code = "TOOL002"
+	// TOOLInjections: what happened to server-side injections.
+	TOOLInjections Code = "TOOL003"
 )
 
 // registry is the code table. Order is irrelevant (Codes sorts); keep it by
@@ -1231,5 +1233,10 @@ var registry = []Info{
 		Code: TOOLInternal, Name: "TOOLInternal", Severity: SeverityError,
 		Title:       "Internal error",
 		Description: "A bug in the tool. `check` exits 3.",
+	},
+	{
+		Code: TOOLInjections, Name: "TOOLInjections", Severity: SeverityInfo,
+		Title:       "Server-side injections",
+		Description: "A GitLab server can add content the repository does not hold: a required pipeline template, pipeline execution policies. The tool is offline: without `--injections` it says they were not applied; with it, that the recorded file was applied as it says. The merge is the tool's own rule and is not checked against GitLab. It changes no exit code.",
 	},
 }

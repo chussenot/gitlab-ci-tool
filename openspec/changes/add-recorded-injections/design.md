@@ -51,8 +51,8 @@ override can name both sides. A mapping that receives keys keeps its own derivat
 
 ## D5. The statement
 
-One diagnostic, `TOOL003` (info, not incomplete). Without a file, on `check`, `simulate`,
-`explain --why-not` and `dump --stage injected`: the injections were not applied. With a file,
+One diagnostic, `TOOL003` (info, not incomplete). Without a file, on `check`, `simulate` and
+`dump --stage injected`: the injections were not applied. With a file,
 on every command that ran stage 5b: they were applied as the file says, which is not checked
 against GitLab.
 

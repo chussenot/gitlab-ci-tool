@@ -43,6 +43,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:2:5: error INC012: Project `group/lib` reference `nope` does not exist! (lock entry project-file group/lib@nope:a.yml) (include chain: .gitlab-ci.yml → a.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

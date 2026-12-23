@@ -12,3 +12,4 @@ undecided
   labelled: rules[0] at labels.yml:4:11: if: $CI_MERGE_REQUEST_LABELS =~ /bug/ is undecided (CI_MERGE_REQUEST_LABELS is not known: the context does not give pipeline.merge_request.labels)
 --- stderr ---
 labels.yml:4:11: warning RUL007: the context does not determine CI_MERGE_REQUEST_LABELS, read by rules[0] of the job labelled: undecided; give `pipeline.merge_request.labels`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

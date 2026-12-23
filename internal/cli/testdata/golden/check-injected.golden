@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  -: info TOOL003: server-side injections of --injections injections.json were applied as the file says; the tool does not check that GitLab would inject the same
+
+The configuration is valid: every stage ran and nothing out of scope was met.
+--- stderr ---

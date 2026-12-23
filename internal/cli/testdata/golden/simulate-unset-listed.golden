@@ -12,3 +12,4 @@ not created
   a: no rule of its rules matched: rules[0] if: $DEPLOY_ENABLED at unset.yml:4:11 is false (DEPLOY_ENABLED is not set)
 --- stderr ---
 -: info LINT008: variables the rules read and nothing sets, so null: DEPLOY_ENABLED
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

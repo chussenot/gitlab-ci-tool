@@ -98,6 +98,8 @@ Notes:
   execution policies, required instance templates) depend on instance and group
   configuration. They can be supplied as a recorded injection file and appear in provenance
   as `policy-inject`. Without that file the tool states that injections were not applied.
+  With it, the tool merges the content by its own rule, which is not verified against GitLab
+  ([CLI reference](../reference/cli.md#recorded-injections)).
 - **Recovery** only changes the extended view. Once a stage has recorded a fatal GitLab-view
   error, every later diagnostic is marked `reported_by_gitlab: false`.
 - **Lint and pipeline modes.** Pipeline creation wraps the root file in a synthetic

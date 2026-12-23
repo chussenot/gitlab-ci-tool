@@ -42,6 +42,18 @@ exit: 2
       "path": "workflow.rules[0].if",
       "span": {"doc": "include-left-out-unchecked.yml", "start": {"line": 8, "col": 11, "offset": 205}, "end": {"line": 8, "col": 24, "offset": 218}},
       "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

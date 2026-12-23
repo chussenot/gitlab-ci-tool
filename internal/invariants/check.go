@@ -60,6 +60,7 @@ var sliceOps = map[prov.Op]bool{
 	prov.OpExtends: true, prov.OpReference: true, prov.OpInject: true,
 	prov.OpDefault: true, prov.OpInheritVariables: true, prov.OpNormalize: true, prov.OpFlatten: true,
 	prov.OpMatrixExpand: true, prov.OpInterpolate: true, prov.OpInputDefault: true,
+	prov.OpPolicyInject: true,
 }
 
 // overrideCauseStage is the stage that records an override of each cause in
@@ -70,6 +71,7 @@ var overrideCauseStage = map[prov.Op]prov.Stage{
 	prov.OpIncludeMerge: prov.StageIncluded,
 	prov.OpExtends:      prov.StageExtended,
 	prov.OpMatrixExpand: prov.StageNormalized,
+	prov.OpPolicyInject: prov.StageInjected,
 }
 
 // visit is one node of a snapshot: its display path, a lookup key that tells
@@ -224,6 +226,10 @@ func (c *checker) snapshot(sn engine.Snapshot, prev *snap) *snap {
 					c.add(InvOrigin, s, v.path, "parse origin without a position: %s", o)
 				}
 			case prov.OpInject:
+			case prov.OpPolicyInject:
+				if s < prov.StageInjected {
+					c.add(InvOrigin, s, v.path, "origin is policy-inject before stage 5b, neither parse nor inject: %s", o)
+				}
 			default:
 				c.add(InvOrigin, s, v.path, "origin is %s, neither parse nor inject: %s", o.Op(), o)
 			}
@@ -542,13 +548,22 @@ func originDocs(d *prov.Derivation) map[prov.DocID]bool {
 	return m
 }
 
-// sameOrigins reports whether a and b have the same set of origin sites.
+// sameOrigins reports whether a and b have the same set of origin sites. A
+// policy-inject has no position: each injection is its own site.
 func sameOrigins(a, b *prov.Derivation) bool {
-	set := func(d *prov.Derivation) map[prov.Span]bool {
-		m := map[prov.Span]bool{}
+	type site struct {
+		span     prov.Span
+		injected *prov.Derivation
+	}
+	set := func(d *prov.Derivation) map[site]bool {
+		m := map[site]bool{}
 		for _, o := range d.Origins() {
-			sp, _ := o.Pos()
-			m[sp] = true
+			var k site
+			k.span, _ = o.Pos()
+			if o.Op() == prov.OpPolicyInject {
+				k.injected = o
+			}
+			m[k] = true
 		}
 		return m
 	}
@@ -570,7 +585,7 @@ func (c *checker) sourced(d *prov.Derivation) bool {
 	origins := d.Origins()
 	for _, o := range origins {
 		switch o.Op() {
-		case prov.OpInject:
+		case prov.OpInject, prov.OpPolicyInject:
 		case prov.OpParse:
 			sp, ok := o.Pos()
 			if !ok || c.span(sp) != "" {

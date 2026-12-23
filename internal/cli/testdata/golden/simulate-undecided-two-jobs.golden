@@ -10,3 +10,4 @@ undecided
 --- stderr ---
 message.yml:4:11: warning RUL007: the context does not give CI_COMMIT_MESSAGE, read by rules[0] of the job a, rules[0] of the job b: undecided; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it
   message.yml:10:11: also read by rules[0] of the job b
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
