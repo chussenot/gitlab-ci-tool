@@ -1,0 +1,36 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "filtered_by_rules",
+      "message": "The resulting pipeline would have been empty. Review the rules configuration.",
+      "errors": []
+    },
+    "workflow": null,
+    "stages": [],
+    "jobs": null
+  },
+  "diagnostics": [
+    {
+      "code": "KEY014",
+      "severity": "info",
+      "stage": "composed",
+      "message": "jobs config should contain at least one visible job",
+      "gitlab_message": "jobs config should contain at least one visible job",
+      "reported": true,
+      "certain": true,
+      "path": "",
+      "span": {"doc": "include-left-out.yml", "start": {"line": 1, "col": 1, "offset": 0}, "end": {"line": 5, "col": 1, "offset": 76}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

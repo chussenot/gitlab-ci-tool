@@ -193,6 +193,12 @@ var goldenCases = []goldenCase{
 	{"check-gitlab-uncertain", "unsupported-remote", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
 
+	// The CI Lint answers HTTP 500: no error in the GitLab view, the one of
+	// b.yml included.
+	{"check-lint-crash", "lint-crash", []string{"check", "--mode", "lint"}, 2},
+	{"check-lint-crash-json", "lint-crash", []string{"check", "--mode", "lint", "--format", "json"}, 2},
+	{"check-lint-crash-gitlab", "lint-crash", []string{"check", "--format", "gitlab"}, 2},
+
 	// usage
 	{"missing-entry", "threefile", []string{"check", "ci.yml"}, 3},
 	{"unknown-setting", "threefile", []string{"check", "--setting", "no_such_setting=1"}, 3},
@@ -238,6 +244,7 @@ var goldenCases = []goldenCase{
 	{"simulate-workflow-filtered", "../simulate", []string{"simulate", "--context", "main.json", "workflow-filtered.yml"}, 0},
 	{"simulate-workflow-raises", "../simulate", []string{"simulate", "--context", "gone.json", "workflow-raises.yml"}, 0},
 	{"simulate-refused-variables", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml"}, 1},
+	{"simulate-refused-variables-json", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml", "--format", "json"}, 1},
 	{"simulate-undecided-labels", "../simulate", []string{"simulate", "--context", "mr.json", "labels.yml"}, 2},
 	{"simulate-undecided-label-order", "../simulate", []string{"simulate", "--context", "mr-labels.json", "labels.yml"}, 2},
 	{"simulate-branch", "../simulate", []string{"simulate", "--context", "main.json", "branch.yml"}, 0},
@@ -249,6 +256,8 @@ var goldenCases = []goldenCase{
 	{"simulate-needs-missing", "../simulate", []string{"simulate", "--context", "main.json", "needs-missing.yml"}, 1},
 	{"simulate-rules-needs", "../simulate", []string{"simulate", "--context", "main.json", "rules-needs.yml"}, 0},
 	{"simulate-include-left-out", "../simulate", []string{"simulate", "--context", "main.json", "include-left-out.yml"}, 0},
+	{"simulate-include-left-out-json", "../simulate", []string{"simulate", "--context", "main.json", "include-left-out.yml", "--format", "json"}, 0},
+	{"simulate-include-left-out-unchecked-json", "../simulate", []string{"simulate", "--context", "main.json", "include-left-out-unchecked.yml", "--format", "json"}, 2},
 	{"simulate-needs-missing-json", "../simulate", []string{"simulate", "--context", "main.json", "needs-missing.yml", "--format", "json"}, 1},
 	{"simulate-errors-beside-undecided", "../simulate", []string{"simulate", "--context", "main.json", "needs-undecided.yml"}, 1},
 	{"simulate-errors-beside-undecided-json", "../simulate", []string{"simulate", "--context", "main.json", "needs-undecided.yml", "--format", "json"}, 1},

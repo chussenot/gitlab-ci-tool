@@ -1,0 +1,38 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "refused.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "config_error",
+      "message": "Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.",
+      "errors": [
+        "Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'."
+      ]
+    },
+    "workflow": null,
+    "stages": [],
+    "jobs": null
+  },
+  "diagnostics": [
+    {
+      "code": "RUL009",
+      "severity": "error",
+      "stage": "simulate",
+      "message": "Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.",
+      "gitlab_message": "Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.",
+      "reported": true,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    }
+  ]
+}
+--- stderr ---

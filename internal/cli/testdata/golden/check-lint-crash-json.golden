@@ -1,0 +1,42 @@
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "check",
+  "data": {
+    "verdict": "incomplete",
+    "exit_code": 2,
+    "complete": false,
+    "gitlab_view": [],
+    "not_checked": [
+      "the error of é.yml joins this location and a non-ASCII !!binary string: GitLab itself crashes here (Encoding::CompatibilityError): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500"
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "error",
+      "stage": "included",
+      "message": "the error of é.yml joins this location and a non-ASCII !!binary string: GitLab itself crashes here (Encoding::CompatibilityError): pipeline creation answers only its catch-all error, with another id each time, and the CI Lint HTTP 500",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "include[1]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 1, "col": 27, "offset": 26}, "end": {"line": 1, "col": 71, "offset": 71}},
+      "related": []
+    },
+    {
+      "code": "SRC001",
+      "severity": "error",
+      "stage": "included",
+      "message": "b.yml: source: local \"b.yml\": not found (include chain: .gitlab-ci.yml → b.yml)",
+      "gitlab_message": "Local file `b.yml` does not exist!",
+      "reported": false,
+      "certain": false,
+      "path": "include[0]",
+      "span": {"doc": ".gitlab-ci.yml", "start": {"line": 1, "col": 11, "offset": 10}, "end": {"line": 1, "col": 25, "offset": 24}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

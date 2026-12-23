@@ -10,6 +10,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -231,6 +232,12 @@ func TestRefusedVariablesClean(t *testing.T) {
 		res := in.run()
 		if vs := invariants.Check(res); len(vs) != 0 || !res.Diags.Incomplete() {
 			t.Errorf("%q: %v\n%v", src, vs, res.Diags.All())
+		}
+		// GitLab does not read the configuration: its errors are not in the view.
+		simulate.Run(res, simulate.Options{Context: ectx})
+		view := res.Diags.GitLabView()
+		if vs := invariants.Check(res); len(vs) != 0 || res.ExitCode != diag.ExitInvalid || len(view) != 1 || view[0].Code != diag.RULVariablesRefused || !view[0].Certain {
+			t.Errorf("%q simulated: %v, exit %d\n%v", src, vs, res.ExitCode, res.Diags.All())
 		}
 	}
 }

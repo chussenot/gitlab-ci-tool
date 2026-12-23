@@ -37,7 +37,8 @@ const (
 //     itself stays certain.
 //   - Crash: when GitLab crashes (Info.Crash), its catch-all error is the only
 //     one: what was recorded before it leaves the GitLab view too. With Lint
-//     set the crash is recorded as TOOLUnsupported. See also CheckLintAnswer.
+//     set the crash is recorded as TOOLUnsupported and, when it is certain
+//     that GitLab reaches it, CheckLintAnswer empties the GitLab view.
 //
 // The zero List is empty and ready to use. A List is not safe for concurrent
 // use.
@@ -57,6 +58,9 @@ type List struct {
 	// incomplete is set by the first Incomplete code.
 	incomplete bool
 	internal   bool
+	// crashed says that, with Lint set, GitLab certainly crashes: the CI Lint
+	// shows no message.
+	crashed bool
 }
 
 // Add applies the marking rules to d, records it and returns it as recorded.
@@ -68,6 +72,8 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 		panic(fmt.Sprintf("diag: %s recorded without a stage (use WithStage)", d.Code))
 	}
 	if info.Crash != "" && l.Lint {
+		l.crashed = l.crashed || d.Reported && d.Certain && !l.incomplete && !l.hasFatal &&
+			(l.invalidAt == prov.StageNone || d.Stage <= l.invalidAt)
 		tool := Unsupported(info.Crash, d.Stage, d.Path, d.Span).WithSeverity(SeverityError)
 		tool.Message, tool.Related, tool.Deriv = d.Message, d.Related, d.Deriv
 		return l.Add(tool)
@@ -109,10 +115,17 @@ func (l *List) AddAll(ds ...Diagnostic) {
 }
 
 // CheckLintAnswer ends the list of a CI Lint run, once every stage has recorded
-// its diagnostics: a message of the answer that is not valid UTF-8 (it holds a
-// !!binary string) makes it AnswerNotJSON. The answer holds every error and the
-// first maxWarnings warnings.
+// its diagnostics. After a known crash the CI Lint answers HTTP 500: every
+// message leaves the GitLab view. Otherwise a message of the answer that is not
+// valid UTF-8 (it holds a !!binary string) makes it AnswerNotJSON. The answer
+// holds every error and the first maxWarnings warnings.
 func (l *List) CheckLintAnswer(maxWarnings int) {
+	if l.crashed {
+		for i := range l.diags {
+			l.diags[i].Reported = false
+		}
+		return
+	}
 	warnings := 0
 	for _, d := range l.GitLabView() {
 		if !d.IsError() {

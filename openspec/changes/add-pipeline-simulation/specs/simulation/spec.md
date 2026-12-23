@@ -24,11 +24,15 @@ If GitLab would reject the configuration, `simulate` SHALL report the diagnostic
 - **THEN** `simulate` prints the diagnostics of `check`, `pipeline.outcome` is `config_error`, `jobs` is `null`, and it exits 1 (golden `simulate-invalid`)
 
 ### Requirement: Rules that leave out every include give an empty pipeline
-When the only error of a configuration is that it has no visible job, and `include:rules` left out an include, `simulate` SHALL give the outcome `filtered_by_rules` with GitLab's message and exit 0, as GitLab does when it creates the pipeline; `check` SHALL still report the error. With another error or something not checked, this rule SHALL NOT apply.
+When the only error of a configuration is that it has no visible job, and `include:rules` left out an include, `simulate` SHALL give the outcome `filtered_by_rules` with GitLab's message and exit 0, as GitLab does when it creates the pipeline; `check` SHALL still report the error, which `simulate` SHALL give as an `info`. With another error or something not checked, this rule SHALL NOT apply.
 
 #### Scenario: The only include is left out
 - **WHEN** the configuration is `include: [{local: a.yml, rules: [{when: never}]}]`
-- **THEN** the outcome is `filtered_by_rules` and `simulate` exits 0 (fixture `simulate/include-left-out`; with a rule on the branch that does not match, `simulate/include-left-out-branch`)
+- **THEN** the outcome is `filtered_by_rules` and `simulate` exits 0 (fixture `simulate/include-left-out`; with a rule on the branch that does not match, `simulate/include-left-out-branch`; golden `simulate-include-left-out-json`)
+
+#### Scenario: Something else is not checked
+- **WHEN** the only include is left out and a `workflow:rules` expression is not checked
+- **THEN** the outcome is `undecided`, the error about the visible job is not certain, and `simulate` exits 2 (golden `simulate-include-left-out-unchecked-json`)
 
 ### Requirement: The pipeline has one outcome
 The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.

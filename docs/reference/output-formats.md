@@ -44,7 +44,7 @@ the envelope, so standard output holds the whole result.
 | Member | Meaning |
 |---|---|
 | `code` | The [diagnostic code](diagnostics.md), for example `SRC001` |
-| `severity` | `error`, `warning` or `info` |
+| `severity` | `error`, `warning` or `info`. In `simulate`, the missing visible job of a pipeline that is `filtered_by_rules` is an `info`: it is an error for `check` only ([why](cli.md#simulate)) |
 | `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized`, `logic` or `simulate` |
 | `message` | The tool's wording |
 | `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition, or when `simulate` does not know the text of the pipeline's error (`reported` is then `true`) |

@@ -46,7 +46,7 @@
 //     Diags.Fatal(); nothing is in the GitLab view after it; every reported
 //     diagnostic has GitLab's message; the Certain marks flip exactly once,
 //     after the first incomplete code; a failed run has no merged value;
-//     ExitCode is Diags.ExitCode(Complete).
+//     ExitCode is Diags.ExitCode(Complete). All of it holds after a simulation too.
 //
 // Determinism, erasure equivalence and override correctness by removing the
 // winning include need several runs or the recorded result, and are in the
