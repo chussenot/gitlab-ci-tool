@@ -108,7 +108,6 @@ expression lexer so far): if that extraction grows, the oracle becomes simpler t
 |---|---|---|
 | Which Psych version ships with Ruby 3.4.13, and does Ruby 3.4's `Hash#inspect` change any message we reproduce? | Oracle on Ruby 3.4.13 | slice 0 |
 | Do the vendored libyaml port's error texts and marks match libyaml 0.2.5 on every path? | Differential fuzz against the oracle | slice 1 |
-| Do production callers ever pass invalid UTF-8 to the loader? | Read the callers; record behaviour on the Docker oracle | slice 1 |
 | Some include behaviours are derived from code, not observed (Entry-level include validation bypass, wildcard with variables in hash form, per-level total size check) | Oracle fixtures with the in-memory repository | slices 1 and 4 |
 | Component version precedence: the documentation and the code disagree | Docker oracle with a local catalogue | slice 4 |
 | What `rules:needs` changes downstream | Oracle or Docker fixtures | slice 5 |

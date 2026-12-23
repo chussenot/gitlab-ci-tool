@@ -695,7 +695,8 @@ Two parts of the repository stand-in decide results, so they follow production c
   enables some earlier. The flags a case read, with their values, are in its `stamp`.
 - **Encoding.** Gitaly blobs normally go through `Gitlab::EncodingHelper#encode!`
   (charlock_holmes detection); the oracle passes the bytes as UTF-8. Cases with invalid
-  UTF-8 are not faithful.
+  UTF-8 are not faithful: do not record one. The tool reports such a file as not checked
+  (`YAML010`).
 - **Instance identity.** `blob` and `raw` URLs, `context_project` and `context_sha` in
   `includes` use the fixed values above, not a real instance's.
 - **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
