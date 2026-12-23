@@ -186,6 +186,11 @@ func Run(ctx context.Context, opts Options) *Result {
 	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{Lint: opts.Mode == include.ModeLint}}}
 	r.stages()
 	res := r.res
+	if c := opts.Context; c != nil && opts.Mode != include.ModeLint && c.VariablesError != "" {
+		// Not an error of the configuration, which GitLab does not read then.
+		res.Diags.Add(diag.Unsupported("simulate", prov.StageSimulate, prov.Path{}, nil).
+			WithMessagef("GitLab creates no pipeline with the variables of this context, whatever the configuration: %s", c.VariablesError))
+	}
 	if opts.Mode == include.ModeLint {
 		res.Diags.CheckLintAnswer(prof.MaxWarnings)
 	}

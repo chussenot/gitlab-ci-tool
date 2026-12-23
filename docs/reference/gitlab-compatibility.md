@@ -77,7 +77,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (62 of 67 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (62 of 72 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
@@ -168,9 +168,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Not implemented | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Not implemented | slice 5 |
 | `expr` | `rules:if` expression language | Partial (167 of 177 cases pass) | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 31 cases pass) | slice 5 |
-| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (1 of 9 cases pass) | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (5 of 13 cases pass) | slice 5 (subset) |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (14 of 43 cases pass) | slice 5 |
+| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (1 of 10 cases pass) | slice 5 |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (5 of 15 cases pass) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
 | `only-except` | `only` / `except` policies | Not implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
@@ -228,6 +228,7 @@ These differences are deliberate. Each will have an entry in
 | `release` that is not a hash, or whose `released_at` or `ref` is not a string (a symbol included) | GitLab crashes: Ruby raises a `TypeError` or a `NoMethodError` that nothing rescues. Seen on GitLab 19.7.0-ee: the CI Lint answers HTTP 500, and with `dry_run`, which simulates pipeline creation, the catch-all error alone | Not checked in both modes (`TOOL001`, `keyword.release`, exit 2), because no recorded case shows it: the recorder takes these two Ruby errors for gaps of its own |
 | Non-ASCII `!!binary` path in `include:rules:exists` | GitLab crashes when the path names a variable with a non-ASCII value, or when a `**/*.<ext>` or `<dir>/` path is compared with a non-ASCII file name | `pipeline` mode: the catch-all error (`YAML011`) when the variable's own value is not ASCII. Not checked (`TOOL001`, exit 2) for the comparison, for a value that is not ASCII only through another variable, for a `regexp`, and for any path in `lint` mode |
 | Non-ASCII `!!binary` item in an array input | GitLab crashes when one message joins it with other non-ASCII text, such as another item that is not an option or the input's name; otherwise it is an ordinary value | `pipeline` mode: the catch-all error (`YAML011`) for the crash. Not checked (`TOOL001`, `inputs.types`, exit 2) otherwise |
+| A valid configuration with a job whose name, script or other key of `jobs` is a `!!binary` string that is not valid UTF-8 | The CI Lint with `include_jobs=true` cannot write its answer as JSON and answers HTTP 500 | `check --format gitlab`: not checked (`TOOL001`, exit 2), no `jobs`; in `lint` mode no message either. The other formats do not print the jobs and report it valid. No recorded case covers it: `TestLintJobsNotUTF8` in `internal/cli` |
 | `<<: !reference [...]` | GitLab raises an uncaught `NoMethodError` (a 500) | Internal-error diagnostic |
 | Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |

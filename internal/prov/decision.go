@@ -41,8 +41,10 @@ const (
 	// one the tool does not evaluate. Matched is nil and the last clause
 	// traced is the one that caused it (ADR-0015).
 	OutcomeUndecided = "undecided"
-	// OutcomeFailed: GitLab raises an error while it evaluates the rules.
-	// Matched is nil and the last clause traced carries GitLab's message.
+	// OutcomeFailed: GitLab raises an error while it evaluates the rules of a
+	// job or an include. Matched is nil and the last clause traced carries
+	// GitLab's message. A workflow whose rules raise ends with the same clause
+	// but is OutcomeExcluded: GitLab filters the pipeline.
 	OutcomeFailed = "failed"
 )
 

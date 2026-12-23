@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: Local file `.gitlab-ci/none.yml` does not exist!
+
+Extended view
+-------------
+  payload.yml:2:5: error SRC001: .gitlab-ci/none.yml: source: local ".gitlab-ci/none.yml": not found (include chain: payload.yml → .gitlab-ci/none.yml)
+
+The configuration is invalid.
+--- stderr ---

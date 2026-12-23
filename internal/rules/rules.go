@@ -12,8 +12,8 @@
 // Every evaluation is a prov.Decision (ADR-0015), whose trace holds each
 // clause evaluated, in GitLab's order, up to the one that decided. The first
 // clause that reads a fact the context does not give ends it undecided
-// (*UndecidedError), an error GitLab raises ends it failed (*ParseError), and
-// what the tool does not reproduce ends it undecided too (*UnsupportedError),
+// (*UndecidedError), an error GitLab raises ends it failed (*ParseError; the
+// pipeline is then excluded, as GitLab filters it), and what the tool does not reproduce ends it undecided too (*UnsupportedError),
 // never with a guess: an expression construct internal/expr does not port, a
 // regular expression outside internal/rubycompat/onigmo, `exists:project`, a
 // repository it cannot list, and a NUL byte or invalid UTF-8 in a glob or a
@@ -63,7 +63,8 @@ type Result struct {
 	// (vars.Merge) over the job's, or for workflow:rules over the root's.
 	Variables []vars.Variable
 	// Err is why the decision is undecided or failed: an *UndecidedError, an
-	// *UnsupportedError or a *ParseError; nil otherwise.
+	// *UnsupportedError or a *ParseError. It is also the *ParseError GitLab
+	// swallows when it filters a pipeline for it; nil otherwise.
 	Err error
 }
 
@@ -126,8 +127,10 @@ func Include(subject prov.Path, rules *tree.Node, ctx Context) Result {
 }
 
 // Workflow is the evaluation of the composed `workflow`: OutcomeIncluded when
-// the pipeline goes on, OutcomeExcluded when GitLab filters it. GitLab filters
-// a pipeline whose rules fail too, and does not give the error.
+// the pipeline goes on, OutcomeExcluded when GitLab filters it. A clause that
+// raises Clause::ParseError filters it too, whatever the rules after it: no rule
+// matched, Err is the *ParseError and the last clause, undecided because it gave
+// no result, has its message as the reason. GitLab does not show that error.
 func Workflow(workflow *tree.Node, ctx Context) Result {
 	e := evaluation{ctx: ctx}
 	e.d.Subject = prov.KeyPath("workflow")
@@ -136,7 +139,13 @@ func Workflow(workflow *tree.Node, ctx Context) Result {
 		e.d.Default = true
 		return e.end(prov.OutcomeIncluded)
 	}
-	return e.rules(list, "always", "workflow:rules:variables", func(string) string { return prov.OutcomeIncluded })
+	r := e.rules(list, "always", "workflow:rules:variables", func(string) string { return prov.OutcomeIncluded })
+	if r.Decision.Outcome == prov.OutcomeFailed {
+		// Rules#evaluate gives `when: never` with the errors, and only
+		// Seed::Build reads them.
+		r.Decision.Outcome = prov.OutcomeExcluded
+	}
+	return r
 }
 
 // Job is Seed::Build#included? on the build attributes of a job

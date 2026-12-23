@@ -4,6 +4,8 @@
 #   ruby tools/oracle/test/context_test.rb
 
 require 'minitest/autorun'
+require 'open3'
+require 'tmpdir'
 require_relative '../lib/context'
 
 class ContextTest < Minitest::Test
@@ -32,15 +34,50 @@ class ContextTest < Minitest::Test
       'changed_paths ' => { pipeline: { 'source' => 'schedule', 'branch' => 'main' }, changed_paths: ['a'] },
       # null: no diff, which a merge request always has.
       'changed_paths  ' => { pipeline: MR, changed_paths: nil },
-      'variables' => var.call(origin: nil),
-      'variables ' => var.call(origin: 'schedule'),
-      'variables  ' => var.call(origin: 'group', environment_scope: 'prod'),
-      'variables   ' => var.call(origin: 'predefined', key: 'CI_JOB_NAME'),
+      'variables[0]' => var.call(origin: nil),
+      'variables[0] ' => var.call(origin: 'schedule'),
+      'variables[0]  ' => var.call(origin: 'group', environment_scope: 'prod'),
+      'variables[0]   ' => var.call(origin: 'predefined', key: 'CI_JOB_NAME'),
       'variables    ' => { variables: var.call[:variables] * 2 },
-      'variables     ' => var.call(hidden: true)
+      'variables[0]    ' => var.call(hidden: true)
     }.each do |field, fields|
       error = assert_raises(OracleContext::Refused, field) { context(**fields) }
       assert_includes error.message, "field #{field.strip.inspect}:"
+    end
+  end
+
+  # The rows the tool's reader is tested on too (TestSharedContexts, internal/evalctx).
+  ROWS = JSON.parse(File.read(File.join(__dir__, '../../../internal/evalctx/testdata/contexts.json')))
+  INSTANCE = { server_fqdn: 'localhost', full_path: 'gitlab-ci-tool/compat', sha: '0123456789abcdef0123456789abcdef01234567' }.freeze
+
+  def test_shared_contexts
+    ROWS.each do |row|
+      error = begin
+        OracleContext.new(JSON.generate(row['context']), instance: INSTANCE, files: ['.gitlab-ci.yml'])
+        nil
+      rescue OracleContext::Refused => e
+        e
+      end
+      refused = row['recorder'] == 'refuses' || row['refused'] && row['recorder'] != 'later'
+      assert_equal !!refused, !error.nil?, "#{row['name']}: #{error&.message}"
+      assert_includes error.message, row['refused'], row['name'] if error && row['refused']
+    end
+  end
+
+  # What only GitLab's code can tell the recorder: with a checkout, its command refuses the case.
+  def test_refused_once_gitlab_answered
+    skip 'needs GITLAB_DIR, and the oracle\'s gems' unless ENV['GITLAB_DIR']
+    late = ROWS.select { |row| row['recorder'] == 'later' }
+    refute_empty late
+    Dir.mktmpdir do |dir|
+      late.each do |row|
+        path = File.join(dir, 'case.txtar')
+        File.write(path, "-- case.yaml --\nmode: dry_run\n-- context.json --\n#{JSON.generate(row['context'])}\n" \
+                         "-- .gitlab-ci.yml --\ntest: {script: x}\n")
+        out, status = Open3.capture2e(File.join(__dir__, '../oracle'), 'run', path)
+        refute status.success?, row['name']
+        assert_includes out, row['refused'], row['name']
+      end
     end
   end
 
@@ -48,6 +85,20 @@ class ContextTest < Minitest::Test
     c = context(server_fqdn: 'localhost', project: { 'full_path' => 'g/p', 'sha' => 'abc', 'kubernetes_active' => true }, existing_files: ['a', '.gitlab-ci.yml'])
     assert c.kubernetes_active
     assert_equal ['feature', 'main'], [c.ref, c.default_branch]
+  end
+
+  def test_trigger_payload
+    trigger = { 'source' => 'trigger', 'branch' => 'main' }
+    entry = ->(key, value) { { 'key' => key, 'value' => value, 'origin' => 'pipeline' } }
+    keys = ->(source, *entries) { context(pipeline: { **trigger, 'source' => source }, variables: entries).pipeline_variables.map { |v| v['key'] } }
+    assert_equal ['A', 'TRIGGER_PAYLOAD'], keys.call('trigger', entry.call('A', '1'))
+    assert_equal ['TRIGGER_PAYLOAD'], keys.call('trigger', entry.call('TRIGGER_PAYLOAD', '{}'))
+    assert_equal ['TRIGGER_PAYLOAD'], keys.call('pipeline')
+    assert_empty keys.call('pipeline', entry.call('TRIGGER_PAYLOAD', nil))
+    assert_empty keys.call('web')
+    payload = context(pipeline: trigger, variables: [entry.call('A', '1')]).pipeline_variables.last
+    assert_equal [{ 'id' => '1', 'ref' => 'main', 'variables' => { 'A' => '1' } }, true, true],
+      [JSON.parse(payload['value']), *payload.values_at('file', 'raw')]
   end
 
   def test_what_changed

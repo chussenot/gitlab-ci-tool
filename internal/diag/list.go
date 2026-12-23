@@ -109,10 +109,9 @@ func (l *List) AddAll(ds ...Diagnostic) {
 }
 
 // CheckLintAnswer ends the list of a CI Lint run, once every stage has recorded
-// its diagnostics. The API's answer is JSON, so one message in it that is not
-// valid UTF-8 (it holds a !!binary string) makes GitLab answer HTTP 500 and
-// none of its messages: they all leave the GitLab view, and a TOOLUnsupported
-// is recorded. The answer holds every error and the first maxWarnings warnings.
+// its diagnostics: a message of the answer that is not valid UTF-8 (it holds a
+// !!binary string) makes it AnswerNotJSON. The answer holds every error and the
+// first maxWarnings warnings.
 func (l *List) CheckLintAnswer(maxWarnings int) {
 	warnings := 0
 	for _, d := range l.GitLabView() {
@@ -124,16 +123,28 @@ func (l *List) CheckLintAnswer(maxWarnings int) {
 		if utf8.ValidString(d.GitLab) {
 			continue
 		}
+		l.AnswerNotJSON("a message", d.Stage, d.Path, d.Span)
+		return
+	}
+}
+
+// AnswerNotJSON records as TOOLUnsupported that holder, a part of the CI Lint
+// answer, holds a !!binary string that is not valid UTF-8, so the answer cannot
+// be written as JSON. With Lint set GitLab answers HTTP 500 and none of its
+// messages: they all leave the GitLab view.
+func (l *List) AnswerNotJSON(holder string, stage prov.Stage, path prov.Path, span *prov.Span) {
+	why := "the answer cannot be written as JSON"
+	if l.Lint {
+		why = "the CI Lint answers HTTP 500, because it cannot write its answer as JSON"
 		for i := range l.diags {
 			l.diags[i].Reported = false
 		}
 		if l.hasFatal { // its message is not GitLab's answer either
 			l.fatal = len(l.diags)
 		}
-		l.Add(Unsupported("yaml.tags", d.Stage, d.Path, d.Span).WithSeverity(SeverityError).
-			WithMessage("a message holds a !!binary string that is not valid UTF-8: the CI Lint answers HTTP 500, because it cannot write its answer as JSON"))
-		return
 	}
+	l.Add(Unsupported("yaml.tags", stage, path, span).WithSeverity(SeverityError).
+		WithMessage(holder + " holds a !!binary string that is not valid UTF-8: " + why))
 }
 
 // Len returns the number of diagnostics recorded.

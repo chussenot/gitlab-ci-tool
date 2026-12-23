@@ -209,7 +209,8 @@ type Decision struct {
 
 A decision is `undecided` when a clause reads a fact the context does not give, and `failed`
 when GitLab raises an error while it evaluates the rules; in both, no rule matched and the
-last clause traced is the cause. So a clause's result is `true`, `false` or `undecided`, and
+last clause traced is the cause. For `workflow:rules` GitLab drops the error and filters the
+pipeline, so that decision is `excluded`, and its last clause still gives the error. So a clause's result is `true`, `false` or `undecided`, and
 a variable read is `defined`, `undefined` or `unknown` (one GitLab sets and the context does
 not give). Neither is a boolean: "not known" cannot be read as "no". A clause gives a reason
 when its result does not follow from the variables and files it lists (no diff, an empty

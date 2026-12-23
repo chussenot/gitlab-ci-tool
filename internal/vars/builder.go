@@ -139,10 +139,11 @@ var userDefined = []string{"instance", "group", "project", "pipeline", "schedule
 
 // build assembles the collection; job is nil for workflow:rules.
 func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Collection {
-	// An entry of origin predefined replaces what is derived; the iid is not
-	// allocated when workflow:rules are read, so none replaces it there.
+	// An entry of origin predefined replaces what is derived. When workflow:rules
+	// are read the iid is not allocated and the trigger's token not reachable, so
+	// none replaces them there.
 	replaces := func(v evalctx.Variable) bool {
-		return v.Origin == "predefined" && (job != nil || v.Name != "CI_PIPELINE_IID")
+		return v.Origin == "predefined" && (job != nil || v.Name != "CI_PIPELINE_IID" && v.Name != "CI_TRIGGER_SHORT_TOKEN")
 	}
 	given := map[string]bool{}
 	for _, v := range b.Context.Variables {
@@ -222,6 +223,11 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			}
 			c = append(c, out)
 		}
+		if origin == "pipeline" {
+			for _, name := range b.Context.NotGiven() {
+				c = append(c, Variable{Key: name, Source: "trigger API", Need: "variables"})
+			}
+		}
 	}
 	return append(c, release...)
 }
@@ -287,7 +293,9 @@ func (b Builder) jobValue(name string, job *Job, env evalctx.Fact[string]) (eval
 	case name == "CI_PIPELINE_TRIGGERED":
 		return when(p.Source == "trigger", "true")
 	case name == "CI_TRIGGER_SHORT_TOKEN":
-		if p.Source != "trigger" {
+		// workflow:rules read it through an unsaved build, whose `trigger` is nil
+		// (Ci::Processable: has_one through the pipeline).
+		if p.Source != "trigger" || job == nil {
 			return no, ""
 		}
 		return unknown, "variables"
