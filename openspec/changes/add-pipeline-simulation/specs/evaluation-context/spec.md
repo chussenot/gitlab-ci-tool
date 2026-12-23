@@ -8,7 +8,7 @@ does not change: every new field is optional, and a file without `pipeline` mean
 ## ADDED Requirements
 
 ### Requirement: The pipeline object says which pipeline is simulated
-`pipeline` (object, optional) SHALL hold `source` (string, required) and exactly one of `branch` (string), `tag` (string) or `merge_request` (object), and MAY hold `ref_protected` (boolean). `source` SHALL be one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `webide` and `merge_request_event`; `merge_request` SHALL be present exactly when `source` is `merge_request_event`. Any other source of the pin SHALL be a usage error saying that such pipelines are not simulated.
+`pipeline` (object, optional) SHALL hold `source` (string, required) and exactly one of `branch` (string), `tag` (string) or `merge_request` (object), and MAY hold `ref_protected` (boolean). `source` SHALL be one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline` and `merge_request_event`; `merge_request` SHALL be present exactly when `source` is `merge_request_event`. Any other source of the pin SHALL be a usage error saying that such pipelines are not simulated.
 
 #### Scenario: Branch push
 - **WHEN** the context gives `"pipeline": {"source": "push", "branch": "main"}`
@@ -36,12 +36,12 @@ Every field name of the context file SHALL be matched exactly as this spec write
 - **WHEN** `changed_paths` is `[null]`
 - **THEN** the tool names `changed_paths[0]` and exits 3 (golden `context-null-item`)
 
-### Requirement: The source webide simulates the configuration
-The pipeline GitLab creates for the Web IDE holds a single terminal job and does not come from `.gitlab-ci.yml`. With the source `webide` the tool SHALL still simulate the configuration, as GitLab's creation chain does when it is given that source, so its answer SHALL NOT be read as the pipeline the Web IDE creates.
+### Requirement: The source webide is refused
+GitLab builds a Web IDE pipeline from the Web IDE's own terminal configuration, never from `.gitlab-ci.yml`. The source `webide` SHALL be a usage error that says so, in the tool and in the recorder.
 
-#### Scenario: Source read by a rule
-- **WHEN** the source is `webide` and a job has `rules: [{if: $CI_PIPELINE_SOURCE == "webide"}]`
-- **THEN** the job is created (fixture `variables/source-webide`)
+#### Scenario: Web IDE pipeline
+- **WHEN** `source` is `webide`
+- **THEN** the tool says that such a pipeline does not come from `.gitlab-ci.yml` and exits 3 (golden `context-source-webide`)
 
 ### Requirement: The merge_request object gives the merge request's facts
 `pipeline.merge_request` SHALL hold `iid` (integer), `source_branch` and `target_branch` (strings), all required, and MAY hold `event_type` (`detached` or `merged_result`), `title` (string), `draft` (boolean) and `labels` (array of strings). A fact not given SHALL be treated as not known, never as empty.

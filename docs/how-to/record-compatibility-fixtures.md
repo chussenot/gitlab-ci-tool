@@ -233,7 +233,7 @@ variables are set, empty or absent, one job per name. `TestPredefinedVariablesIn
 (`internal/compat`) requires each kind, exactly the names of the tool's table
 (`internal/evalctx/predefined.go`) with `CI_PIPELINE_ID` and `CI_PIPELINE_URL`, and the same
 answer from the tool wherever the context decides it. So a name added to the table is added to
-the nine cases, and recorded.
+the eight cases, and recorded.
 
 Each simulation feature of `tools/compatgen/features.txt` needs a pair of cases: the same
 repository files in two contexts for which GitLab answers differently

@@ -173,14 +173,17 @@ Neither accepts `--mode lint` or `--format gitlab`. Not simulated: child pipelin
 policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
 `rules:exists:project` is reported not checked (`TOOL001`).
 
-Nor is a pipeline that GitLab can crash on while it creates it, because of a `!!binary` string
-or a null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
+Nor is a pipeline that GitLab can crash on, or cannot save, because of a `!!binary` string or a
+null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
 cause (exit 2), unless GitLab gives an error of the jobs first. That is the case when:
 
 - a job the rules keep holds a string that is not valid UTF-8 in its script, its variables (the
-  global ones it inherits and those of its rule included) or any other keyword but its name, its
-  `stage` and the jobs of the same pipeline it `needs`. GitLab accepts the string in those three.
-  The job is listed as undecided. When its rules leave it out, it changes nothing;
+  global ones it inherits and those of its rule included) or any other keyword but the jobs of the
+  same pipeline it `needs`, where GitLab's dry run accepts the string. The job is listed as
+  undecided. When its rules leave it out, it changes nothing;
+- a job the rules keep has a name or a stage name that is not valid UTF-8. GitLab's dry run accepts
+  it, but its database refuses such text when the pipeline is saved. This rests on the database's
+  refusal, not on an observed pipeline;
 - the configuration has a `workflow:name` and a global variable that is not valid UTF-8;
 - non-ASCII `!!binary` text, valid or not, can meet other non-ASCII text: in a tag or a variable
   that refers to another variable, or among the files of a `cache:key:files`;
@@ -268,15 +271,17 @@ lists it as not followed, and the exit code is 2.
 
 ### pipeline
 
-`source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline`, `webide`
-and `merge_request_event`; pipelines of any other source are not simulated (exit 3). Exactly
-one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
+`source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline` and
+`merge_request_event`; pipelines of any other source are not simulated (exit 3). `webide` is refused
+because GitLab builds a Web IDE pipeline from its own terminal configuration, not from
+`.gitlab-ci.yml`: `if: $CI_PIPELINE_SOURCE == "webide"` never matches in a pipeline of this file.
+Exactly one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
-`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads
-`draft` from the title, so the two must agree when both are given. `ref_protected`
-says whether the ref is protected. [`simulate`](#simulate) reads all of it; in the other
-commands only the variables below reach a result, through include locations, `include:rules`
-and `expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
+`event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads `draft`
+from the title, so the two must agree when both are given. `ref_protected` says whether the ref is
+protected. [`simulate`](#simulate) reads all of it; in the other commands only the variables below
+reach a result, through include locations, `include:rules` and `expand_vars`. `--mode lint` ignores
+`pipeline`, as CI Lint has none.
 
 With a `pipeline` the tool derives these variables, and only these:
 
