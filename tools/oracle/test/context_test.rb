@@ -8,6 +8,9 @@ require 'open3'
 require 'tmpdir'
 require_relative '../lib/context'
 
+# Which json ran: Ruby's default gem, or (oracle-recheck.yml, with -I) the one GitLab locks.
+puts "json #{JSON::VERSION}"
+
 class ContextTest < Minitest::Test
   PUSH = { 'source' => 'push', 'branch' => 'feature' }.freeze
   MR = { 'source' => 'merge_request_event', 'merge_request' => { 'iid' => 1, 'source_branch' => 'a', 'target_branch' => 'b' } }.freeze
