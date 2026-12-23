@@ -1,9 +1,11 @@
 package inputs
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -46,5 +48,35 @@ func TestNewWithoutParams(t *testing.T) {
 		if in, err := New(hash(sym("n"), hash(sym("rules"), rules)), nil, false); err == nil {
 			t.Errorf("%s: want *Unsure, got errors %+v", name, in.Errors())
 		}
+	}
+}
+
+// TestOjLoad holds what Gitlab::Json.parse answers for these texts (the pinned
+// Oj, on both Rubies): the shapes of inputs/binary-value-json-*, and those that
+// stay undecided.
+func TestOjLoad(t *testing.T) {
+	m := tree.Meta{Deriv: prov.Inject(prov.StageLoaded, prov.InjectDetail{Reason: "test"})}
+	for text, want := range map[string]string{
+		"\f[1]": "[1]", "[1]\f": "[1]", "[1]\x00": "[1]", "[1]\n\x00x": "[1]", "1\x00": "1", "\"a\"\x00": `"a"`, "true\x00": "true",
+		"": "not JSON", "\f": "not JSON", "\x00[1]": "not JSON", "\v[1]": "not JSON", "[1]\v": "not JSON", "[1]x": "not JSON", "[1][2]": "not JSON",
+		"[1]]": "not JSON", "[1]//x": "not JSON", "1 2": "not JSON", "truex": "not JSON", "é": "not JSON", ".5": "not JSON",
+		"01": "unsure", "1.": "unsure", "+1": "unsure", "1x": "unsure", "//x\n[1]": "unsure", "[01]": "unsure", "NaN": "unsure", "[\f1]": "unsure",
+	} {
+		v, err := ojLoad(text, m)
+		var got string
+		switch {
+		case errors.Is(err, errNotJSON):
+			got = "not JSON"
+		case err != nil:
+			got = "unsure"
+		default:
+			got, _ = inspect.Value(v, false)
+		}
+		if got != want {
+			t.Errorf("%q: %s, want %s", text, got, want)
+		}
+	}
+	if _, err := coerceJSON(tree.NewBytes([]byte("[\"\xff\"]"), m)); !errors.Is(err, errUnsure) {
+		t.Errorf("JSON that is not valid UTF-8: %v, want undecided", err)
 	}
 }

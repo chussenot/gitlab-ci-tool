@@ -814,7 +814,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
   the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
-  interpolation function or inserted in a larger string, a `!reference`, a decimal of more
+  interpolation function or inserted in a larger string, a string that GitLab's JSON parser
+  accepts although it is not JSON, such as `01` or one that starts with a comment, a `!!binary`
+  string of JSON that is not valid UTF-8, a `!reference`, a decimal of more
   than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a

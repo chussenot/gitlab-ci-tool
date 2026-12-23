@@ -545,8 +545,8 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 			return v, nil
 		}
 		// Else parsed JSON holds text Strings. Any other inspect that is not
-		// JSON (NaN, Infinity) stays not checked below.
-		if isJSON(v) {
+		// JSON stays not checked below.
+		if ojReads(v) {
 			v = asText(v)
 		}
 	}
@@ -784,9 +784,9 @@ func asText(n *tree.Node) *tree.Node {
 var refusedEscape = regexp.MustCompile(`^"(?:[^\\]|\\[^#avex])*\\[#avex]`)
 
 // ojRefuses reports an item that makes Oj reject the inspect of the Array
-// holding it: nil, or a String inspected with a refusedEscape.
+// holding it: nil, a Symbol, or a String inspected with a refusedEscape.
 func ojRefuses(n *tree.Node) bool {
-	if n.Kind() == tree.KindNull {
+	if n.Kind() == tree.KindNull || n.Kind() == tree.KindSym {
 		return true
 	}
 	if !isStr(n) {
@@ -796,10 +796,16 @@ func ojRefuses(n *tree.Node) bool {
 	return ok && refusedEscape.MatchString(s)
 }
 
-// isJSON reports whether n's inspect is a JSON text.
-func isJSON(n *tree.Node) bool {
-	s, ok := inspect.ToS(n, false)
-	return ok && json.Valid([]byte(s))
+// ojReads reports whether Oj reads the inspect of the Array n: each item's is a
+// JSON text, or NaN, Infinity or -Infinity, which Oj reads too.
+func ojReads(n *tree.Node) bool {
+	return !holds(n, func(it *tree.Node) bool {
+		if f, ok := it.Float(); isKind(it, tree.KindSeq) || ok && (math.IsNaN(f) || math.IsInf(f, 0)) {
+			return false
+		}
+		s, ok := inspect.Value(it, false)
+		return !ok || !json.Valid([]byte(s))
+	})
 }
 
 // isStr is is_a?(String).
