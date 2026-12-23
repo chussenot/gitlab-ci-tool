@@ -42,7 +42,7 @@ The `variables` of the matching workflow rule SHALL be merged over the root `var
 - **THEN** the job is created and the record names the workflow rule as the source of `KIND` (fixture `workflow-rules/variables-to-job`)
 
 ### Requirement: An undecided or failing workflow decision stops there
-An undecided workflow decision SHALL make the pipeline `undecided` and no job SHALL be evaluated. A clause that raises GitLab's `ParseError` SHALL filter the pipeline with the same message as no match, as GitLab swallows the error; the record and an extended diagnostic SHALL give the error.
+An undecided workflow decision SHALL make the pipeline `undecided` and no job SHALL be evaluated. A clause that raises GitLab's `ParseError` SHALL filter the pipeline with the same message as no match, as GitLab swallows the error: the record SHALL be `excluded` with no matched rule, and its last clause SHALL be `undecided` with the error as its reason; an extended diagnostic SHALL give the error.
 
 #### Scenario: Undecided workflow
 - **WHEN** the first workflow rule reads `$CI_OPEN_MERGE_REQUESTS` and the context does not give it
