@@ -27,6 +27,11 @@ module OracleRunner
     def self.===(error) = error.is_a?(ArgumentError) && error.message.end_with?('contains null byte')
   end
 
+  # The ArgumentError of a String operation on bytes invalid in the String's encoding, and no other ArgumentError.
+  INVALID_BYTES = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message.start_with?('invalid byte sequence in ')
+  end
+
   # What calling the method name on an object without one raises, and no other NoMethodError.
   def self.without(name)
     Module.new { define_singleton_method(:===) { |error| error.is_a?(NoMethodError) && error.name == name } }
@@ -55,8 +60,9 @@ module OracleRunner
   # not a String; and a `trigger:include` item whose `job` is not nil, false, a String or a
   # Symbol, on which the logical checks call `to_sym`; an include location that holds a null
   # byte, on the check of its extension; and the `options` of an input that has no `size` (a
-  # Float, a boolean, a !reference); and a null rule of `include:rules`. A gap of the recorder
-  # raises the classes of the last six just as well: each is accepted only from the files where GitLab raises it.
+  # Float, a boolean, a !reference); a null rule of `include:rules`; and a remote file whose
+  # bytes are invalid in the charset of its response, on its split into documents. A gap of the recorder
+  # raises the classes of the last seven just as well: each is accepted only from the files where GitLab raises it.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
     OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
     raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
@@ -64,7 +70,8 @@ module OracleRunner
     raised_in(%w[lib/gitlab/ci/yaml_processor.rb], NoMethodError),
     raised_in(%w[lib/gitlab/ci/config/external/file/base.rb], NULL_BYTE),
     raised_in(%w[lib/gitlab/ci/config/entry/base_input.rb], without(:size)),
-    raised_in(%w[lib/gitlab/ci/build/rules/rule.rb], without(:each))].freeze
+    raised_in(%w[lib/gitlab/ci/build/rules/rule.rb], without(:each)),
+    raised_in(%w[lib/gitlab/config/loader/multi_doc_yaml.rb], INVALID_BYTES)].freeze
   # The one error accepted from the steps after Config::Process, which nothing rescues: no pipeline
   # is created, and none says why. An environment name that holds a null byte, bound into the query
   # for the scoped variables.
