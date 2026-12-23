@@ -1,0 +1,10 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+undecided
+  j: no rules, only or except
+--- stderr ---
+binary-script.yml:2:11: warning TOOL001: the `script` of the job j holds a string that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it creates the job: the pipeline is not simulated

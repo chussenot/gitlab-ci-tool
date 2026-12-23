@@ -34,6 +34,17 @@ The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `f
 - **WHEN** rules drop every job except one in `.pre`
 - **THEN** the outcome is `filtered_by_rules` with `The resulting pipeline would have been empty. Review the rules configuration.` (fixture `simulate/only-pre-post`)
 
+### Requirement: A pipeline GitLab can crash on is not simulated
+When GitLab can raise an error it does not rescue while it creates a job the rules keep, because the job holds a `!!binary` string that is not valid UTF-8 where GitLab writes the job's definition, `simulate` SHALL report it as not checked, naming the job, the keyword and the cause, SHALL NOT list the job as created, and SHALL exit 2. An error of the jobs that GitLab reports before that crash SHALL still be reported. A job the rules leave out SHALL change nothing.
+
+#### Scenario: Script that is not valid UTF-8
+- **WHEN** the pipeline has the job `j: {script: !!binary "//5B"}`
+- **THEN** the outcome is `undecided`, `TOOL001` names `j` and its `script`, and `simulate` exits 2 (golden `simulate-binary-script`)
+
+#### Scenario: The job is left out
+- **WHEN** the rules of that job have `when: never` and another job is created
+- **THEN** the outcome is `created` and `simulate` exits 0 (golden `simulate-binary-left-out`)
+
 ### Requirement: Exit codes say whether the question was answered
 `simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
 

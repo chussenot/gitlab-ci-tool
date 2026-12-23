@@ -1,0 +1,4 @@
+variables:
+  A: !!binary "//5B"
+j:
+  script: echo

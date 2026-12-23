@@ -355,7 +355,7 @@ no JSON: the message is on standard error and the exit code is 3.
 | `stages` | The stages that hold a created job, in order |
 | `jobs` | Every job after `parallel`, by stage, then in the order of the configuration; `null` when the configuration is invalid or not fully checked |
 
-A job's `created` is `true`, `false`, or `null` when undecided. With the outcomes
+A job's `created` is `true`, `false`, or `null` when undecided or when GitLab can crash while it creates the job. With the outcomes
 `config_error` and `filtered_by_rules` it says what the rules decide, though GitLab creates no
 pipeline. `decision` is `null` when the job was not evaluated: `workflow:rules` leaves the
 pipeline out, or is undecided. A created job also has `when` and `allow_failure`, and, when

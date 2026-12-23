@@ -1,0 +1,6 @@
+j:
+  script: !!binary "//5B"
+  rules:
+    - when: never
+k:
+  script: echo
