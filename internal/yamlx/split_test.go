@@ -83,7 +83,7 @@ func TestSplitGolden(t *testing.T) {
 			if limit == 0 {
 				limit = defaultMaxYAMLSize
 			}
-			pieces, err := Split(data, limit)
+			pieces, err := Split(data, limit, false)
 			if c.SplitError != "" {
 				if !errors.Is(err, ErrInvalidUTF8) {
 					t.Fatalf("Split error = %v, GitLab raised %s", err, c.SplitError)
@@ -148,7 +148,7 @@ func TestLoadGolden(t *testing.T) {
 				}
 				return fakeDoc{f}, nil
 			}
-			res, err := Load(data, limit, parse)
+			res, err := Load(data, limit, false, parse)
 			if c.Result.Uncaught != "" {
 				t.Fatalf("GitLab raised %s", c.Result.Uncaught)
 			}
@@ -182,7 +182,7 @@ func TestLoadRawSizeIsCheckedBeforeParsing(t *testing.T) {
 		calls++
 		return fakeDoc{facts{Hash: true}}, nil
 	}
-	_, err := Load([]byte("a: 1\n---\nb: 1234567890\n"), 12, parse)
+	_, err := Load([]byte("a: 1\n---\nb: 1234567890\n"), 12, false, parse)
 	var fe *FormatError
 	if !errors.As(err, &fe) || fe.Code != diag.YAMLRawSize || fe.Message != "The provided YAML is too big" {
 		t.Fatalf("err = %#v", err)
@@ -194,11 +194,11 @@ func TestLoadRawSizeIsCheckedBeforeParsing(t *testing.T) {
 
 func TestLoadUnrescuedErrorPassesThrough(t *testing.T) {
 	boom := errors.New("NoMethodError")
-	_, err := Load([]byte("a: 1\n"), defaultMaxYAMLSize, func(*Piece) (fakeDoc, error) { return fakeDoc{}, boom })
+	_, err := Load([]byte("a: 1\n"), defaultMaxYAMLSize, false, func(*Piece) (fakeDoc, error) { return fakeDoc{}, boom })
 	if err != boom { //nolint:errorlint // identity is the point
 		t.Fatalf("err = %v", err)
 	}
-	if _, err := Load([]byte("a: caf\xE9\n"), defaultMaxYAMLSize, func(*Piece) (fakeDoc, error) { return fakeDoc{}, nil }); !errors.Is(err, ErrInvalidUTF8) {
+	if _, err := Load([]byte("a: caf\xE9\n"), defaultMaxYAMLSize, false, func(*Piece) (fakeDoc, error) { return fakeDoc{}, nil }); !errors.Is(err, ErrInvalidUTF8) {
 		t.Fatalf("invalid UTF-8: err = %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func TestMarkPositions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			data := []byte(tt.in)
-			pieces, err := Split(data, defaultMaxYAMLSize)
+			pieces, err := Split(data, defaultMaxYAMLSize, false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -246,7 +246,7 @@ func TestMarkPositions(t *testing.T) {
 }
 
 func TestPieceSource(t *testing.T) {
-	pieces, err := Split([]byte("a: 1\n---\n\n   b: 2\n"), defaultMaxYAMLSize)
+	pieces, err := Split([]byte("a: 1\n---\n\n   b: 2\n"), defaultMaxYAMLSize, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +371,7 @@ func FuzzSplit(f *testing.F) {
 	}
 	f.Add([]byte("%YAML 1.1\n---\n"), int64(5))
 	f.Fuzz(func(t *testing.T, data []byte, limit int64) {
-		pieces, err := Split(data, limit)
+		pieces, err := Split(data, limit, false)
 		if !utf8.Valid(data) {
 			if !errors.Is(err, ErrInvalidUTF8) {
 				t.Fatalf("invalid UTF-8 accepted: %v", err)

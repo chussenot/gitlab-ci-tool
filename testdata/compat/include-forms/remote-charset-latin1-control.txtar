@@ -1,0 +1,92 @@
+A byte of 0x80 to 0x9F in a remote file served as iso-8859-1 is a control character, which YAML refuses.
+area: include-forms
+features: [include.remote]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - remote: https://example.com/ci/build.yml
+job:
+  script: echo
+-- external.yaml --
+remote:
+  https://example.com/ci/build.yml:
+    content_type: text/plain; charset=iso-8859-1
+    body: !!binary YnVpbGQ6CiAgc2NyaXB0OiBhk2IK
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci/build.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "digest": "sha256:6b7ad0d05855accade4c47235e6229a370ce55f1add97acd32ab0be0cce09c3e",
+      "size": 21,
+      "charset": "iso-8859-1",
+      "assumptions": [],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/6b7ad0d05855accade4c47235e6229a370ce55f1add97acd32ab0be0cce09c3e --
+build:
+  script: a“b
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T20:33:56Z"
+  },
+  "valid": false,
+  "errors": [
+    "`https://example.com/ci/build.yml`: (<unknown>): control characters are not allowed at line 1 column 1"
+  ],
+  "warnings": [],
+  "yaml_error": {
+    "line": 1,
+    "column": 1,
+    "problem": "control characters are not allowed",
+    "context": null
+  },
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

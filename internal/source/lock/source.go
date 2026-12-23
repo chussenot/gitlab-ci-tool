@@ -169,6 +169,8 @@ type Resolution struct {
 	Resolved map[string]string
 	// Content is the found content.
 	Content []byte
+	// Charset is the Charset of the entry of a found remote file.
+	Charset *string
 }
 
 // Resolver resolves requests over the network. An error is a failure that
@@ -223,7 +225,7 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 		if old.Outcome != Found {
 			return s.record(old, nil), nil, nil
 		}
-		if b, err := readObject(s.Dir, old); err == nil {
+		if b, err := readObject(s.Dir, old); err == nil && !old.CharsetUnknown(b) {
 			return s.record(old, b), b, nil
 		}
 	}
@@ -251,6 +253,7 @@ func (s *Session) Get(ctx context.Context, req Request) (*Entry, []byte, error) 
 		Assumptions: assumptionsOf(req.Type), ResolvedAt: now().UTC().Format(time.RFC3339)}
 	if res.Outcome == Found {
 		e.Resolved, e.Digest, e.Size = res.Resolved, Digest(res.Content), int64(len(res.Content))
+		e.Charset = res.Charset
 		if err := resolvedOK(e); err != nil { // never write what Parse refuses
 			err = &Error{Key: key, Err: ErrFetch, Detail: "the server's answer is malformed, nothing was locked", Cause: err}
 			s.errs[key] = err

@@ -130,7 +130,7 @@ func checkCompatYAML(t *testing.T, src, rec, ruby string) {
 // document ({} when there is none), as Ci::Config::Yaml::Loader does for a
 // file without a header.
 func compatLoad(data []byte, prof gitlabversion.Profile) (*tree.Node, []diag.Diagnostic) {
-	loaded, err := Load(data, prof.MaxYAMLSizeBytes, ParsePiece(NewLocator(1, data), Options{Doc: 1, Profile: prof}))
+	loaded, err := Load(data, prof.MaxYAMLSizeBytes, false, ParsePiece(NewLocator(1, data), Options{Doc: 1, Profile: prof}))
 	var fe *FormatError
 	var ce *ConstructError
 	switch {

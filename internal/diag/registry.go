@@ -139,6 +139,8 @@ const (
 	INCNullByte Code = "INC029"
 	// INCNullRule: GitLab crashes on a null rule of `include:rules`.
 	INCNullRule Code = "INC030"
+	// INCRemoteCharset: GitLab crashes on the bytes of a remote file.
+	INCRemoteCharset Code = "INC031"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -400,7 +402,7 @@ var registry = []Info{
 	{
 		Code: YAMLInvalidUTF8, Name: "YAMLInvalidUTF8", Severity: SeverityError, Stage: prov.StageLoaded,
 		Title:       "Content is not valid UTF-8",
-		Description: "A file is not valid UTF-8, which the tool does not check; the message names the file and the byte offset of the first invalid sequence. The analysis is incomplete and there is no GitLab message. GitLab converts a file of a repository to UTF-8 before it parses it, from an encoding it guesses with the ICU library, which the tool does not reproduce. What it does with a remote file depends on the `charset` of the response, which the lockfile does not hold. Save the file as UTF-8.",
+		Description: "A file is not valid UTF-8, which the tool does not check; the message names the file and the byte offset of the first invalid sequence. The analysis is incomplete and there is no GitLab message. GitLab converts a file of a repository to UTF-8 before it parses it, from an encoding it guesses with the ICU library, which the tool does not reproduce. A remote file is read with the `charset` of its response instead, and never gives this code. Save the file as UTF-8.",
 		Upstream:    "lib/gitlab/encoding_helper.rb:20-41",
 		Incomplete:  true,
 	},
@@ -704,6 +706,13 @@ var registry = []Info{
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/build/rules/rule.rb:17",
 		Crash:       "include.rules",
+	}, {
+		Code: INCRemoteCharset, Name: "INCRemoteCharset", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on the bytes of a remote file",
+		Description: "This is a crash of GitLab, not a validation. The server sent a `remote:` file with a `charset` its bytes are not valid in (`utf-8` for a file that is not UTF-8, `us-ascii` for one that is not all ASCII), and splitting it into documents raises an `ArgumentError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`). Save the file as UTF-8, or correct the server's `Content-Type`.",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/config/loader/multi_doc_yaml.rb:44",
+		Crash:       "include.remote",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.

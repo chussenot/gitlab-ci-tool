@@ -52,6 +52,8 @@ type Options struct {
 	// Filename is the file name GitLab passes to Psych (the CI loader passes
 	// none, so syntax errors read "(<unknown>): ..."); "" for none.
 	Filename string
+	// Binary reports a text Ruby labels ASCII-8BIT (source.Document.Binary).
+	Binary bool
 }
 
 // Document is a constructed piece: what Yaml.new holds in @config.
@@ -88,7 +90,7 @@ func Construct(piece []byte, opts Options) (*Document, []diag.Diagnostic) {
 	}
 	root, perr := parseFirstDocument(l.body)
 	if perr != nil {
-		return nil, []diag.Diagnostic{syntaxDiag(piece, perr, l, opts.Filename)}
+		return nil, []diag.Diagnostic{syntaxDiag(piece, perr, l, opts)}
 	}
 	c := newConstructor(l, prof.RubyAtLeast("3.4"))
 	v, f := c.run(root)
@@ -238,12 +240,12 @@ func kindPhrase(n *tree.Node) string {
 
 var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
-// newLocator strips the BOM as Yaml.new does (only from valid UTF-8) and
+// newLocator strips the BOM as Yaml.new does (only from valid UTF-8 text) and
 // returns the locator of the text left.
 func newLocator(piece []byte, opts Options) *locator {
 	l := &locator{doc: opts.Doc, body: piece, markPos: opts.MarkPos,
 		baseOffset: opts.Offset, baseLine: max(opts.Line, 1), baseCol: max(opts.Col, 1)}
-	if bytes.HasPrefix(piece, utf8BOM) && utf8.Valid(piece) {
+	if !opts.Binary && bytes.HasPrefix(piece, utf8BOM) && utf8.Valid(piece) {
 		l.body = piece[3:]
 		l.bomLen = 3
 		if opts.Offset != 0 {
@@ -269,7 +271,8 @@ func (l *locator) posOfPiece(off int) prov.Pos {
 // syntaxDiag is Yaml.new's rescue of Psych::SyntaxError: "Invalid
 // configuration format" when the text looks like HTML, Psych's message
 // otherwise.
-func syntaxDiag(piece []byte, e *libyaml.Error, l *locator, file string) diag.Diagnostic {
+func syntaxDiag(piece []byte, e *libyaml.Error, l *locator, opts Options) diag.Diagnostic {
+	file := opts.Filename
 	var m libyaml.Mark
 	switch e.Kind {
 	case libyaml.ReaderError:
@@ -290,7 +293,7 @@ func syntaxDiag(piece []byte, e *libyaml.Error, l *locator, file string) diag.Di
 		x.Certain = false
 		return x
 	}
-	html, err := looksLikeHTML(piece)
+	html, err := looksLikeHTML(piece, opts.Binary)
 	if err != nil {
 		// String#downcase raises ArgumentError inside the rescue clause, so
 		// no rescue of Yaml.new catches it.
@@ -311,16 +314,20 @@ func syntaxDiag(piece []byte, e *libyaml.Error, l *locator, file string) diag.Di
 
 // looksLikeHTML is Yaml#html_content?: the first 512 characters, lower
 // case, contain "<!doctype html" or "<html". It fails as String#downcase
-// does when those characters are not valid UTF-8.
-func looksLikeHTML(piece []byte) (bool, error) {
+// does when those characters are not valid UTF-8. A character of binary text
+// is a byte.
+func looksLikeHTML(piece []byte, binary bool) (bool, error) {
 	n, i := 0, 0
+	if binary {
+		n, i = 512, min(512, len(piece))
+	}
 	for i < len(piece) && n < 512 {
 		_, size := utf8.DecodeRune(piece[i:])
 		i += size
 		n++
 	}
 	prefix := piece[:i]
-	if !utf8.Valid(prefix) {
+	if !binary && !utf8.Valid(prefix) {
 		return false, fmt.Errorf("input string invalid")
 	}
 	// Only ASCII letters matter: no other character lower-cases to one of

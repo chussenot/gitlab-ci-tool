@@ -25,8 +25,8 @@ type world struct {
 }
 
 type response struct {
-	status int
-	body   string
+	status            int
+	body, contentType string
 }
 
 type fakeProject struct {
@@ -86,7 +86,16 @@ func parseWorld(text string) (*world, error) {
 				}
 				if b, ok := field(spec, "body"); ok {
 					if r.body, ok = b.Str(); !ok {
+						raw, isBytes := b.Bytes() // !!binary: a body that is not UTF-8
+						r.body, ok = string(raw), isBytes
+					}
+					if !ok {
 						return fmt.Errorf("remote: %s: body must be a string", url)
+					}
+				}
+				if c, ok := field(spec, "content_type"); ok {
+					if r.contentType, ok = c.Str(); !ok {
+						return fmt.Errorf("remote: %s: content_type must be a string", url)
 					}
 				}
 				w.remote[url] = r
@@ -206,7 +215,8 @@ func (w *world) Resolve(_ context.Context, req lock.Request) (*lock.Resolution, 
 			if r.body == "" {
 				return &lock.Resolution{Outcome: lock.EmptyResponse, Failure: &lock.Failure{}}, nil
 			}
-			return &lock.Resolution{Outcome: lock.Found, Content: []byte(r.body), Resolved: map[string]string{"url": req.URL}}, nil
+			return &lock.Resolution{Outcome: lock.Found, Content: []byte(r.body), Resolved: map[string]string{"url": req.URL},
+				Charset: lock.CharsetOf(r.contentType, []byte(r.body))}, nil
 		case r.status >= 400 && r.status < 500:
 			return &lock.Resolution{Outcome: lock.HTTPStatus, Failure: &lock.Failure{Status: r.status}}, nil
 		}

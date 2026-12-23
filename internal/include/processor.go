@@ -491,6 +491,10 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	if !ok {
 		return 0, false
 	}
+	size := len(fetched.Bytes)
+	if fetched.Raw != nil {
+		size = len(fetched.Raw)
+	}
 	al, argsLoader := p.opts.Loader.(ArgsLoader)
 	if f.loc.get("inputs") != nil && !argsLoader {
 		f.status = EdgeUnsupported
@@ -615,7 +619,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		}
 		f.result = node
 		f.status = EdgeLoaded
-		return len(fetched.Bytes), true
+		return size, true
 	}
 	res := p.expand(node, child)
 	if p.aborted {
@@ -623,7 +627,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	}
 	f.result = res
 	f.status = EdgeLoaded
-	return len(fetched.Bytes), true
+	return size, true
 }
 
 // args is what a file is loaded with: the include's inputs, its

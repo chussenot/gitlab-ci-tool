@@ -35,8 +35,14 @@ type Fetched struct {
 	// Project, Ref and SHA identify the repository state read from; empty
 	// for a working tree.
 	Project, Ref, SHA string
-	// Bytes is the content, exactly as read.
+	// Bytes is the content, exactly as read, but for Raw.
 	Bytes []byte
+	// Raw is the content as read when Bytes is its conversion to UTF-8 (a
+	// remote file served as ISO-8859-1), nil otherwise.
+	Raw []byte
+	// Binary reports a content Ruby labels ASCII-8BIT (a remote file whose
+	// response names no charset Ruby knows): see Document.Binary.
+	Binary bool
 	// Symlink reports that the location is a symbolic link: Bytes is the
 	// link's target path, which is what GitLab reads from a git tree
 	// (diag.LINTSymlink).

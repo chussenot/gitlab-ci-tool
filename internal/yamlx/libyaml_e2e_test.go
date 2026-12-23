@@ -50,7 +50,7 @@ func TestLibyamlSyntaxErrorsEndToEnd(t *testing.T) {
 			continue
 		}
 		data := goldenInput(t, c.Input, c.InputB64)
-		pieces, err := Split(data, defaultMaxYAMLSize)
+		pieces, err := Split(data, defaultMaxYAMLSize, false)
 		if err != nil {
 			t.Fatal(err)
 		}

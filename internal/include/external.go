@@ -356,7 +356,7 @@ func (p *processor) timeOut(f *file, lvl *level) {
 
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
-// presence check. cache: has no effect offline.
+// presence check, on the text its charset gives. cache: has no effect offline.
 func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	if rubyPresent(f.loc.get("cache")) {
 		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
@@ -416,10 +416,21 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 			return fail(diag.INCRemoteIntegrity, fmt.Sprintf("Remote file `%s` failed integrity check!", f.shown))
 		}
 	}
+	fetched, crash, why := readCharset(e, b, p.opts.Profile.MaxYAMLSizeBytes)
+	switch {
+	case why != "":
+		f.status = EdgeUnsupported
+		p.unsupported("include.remote", f.loc, f.shown+": "+why)
+		return nil, false
+	case crash != "":
+		p.fileCrash(diag.INCRemoteCharset, f, lvl, "ArgumentError", f.shown+": "+crash)
+		return nil, false
+	}
 	if source.Blank(b) {
 		return fail(diag.SRCNotFound, fmt.Sprintf("Included file `%s` is empty or does not exist!", f.shown))
 	}
-	return &source.Fetched{Location: f.shown, Display: f.shown, Bytes: b}, true
+	fetched.Location, fetched.Display = f.shown, f.shown
+	return fetched, true
 }
 
 // partialVersion is InstancePath::SHORTHAND_SEMVER_PATTERN (Ruby's ^ and $
