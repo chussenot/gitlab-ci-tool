@@ -1,0 +1,207 @@
+ASCII-only !!binary items beside a control character Ruby inspects with an escape JSON lacks: the items stay binary.
+area: inputs
+features: [yaml.tags, inputs.types]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    a:
+      type: array
+      default: [!!binary "YQFi", !!binary "YWJj"]
+    b:
+      type: array
+      default: [!!binary "YX9i", !!binary "YWJj"]
+    c:
+      type: array
+      default: ["a\eb", !!binary "YWJj"]
+    d:
+      type: array
+      default: ["a\ab", !!binary "YWJj"]
+    e:
+      type: array
+      default: ["a\vb", !!binary "YWJj"]
+    f:
+      type: array
+      default: [!!binary "YQBi", !!binary "YWJj"]
+---
+job:
+  script:
+  - "é $[[ inputs.a[1] ]]"
+  - $[[ inputs.a[1] ]]
+  - "é $[[ inputs.b[1] ]]"
+  - $[[ inputs.b[1] ]]
+  - "é $[[ inputs.c[1] ]]"
+  - $[[ inputs.c[1] ]]
+  - "é $[[ inputs.d[1] ]]"
+  - $[[ inputs.d[1] ]]
+  - "é $[[ inputs.e[1] ]]"
+  - $[[ inputs.e[1] ]]
+  - "é $[[ inputs.f[1] ]]"
+  - $[[ inputs.f[1] ]]
+  - "é $[[ inputs.a ]]"
+  - "é $[[ inputs.b ]]"
+  - "é $[[ inputs.c ]]"
+  - "é $[[ inputs.d ]]"
+  - "é $[[ inputs.e ]]"
+  - "é $[[ inputs.f ]]"
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T09:51:44Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": [
+        "é abc",
+        "abc",
+        "é abc",
+        "abc",
+        "é abc",
+        "abc",
+        "é abc",
+        "abc",
+        "é abc",
+        "abc",
+        "é abc",
+        "abc",
+        "é [\"a\\x01b\", \"abc\"]",
+        "é [\"a\\x7Fb\", \"abc\"]",
+        "é [\"a\\eb\", \"abc\"]",
+        "é [\"a\\ab\", \"abc\"]",
+        "é [\"a\\vb\", \"abc\"]",
+        "é [\"a\\x00b\", \"abc\"]"
+      ]
+    }
+  },
+  "merged_yaml": "---\njob:\n  script:\n  - é abc\n  - abc\n  - é abc\n  - abc\n  - é abc\n  - abc\n  - é abc\n  - abc\n  - é abc\n  - abc\n  - é abc\n  - abc\n  - é [\"a\\x01b\", \"abc\"]\n  - é [\"a\\x7Fb\", \"abc\"]\n  - é [\"a\\eb\", \"abc\"]\n  - é [\"a\\ab\", \"abc\"]\n  - é [\"a\\vb\", \"abc\"]\n  - é [\"a\\x00b\", \"abc\"]\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é [\"a\\x01b\", \"abc\"]",
+          "é [\"a\\x7Fb\", \"abc\"]",
+          "é [\"a\\eb\", \"abc\"]",
+          "é [\"a\\ab\", \"abc\"]",
+          "é [\"a\\vb\", \"abc\"]",
+          "é [\"a\\x00b\", \"abc\"]"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é abc",
+          "abc",
+          "é [\"a\\x01b\", \"abc\"]",
+          "é [\"a\\x7Fb\", \"abc\"]",
+          "é [\"a\\eb\", \"abc\"]",
+          "é [\"a\\ab\", \"abc\"]",
+          "é [\"a\\vb\", \"abc\"]",
+          "é [\"a\\x00b\", \"abc\"]"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}
