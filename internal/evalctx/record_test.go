@@ -123,7 +123,6 @@ func TestRecordValues(t *testing.T) {
 		"not the environment":   {map[string]string{"CI_JOB_ID": ""}, Recording{}},
 		"has an environment":    {map[string]string{"CI_ENVIRONMENT_NAME": "prod"}, Recording{}},
 		"not simulated":         {map[string]string{"CI_PIPELINE_SOURCE": "parent_pipeline"}, Recording{}},
-		"exactly one of":        {map[string]string{"CI_COMMIT_BRANCH": ""}, Recording{}},
 		"holds the value of":    {map[string]string{"CI_COMMIT_BRANCH": "b-glcbt-123456"}, Recording{}},
 		"a credential":          {nil, Recording{Values: []string{"CI_JOB_TOKEN"}}},
 		"a variable of the job": {nil, Recording{Values: []string{"CI_JOB_NAME"}}},
@@ -162,7 +161,7 @@ func TestRecordSharedContexts(t *testing.T) {
 	recorded := 0
 	for _, r := range rows {
 		c, err := Parse(r.Context)
-		if err != nil || c.Pipeline == nil {
+		if err != nil || c.Pipeline == nil || c.Pipeline.Source == "" || !c.Pipeline.RefKnown() {
 			continue
 		}
 		recorded++
@@ -176,7 +175,16 @@ func TestRecordSharedContexts(t *testing.T) {
 				env[p.Name] = v
 			}
 		}
-		_, got, _ := record(t, env, Recording{ChangedPaths: c.ChangedPaths})
+		switch c.Pipeline.Source { // what else shows the source
+		case "schedule":
+			env["CI_PIPELINE_SCHEDULE_DESCRIPTION"] = "nightly"
+		case "trigger":
+			env["CI_PIPELINE_TRIGGERED"] = "true"
+		}
+		_, got, notes := record(t, env, Recording{ChangedPaths: c.ChangedPaths})
+		if strings.Contains(notes, "do not agree") {
+			t.Errorf("%s: %s", r.Name, notes)
+		}
 		for _, p := range Table {
 			v, set := env[p.Name]
 			g, state := got.Variable(p.Name).Get()

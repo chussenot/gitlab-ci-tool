@@ -72,9 +72,9 @@ var sourcesOfTriggerAPI = []string{"trigger", "pipeline"}
 
 // maybeGenerated reports whether name is one the trigger API adds, in a
 // pipeline it can have created: source trigger, or pipeline (a job token; the
-// other pipelines of that source come from a trigger job).
+// other pipelines of that source come from a trigger job), or one not known.
 func (c Context) maybeGenerated(name string) bool {
-	return c.Pipeline != nil && slices.Contains(sourcesOfTriggerAPI, c.Pipeline.Source) && slices.Contains(generated, name)
+	return c.Pipeline != nil && (c.Pipeline.Source == "" || slices.Contains(sourcesOfTriggerAPI, c.Pipeline.Source)) && slices.Contains(generated, name)
 }
 
 // MaskedNotKnown reports whether the project may have a variable of which the

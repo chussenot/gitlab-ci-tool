@@ -391,7 +391,7 @@ is undecided, unless this table or the sections below say what leaving it out me
 | `pipeline.merge_request.event_type`, `title`, `draft`, `labels` | The matching `CI_MERGE_REQUEST_*` variable is not known |
 | `changed_paths`, `diffs`, `existing_files` | [Below](#changed_paths-diffs-and-existing_files) |
 | `inputs` | No pipeline input is given, unless [`not_known`](#not_known) says otherwise |
-| `not_known` | The file has every input, every environment-scoped variable and every variable of yours named like one of a job |
+| `not_known` | The file has the pipeline's source and ref, every input, every environment-scoped variable and every variable of yours named like one of a job |
 | `variables` | Only the derived variables are known ([below](#pipeline)) |
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
@@ -409,14 +409,17 @@ lists it as not followed, and the exit code is 2.
 
 `not_known` lists facts the file does not have. [`record-context`](#record-context) always writes it, as no job
 sees them: `"not_known": ["inputs", "environment_scoped_variables", "variables_named_like_job_variables"]`.
-Remove a name once you have added the facts, or when there are none: answers are then certain again. Any
-other name is a usage error.
+It adds `pipeline_source` or `pipeline_ref` when the job's variables
+[disagree](#when-the-variables-of-a-job-disagree). Remove a name once you have added the facts, or when there are none:
+answers are then certain again. Any other name is a usage error.
 
 | Name | What is undecided |
 |---|---|
 | `inputs` | In `pipeline` mode, a configuration whose entry file declares an input in `spec:inputs`: it is not loaded. One that declares none is read as usual. The field `inputs` beside this name is a usage error |
 | `environment_scoped_variables` | In a job with an `environment`, a rule that reads a variable, and a variable that refers to another. A scoped variable wins over the project's other variables, the configuration's and the predefined ones, so this counts for every name (`CI_COMMIT_BRANCH` too) but one that an entry of origin `pipeline` or `schedule`, or a release, gives. Jobs without an environment, `workflow:rules` and includes never see a scoped variable. Entries with an `environment_scope` may stand beside this name |
 | `variables_named_like_job_variables` | What reads a name that GitLab or the runner sets for a job ([below](#names-of-a-job)): the project may have a variable of that name, which wins over GitLab's value in rules. An entry of that name settles it when its origin is `pipeline` or `schedule`, or `project` without an `environment_scope`. `workflow:rules` read no name in `CI_JOB`, so they stay decided. A variable that only refers to such a name, as `$CI_PROJECT_DIR/.cache` does, leaves nothing undecided: the pipeline that was recorded had no circular reference through it. After a change to the configuration that is an assumption |
+| `pipeline_source` | What reads `pipeline.source`, which the file then leaves out: every value of `only:refs` and `except:refs` but `tags` and `branches`, `CI_PIPELINE_SOURCE`, and the variables GitLab sets for one source only. The field beside this name is a usage error |
+| `pipeline_ref` | What reads `pipeline.branch`, `pipeline.tag` or `pipeline.merge_request`, which the file then leaves out: `only:refs` and `except:refs`, but for a source that matches and in a merge request pipeline, and the variables derived from the ref. One of the three fields beside this name is a usage error |
 
 #### Names of a job
 
@@ -436,7 +439,8 @@ the value of their own job when the project has no such variable; and these, whi
 `merge_request_event`; pipelines of any other source are not simulated (exit 3). `webide` is refused
 because GitLab builds a Web IDE pipeline from its own terminal configuration, not from
 `.gitlab-ci.yml`: `if: $CI_PIPELINE_SOURCE == "webide"` never matches in a pipeline of this file.
-Exactly one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
+Exactly one of `branch`, `tag` and `merge_request` is given (but see `pipeline_ref` in
+[`not_known`](#not_known)), `merge_request` exactly with
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
 `event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads `draft`
 from the title, so the two must agree when both are given. `ref_protected` says whether the ref is
@@ -575,7 +579,7 @@ It uses no network and no token. The job to add, and what to check before sharin
 
 | Flag | Meaning |
 |---|---|
-| `-C DIR` | The job's clone, which `git` reads the changed paths, the commit and the tag from (default the current directory) |
+| `-C DIR` | The job's clone, which `git` reads the changed paths, the commit, the tag and the commit checked out from (default the current directory) |
 | `--value NAME` | Record the value of a variable that is otherwise recorded by name (repeatable). For a text people write, it says that the text holds no `$NAME` |
 | `--masked-value NAME` | The same, marked `masked`: no command prints the value, but the file holds it (repeatable). The value must be one GitLab masks |
 
@@ -585,7 +589,7 @@ It uses no network and no token. The job to add, and what to check before sharin
 | `CI_JOB_NAME`, `CI_RUNNER_ID` and the other [names of a job](#names-of-a-job) | `variables_named_like_job_variables` in [`not_known`](#not_known), and no entry: a job cannot tell a variable of the project from its own. `--value` refuses them |
 | `CI_JOB_MANUAL`, `CI_NODE_INDEX`, `CI_PIPELINE_TRIGGERED`, `CI_ENVIRONMENT_*`, `KUBE_URL`, `KUBE_NAMESPACE`, `CI_RELEASE_*` | An entry with only its `key`, when the job has it, for the same reason (not `CI_PIPELINE_TRIGGERED` in a triggered pipeline, where every rule reads `true`). Nothing otherwise: the project has none either. `--value` refuses them |
 | A text people write: `CI_COMMIT_MESSAGE`, `_TITLE`, `_DESCRIPTION`, `_AUTHOR`, `CI_COMMIT_TAG_MESSAGE` | An entry with its value when the commit or the tag in the clone holds no `$` and no `%`; else one with only its `key`, unless a flag names it. The runner replaces a `$NAME` in the text, and rules read it as written |
-| `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_TITLE`, `_DESCRIPTION`, `_MILESTONE`, `_LABELS`, `GITLAB_USER_NAME` | An entry with only its `key`, unless a flag names it: nothing in the job shows whether the text held a `$NAME` |
+| `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`, `CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_TITLE`, `_DESCRIPTION`, `_MILESTONE`, `_LABELS`, `GITLAB_USER_NAME` | An entry with only its `key`, unless a flag names it: nothing in the job shows whether the text held a `$NAME` |
 | `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT` | An entry with only its `key`, when the job has it: rules see only a variable of the project with that name, and a job cannot tell it from GitLab's own. `--value` refuses them |
 | `CI_JOB_TOKEN`, `CI_JOB_JWT`, `CI_JOB_JWT_V1`, `CI_JOB_JWT_V2`, `CI_REGISTRY_PASSWORD`, `CI_REPOSITORY_URL`, `CI_DEPLOY_PASSWORD`, `CI_DEPENDENCY_PROXY_PASSWORD`, `CI_TRIGGER_SHORT_TOKEN`, `CI_RUNNER_SHORT_TOKEN`, `KUBE_TOKEN`, `KUBE_CA_PEM`, `KUBE_CA_PEM_FILE`, `KUBECONFIG` | Nothing, and `--value` refuses them |
 | Any other variable: the project's, the image's | An entry with only its `key`, unless a flag names it |
@@ -601,8 +605,28 @@ that holds the value of a variable recorded by name. Values under 8 characters a
 and `existing_files` are never recorded. Nor are `inputs`, variables with an environment scope, which the job
 does not have, and variables named like those of a job: the file says so in [`not_known`](#not_known), and standard error says how to complete it.
 
-A recorded context can still be wrong, and taken for certain, when a branch, a tag or the config path holds `$NAME`, or
-when the project has a variable named `CI_PIPELINE_IID`:
+### When the variables of a job disagree
+
+GitLab reserves no name: a variable of the instance, the group, the project, the pipeline or the schedule replaces the
+predefined one in the job. So a field is recorded only when the other sources of the same fact, as far as the job has them, say
+the same. When one does not, the field is left out or named in [`not_known`](#not_known), the variables the tool derives
+from it are recorded by `key` when the job has them, and standard error says which variables do not agree.
+
+| Field | Read from | Compared with |
+|---|---|---|
+| `server_fqdn` | `CI_SERVER_FQDN` | `CI_SERVER_URL` |
+| `project.full_path` | `CI_PROJECT_PATH` | `CI_PROJECT_PATH_SLUG`, `CI_PROJECT_URL` |
+| `project.sha` | `CI_COMMIT_SHA` | `CI_COMMIT_SHORT_SHA`, the commit checked out in the clone |
+| `project.default_branch` | `CI_DEFAULT_BRANCH` | `CI_DEFAULT_BRANCH_SLUG`; `CI_COMMIT_DEFAULT_BRANCH_BASE_SHA`, which only another branch has |
+| `project.kubernetes_active`, `pipeline.ref_protected` | `CI_KUBERNETES_ACTIVE`, `CI_COMMIT_REF_PROTECTED` | Only the values GitLab gives them: `true`; `true` or `false` |
+| `pipeline.source` | `CI_PIPELINE_SOURCE` | `CI_MERGE_REQUEST_IID`, `CI_PIPELINE_SCHEDULE_DESCRIPTION` and `CI_PIPELINE_TRIGGERED`, each set for one source only; `CI_UPSTREAM_PIPELINE_ID`, set only for `pipeline`; `CI_COMMIT_BEFORE_SHA`, zeros but for a push or a merge request |
+| `pipeline.branch` | `CI_COMMIT_BRANCH` | `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG`; `CI_COMMIT_TAG` is not set |
+| `pipeline.tag` | `CI_COMMIT_TAG` | `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG`; `CI_COMMIT_BRANCH` is not set |
+| `pipeline.merge_request` | `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `CI_MERGE_REQUEST_REF_PATH` for the first, `CI_COMMIT_REF_NAME` and `CI_COMMIT_REF_SLUG` for the second; nothing for the third |
+| `changed_paths` | The clone, between `CI_COMMIT_BEFORE_SHA` or `CI_MERGE_REQUEST_DIFF_BASE_SHA` and the commit | `CI_MERGE_REQUEST_PIPELINE_BASE_SHA` for the second, unless the pipeline is of a merged result; nothing for the first. Left out too when the source, the ref or the commit is not known |
+
+A recorded context can still be wrong, and taken for certain, when nothing contradicts a variable of the project, or when
+a merge request's target branch or the config path holds `$NAME`:
 [what to do](../how-to/record-a-context-file.md#when-a-recorded-context-can-be-wrong).
 
 The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an

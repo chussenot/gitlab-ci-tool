@@ -185,6 +185,16 @@ func (t *trace) ref(it *tree.Node) (bool, error) {
 	} else if pattern == "" { // "".split('@', 2) has no pattern
 		return false, nil
 	}
+	if p.Source == "" {
+		t.fact("pipeline.source", "", evalctx.Unknown)
+		return false, &UndecidedError{Fact: evalctx.NotKnownSource, At: it}
+	}
+	// The ref of a merge request pipeline is neither a branch nor a tag.
+	refKnown := p.RefKnown() || p.Source == "merge_request_event"
+	if !refKnown && (pattern == "tags" || pattern == "branches") {
+		t.fact("pipeline.branch", "", evalctx.Unknown)
+		return false, &UndecidedError{Fact: evalctx.NotKnownRef, At: it}
+	}
 	if set("pipeline.tag", p.Tag) && pattern == "tags" {
 		return true, nil
 	}
@@ -199,6 +209,9 @@ func (t *trace) ref(it *tree.Node) (bool, error) {
 	}
 	if pattern == source || pattern == plural {
 		return true, nil
+	}
+	if !refKnown {
+		return false, &UndecidedError{Fact: evalctx.NotKnownRef, At: it}
 	}
 	ref := p.Branch + p.Tag
 	if ref == "" { // a merge request pipeline

@@ -47,6 +47,7 @@ func runRecordContext(inv *invocation) (int, error) {
 	if sha := env["CI_COMMIT_SHA"]; sha != "" {
 		opts.Commit, _ = gitrepo.Object(inv.ctx, dir, sha)
 	}
+	opts.Head, _ = gitrepo.Object(inv.ctx, dir, "HEAD")
 	if tag := env["CI_COMMIT_TAG"]; tag != "" {
 		opts.Tag, _ = gitrepo.Object(inv.ctx, dir, "refs/tags/"+tag)
 	}
@@ -79,6 +80,11 @@ func changedPaths(ctx context.Context, dir string, env map[string]string) (paths
 		return paths, ""
 	case env[from] != "" && strings.Trim(env[from], "0") == "": // the push created the branch
 		return evalctx.None[[]string](), ""
+	}
+	// GitLab gives both the diff's base when the pipeline is not of a merged result.
+	const base = "CI_MERGE_REQUEST_PIPELINE_BASE_SHA"
+	if from == "CI_MERGE_REQUEST_DIFF_BASE_SHA" && env["CI_MERGE_REQUEST_TARGET_BRANCH_SHA"] == "" && env[base] != "" && env[base] != env[from] {
+		return paths, from + " and " + base + " do not agree: a variable of the project may have the name of one"
 	}
 	if env[from] == "" || env[to] == "" {
 		return paths, "the job has no " + from + " or no " + to

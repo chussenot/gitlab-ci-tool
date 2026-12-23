@@ -185,10 +185,13 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 			} else {
 				from = sent
 			}
-			data, _, err := evalctx.Record(from, rec)
+			data, notes, err := evalctx.Record(from, rec)
 			if err != nil {
 				t.Errorf("%s: %v", name, err)
 				continue
+			}
+			if strings.Contains(strings.Join(notes, "\n"), "do not agree") {
+				t.Errorf("%s: GitLab's own variables disagree: %v", name, notes)
 			}
 			if strings.Contains(string(data), "glcbt-") {
 				t.Errorf("%s: the job token is recorded", name)
