@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"regexp"
 	"slices"
@@ -212,7 +213,8 @@ func Parse(data []byte) (Context, error) {
 	if err := dec.Decode(&f); err != nil {
 		return Context{}, err
 	}
-	if dec.More() {
+	// Not dec.More(), which is false before a stray } or ].
+	if _, err := dec.Token(); err != io.EOF {
 		return Context{}, errors.New("more than one JSON value")
 	}
 	if err := checkNames(data); err != nil {
