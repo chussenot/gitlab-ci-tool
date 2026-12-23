@@ -22,7 +22,7 @@ framework of `add-entry-validation`, with GitLab's messages byte for byte
 - **THEN** job `a`'s composed value holds `id_tokens` with a `default` derivation pointing at the `default:` value
 
 ### Requirement: release is a hash whose assets links are not validated item by item
-`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries. A `release:` that is not a hash SHALL be a `TOOL` diagnostic: GitLab raises an exception instead of reporting a validation error.
+`release` SHALL accept the keys `tag_name tag_message name description ref released_at milestones assets`, require `tag_name` and `description`, check `released_at` as an ISO 8601 date-time and `ref` as a commit SHA or a valid Git ref, and compose `assets:links` as an array of hashes without validating each link, as GitLab never builds the link entries. A `release:` that is not a hash, and a `released_at` or a `ref` that is not a string (a symbol included, but for a `ref` symbol that is a commit SHA or starts with `refs/heads/` or `refs/remotes/`), SHALL be a `TOOL` diagnostic: GitLab raises an exception instead of reporting a validation error, and no recorded case shows it.
 
 #### Scenario: Links accepted unchecked
 - **WHEN** job `job` has `release: {tag_name: v1, description: d, assets: {links: [{name: n}, {foo: 1}]}}`

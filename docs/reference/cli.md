@@ -404,7 +404,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
-  the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
+  the tool does not reproduce (a non-ASCII `!!binary` string in an array, unless GitLab crashes on it
+  (`YAML011`), or checked by a `regex`, given to an
   interpolation function or inserted in a larger string, a `!reference`, a decimal of more
   than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
@@ -442,17 +443,21 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `include.variables`): see [Context file](#context-file);
 - the `include:rules` clauses `exists:project` and a null `changes:compare_to`, which compares
   with the default branch, or a clause holding a non-ASCII `!!binary` string
-  (`include.rules`);
+  (`include.rules`, or `rules.regexp` for a `regexp`). One such clause is decided in `pipeline`
+  mode: an `exists` path that is a non-ASCII `!!binary` string and names a variable with a
+  non-ASCII value, on which GitLab crashes (`YAML011`);
 - an `include:local` that is a list or a hash holding a `!reference`, which GitLab refuses with
   a message that holds a Ruby object address (`include.local`), and a non-ASCII `!!binary`
-  wildcard, `project`, `file`, `ref`, `remote` or `component`;
+  wildcard, `project`, `file`, `ref` or `component` (as a `remote` URL it is refused, or GitLab
+  crashes on it: `INC027`);
 - a value of a key GitLab validates with a JSON schema (`image:docker`, `image:kubernetes`,
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
   against GitLab's schema, with GitLab's messages (`keyword.schema`);
-- the cases where GitLab raises a Ruby error on a `release`: a value that is not a hash, a
-  `released_at` that is not a string or is in an ISO 8601 form the tool does not parse, a
-  `ref` that is not a string (`keyword.release`);
+- in both modes, a `release` on which GitLab crashes: a value that is not a hash, a
+  `released_at` that is not a string, a `ref` that is not a string (a symbol such as `:main`
+  included), and a `released_at` in an ISO 8601 form the tool does not parse
+  (`keyword.release`);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
   (`keyword.secrets`);
 - `parallel:matrix` value aliases under the feature flag `ci_parallel_matrix_value_alias`
