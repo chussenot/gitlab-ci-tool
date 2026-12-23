@@ -442,6 +442,42 @@ func TestSizeOfAnUnknownText(t *testing.T) {
 	}
 }
 
+// GitLab expands a text that no variable refers to, too, and it can hold
+// references of its own: 2000 characters are 1000 references to $K.
+func TestSizeOfTheReferencesInAnUnknownText(t *testing.T) {
+	const push = `"pipeline": {"source": "push", "branch": "main"}, "variables": [`
+	noTopics := strings.Replace(texts, `{"key": "CI_PROJECT_TOPICS", "value": ""}, `, "", 1)
+	noPath := strings.Replace(texts, `{"key": "CI_CONFIG_PATH", "value": ".gitlab-ci.yml"}, `, "", 1)
+	for name, c := range map[string]struct {
+		variable string
+		bytes    int
+		context  string
+		missing  []string
+	}{
+		"just under the limit": {"K", 10485, texts + userTexts, nil},
+		"just over the limit":  {"K", 10486, texts + userTexts, []string{"CI_PROJECT_DESCRIPTION"}},
+		"a longer name":        {"KEY", 10486, texts + userTexts, nil},
+		// Only what is needed to decide is named.
+		"beside a short text": {"K", 9000, noPath + userTexts, []string{"CI_PROJECT_DESCRIPTION"}},
+		"two texts":           {"K", 45000, noPath + userTexts, []string{"CI_PROJECT_DESCRIPTION", "CI_CONFIG_PATH"}},
+		// CI_COMMIT_MESSAGE is not given either: GitLab expands nothing in a lazy text.
+		"lazy texts": {"K", 1 << 20, texts + noDescription + userTexts, nil},
+		// GitLab writes the topics in lower case.
+		"topics":             {"k", 5000, noTopics + noDescription + userTexts, []string{"CI_PROJECT_TOPICS"}},
+		"topics, upper case": {"K", 5000, noTopics + noDescription + userTexts, nil},
+	} {
+		p, res := run(t, "a: {script: x, variables: {"+c.variable+": "+strings.Repeat("x", c.bytes)+"}}", push+c.context+"]")
+		want, says := Created, ""
+		if c.missing != nil {
+			want, says = Undecided, "this text can hold"
+		}
+		text := fmt.Sprintf("%+v", res.Diags.All())
+		if p.Outcome != want || !slices.Equal(p.Missing, c.missing) || !strings.Contains(text, says) || (res.ExitCode == diag.ExitIncomplete) != (want == Undecided) {
+			t.Errorf("%s: %s, exit %d, missing %q, want %s %q\n%.600s", name, p.Outcome, res.ExitCode, p.Missing, want, c.missing, text)
+		}
+	}
+}
+
 // Each predefined variable in which GitLab follows no reference has a bound, but
 // for those GitLab does not limit: a new name must not fall among them unseen.
 func TestBounds(t *testing.T) {

@@ -110,8 +110,8 @@ type Ref struct {
 	Set  bool // false: the collection has no such variable
 }
 
-// maxExpandedSize is Collection::MAX_EXPANDED_SIZE (10 megabytes).
-const maxExpandedSize = 10 * 1024 * 1024
+// MaxExpandedSize is Collection::MAX_EXPANDED_SIZE (10 megabytes).
+const MaxExpandedSize = 10 * 1024 * 1024
 
 // Expand is ExpandVariables.expand(s, c): `$VAR`, `${VAR}` and `%VAR%`
 // replaced by their raw values in one pass (a file variable by its content),
@@ -143,7 +143,7 @@ func expand(s string, c Collection, keep bool) (string, []Ref) {
 			b.WriteString(s[i : i+n])
 			size += n
 		}
-		if size > maxExpandedSize {
+		if size > MaxExpandedSize {
 			return s, refs // the expansion is abandoned and the value kept
 		}
 		i += n

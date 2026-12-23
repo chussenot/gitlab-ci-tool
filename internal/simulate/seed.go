@@ -201,9 +201,9 @@ var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_
 // the rules. A value the context does not give could close a circle, when
 // another variable refers to it and people write it.
 // Nor does it say how long a text is: see sizeDepends.
-// shortcut: only the texts a variable refers to count, though GitLab expands the
-// others too: a description could itself hold references that close a circle or
-// pass 10 MiB. Reporting it would leave undecided every context without one.
+// shortcut: a text no variable refers to closes no circle here, though GitLab
+// expands it too: a description could itself hold references that do. Reporting
+// it would leave undecided every context without one. For 10 MiB, see holders.
 func (s *simulation) expansion(j *job) {
 	_, message := j.vars.SortAndExpand()
 	// An unknown value refers to nothing here, but for the end of CI_CONFIG_REF_URI.
@@ -257,6 +257,11 @@ func (s *simulation) expansion(j *job) {
 		sizes = sizeDepends(j.vars, limitAt)
 	}
 	if certain == "" {
+		if len(sizes) == 0 {
+			for _, v := range holdersDepend(j.vars) {
+				s.missing(v.Key, v.Need, reader{what: fmt.Sprintf("the variables of the job %s (GitLab refuses expanded variables of more than 10 MiB, and this text can hold %d characters of references to them)", j.Name, holds(v)), path: prov.KeyPath(j.Name, "variables"), pos: j.Pos})
+			}
+		}
 		for _, v := range sizes {
 			at, _ := j.vars.Get(j.vars.Exceeds(longest))
 			pos := originPos(at)
@@ -367,6 +372,78 @@ func sizeDepends(all vars.Collection, limitAt string) []vars.Variable {
 		}
 		out = append(out, v)
 		left = slices.DeleteFunc(left, func(x vars.Variable) bool { return x.Key == v.Key && x.Need == v.Need })
+	}
+	return out
+}
+
+// holders are the most characters GitLab accepts in the predefined texts whose
+// references it expands, each time it creates a job, whether a variable refers to
+// them or not (lib/gitlab/ci/variables/collection.rb:133-157; Item#depends_on is
+// nil only for a raw item, and always for a lazy one).
+// CI_PROJECT_TITLE is not one: its format takes neither `$` nor `%`
+// (lib/gitlab/regex.rb:14).
+// shortcut: a text without a limit in GitLab's code outside ee/ is not here, so
+// not counted: one could hold any number of references, and a push never gives
+// all of them (CI_DEFAULT_BRANCH, KUBECONFIG).
+var holders = map[string]int{
+	"CI_PROJECT_DESCRIPTION":       2000,        // app/models/project.rb:108,677
+	"CI_PROJECT_TOPICS":            20*255 + 19, // app/models/project.rb:2875, app/models/projects/topic.rb:15
+	"CI_CONFIG_PATH":               2 * 255,     // app/models/project.rb:678-682; twice, as CI_CONFIG_REF_URI holds it too (app/models/ci/pipeline.rb:1993-1997)
+	"CI_MERGE_REQUEST_TITLE":       255,         // app/models/concerns/issuable.rb:35,83
+	"CI_MERGE_REQUEST_DESCRIPTION": 2700,        // app/models/merge_request.rb:40,3543-3549
+	"CI_ENVIRONMENT_URL":           255,         // app/models/environment.rb:108-110, of the persisted environment
+	"GITLAB_USER_NAME":             255,         // app/models/user.rb:401
+	"CI_RELEASE_NAME":              255,         // app/models/release.rb:40
+}
+
+// holds is how many characters of references the unknown text of v can hold; 0
+// when it is known, GitLab expands none in it, or no limit is known.
+func holds(v vars.Variable) int {
+	if v.Source != "predefined" || v.Need == vars.NeedBinary || !unknownText(v) {
+		return 0
+	}
+	return holders[v.Key]
+}
+
+// holdersDepend are the unknown texts to know, the longest first, before it is
+// certain that their own references do not take the expansion past GitLab's
+// limit. No variable refers to them, and all without them stays below it.
+// shortcut: what they refer to counts for its known part only. Two texts that are
+// not given can multiply (a description of $CI_COMMIT_MESSAGE), and counting that
+// would leave undecided every context that gives neither.
+func holdersDepend(all vars.Collection) []vars.Variable {
+	_, size, _ := all.Lengths(longest)
+	_, _, lengths := all.Lengths(func(vars.Variable) int { return 0 })
+	type holder struct {
+		vars.Variable
+		bytes int
+	}
+	var open []holder
+	for _, v := range all {
+		n := holds(v)
+		if n == 0 {
+			continue
+		}
+		most := n // `$$` is kept, and counts
+		for name, length := range lengths {
+			if v.Key == "CI_PROJECT_TOPICS" && name != strings.ToLower(name) { // GitLab downcases them
+				continue
+			}
+			if len(vars.Variable{Value: "$" + name}.References()) == 1 {
+				most = max(most, n*length/(1+len(name)))
+			}
+		}
+		open = append(open, holder{v, most})
+		size += most
+	}
+	slices.SortStableFunc(open, func(x, y holder) int { return y.bytes - x.bytes })
+	var out []vars.Variable
+	for _, h := range open {
+		if size <= vars.MaxExpandedSize {
+			break
+		}
+		out = append(out, h.Variable)
+		size -= h.bytes
 	}
 	return out
 }
