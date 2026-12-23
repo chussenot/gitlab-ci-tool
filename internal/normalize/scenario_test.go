@@ -19,7 +19,7 @@ func jobsOf(t testing.TB, js string) *tree.Node {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return toTree(v, false)
+	return toTree(v)
 }
 
 func run(t testing.TB, js string) *normalize.Result {

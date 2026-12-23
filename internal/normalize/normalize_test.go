@@ -54,7 +54,7 @@ func TestRecordedCases(t *testing.T) {
 		}
 		t.Run(c.Path, func(t *testing.T) {
 			composed, _ := exp.Composed.Get("jobs")
-			jobs := toTree(composed, false)
+			jobs := toTree(composed)
 			prof := gitlabversion.DefaultProfile()
 			for k, v := range c.FeatureFlags {
 				prof = prof.WithFeatureFlag(k, v == "true")
@@ -208,11 +208,33 @@ func checkDerivations(t *testing.T, n *tree.Node) {
 	})
 }
 
+// TestJobNamedMatrix: toTree takes String keys from where a key is, not from
+// its name, so a job named matrix keeps its Symbol keys.
+func TestJobNamedMatrix(t *testing.T) {
+	v, err := compat.ParseValue([]byte(`{"matrix":{"name":"matrix","parallel":{"matrix":[{"A":["x","y"]}]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := normalize.Run(toTree(v), gitlabversion.DefaultProfile())
+	var got []string
+	for k := range res.Jobs.Map().Keys() {
+		got = append(got, toValue(tree.ToStr(k, tree.Meta{Deriv: k.Derivation()})).Str)
+	}
+	if want := "matrix: [x], matrix: [y]"; strings.Join(got, ", ") != want {
+		t.Errorf("jobs = %q, want %q", got, want)
+	}
+}
+
 var recorded = prov.Inject(prov.StageComposed, prov.InjectDetail{Reason: "recorded by GitLab"})
 
 // toTree converts a recorded value to a tree as Config#jobs holds it:
-// Symbol keys, except the String keys of job_variables and of matrix rows.
-func toTree(v compat.Value, strKeys bool) *tree.Node {
+// Symbol keys, except the String keys of a job's job_variables and of the rows
+// of parallel:matrix (of a job or of one of its needs). at is the path of map
+// keys from the jobs map to v, so a job's name is never taken for a keyword.
+func toTree(v compat.Value, at ...string) *tree.Node {
+	n := len(at)
+	strKeys := n == 2 && at[1] == "job_variables" ||
+		n >= 3 && at[n-2] == "parallel" && at[n-1] == "matrix"
 	m := tree.Meta{Deriv: recorded}
 	switch v.Kind {
 	case compat.Null:
@@ -245,7 +267,7 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 	case compat.Array:
 		items := make([]*tree.Node, len(v.Items))
 		for i, it := range v.Items {
-			items[i] = toTree(it, strKeys)
+			items[i] = toTree(it, at...)
 		}
 		return tree.NewSeq(items, m)
 	case compat.Object:
@@ -258,7 +280,7 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 			if !strKeys {
 				k = tree.ToSym(k, m)
 			}
-			b.Set(k, toTree(mb.Value, mb.Key == "job_variables" || mb.Key == "matrix"))
+			b.Set(k, toTree(mb.Value, append(at[:n:n], mb.Key)...))
 		}
 		return b.Node(m)
 	}
