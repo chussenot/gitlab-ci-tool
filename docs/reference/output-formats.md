@@ -352,7 +352,7 @@ no JSON: the message is on standard error and the exit code is 3.
 
 | Member | Meaning |
 |---|---|
-| `context` | The context file as given, the pipeline's `source`, and its `ref`: the branch, the tag, or `refs/merge-requests/<iid>/head` |
+| `context` | The context file as given, the pipeline's `source`, and its `ref`: the branch, the tag, or `refs/merge-requests/<iid>/head`. Each of the two is `null` when [`not_known`](cli.md#not_known) says that the file does not have it |
 | `pipeline` | `outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules`, `config_error` or `undecided` ([what they mean](cli.md#simulate)). `errors` are GitLab's errors in its order, as far as they are certain, and `message` the text the pipeline holds: the errors joined by a newline, with `&`, `<` and `>` written as HTML entities, as GitLab stores them. It is `null` for `created` and `undecided`, when the tool does not reproduce the text, when a name in an error is [not certain](cli.md#simulate), and when a job is undecided or something is not checked: GitLab's text may then hold more than `errors` |
 | `workflow` | The decision of `workflow:rules`, `null` when the configuration is invalid or not fully checked |
 | `stages` | The stages that hold a created job, in order |

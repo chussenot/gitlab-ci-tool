@@ -283,7 +283,7 @@ An entry of `variables` with a `key` and no other field SHALL say that the varia
 - **THEN** the tool asks for a string key and value and exits 3
 
 ### Requirement: The context says which facts it does not have
-`not_known` (array, optional) SHALL name facts the file does not have: `inputs`, `environment_scoped_variables` and `variables_named_like_job_variables`. Another name, or `inputs` when the file has the field `inputs`, SHALL be a usage error. Without the field, or without a name in it, the file SHALL mean what it meant before: no input and no such variable but those it gives. The recorder of compatibility cases SHALL refuse the field.
+`not_known` (array, optional) SHALL name facts the file does not have: `inputs`, `environment_scoped_variables`, `variables_named_like_job_variables`, `pipeline_source` and `pipeline_ref`. Another name, or the name of a fact the file has (`inputs`, the pipeline's source, its ref), SHALL be a usage error. Without the field, or without a name in it, the file SHALL mean what it meant before. The recorder of compatibility cases SHALL refuse the field.
 
 #### Scenario: Another name
 - **WHEN** the context has `"not_known": ["diffs"]`
@@ -333,3 +333,14 @@ When `variables_named_like_job_variables` is in `not_known`, what reads a name t
 #### Scenario: The project's variable is given
 - **WHEN** the file has `{"key": "CI_JOB_NAME", "value": "p", "origin": "project"}`
 - **THEN** a rule reads `p`, and is decided
+
+### Requirement: A source or a ref that is not known leaves its reads undecided
+With `pipeline_source` in `not_known`, `pipeline` SHALL need no `source`; with `pipeline_ref`, no `branch`, `tag` or `merge_request`. What reads the missing fact, in `only`, `except`, a variable derived from it or an include, SHALL be undecided. A source that matches a value of `only:refs` SHALL decide it without the ref, and a merge request pipeline SHALL match no branch and no tag.
+
+#### Scenario: A branch name
+- **WHEN** the source is `push`, the ref is not known, and jobs have `only: [main]` and `only: [pushes]`
+- **THEN** the first is undecided, the message names `pipeline_ref`, and the second is created
+
+#### Scenario: The source is given too
+- **WHEN** the file has `pipeline.source` and `pipeline_source` in `not_known`
+- **THEN** the tool names `not_known[0]` and exits 3

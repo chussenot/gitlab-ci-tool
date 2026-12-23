@@ -142,8 +142,8 @@ Built:
 - **An entry with only a `key` means "value not known".** The variable may be set, and the file does
   not say to what. Whatever reads it is undecided, also when only its presence counts
   ([variables](../../reference/cli.md#variables)).
-- **`not_known`**, an optional list of facts the file does not have. It takes three names, and the
-  recorder always writes all three, because no job sees these facts
+- **`not_known`**, an optional list of facts the file does not have. It takes five names. The
+  recorder always writes the first three, because no job sees these facts
   ([reference](../../reference/cli.md#not_known)):
 
     | Name | What the file does not say |
@@ -151,9 +151,12 @@ Built:
     | `inputs` | The inputs the pipeline was started with |
     | `environment_scoped_variables` | The variables that have an environment scope |
     | `variables_named_like_job_variables` | The project's variables with the name of one that GitLab or the runner sets for a job, such as `CI_JOB_NAME` |
+    | `pipeline_source` | What started the pipeline: the file has no `pipeline.source` |
+    | `pipeline_ref` | The branch, the tag or the merge request: the file has none of the three |
 
     What reads such a fact is undecided until the user adds the facts, or finds that there are
-    none, and removes the name.
+    none, and removes the name. The recorder writes the last two when what the job says of the
+    source or of the ref disagrees: a variable of the project can replace a predefined one.
 
 What does not change:
 

@@ -31,6 +31,12 @@ func (c Context) Derived(name string) (value Fact[string], field string) {
 	case p.MergeRequest != nil:
 		ref, refField = p.MergeRequest.SourceBranch, "pipeline.merge_request.source_branch"
 	}
+	switch {
+	case p.Source == "" && (name == "CI_PIPELINE_SOURCE" || name == "CI_PIPELINE_SCHEDULE_DESCRIPTION" || strings.HasPrefix(name, "CI_UPSTREAM_") && IsPredefined(name)):
+		return Fact[string]{}, NotKnownSource
+	case !p.RefKnown() && slices.Contains(ofRef, name):
+		return Fact[string]{}, NotKnownRef
+	}
 	no := None[string]()
 	only := func(set bool, v, field string) (Fact[string], string) {
 		if !set {
@@ -116,6 +122,10 @@ func (c Context) Derived(name string) (value Fact[string], field string) {
 	return Fact[string]{}, ""
 }
 
+// ofRef are the variables of a commit or a tag that Derived gives from the ref.
+var ofRef = strings.Fields(`CI_COMMIT_REF_NAME CI_COMMIT_REF_SLUG CI_COMMIT_BRANCH CI_COMMIT_TAG CI_COMMIT_TAG_MESSAGE
+	CI_COMMIT_DEFAULT_BRANCH_BASE_SHA`)
+
 // server splits server_fqdn (host, non-default port, relative URL root).
 func (c Context) server(name string) (Fact[string], string) {
 	if !c.fqdnGiven { // the default is a guess
@@ -155,6 +165,13 @@ func (c Context) project(name string) (Fact[string], string) {
 // predefined_merge_request_variables, as far as the context gives them.
 func (c Context) mergeRequest(name, refField string) (Fact[string], string) {
 	m := c.Pipeline.MergeRequest
+	if s := c.Pipeline.Source; !c.Pipeline.RefKnown() && (s == "" || s == "merge_request_event") {
+		switch name {
+		case "CI_MERGE_REQUEST_IID", "CI_MERGE_REQUEST_REF_PATH", "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "CI_MERGE_REQUEST_TARGET_BRANCH_NAME":
+			return Fact[string]{}, NotKnownRef
+		}
+		return Fact[string]{}, ""
+	}
 	if m == nil {
 		return None[string](), refField
 	}
@@ -318,6 +335,11 @@ func Missing(fact, field string) (lack, give string) {
 	case field == NotKnownHidden:
 		return "the context does not determine " + fact,
 			"give the variable of the project with that name, if there is one, then remove `" + NotKnownHidden + "` from `not_known`"
+	case fact == NotKnownSource || field == NotKnownSource:
+		return "the context does not determine " + fact, "give `pipeline.source` and remove `" + NotKnownSource + "` from `not_known`"
+	case fact == NotKnownRef || field == NotKnownRef:
+		return "the context does not determine " + fact,
+			"give `pipeline.branch`, `pipeline.tag` or `pipeline.merge_request` and remove `" + NotKnownRef + "` from `not_known`"
 	case field == NotKnownScoped:
 		return "the context does not determine " + fact,
 			"give the variables of the environment scopes, if there are any, then remove `" + NotKnownScoped + "` from `not_known`"

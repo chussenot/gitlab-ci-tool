@@ -95,7 +95,7 @@ func (e *UnsupportedError) Error() string { return e.What + " is not evaluated" 
 type UndecidedError struct {
 	// Fact names it: a variable, or a field of the context (changed_paths,
 	// diffs["ref"], project.default_branch, project.full_path,
-	// project.kubernetes_active).
+	// project.kubernetes_active), or a name of `not_known`.
 	Fact string
 	// Need is, for a variable another field of the context would give, that
 	// field (vars.Variable.Need).

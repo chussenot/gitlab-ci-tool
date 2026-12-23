@@ -91,7 +91,7 @@ machine.
 
 Rules read the title `Fix $HOME` as it is written, but the job gets it with `$HOME` replaced, and nothing in
 what it gets shows that. So these are recorded by name only: the merge request's title, description, milestone and
-labels, the project's description and topics, the schedule's description and the user's name. If you know that
+labels, the project's description, topics and classification label, the schedule's description and the user's name. If you know that
 the text holds no `$NAME` and no `%NAME%`, record it, in a merge request pipeline for example:
 
 ```yaml
@@ -141,31 +141,56 @@ The fields are in the [reference](../reference/cli.md#context-file).
 ## When a recorded context can be wrong
 
 The recorder's guarantee is bounded. What it knows that a job cannot see is undecided (exit 2), and `simulate` does
-not guess it. In the two rare cases below it takes a wrong value for certain, so `simulate` can give a wrong
+not guess it. In the rare cases below it takes a wrong value for certain, so `simulate` can give a wrong
 pipeline with exit 0. Look for them once per project, and complete the context by hand.
 
-### A branch, a tag or a config path that holds `$NAME`
+### A variable of yours named like one of GitLab's
+
+GitLab reserves no name: a variable of the project, its groups, the instance, the pipeline or the schedule named
+`CI_COMMIT_BRANCH` replaces GitLab's in the job, while `only: [main]` still compares with the real branch. The command
+compares each field with [the other variables that say the same thing](../reference/cli.md#when-the-variables-of-a-job-disagree)
+and with the clone. When they disagree it does not choose: what reads the field is undecided, and the log names the variables:
+
+```text
+record-context: pipeline_ref is not known: CI_COMMIT_BRANCH and CI_COMMIT_REF_NAME do not agree; a variable of the project may have the name of one, or a branch or a tag may hold a $NAME: give the field by hand, and the project's variable with its "origin"
+```
+
+Give the real branch, and your variable as the project's:
+
+1. Write `"branch": "main"` in `pipeline`, and remove `"pipeline_ref"` from `not_known`.
+2. Replace the entry `{"key": "CI_COMMIT_BRANCH"}` with `{"key": "CI_COMMIT_BRANCH", "value": "other", "origin": "project"}`.
+3. Remove the entries of the other variables of the ref that have only a `key`, such as `CI_COMMIT_REF_NAME`.
+
+Variables of yours that replace all the variables compared, and say the same, cannot be detected. Nor can these, which
+nothing in the job contradicts:
+
+| A variable of yours named | What is then wrong |
+|---|---|
+| `CI_PIPELINE_SOURCE`, with one of `push`, `web`, `api` and `pipeline` in the place of another | `pipeline.source`. It is detected when the pipeline is a schedule, a merge request, one of a trigger token or of a trigger job, or a push to a branch that existed before |
+| `CI_DEFAULT_BRANCH`, with a name that has the same slug (`release/1` for `release-1`) | `project.default_branch` |
+| `CI_KUBERNETES_ACTIVE` with the value `true` | `project.kubernetes_active`, which `only:kubernetes` reads |
+| `CI_COMMIT_REF_PROTECTED` with the value `true` or `false` | `pipeline.ref_protected`, which decides whether an entry you mark `protected` exists |
+| `CI_COMMIT_BEFORE_SHA`, or in a merge request pipeline `CI_MERGE_REQUEST_DIFF_BASE_SHA` or `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` | `changed_paths` |
+| `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `target_branch`. No answer changes: rules read your variable, and nothing else reads the field |
+| Any other predefined name, when your configuration's `variables` set it too, or when its value refers to another variable | The entry is taken for GitLab's, over which the configuration's wins, and has the reference replaced |
+
+If you have one, write the real value in the field, and add the variable's `"origin"` to its entry.
+
+### A name or a path that holds `$NAME`
 
 Git allows `$` in the name of a branch or a tag, and the project's CI/CD configuration file can have one in its
 path. Rules read the name as it is written, but the job gets it with `$NAME` replaced: `feat$ure` becomes `feat` when
-there is no variable `ure`. Write the real name in the file:
+there is no variable `ure`. For the pipeline's branch or tag, a merge request's source branch and the default branch, the slug
+that GitLab made from the real name shows it, and the field is not known, as above: write the real name. It does not show when
+the slug is the same, as when `ure` has the value `-ure`, or when the `$` is after the first 63 characters. Nothing shows
+it for the other two:
 
 | What holds `$NAME` | What to correct in `context.json` |
 |---|---|
-| The branch or the tag of the pipeline | `pipeline.branch` or `pipeline.tag` |
-| The branches of the merge request | `pipeline.merge_request.source_branch` and `target_branch` |
-| The default branch | `project.default_branch` |
+| The target branch of the merge request | `target_branch` in `pipeline.merge_request` |
 | The path of the configuration file | The `value` of the entry `CI_CONFIG_PATH` |
 
-Then:
-
-- Correct the `value` of the entry `CI_CONFIG_REF_URI` too: it holds the path, and the branch or the tag.
-- Remove the entries `CI_COMMIT_REF_SLUG` and `CI_DEFAULT_BRANCH_SLUG` if they have only a `key`: the tool derives
-  both from the names you corrected.
-
-The log often shows the case for a branch or a tag: it says that `CI_COMMIT_REF_SLUG` or `CI_DEFAULT_BRANCH_SLUG` "is
-recorded without its value, which is not the one GitLab gives it". It shows nothing for a merge request's target
-branch or for the path.
+In every case correct the `value` of the entry `CI_CONFIG_REF_URI` too: it holds the path, and the branch or the tag.
 
 ### A project variable named `CI_PIPELINE_IID`
 

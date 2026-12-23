@@ -40,6 +40,10 @@ const (
 	NotKnownInputs = "inputs"
 	NotKnownScoped = "environment_scoped_variables"
 	NotKnownHidden = "variables_named_like_job_variables"
+	// The file then has no pipeline.source, or none of pipeline.branch,
+	// pipeline.tag and pipeline.merge_request.
+	NotKnownSource = "pipeline_source"
+	NotKnownRef    = "pipeline_ref"
 )
 
 // DefaultServerFQDN is the server name when the context gives none.
@@ -65,13 +69,17 @@ type Variable struct {
 }
 
 // Pipeline says which pipeline is simulated. Exactly one of Branch, Tag and
-// MergeRequest is set.
+// MergeRequest is set, or none when `not_known` names the ref; Source is ""
+// when it names the source.
 type Pipeline struct {
 	Source       string
 	Branch, Tag  string
 	MergeRequest *MergeRequest
 	RefProtected Fact[bool]
 }
+
+// RefKnown reports whether the context gives the ref.
+func (p Pipeline) RefKnown() bool { return p.Branch != "" || p.Tag != "" || p.MergeRequest != nil }
 
 // MergeRequest is the merge request of a merge request pipeline.
 type MergeRequest struct {
@@ -257,8 +265,15 @@ func Parse(data []byte) (Context, error) {
 		c.Project, c.SHA = p.FullPath, p.SHA
 		c.DefaultBranch, c.KubernetesActive = optional(p.DefaultBranch), optional(p.KubernetesActive)
 	}
+	var notKnown []string
+	if f.NotKnown != nil {
+		var err error
+		if notKnown, err = listOf("not_known", f.NotKnown); err != nil {
+			return Context{}, err
+		}
+	}
 	if f.Pipeline != nil {
-		p, err := parsePipeline(f.Pipeline)
+		p, err := parsePipeline(f.Pipeline, notKnown)
 		if err != nil {
 			return Context{}, err
 		}
@@ -274,24 +289,26 @@ func Parse(data []byte) (Context, error) {
 		}
 		c.ExistingFiles = files
 	}
-	if f.NotKnown != nil {
-		names, err := listOf("not_known", f.NotKnown)
-		if err != nil {
-			return Context{}, err
+	for i, name := range notKnown {
+		given := ""
+		switch p := f.Pipeline; {
+		case name == NotKnownInputs && len(f.Inputs) > 0:
+			given = "inputs"
+		case name == NotKnownSource && p != nil && p.Source != nil:
+			given = "pipeline.source"
+		case name == NotKnownRef && c.Pipeline != nil && c.Pipeline.RefKnown():
+			given = "pipeline.branch, pipeline.tag or pipeline.merge_request"
+		case name == NotKnownInputs:
+			c.InputsNotKnown = true
+		case name == NotKnownScoped:
+			c.ScopedNotKnown = true
+		case name == NotKnownHidden:
+			c.HiddenNotKnown = true
+		case name != NotKnownSource && name != NotKnownRef:
+			return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q, %q, %q, %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, NotKnownHidden, NotKnownSource, NotKnownRef, name)
 		}
-		for i, name := range names {
-			switch {
-			case name == NotKnownInputs && len(f.Inputs) > 0:
-				return Context{}, fmt.Errorf("field \"not_known[%d]\": the file has the field \"inputs\"; remove one of the two", i)
-			case name == NotKnownInputs:
-				c.InputsNotKnown = true
-			case name == NotKnownScoped:
-				c.ScopedNotKnown = true
-			case name == NotKnownHidden:
-				c.HiddenNotKnown = true
-			default:
-				return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q, %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, NotKnownHidden, name)
-			}
+		if given != "" {
+			return Context{}, fmt.Errorf("field \"not_known[%d]\": the file has the field %q; remove one of the two", i, given)
 		}
 	}
 	var keys []string // of the pipeline variables, as written
@@ -404,17 +421,20 @@ func optional[T any](v *T) Fact[T] {
 // draftTitle is MergeRequest::DRAFT_REGEX, as far as it decides `draft?`.
 var draftTitle = regexp.MustCompile(`\A(?i:\[draft\]|\(draft\)|draft:)`)
 
-func parsePipeline(f *filePipeline) (*Pipeline, error) {
-	if f.Source == nil {
+func parsePipeline(f *filePipeline, notKnown []string) (*Pipeline, error) {
+	source := "" // not known
+	if f.Source != nil {
+		source = *f.Source
+	} else if !slices.Contains(notKnown, NotKnownSource) {
 		return nil, errors.New(`field "pipeline.source": want a string`)
 	}
-	if *f.Source == "webide" {
+	if source == "webide" {
 		return nil, errors.New(`field "pipeline.source": pipelines of source "webide" are not simulated: GitLab builds a Web IDE pipeline from its own terminal configuration, not from .gitlab-ci.yml`)
 	}
-	if !slices.Contains(sources, *f.Source) {
-		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", *f.Source, strings.Join(sources, ", "))
+	if f.Source != nil && !slices.Contains(sources, source) {
+		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", source, strings.Join(sources, ", "))
 	}
-	p := &Pipeline{Source: *f.Source, RefProtected: optional(f.RefProtected)}
+	p := &Pipeline{Source: source, RefProtected: optional(f.RefProtected)}
 	var refs []string
 	for _, r := range []struct {
 		name string
@@ -423,6 +443,9 @@ func parsePipeline(f *filePipeline) (*Pipeline, error) {
 		if r.set {
 			refs = append(refs, r.name)
 		}
+	}
+	if len(refs) == 0 && slices.Contains(notKnown, NotKnownRef) {
+		return p, nil
 	}
 	if len(refs) != 1 {
 		got := "none"
@@ -548,7 +571,7 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 			return "", fmt.Errorf("%s: origin predefined: it is not a predefined variable", at)
 		}
 	}
-	if p := c.Pipeline; p != nil && (origin == "schedule" && p.Source != "schedule" || origin == "pipeline" && p.Source == "schedule") {
+	if p := c.Pipeline; p != nil && p.Source != "" && (origin == "schedule" && p.Source != "schedule" || origin == "pipeline" && p.Source == "schedule") {
 		return "", fmt.Errorf("%s: origin: a pipeline of source %q has no %s variables", at, p.Source, origin)
 	}
 	if v.Protected != nil && origin != "instance" && origin != "group" && origin != "project" {

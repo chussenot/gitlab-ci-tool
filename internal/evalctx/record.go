@@ -1,5 +1,6 @@
 // Upstream: app/models/ci/build.rb
 // Upstream: app/models/ci/runner.rb
+// Upstream: lib/gitlab/ci/variables/builder.rb
 
 package evalctx
 
@@ -51,7 +52,7 @@ var nullable = strings.Fields(`CI_PROJECT_DESCRIPTION CI_PROJECT_CLASSIFICATION_
 // (lib/gitlab/ci/variables/collection.rb:187-198). So one can hold any variable's
 // value, and nothing in it tells that it is not the text that rules read, where a
 // `$NAME` is kept (Recording.literal).
-var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT_TOPICS CI_PIPELINE_SCHEDULE_DESCRIPTION
+var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT_TOPICS CI_PROJECT_CLASSIFICATION_LABEL CI_PIPELINE_SCHEDULE_DESCRIPTION
 	CI_COMMIT_MESSAGE CI_COMMIT_TITLE CI_COMMIT_DESCRIPTION CI_COMMIT_AUTHOR CI_COMMIT_TAG_MESSAGE
 	CI_MERGE_REQUEST_TITLE CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_MILESTONE CI_MERGE_REQUEST_LABELS GITLAB_USER_NAME`)
 
@@ -79,6 +80,9 @@ type Recording struct {
 	// Commit and Tag are the git objects of the pipeline's commit and of its tag,
 	// as `git cat-file -p` prints them; "" when the clone does not have them.
 	Commit, Tag string
+	// Head is the commit the clone has checked out, which the runner does not take
+	// from a variable; "" without a clone.
+	Head string
 }
 
 // literal reports whether the value a job has for name, one of written, is
@@ -96,6 +100,95 @@ func (r Recording) literal(name string) bool {
 		text = r.Tag
 	}
 	return text != "" && utf8.ValidString(text) && !strings.ContainsAny(text, "$%")
+}
+
+// disagreements are the fields of the context file, or the names of `not_known`,
+// whose sources in the job do not say the same, and the names of these sources.
+// The variables of the instance, the group, the project, the pipeline and the
+// schedule come after the predefined ones (builder.rb:44-57), and the last of a
+// name wins: any source can be one of them, and nothing tells which.
+func disagreements(env map[string]string, opts Recording) map[string]string {
+	out := map[string]string{}
+	doubt := func(field string, names ...string) {
+		if out[field] == "" {
+			out[field] = strings.Join(names, " and ")
+		}
+	}
+	// agree compares a witness that the job has with what name makes it.
+	agree := func(field, name, witness, want string) {
+		if v, set := env[witness]; set && v != want {
+			doubt(field, name, witness)
+		}
+	}
+
+	source, mr := env["CI_PIPELINE_SOURCE"], "CI_MERGE_REQUEST_IID"
+	for _, w := range []struct{ name, source string }{
+		{mr, "merge_request_event"}, {"CI_PIPELINE_SCHEDULE_DESCRIPTION", "schedule"}, {"CI_PIPELINE_TRIGGERED", "trigger"},
+	} {
+		if _, set := env[w.name]; set != (source == w.source) {
+			doubt(NotKnownSource, "CI_PIPELINE_SOURCE", w.name)
+			if w.name == mr {
+				doubt(NotKnownRef, "CI_PIPELINE_SOURCE", mr)
+			}
+		}
+	}
+	if _, set := env["CI_UPSTREAM_PIPELINE_ID"]; set && source != "pipeline" { // a request with a job token has none
+		doubt(NotKnownSource, "CI_PIPELINE_SOURCE", "CI_UPSTREAM_PIPELINE_ID")
+	}
+	if strings.Trim(env["CI_COMMIT_BEFORE_SHA"], "0") != "" && source != "push" && source != "merge_request_event" {
+		doubt(NotKnownSource, "CI_PIPELINE_SOURCE", "CI_COMMIT_BEFORE_SHA")
+	}
+
+	name := "CI_COMMIT_BRANCH"
+	switch {
+	case source == "merge_request_event":
+		name = "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+		agree(NotKnownRef, mr, "CI_MERGE_REQUEST_REF_PATH", "refs/merge-requests/"+env[mr]+"/head")
+		if _, err := strconv.Atoi(env[mr]); err != nil || env["CI_MERGE_REQUEST_TARGET_BRANCH_NAME"] == "" {
+			doubt(NotKnownRef, mr, "CI_MERGE_REQUEST_TARGET_BRANCH_NAME")
+		}
+	case env["CI_COMMIT_TAG"] != "":
+		if name = "CI_COMMIT_TAG"; env["CI_COMMIT_BRANCH"] != "" {
+			doubt(NotKnownRef, "CI_COMMIT_BRANCH", name)
+		}
+	}
+	if env[name] == "" {
+		doubt(NotKnownRef, name, "CI_COMMIT_REF_NAME")
+	}
+	agree(NotKnownRef, name, "CI_COMMIT_REF_NAME", env[name])
+	agree(NotKnownRef, name, "CI_COMMIT_REF_SLUG", Slugify(env[name]))
+
+	if v := env["CI_SERVER_FQDN"]; v != "" {
+		if _, at, set := strings.Cut(env["CI_SERVER_URL"], "://"); set && at != v {
+			doubt("server_fqdn", "CI_SERVER_FQDN", "CI_SERVER_URL")
+		}
+	}
+	if v := env["CI_PROJECT_PATH"]; v != "" {
+		agree("project.full_path", "CI_PROJECT_PATH", "CI_PROJECT_PATH_SLUG", Slugify(v))
+		if url, set := env["CI_PROJECT_URL"]; set && !strings.HasSuffix(url, "/"+v) {
+			doubt("project.full_path", "CI_PROJECT_PATH", "CI_PROJECT_URL")
+		}
+	}
+	if v := env["CI_COMMIT_SHA"]; v != "" {
+		agree("project.sha", "CI_COMMIT_SHA", "CI_COMMIT_SHORT_SHA", v[:min(8, len(v))])
+		if opts.Head != "" && opts.Head != opts.Commit {
+			doubt("project.sha", "CI_COMMIT_SHA", "the commit checked out")
+		}
+	}
+	if v := env["CI_DEFAULT_BRANCH"]; v != "" {
+		agree("project.default_branch", "CI_DEFAULT_BRANCH", "CI_DEFAULT_BRANCH_SLUG", Slugify(v))
+		if env["CI_COMMIT_DEFAULT_BRANCH_BASE_SHA"] != "" && env["CI_COMMIT_BRANCH"] == v { // set only off the default branch
+			doubt("project.default_branch", "CI_DEFAULT_BRANCH", "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA")
+		}
+	}
+	// GitLab gives these no other value.
+	if v, set := env["CI_KUBERNETES_ACTIVE"]; set && v != "true" {
+		doubt("project.kubernetes_active", "CI_KUBERNETES_ACTIVE", "the value GitLab gives it")
+	}
+	if v, set := env["CI_COMMIT_REF_PROTECTED"]; set && v != "true" && v != "false" {
+		doubt("pipeline.ref_protected", "CI_COMMIT_REF_PROTECTED", "the values GitLab gives it")
+	}
+	return out
 }
 
 // Record is the context file of the pipeline of a job whose environment is env,
@@ -142,8 +235,8 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		Pipeline: &filePipeline{Source: &source},
 		NotKnown: &[]*string{new(NotKnownInputs), new(NotKnownScoped), new(NotKnownHidden)},
 	}
-	if v, err := strconv.ParseBool(env["CI_COMMIT_REF_PROTECTED"]); err == nil {
-		f.Pipeline.RefProtected = &v
+	if v, set := env["CI_COMMIT_REF_PROTECTED"]; set {
+		f.Pipeline.RefProtected = new(v == "true")
 	}
 	if source == "merge_request_event" {
 		m := &fileMergeRequest{SourceBranch: str("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"), TargetBranch: str("CI_MERGE_REQUEST_TARGET_BRANCH_NAME")}
@@ -153,6 +246,34 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		f.Pipeline.MergeRequest = m
 	} else if f.Pipeline.Tag = str("CI_COMMIT_TAG"); f.Pipeline.Tag == nil {
 		f.Pipeline.Branch = str("CI_COMMIT_BRANCH")
+	}
+	doubts := map[string]string{}
+	if slices.Contains(sources, source) { // Parse refuses any other
+		doubts = disagreements(env, opts)
+	}
+	doubtful := slices.Sorted(maps.Keys(doubts))
+	for _, field := range doubtful {
+		switch field {
+		case NotKnownSource:
+			f.Pipeline.Source, opts.ChangedPaths = nil, Fact[[]string]{}
+			*f.NotKnown = append(*f.NotKnown, new(NotKnownSource))
+		case NotKnownRef:
+			f.Pipeline.Branch, f.Pipeline.Tag, f.Pipeline.MergeRequest = nil, nil, nil
+			opts.Tag, opts.ChangedPaths = "", Fact[[]string]{}
+			*f.NotKnown = append(*f.NotKnown, new(NotKnownRef))
+		case "pipeline.ref_protected":
+			f.Pipeline.RefProtected = nil
+		case "server_fqdn":
+			f.ServerFQDN = nil
+		case "project.full_path":
+			f.Project.FullPath = ""
+		case "project.sha":
+			f.Project.SHA, opts.Commit, opts.ChangedPaths = "", "", Fact[[]string]{}
+		case "project.default_branch":
+			f.Project.DefaultBranch = nil
+		case "project.kubernetes_active":
+			f.Project.KubernetesActive = nil
+		}
 	}
 	switch paths, state := opts.ChangedPaths.Get(); state {
 	case Absent:
@@ -189,6 +310,10 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 	}
 	unvalued := func(name string) { f.Variables = append(f.Variables, fileVariable{Key: &name}) }
 	note := func(format string, args ...any) { notes = append(notes, fmt.Sprintf(format, args...)) }
+	for _, field := range doubtful {
+		note("%s is not known: %s do not agree; a variable of the project may have the name of one, or a branch or a tag may hold a $NAME: "+
+			"give the field by hand, and the project's variable with its \"origin\"", field, doubts[field])
+	}
 	var texts []string // of written, recorded without their values
 	for _, r := range Table {
 		name := r.Name
@@ -198,19 +323,21 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		}
 		if !recordable(name) {
 			// Not every job has these: this one, or a variable of the project.
-			if set && !slices.Contains(secret, name) && !slices.Contains(everyJob, name) && (name != "CI_PIPELINE_TRIGGERED" || source != "trigger" || value != "true") {
+			if set && !slices.Contains(secret, name) && !slices.Contains(everyJob, name) && (name != "CI_PIPELINE_TRIGGERED" || source != "trigger" || value != "true" || doubts[NotKnownSource] != "") {
 				unvalued(name)
 				note("%s is recorded without its value: a job cannot tell a variable of the project from its own; if the project has none, remove the entry", name)
 			}
 			continue
 		}
-		derived, _ := c.Derived(name)
+		derived, field := c.Derived(name)
 		want, state := derived.Get()
 		inside := holds(value, secret)
 		if inside == "" && slices.Contains(written, name) {
 			inside = holds(value, byName)
 		}
 		switch {
+		case set && doubts[field] != "": // a note names the field
+			unvalued(name)
 		case set && slices.Contains(late, name):
 			unvalued(name)
 			note("%s is recorded without its value: a job cannot tell a variable of the project from GitLab's own, which rules do not see; if the project has none, remove the entry", name)
@@ -235,9 +362,9 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			add(name, &value, false)
 		}
 	}
-	if slices.Contains(sourcesOfTriggerAPI, source) {
+	if doubts[NotKnownSource] != "" || slices.Contains(sourcesOfTriggerAPI, source) {
 		for _, name := range generated {
-			if _, set := env[name]; !set && (source != "trigger" || name != generated[0]) {
+			if _, set := env[name]; !set && (source != "trigger" || name != generated[0] || doubts[NotKnownSource] != "") {
 				add(name, nil, false)
 			}
 		}

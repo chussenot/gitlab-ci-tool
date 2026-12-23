@@ -338,10 +338,15 @@ func (b Builder) jobValue(name string, job *Job, env evalctx.Fact[string]) (eval
 	case strings.HasPrefix(name, "GITLAB_USER_"):
 		return unknown, "variables"
 	case strings.HasPrefix(name, "CI_RELEASE_"): // `return unless @pipeline.tag?`
+		if !p.RefKnown() {
+			return unknown, evalctx.NotKnownRef
+		}
 		if p.Tag == "" {
 			return no, ""
 		}
 		return unknown, "variables"
+	case p.Source == "" && (name == "CI_PIPELINE_TRIGGERED" || name == "CI_TRIGGER_SHORT_TOKEN" && job != nil):
+		return unknown, evalctx.NotKnownSource
 	case name == "CI_PIPELINE_TRIGGERED":
 		return when(p.Source == "trigger", "true")
 	case name == "CI_TRIGGER_SHORT_TOKEN":
