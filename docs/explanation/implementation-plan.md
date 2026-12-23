@@ -233,9 +233,10 @@ as with real waits. A GitLab 19.7.0-ee answered the first include's error for ni
 includes after 27.2 seconds and the timeout for ten after 30.2, in an `include:` list and in
 a `spec:include`. A nested list that fails stops GitLab, which then waits on no later
 include (`remote-url-ssh-nested-first`). The tool counts these waits only,
-for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
-makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
-any configuration.
+for the default limit, or for the 90 seconds of the ops flag `ci_config_fetch_timeout_override`
+(`--feature-flag`, off by default; `include-forms/remote-url-ssh-override-*`, bead `gct-q3fx`). An
+instance may set another limit, of 0 to 60 seconds, with an environment variable that is no setting of
+the profile, and a slow server can time GitLab out on any configuration.
 
 The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
 GitLab crashes on as a certain error, as it already did for a template name that fails
