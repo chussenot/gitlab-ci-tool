@@ -108,6 +108,17 @@ When a variable of a created job refers to a text the context does not give, tha
 - **WHEN** a created job has `variables: {A: $CI_COMMIT_AUTHOR}` and the context does not give the author
 - **THEN** the outcome is `undecided` and the diagnostic says that no bound is known (`TestSizeOfAnUnknownText` in `internal/simulate`)
 
+### Requirement: References in an unknown text count for the size limit
+A text the context does not give, in which GitLab expands references and whose length GitLab limits, SHALL count as full of references to the variable of the job that adds the most known bytes, whether a variable refers to the text or not. If the expanded variables could then pass 10 MiB, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy or raw text SHALL NOT count, nor one without a known limit; the CLI reference SHALL say so.
+
+#### Scenario: Project description and a long variable
+- **WHEN** a created job has a variable `K` of 10,486 bytes and the context gives every text but the project's description, which GitLab limits to 2,000 characters
+- **THEN** the outcome is `undecided` and the diagnostic names `CI_PROJECT_DESCRIPTION`; with 10,485 bytes it is `created` (`TestSizeOfTheReferencesInAnUnknownText` in `internal/simulate`)
+
+#### Scenario: Lazy text
+- **WHEN** a created job has a variable of 1 MiB and the context gives every text but the lazy ones, such as `CI_COMMIT_MESSAGE`
+- **THEN** the outcome is `created` (`TestSizeOfTheReferencesInAnUnknownText` in `internal/simulate`)
+
 ### Requirement: A pipeline GitLab can crash on is not simulated
 When GitLab can raise an error it does not rescue while it creates a job the rules keep, because the job holds a `!!binary` string that is not valid UTF-8 where GitLab writes the job's definition, `simulate` SHALL report it as not checked, naming the job, the keyword and the cause, SHALL NOT list the job as created, and SHALL exit 2. An error of the jobs that GitLab reports before that crash SHALL still be reported. A job the rules leave out SHALL change nothing.
 

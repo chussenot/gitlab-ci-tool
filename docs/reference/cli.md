@@ -172,8 +172,32 @@ pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
 | Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
 | Numbers, SHAs, slugs and flags | 64 bytes |
 
-A text that no variable of the job refers to is not counted, although it could hold references
-of its own.
+GitLab also expands the references in a text that no variable refers to. A lazy text and a `raw`
+variable are the exception. So a text that is not given can pass the limit by its own references.
+Each of these counts as full of references to the variable of the job that takes the most bytes:
+
+| Text not given | Longest one GitLab accepts |
+|---|---|
+| `CI_PROJECT_DESCRIPTION` | 2,000 characters |
+| `CI_PROJECT_TOPICS` | 5,119 characters: 20 topics of 255. GitLab writes them in lower case, so only a variable with a lower-case name counts |
+| `CI_CONFIG_PATH` | 255 characters, twice, as `CI_CONFIG_REF_URI` holds it too |
+| `CI_MERGE_REQUEST_DESCRIPTION` | 2,700 characters |
+| `CI_MERGE_REQUEST_TITLE`, `CI_ENVIRONMENT_URL`, `CI_RELEASE_NAME`, `GITLAB_USER_NAME` | 255 characters |
+
+2,000 characters are 1,000 references to `$K`, or 500 to `$KEY`. So with no description, the
+pipeline is `undecided` when a job has a variable `K` of more than about 10 KB, and a `RUL007`
+names the description.
+
+Two things are not counted, because nearly every pipeline would then be `undecided`. GitLab
+could refuse such a pipeline although the tool reports it as decided:
+
+- the references in a text for which no limit is known: `CI_DEFAULT_BRANCH`,
+  `CI_PROJECT_CLASSIFICATION_LABEL`, `CI_PIPELINE_SCHEDULE_DESCRIPTION`, `GITLAB_USER_EMAIL`, the
+  labels, milestone and branches of a merge request, `CI_ENVIRONMENT_NAME`, the variables of an
+  external pull request, `TRIGGER_PAYLOAD`, `TRIGGER_REQUEST_BODY`, `KUBECONFIG` and the `KUBE_`
+  variables;
+- the length of another text that is not given, when only a text that is not given refers to it:
+  a description that holds `$CI_COMMIT_MESSAGE` many times.
 
 GitLab's error lists the variables of a circle from the first one that its order of the
 variables leads to. The tool gives them in that order when it is certain. When something the

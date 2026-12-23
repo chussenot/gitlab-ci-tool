@@ -57,7 +57,7 @@ func (c Collection) SortAndExpand() (Collection, string) {
 						}
 					}
 				}
-				if size += len(replacement); size > maxExpandedSize {
+				if size += len(replacement); size > MaxExpandedSize {
 					return c, fmt.Sprintf("expanded variables exceed the limit of 10 MiB at variable `%s`", v.Key)
 				}
 				b.WriteString(replacement)
@@ -76,8 +76,15 @@ func (c Collection) SortAndExpand() (Collection, string) {
 // not. A variable that may not exist counts where it makes the result longer. c
 // has no circle. It counts lengths: no text is built.
 func (c Collection) Exceeds(longest func(Variable) int) string {
-	lengths := map[string]int{}
-	size := 0
+	at, _, _ := c.Lengths(longest)
+	return at
+}
+
+// Lengths is what Exceeds counts: the variable it stops at, the bytes of all the
+// replacements up to there, and the length of the value a reference to each name
+// gives.
+func (c Collection) Lengths(longest func(Variable) int) (at string, size int, lengths map[string]int) {
+	lengths = map[string]int{}
 	for _, comp := range c.components() {
 		v := c[comp[0]]
 		length := len(v.Value) + longest(v)
@@ -89,8 +96,8 @@ func (c Collection) Exceeds(longest func(Variable) int) string {
 					if name != "" {
 						replacement = lengths[name]
 					}
-					if size += replacement; size > maxExpandedSize {
-						return v.Key
+					if size += replacement; size > MaxExpandedSize {
+						return v.Key, size, lengths
 					}
 					length += replacement - n
 				}
@@ -102,7 +109,7 @@ func (c Collection) Exceeds(longest func(Variable) int) string {
 		}
 		lengths[v.Key] = length
 	}
-	return ""
+	return "", size, lengths
 }
 
 // From are the first n variables and all that they lead to, in c's order: what

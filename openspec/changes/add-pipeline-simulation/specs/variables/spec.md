@@ -141,7 +141,7 @@ A lazy variable is a predefined variable GitLab appends as a `LazyItem`: the nam
 - **THEN** rules read `mine` (fixture `variables/pipeline-name-project-variable`; for a job variable, `variables/pipeline-name-job-variable`)
 
 ### Requirement: Expansion errors are GitLab's
-A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle.
+A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. The references of every variable that is neither raw nor lazy SHALL count for that limit, whether another variable refers to it or not. A variable referring to itself SHALL NOT be a cycle.
 
 #### Scenario: Cycle
 - **WHEN** a created job has `variables: {A: "$B", B: "$A"}`
