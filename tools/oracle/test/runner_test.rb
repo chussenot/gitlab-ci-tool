@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
-# Which Ruby errors the recorder takes for a crash of GitLab, and which for a gap of its own.
+# Which Ruby errors the recorder takes for a crash of GitLab, and which for a gap of its own;
+# and the cause of the tag tier 2 leaves out of merged_yaml.
 # Needs the checkout and the installed gems (tools/oracle/setup), once per pinned Ruby:
 #   GITLAB_DIR=<checkout> ruby tools/oracle/test/runner_test.rb
 
+require 'json'
 require 'minitest/autorun'
 require 'open3'
 require 'rbconfig'
@@ -49,6 +51,27 @@ class RunnerTest < Minitest::Test
       refute status.success?, "#{keyword}: #{out}"
       assert_includes out, "(#{error})", keyword
       refute_includes out, 'Undefined error', keyword
+    end
+  end
+
+  # Why a real instance can tag a job named `production` in merged_yaml (tier 2, rule
+  # rails-env-key-tag): a Symbol keeps the string it was first made from, its class included,
+  # and deep_stringify_keys makes a key of that string (Symbol#name). Rails.env is of such a class.
+  def test_a_symbol_made_from_a_subclass_of_string_tags_the_key_of_merged_yaml
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'case.txtar')
+      File.write(path, "-- case.yaml --\nmode: lint\n-- .gitlab-ci.yml --\nproduction: {script: echo}\nb: {script: echo, needs: [production], variables: {production: x}}\n")
+      preload = File.join(dir, 'preload.rb')
+      File.write(preload, "class EnvName < String; end\n$held = EnvName.new('production').to_sym\n")
+      plain, tagged = [{}, { 'RUBYOPT' => "-r#{preload}" }].map do |env|
+        out, status = Open3.capture2e(env, RbConfig.ruby, File.join(__dir__, '../oracle'), 'run', path)
+        assert status.success?, out
+        JSON.parse(out).except('stamp')
+      end
+      assert_includes plain['merged_yaml'], "\nproduction:\n"
+      assert_equal plain['merged_yaml'].gsub('production: ', '!ruby/string:EnvName production: ')
+                                       .sub("\nproduction:\n", "\n!ruby/string:EnvName production:\n"), tagged['merged_yaml']
+      assert_equal plain.except('merged_yaml'), tagged.except('merged_yaml')
     end
   end
 
