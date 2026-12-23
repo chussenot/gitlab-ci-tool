@@ -860,6 +860,10 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
   unescaped `@` in the credentials, or a bracketed host that is no IP address. Or it has no
   slash after `http:` or `https:`;
+- a `remote` include whose lock entry does not say with which charset the server sent it, when it
+  is not all ASCII, or names a charset the tool does not read (`include.remote`):
+  [charset of a remote file](lockfile.md#charset-of-a-remote-file). In `lint` mode, also one whose
+  bytes are invalid in its charset, on which GitLab crashes; in `pipeline` mode it is `INC031`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
 - the `include:rules` clause `exists:project`, or a clause holding a non-ASCII `!!binary` string

@@ -132,6 +132,11 @@ were, but for the entries that hold a value the context now marks `masked`: `loc
 and names them. With `--locked` and a stale lockfile it writes nothing, and names them in an
 error instead.
 
+An entry of a remote file that is not all ASCII and has no `charset`, which an earlier version of
+the tool wrote, is resolved again too. Until then `check` reports the include as not checked:
+GitLab reads the file by the charset its server names, which `lock` now records
+([charset of a remote file](../reference/lockfile.md#charset-of-a-remote-file)).
+
 A lock entry pins what a branch, `~latest` or partial version pointed to when it was
 resolved; GitLab resolves it again on every pipeline. To follow it, resolve every request
 again:
