@@ -237,7 +237,7 @@ module OracleDryRun
     def path = full_path.split('/').last
     def title = path
     def name = path
-    def description = nil
+    def description = context.project_description
     def topic_list = []
     def repository_languages = []
     def visibility_level = Gitlab::VisibilityLevel::PRIVATE

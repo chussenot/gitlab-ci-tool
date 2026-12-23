@@ -38,7 +38,7 @@ type Variable struct {
 	// Need: the context does not say whether GitLab has this variable, or what
 	// its value is; Need is what to give ("variables", or a context field).
 	// Value is then meaningless, but for NeedBinary, where it is the bytes, and
-	// for CI_CONFIG_REF_URI, where it is its end, which holds the ref: read
+	// for CI_CONFIG_REF_URI, where it is its end (Builder.refPath): read
 	// through Collection.Read.
 	Need string
 }

@@ -141,15 +141,11 @@ A lazy variable is a predefined variable GitLab appends as a `LazyItem`: the nam
 - **THEN** rules read `mine` (fixture `variables/pipeline-name-project-variable`; for a job variable, `variables/pipeline-name-job-variable`)
 
 ### Requirement: Expansion errors are GitLab's
-A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle. The names SHALL be in the order GitLab gives them, which follows the order of its variables; when a variable that may not exist could change it, the outcome SHALL be kept and the names withheld.
+A cycle of two or more variables SHALL fail a created job with `<job>: circular variable reference detected: ["A", "B"]`, and expanded values beyond 10 MiB with GitLab's limit message. A variable referring to itself SHALL NOT be a cycle.
 
 #### Scenario: Cycle
 - **WHEN** a created job has `variables: {A: "$B", B: "$A"}`
 - **THEN** the outcome is `config_error` with GitLab's message (fixture `variables/cycle`)
-
-#### Scenario: Order of the names
-- **WHEN** the branch is `b$A` and a created job has `variables: {A: "$CI_COMMIT_REF_NAME"}`
-- **THEN** the message names `["A", "CI_COMMIT_REF_NAME"]` (fixture `variables/cycle-branch-name`)
 
 #### Scenario: Size limit
 - **WHEN** the expanded values of a created job exceed the limit at `D`
@@ -158,6 +154,21 @@ A cycle of two or more variables SHALL fail a created job with `<job>: circular 
 #### Scenario: Cycle in a job not created
 - **WHEN** the same job is dropped by its rules
 - **THEN** no error is reported (fixture `variables/cycle-job-dropped`)
+
+### Requirement: The names in an expansion error are GitLab's or withheld
+The names in an expansion error SHALL be those GitLab gives, in its order, which follows the order of its variables. When a variable that may not exist, or a text that is not given and can hold a reference, could change them, the outcome and the exit code SHALL be kept, the names and `message` withheld, and a diagnostic SHALL name each such variable and the circle.
+
+#### Scenario: Order of the names
+- **WHEN** the branch is `b$A`, a created job has `variables: {A: "$CI_COMMIT_REF_NAME"}` and the context gives the project's texts
+- **THEN** the message names `["A", "CI_COMMIT_REF_NAME"]` (fixture `variables/cycle-branch-name`)
+
+#### Scenario: Project text that refers into the circle
+- **WHEN** the context gives the project's texts, the description is `see $B`, and a created job has `variables: {A: "$B", B: "$A"}`
+- **THEN** the message names `["B", "A"]` (fixture `variables/cycle-order-project-description`)
+
+#### Scenario: Project text not given
+- **WHEN** the context does not give the project's texts and a created job has that circle
+- **THEN** the outcome is `config_error` with exit 1, `message` is null, the error has no names, and `RUL007` names each text (golden `simulate-cycle`)
 
 ### Requirement: A variable read names the source that won and those it shadowed
 Every variable in a decision record SHALL give its value, the source it came from (the context field or entry, or the position in the configuration), and the sources it shadowed, in order of precedence.

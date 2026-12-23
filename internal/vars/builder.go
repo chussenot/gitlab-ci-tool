@@ -251,16 +251,23 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 	return append(c, release...)
 }
 
-// refPath is what CI_CONFIG_REF_URI ends with (Ci::Pipeline#source_ref_path);
-// the rest of it is the server, the project and ci_config_path.
+// refPath is what CI_CONFIG_REF_URI ends with (Ci::Pipeline#ci_config_ref_uri):
+// CI_CONFIG_PATH, when the context gives it, and the ref; the rest of it is the
+// server and the project.
 func (b Builder) refPath() string {
+	path := ""
+	for _, v := range b.Context.Variables {
+		if v.Name == "CI_CONFIG_PATH" && v.Origin == "predefined" {
+			path = "//" + v.Value
+		}
+	}
 	p := b.Context.Pipeline
 	if p != nil && p.Tag != "" {
-		return "@refs/tags/" + p.Tag
+		return path + "@refs/tags/" + p.Tag
 	}
 	ref, _ := b.Context.Derived("CI_COMMIT_REF_NAME")
 	name, _ := ref.Get()
-	return "@refs/heads/" + name
+	return path + "@refs/heads/" + name
 }
 
 // scopeMayMatch is HasEnvironmentScope.for_environment: without an environment

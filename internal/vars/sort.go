@@ -71,6 +71,36 @@ func (c Collection) SortAndExpand() (Collection, string) {
 	return out, ""
 }
 
+// From are the first n variables and all that they lead to, in c's order: what
+// SortAndExpand is done with before it takes the next one.
+func (c Collection) From(n int) Collection {
+	reached := make([]bool, len(c))
+	var visit func(int)
+	visit = func(i int) {
+		if reached[i] {
+			return
+		}
+		reached[i] = true
+		for _, name := range c[i].References() {
+			for k, v := range c {
+				if v.Key == name {
+					visit(k)
+				}
+			}
+		}
+	}
+	for i := range n {
+		visit(i)
+	}
+	var out Collection
+	for i, v := range c {
+		if reached[i] {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // expandable is Item#depends_on not nil.
 func expandable(v Variable) bool { return !v.Raw && strings.ContainsAny(v.Value, "$%") }
 

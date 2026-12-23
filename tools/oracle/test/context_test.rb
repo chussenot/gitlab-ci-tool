@@ -38,6 +38,7 @@ class ContextTest < Minitest::Test
       'variables[0] ' => var.call(origin: 'schedule'),
       'variables[0]  ' => var.call(origin: 'group', environment_scope: 'prod'),
       'variables[0]   ' => var.call(origin: 'predefined', key: 'CI_JOB_NAME'),
+      'variables[0]     ' => var.call(origin: 'predefined', key: 'KUBECONFIG'),
       'variables    ' => { variables: var.call[:variables] * 2 },
       'variables[0]    ' => var.call(hidden: true)
     }.each do |field, fields|
