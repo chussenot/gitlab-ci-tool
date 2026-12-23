@@ -244,4 +244,52 @@ func TestRecordContextOverridden(t *testing.T) {
 	if got := run(nil, "simulate", "--context", "context.json"); got.code != 0 || !strings.Contains(got.stdout, "created") {
 		t.Errorf("target branch: %s", transcript(got))
 	}
+
+	// A name without a field. The variable of the project wins over the
+	// configuration's, and rules read it before its references are replaced:
+	// GitLab does not create j in any of these pipelines. A name with one is the
+	// same when the configuration sets it.
+	for why, tc := range map[string]struct{ name, inJob, project, yaml, condition string }{
+		"precedence": {"CI_REGISTRY", "project.example.com", "project.example.com", "variables: {CI_REGISTRY: yaml.example.com}",
+			`$CI_REGISTRY == "yaml.example.com"`},
+		"a reference": {"CI_REGISTRY", "project.example.com", "$NAME.example.com", "", `$CI_REGISTRY == "project.example.com"`},
+		"precedence, in the workflow": {"CI_REGISTRY", "project.example.com", "project.example.com",
+			"variables: {CI_REGISTRY: yaml.example.com}\nworkflow: {rules: [{if: '$CI_REGISTRY == \"yaml.example.com\"'}]}", "$CI_REGISTRY"},
+		"precedence, a field": {"CI_DEFAULT_BRANCH", "main", "main", "variables: {CI_DEFAULT_BRANCH: other}", `$CI_DEFAULT_BRANCH == "other"`},
+	} {
+		env := maps.Clone(common)
+		maps.Copy(env, push)
+		env[tc.name] = tc.inJob
+		simulate := func(context string) result {
+			for name, content := range map[string]string{"context.json": context, ".gitlab-ci.yml": tc.yaml + "\nalways: {script: x}\nj: {script: x, rules: [{if: '" + tc.condition + "'}]}\n"} {
+				if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return run(nil, "simulate", "--context", "context.json")
+		}
+		context := run(env, "record-context").stdout
+		if got := simulate(context); got.code != diag.ExitIncomplete || !strings.Contains(got.stdout+got.stderr, tc.name) {
+			t.Errorf("%s: %s", why, transcript(got))
+		}
+		// Completed as the how-to says.
+		context = strings.Replace(context, `"variables": [`, `"variables": [{"key": "`+tc.name+`", "value": "`+tc.project+`", "origin": "project"},`, 1)
+		if got := simulate(context); got.code == diag.ExitIncomplete || strings.Contains(got.stdout, "j: when") {
+			t.Errorf("%s, completed: %s", why, transcript(got))
+		}
+	}
+
+	// --value says that the variable is GitLab's.
+	env = maps.Clone(common)
+	maps.Copy(env, push)
+	env["CI_REGISTRY"] = "registry.example.com"
+	for name, content := range map[string]string{"context.json": run(env, "record-context", "--value", "CI_REGISTRY").stdout,
+		".gitlab-ci.yml": "j: {script: x, rules: [{if: '$CI_REGISTRY == \"registry.example.com\"'}]}\n"} {
+		if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := run(nil, "simulate", "--context", "context.json"); got.code != 0 || !strings.Contains(got.stdout, "created") {
+		t.Errorf("--value: %s", transcript(got))
+	}
 }

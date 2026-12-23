@@ -62,8 +62,8 @@ record-context: GITLAB_USER_EMAIL is left out: it is a person's address; --value
 record-context: CI_PIPELINE_CREATED_AT is recorded without its value: a job cannot tell a variable of the project from GitLab's own, which rules do not see; if the project has none, remove the entry
 record-context: a job does not see the pipeline's inputs: add them as "inputs" if there are any, then remove "inputs" from "not_known"; until then a configuration that declares inputs is undecided
 record-context: a job does not see the variables scoped to an environment: add them if there are any, then remove "environment_scoped_variables" from "not_known"; until then the rules of a job with an environment that read a variable are undecided
-record-context: a job does not see a variable of the project that has the name of one GitLab or the runner sets for every job, such as CI_JOB_NAME or CI_REGISTRY_USER: add it if there is one, then remove "variables_named_like_job_variables" from "not_known"; until then a rule that reads such a name is undecided
-record-context: recorded without their values, in which a $NAME that rules read as it is may have been replaced (--value NAME records one that you know holds none): CI_PROJECT_TOPICS, GITLAB_USER_NAME
+record-context: a job cannot tell a variable of the project that has the name of one GitLab or the runner sets, such as CI_PROJECT_ID or CI_JOB_NAME: add it with its "origin" if there is one, then remove "variables_named_like_job_variables" from "not_known"; until then a rule that reads such a name is undecided, unless a field of the file gives it (--value NAME says that one is GitLab's)
+record-context: recorded without their values, in which a $NAME that rules read as it is may have been replaced, or that a variable of the project may have replaced (--value NAME records one that you know holds none): CI_PROJECT_TOPICS, GITLAB_USER_NAME
 record-context: recorded without their values (--value NAME records one): DEPLOY_ENV, GOPATH, HOME, PATH, REGISTRY_TOKEN
 ```
 
@@ -102,7 +102,7 @@ A variable that the job does not have is an error, so name only those this pipel
 `$NAME`, write its `value` in the file by hand, as GitLab shows it.
 
 The commit's message and author and the tag's message need no flag: the command reads them in the clone, and
-records them when they hold no `$` and no `%`.
+records them when the job has the same text and it holds no `$` and no `%`.
 
 ## Add what no job can see
 
@@ -119,12 +119,14 @@ The file holds this line, and while it does, what reads these facts is undecided
   variable, whatever its name. Look in the CI/CD settings of the project and of its groups. Add each one as an entry,
   for example `{"key": "URL", "value": "https://example.com", "environment_scope": "prod/*"}`, and remove
   `"environment_scoped_variables"` from the list. If there are none, only remove it.
-- **Variables of yours named like those of a job** matter for rules that read such a name, for example
-  `$CI_JOB_NAME`, `$CI_PIPELINE_ID` or `$CI_REGISTRY_USER` ([all of them](../reference/cli.md#names-of-a-job)). Rules
-  read yours, and the job cannot tell it from GitLab's own. Look in the CI/CD settings of the project, of its
-  groups and of the instance. Add each one with its `"origin"`, for example
+- **Variables of yours named like one of GitLab's or the runner's** matter for rules that read such a name, for example
+  `$CI_OPEN_MERGE_REQUESTS`, `$GITLAB_USER_LOGIN`, `$CI_JOB_NAME` or `$CI_REGISTRY_USER`
+  ([the rule](../reference/cli.md#not_known)). Rules read yours, and the job cannot tell it from GitLab's own. Look in the CI/CD settings of the project, of its
+  groups and of the instance. Add each one with its `"origin"`, in the place of the entry the file has of that name, and with the `value`
+  the settings show, not the one the job had, for example
   `{"key": "CI_REGISTRY_USER", "value": "robot", "origin": "project"}`, and remove
   `"variables_named_like_job_variables"` from the list. Most projects have none: then only remove it.
+  To answer for one name only, record it with `--value CI_OPEN_MERGE_REQUESTS`, which says that it is GitLab's own.
 
 Once all three are removed, delete the whole line. Then look at the rest:
 
@@ -171,10 +173,20 @@ nothing in the job contradicts:
 | `CI_KUBERNETES_ACTIVE` with the value `true` | `project.kubernetes_active`, which `only:kubernetes` reads |
 | `CI_COMMIT_REF_PROTECTED` with the value `true` or `false` | `pipeline.ref_protected`, which decides whether an entry you mark `protected` exists |
 | `CI_COMMIT_BEFORE_SHA`, or in a merge request pipeline `CI_MERGE_REQUEST_DIFF_BASE_SHA` or `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` | `changed_paths` |
-| `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `target_branch`. No answer changes: rules read your variable, and nothing else reads the field |
-| Any other predefined name, when your configuration's `variables` set it too, or when its value refers to another variable | The entry is taken for GitLab's, over which the configuration's wins, and has the reference replaced |
+| `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `target_branch`. Rules read your variable, and nothing else reads the field, so an answer changes only when the variable refers to another one: next row |
+| Any variable a field is read from, when yours refers to another variable and gives what nothing contradicts: `CI_DEFAULT_BRANCH` set to `$MAIN`, where `MAIN` is `main` | The variables [derived](../reference/cli.md#pipeline) from the field: rules read `$MAIN` as it is written, and `simulate` reads `main` |
 
-If you have one, write the real value in the field, and add the variable's `"origin"` to its entry.
+If you have one, write the real value in the field, and add an entry with the variable's `value`, as the settings show it, and its `"origin"`.
+
+Every other predefined name, and one that your configuration's `variables` set too, is undecided while
+`variables_named_like_job_variables` is in `not_known`: [look for yours](#add-what-no-job-can-see) before you remove it. Once it is
+removed, an entry without `"origin"` is GitLab's. A variable of yours then gives a wrong pipeline in two cases: the
+configuration sets the same name, as yours wins over it and GitLab's does not; or yours refers to another variable, as
+rules read `$HOST/app` where the job had `example.com/app`. The log names the entries that another variable already shows to be doubtful:
+
+```text
+record-context: CI_REGISTRY_IMAGE is recorded without its value: CI_REGISTRY_IMAGE and CI_REGISTRY do not agree; a variable of the project may have the name of one
+```
 
 ### A name or a path that holds `$NAME`
 
@@ -190,17 +202,7 @@ it for the other two:
 | The target branch of the merge request | `target_branch` in `pipeline.merge_request` |
 | The path of the configuration file | The `value` of the entry `CI_CONFIG_PATH` |
 
-In every case correct the `value` of the entry `CI_CONFIG_REF_URI` too: it holds the path, and the branch or the tag.
-
-### A project variable named `CI_PIPELINE_IID`
-
-`workflow:rules` and includes read your variable, but the file holds its value as if it were GitLab's own number, which
-is empty there. Look in the CI/CD settings of the project, of its groups and of the instance. If there is such a
-variable, add its `"origin"` to the entry:
-
-```json
-{"key": "CI_PIPELINE_IID", "value": "42", "origin": "project"}
-```
+In both cases correct the `value` of the entry `CI_CONFIG_REF_URI` too: it holds the path, and the branch or the tag.
 
 ### What this does not cover
 

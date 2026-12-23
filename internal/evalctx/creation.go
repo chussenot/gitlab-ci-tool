@@ -83,15 +83,27 @@ func (c Context) maybeGenerated(name string) bool {
 // HiddenNotKnown.
 func (c Context) MaskedNotKnown() bool { return len(c.unknown) > 0 || c.HiddenNotKnown }
 
-// Hidden are the names of a job's own variables that a variable of the project
-// may have too, for all the context says: HiddenNotKnown, and no entry gives the
-// project's for every environment. One of the group or the instance does not
-// settle it, as the project's wins over it.
-func (c Context) Hidden() []string {
+// Hidden are the names of GitLab's and the runner's variables that a variable of
+// the project may have too, for all the context says: HiddenNotKnown, and no entry
+// gives the project's for every environment. One of the group or the instance does
+// not settle it, as the project's wins over it. They are those of a job; those of
+// an entry that does not say its origin, as rules read the project's before its
+// references are replaced; and of configured, the names the configuration sets,
+// those that no entry says are GitLab's or not set: the project's wins over the
+// configuration's, GitLab's does not.
+func (c Context) Hidden(configured ...string) []string {
 	if !c.HiddenNotKnown {
 		return nil
 	}
-	return slices.DeleteFunc(slices.Concat(secret, jobOnly, everyJob), func(name string) bool {
+	names := slices.Concat(secret, jobOnly, everyJob, c.unsettled)
+	for _, name := range configured {
+		f, _ := c.Derived(name)
+		entry := slices.ContainsFunc(c.Variables, func(v Variable) bool { return v.Name == name && v.Origin == "predefined" })
+		if configNames[name] && !c.nulls[name] && (f.state == Given || f.state == Unknown && !entry) {
+			names = append(names, name)
+		}
+	}
+	return slices.DeleteFunc(names, func(name string) bool {
 		return slices.ContainsFunc(c.Variables, func(v Variable) bool {
 			return v.Name == name && v.Origin == "project" && (v.Scope == "" || v.Scope == "*")
 		})

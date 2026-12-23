@@ -106,7 +106,7 @@ func TestRecordValues(t *testing.T) {
 	for name, state := range map[string]State{
 		"DEPLOY": Given, "PRICE": Given, "KEY": Given, "AUTH": Unknown, "PEM": Unknown, // by name
 		"CI_OPEN_MERGE_REQUESTS": Absent, "CI_COMMIT_TAG": Absent, "CI_PIPELINE_NAME": Absent,
-		"CI_PROJECT_DESCRIPTION": Unknown, "GITLAB_FEATURES": Given, "CI_PROJECT_NAME": Unknown, "CI_COMMIT_MESSAGE": Given,
+		"CI_PROJECT_DESCRIPTION": Unknown, "GITLAB_FEATURES": Unknown, "CI_PROJECT_NAME": Unknown, "CI_COMMIT_MESSAGE": Given,
 	} {
 		if _, got := c.Variable(name).Get(); got != state {
 			t.Errorf("%s: state %d, want %d", name, got, state)
@@ -288,13 +288,14 @@ func TestRecordTexts(t *testing.T) {
 		opts Recording
 		want []string
 	}{
-		"no clone":       {Recording{}, []string{"CI_PROJECT_TITLE"}},
-		"no reference":   {Recording{Commit: "author A <a@x>\n\nFix "}, []string{"CI_COMMIT_MESSAGE", "CI_COMMIT_AUTHOR", "CI_PROJECT_TITLE"}},
-		"a reference":    {Recording{Commit: "author A <a@x>\n\nFix $NOPE"}, []string{"CI_PROJECT_TITLE"}},
-		"a reference, %": {Recording{Commit: "author A <a@x>\n\nFix %NOPE%"}, []string{"CI_PROJECT_TITLE"}},
-		"not UTF-8":      {Recording{Commit: "author A <a@x>\n\nFix \xff"}, []string{"CI_PROJECT_TITLE"}},
-		"only the tag's": {Recording{Tag: "tag v1"}, []string{"CI_PROJECT_TITLE"}},
-		"asked for":      {Recording{Values: []string{"GITLAB_USER_NAME"}}, []string{"CI_PROJECT_TITLE", "GITLAB_USER_NAME"}},
+		"no clone":        {Recording{}, []string{"CI_PROJECT_TITLE"}},
+		"no reference":    {Recording{Commit: "author A <a@x>\n\nFix "}, []string{"CI_COMMIT_MESSAGE", "CI_COMMIT_AUTHOR", "CI_PROJECT_TITLE"}},
+		"a reference":     {Recording{Commit: "author A <a@x>\n\nFix $NOPE"}, []string{"CI_PROJECT_TITLE"}},
+		"a reference, %":  {Recording{Commit: "author A <a@x>\n\nFix %NOPE%"}, []string{"CI_PROJECT_TITLE"}},
+		"not UTF-8":       {Recording{Commit: "author A <a@x>\n\nFix \xff"}, []string{"CI_PROJECT_TITLE"}},
+		"only the tag's":  {Recording{Tag: "tag v1"}, []string{"CI_PROJECT_TITLE"}},
+		"another message": {Recording{Commit: "author A <a@x>\n\nFix it"}, []string{"CI_COMMIT_AUTHOR", "CI_PROJECT_TITLE"}},
+		"asked for":       {Recording{Values: []string{"GITLAB_USER_NAME"}}, []string{"CI_PROJECT_TITLE", "GITLAB_USER_NAME"}},
 	} {
 		if got := values(t, tc.opts); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: %v, want %v", why, got, tc.want)
@@ -327,6 +328,55 @@ func TestHidden(t *testing.T) {
 		}
 		if _, got := c.Variable("CI_COMMIT_BRANCH").Get(); got != Given {
 			t.Errorf("%s: CI_COMMIT_BRANCH: state %d", name, got)
+		}
+	}
+}
+
+// A variable the project may have replaced is not certain: an entry without its
+// origin, and a name the configuration sets that a field gives.
+func TestHiddenPredefined(t *testing.T) {
+	c, err := Parse([]byte(head + `"pipeline": {"source": "push", "branch": "main"}, "not_known": ["variables_named_like_job_variables"], "variables": [
+		{"key": "CI_PROJECT_ID", "value": "1"}, {"key": "CI_REGISTRY", "value": "r", "origin": "predefined"}, {"key": "CI_OPEN_MERGE_REQUESTS", "value": null},
+		{"key": "CI_COMMIT_REF_NAME", "value": "main"}, {"key": "CI_PIPELINE_IID", "value": "7"}, {"key": "CI_SERVER_URL", "value": "x", "origin": "project"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]State{"CI_PROJECT_ID": Unknown, "CI_REGISTRY": Given, "CI_OPEN_MERGE_REQUESTS": Absent,
+		"CI_COMMIT_REF_NAME": Given, "CI_PIPELINE_IID": Unknown, "CI_SERVER_URL": Given, "CI_COMMIT_BRANCH": Given} {
+		if _, got := c.Variable(name).Get(); got != want {
+			t.Errorf("%s: state %d, want %d", name, got, want)
+		}
+	}
+	configured := c.Hidden("CI_COMMIT_BRANCH", "CI_PROJECT_TOPICS", "CI_COMMIT_TAG", "CI_OPEN_MERGE_REQUESTS", "CI_REGISTRY", "KUBE_NAMESPACE", "OWN")
+	if want := append(c.Hidden(), "CI_COMMIT_BRANCH", "CI_PROJECT_TOPICS"); !slices.Equal(configured, want) { // the job has no CI_COMMIT_TAG
+		t.Errorf("%v, want %v", configured, want)
+	}
+}
+
+// Two variables of a job of which GitLab makes one from the other have no value in
+// the file when they do not agree.
+func TestRecordContradicted(t *testing.T) {
+	env := pushEnv(map[string]string{
+		"CI_SERVER_URL": "https://gitlab.example.com", "CI_SERVER_PROTOCOL": "https", "CI_API_V4_URL": "https://gitlab.example.com/api/v4",
+		"CI_API_GRAPHQL_URL": "https://gitlab.example.com/api/graphql", "CI_PROJECT_PATH": "Group/app", "CI_PROJECT_URL": "https://gitlab.example.com/Group/app",
+		"CI_REGISTRY": "r.example.com", "CI_REGISTRY_IMAGE": "r.example.com/group/app",
+		"CI_SERVER_VERSION": "19.7.0-ee", "CI_SERVER_VERSION_MAJOR": "19", "CI_SERVER_VERSION_MINOR": "7", "CI_SERVER_VERSION_PATCH": "0",
+	})
+	if _, c, notes := record(t, env, Recording{}); strings.Contains(notes, "do not agree") || slices.Contains(c.NotGiven(), "CI_SERVER_URL") {
+		t.Errorf("GitLab's own: %s", notes)
+	}
+	for name, other := range map[string]string{
+		"CI_API_V4_URL": "CI_SERVER_URL", "CI_API_GRAPHQL_URL": "CI_SERVER_URL", "CI_SERVER_PROTOCOL": "CI_SERVER_URL",
+		"CI_PROJECT_URL": "CI_SERVER_URL", "CI_REGISTRY": "CI_REGISTRY_IMAGE", "CI_REGISTRY_IMAGE": "CI_REGISTRY",
+		"CI_SERVER_VERSION": "CI_SERVER_VERSION_MINOR", "CI_SERVER_VERSION_MAJOR": "CI_SERVER_VERSION", "CI_SERVER_URL": "CI_API_V4_URL",
+	} {
+		own := pushEnv(env)
+		own[name] = "https://my-own/Group/app"
+		data, c, notes := record(t, own, Recording{})
+		for _, name := range []string{name, other} {
+			if !slices.Contains(c.NotGiven(), name) || !strings.Contains(notes, name+" is recorded without its value") || strings.Contains(data+notes, "my-own") {
+				t.Errorf("%s: %s\n%s", name, data, notes)
+			}
 		}
 	}
 }

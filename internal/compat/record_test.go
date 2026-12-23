@@ -177,8 +177,8 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 		for _, mode := range []string{"by name", "with values", "completed"} {
 			all := mode != "by name"
 			rec := evalctx.Recording{ChangedPaths: facts.ChangedPaths} // as git gives them
-			rec.Commit = env["CI_COMMIT_MESSAGE"] + "\nauthor " + env["CI_COMMIT_AUTHOR"]
-			rec.Tag = env["CI_COMMIT_TAG_MESSAGE"] + "\ntag"
+			rec.Commit = "author " + env["CI_COMMIT_AUTHOR"] + " 0 +0000\n\n" + env["CI_COMMIT_MESSAGE"]
+			rec.Tag = "tag\n\n" + env["CI_COMMIT_TAG_MESSAGE"]
 			from := env // the texts as GitLab has them: the user writes them so
 			if all {
 				rec.Values, rec.Masked = slices.Concat(values, texts), masked

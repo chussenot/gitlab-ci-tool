@@ -252,7 +252,11 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			c = append(c, out)
 		}
 		if origin == "project" {
-			for _, name := range b.Context.Hidden() {
+			var configured []string
+			for _, v := range yaml {
+				configured = append(configured, v.Key)
+			}
+			for _, name := range b.Context.Hidden(configured...) {
 				c = append(c, Variable{Key: name, Source: b.entry(evalctx.Variable{Origin: "value not given"}).Source, Need: NeedHidden})
 			}
 		}

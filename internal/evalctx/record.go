@@ -1,5 +1,6 @@
 // Upstream: app/models/ci/build.rb
 // Upstream: app/models/ci/runner.rb
+// Upstream: app/models/commit.rb
 // Upstream: lib/gitlab/ci/variables/builder.rb
 
 package evalctx
@@ -51,7 +52,8 @@ var nullable = strings.Fields(`CI_PROJECT_DESCRIPTION CI_PROJECT_CLASSIFICATION_
 // marks none of them raw, and expands a `$NAME` in most; the runner does in all
 // (lib/gitlab/ci/variables/collection.rb:187-198). So one can hold any variable's
 // value, and nothing in it tells that it is not the text that rules read, where a
-// `$NAME` is kept (Recording.literal).
+// `$NAME` is kept (Recording.inGit). The format of a project's title takes neither
+// `$` nor `%` (lib/gitlab/regex.rb:14).
 var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT_TOPICS CI_PROJECT_CLASSIFICATION_LABEL CI_PIPELINE_SCHEDULE_DESCRIPTION
 	CI_COMMIT_MESSAGE CI_COMMIT_TITLE CI_COMMIT_DESCRIPTION CI_COMMIT_AUTHOR CI_COMMIT_TAG_MESSAGE
 	CI_MERGE_REQUEST_TITLE CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_MILESTONE CI_MERGE_REQUEST_LABELS GITLAB_USER_NAME`)
@@ -85,21 +87,73 @@ type Recording struct {
 	Head string
 }
 
-// literal reports whether the value a job has for name, one of written, is
-// certain to be the text GitLab has. For one that comes from git it is when the
-// git object holds no `$` and no `%`: there is then no reference to replace. The
-// format of a project's title takes neither (lib/gitlab/regex.rb:14).
-func (r Recording) literal(name string) bool {
-	text := ""
-	switch name {
-	case "CI_PROJECT_TITLE":
-		return true
-	case "CI_COMMIT_MESSAGE", "CI_COMMIT_TITLE", "CI_COMMIT_DESCRIPTION", "CI_COMMIT_AUTHOR":
-		text = r.Commit
-	case "CI_COMMIT_TAG_MESSAGE":
+// inGit reports whether value, which a job has for name, is certain to be the text
+// GitLab has: the git object holds it, but for spaces around it, and no `$` and no
+// `%`. There is then no reference to replace, and no variable of the project.
+// shortcut: a message GitLab truncates (100,000 bytes) is not recognised, so
+// recorded by key; compare its start once a real one needs it.
+func (r Recording) inGit(name, value string) bool {
+	text := r.Commit
+	if name == "CI_COMMIT_TAG_MESSAGE" {
 		text = r.Tag
 	}
-	return text != "" && utf8.ValidString(text) && !strings.ContainsAny(text, "$%")
+	if text == "" || !utf8.ValidString(text) || strings.ContainsAny(text, "$%") {
+		return false
+	}
+	header, message, _ := strings.Cut(text, "\n\n")
+	message = strings.TrimSpace(message)
+	title, rest, _ := strings.Cut(message, "\n")
+	value = strings.TrimSpace(value)
+	switch name { // app/models/commit.rb:244-268
+	case "CI_COMMIT_MESSAGE":
+		return value == message
+	case "CI_COMMIT_TITLE":
+		return value == strings.TrimSpace(title)
+	case "CI_COMMIT_DESCRIPTION":
+		if utf8.RuneCountInString(title) >= 100 {
+			rest = message
+		}
+		return value == strings.TrimSpace(rest)
+	case "CI_COMMIT_AUTHOR":
+		_, author, _ := strings.Cut("\n"+header, "\nauthor ")
+		author, _, _ = strings.Cut(author, "\n")
+		return value == author[:strings.LastIndexByte(author, '>')+1]
+	case "CI_COMMIT_TAG_MESSAGE":
+		message, _, _ = strings.Cut(message, "-----BEGIN ") // the signature, which GitLab strips
+		return value == strings.TrimSpace(message)
+	}
+	return false
+}
+
+// contradicted are the variables of each pair in which GitLab makes the first from
+// the second, and the job has another value: either can be the project's.
+func contradicted(env map[string]string) map[string]string {
+	server, path, version := env["CI_SERVER_URL"], env["CI_PROJECT_PATH"], strings.FieldsFunc(env["CI_SERVER_VERSION"], func(r rune) bool { return r == '.' || r == '-' })
+	version = append(version, "", "", "")
+	scheme, _, _ := strings.Cut(server, "://")
+	out := map[string]string{}
+	for _, w := range [][3]string{
+		{"CI_SERVER_URL", "CI_SERVER_FQDN", scheme + "://" + env["CI_SERVER_FQDN"]},
+		{"CI_SERVER_PROTOCOL", "CI_SERVER_URL", scheme},
+		{"CI_API_V4_URL", "CI_SERVER_URL", server + "/api/v4"},
+		{"CI_API_GRAPHQL_URL", "CI_SERVER_URL", server + "/api/graphql"},
+		{"CI_PROJECT_URL", "CI_SERVER_URL", server + "/" + path},
+		{"CI_MERGE_REQUEST_PROJECT_URL", "CI_MERGE_REQUEST_PROJECT_PATH", server + "/" + env["CI_MERGE_REQUEST_PROJECT_PATH"]},
+		{"CI_MERGE_REQUEST_SOURCE_PROJECT_URL", "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH", server + "/" + env["CI_MERGE_REQUEST_SOURCE_PROJECT_PATH"]},
+		{"CI_REGISTRY_IMAGE", "CI_REGISTRY", env["CI_REGISTRY"] + "/" + strings.ToLower(path)},
+		{"CI_SERVER_VERSION_MAJOR", "CI_SERVER_VERSION", version[0]},
+		{"CI_SERVER_VERSION_MINOR", "CI_SERVER_VERSION", version[1]},
+		{"CI_SERVER_VERSION_PATCH", "CI_SERVER_VERSION", version[2]},
+	} {
+		if v, set := env[w[0]]; set && env[w[1]] != "" && v != w[2] {
+			for _, name := range w[:2] {
+				if out[name] == "" {
+					out[name] = w[0] + " and " + w[1]
+				}
+			}
+		}
+	}
+	return out
 }
 
 // disagreements are the fields of the context file, or the names of `not_known`,
@@ -299,8 +353,12 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		return nil, nil, fmt.Errorf("this pipeline cannot be recorded: %w", err)
 	}
 
-	add := func(name string, value *string, masked bool) {
+	// certain: the clone or the user says that a predefined variable is GitLab's.
+	add := func(name string, value *string, masked, certain bool) {
 		v := fileVariable{Key: &name, Value: json.RawMessage("null"), Masked: masked}
+		if certain && IsPredefined(name) {
+			v.Origin = new("predefined")
+		}
 		if value != nil {
 			v.Value, _ = json.Marshal(*value) // a string
 			// The runner has expanded the value; GitLab makes a predefined one what it is.
@@ -315,6 +373,7 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			"give the field by hand, and the project's variable with its \"origin\"", field, doubts[field])
 	}
 	var texts []string // of written, recorded without their values
+	pairs := contradicted(env)
 	for _, r := range Table {
 		name := r.Name
 		value, set := env[name]
@@ -350,22 +409,27 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			note("%s is recorded without its value, which is not the one GitLab gives it: a variable of the project may have the same name", name)
 		case !set && r.Job: // no user: nothing says so for certain
 		case !set:
-			add(name, nil, false)
+			add(name, nil, false, false)
 		case name == "GITLAB_USER_EMAIL":
 			note("GITLAB_USER_EMAIL is left out: it is a person's address; --value GITLAB_USER_EMAIL records it")
 		case value == "" && slices.Contains(nullable, name):
 			note("%s is left out: it is empty, and a job cannot tell an empty value from none", name)
-		case slices.Contains(written, name) && !opts.literal(name):
+		case opts.inGit(name, value):
+			add(name, &value, false, true)
+		case slices.Contains(written, name) && name != "CI_PROJECT_TITLE":
 			unvalued(name)
 			texts = append(texts, name)
+		case pairs[name] != "":
+			unvalued(name)
+			note("%s is recorded without its value: %s do not agree; a variable of the project may have the name of one", name, pairs[name])
 		default:
-			add(name, &value, false)
+			add(name, &value, false, false)
 		}
 	}
 	if doubts[NotKnownSource] != "" || slices.Contains(sourcesOfTriggerAPI, source) {
 		for _, name := range generated {
 			if _, set := env[name]; !set && (source != "trigger" || name != generated[0] || doubts[NotKnownSource] != "") {
-				add(name, nil, false)
+				add(name, nil, false, false)
 			}
 		}
 	}
@@ -391,16 +455,16 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		if inside := holds(value, byName); inside != "" { // the runner expanded it
 			return nil, nil, fmt.Errorf("the value of %s holds the one of %s, which is not asked for: ask for both, or for neither", name, inside)
 		}
-		add(name, &value, i >= len(opts.Values))
+		add(name, &value, i >= len(opts.Values), true)
 	}
 	for _, name := range byName {
 		unvalued(name)
 	}
 	note("a job does not see the pipeline's inputs: add them as \"inputs\" if there are any, then remove %q from \"not_known\"; until then a configuration that declares inputs is undecided", NotKnownInputs)
 	note("a job does not see the variables scoped to an environment: add them if there are any, then remove %q from \"not_known\"; until then the rules of a job with an environment that read a variable are undecided", NotKnownScoped)
-	note("a job does not see a variable of the project that has the name of one GitLab or the runner sets for every job, such as CI_JOB_NAME or CI_REGISTRY_USER: add it if there is one, then remove %q from \"not_known\"; until then a rule that reads such a name is undecided", NotKnownHidden)
+	note("a job cannot tell a variable of the project that has the name of one GitLab or the runner sets, such as CI_PROJECT_ID or CI_JOB_NAME: add it with its \"origin\" if there is one, then remove %q from \"not_known\"; until then a rule that reads such a name is undecided, unless a field of the file gives it (--value NAME says that one is GitLab's)", NotKnownHidden)
 	if len(texts) > 0 {
-		note("recorded without their values, in which a $NAME that rules read as it is may have been replaced (--value NAME records one that you know holds none): %s", strings.Join(texts, ", "))
+		note("recorded without their values, in which a $NAME that rules read as it is may have been replaced, or that a variable of the project may have replaced (--value NAME records one that you know holds none): %s", strings.Join(texts, ", "))
 	}
 	if len(byName) > 0 {
 		note("recorded without their values (--value NAME records one): %s", strings.Join(byName, ", "))
