@@ -1,0 +1,5 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "push", "branch": "main"},
+  "variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]
+}

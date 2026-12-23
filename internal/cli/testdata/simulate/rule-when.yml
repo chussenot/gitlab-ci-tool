@@ -1,0 +1,14 @@
+deploy:
+  script: x
+  when: on_success
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      when: manual
+      allow_failure: false
+
+later:
+  script: x
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      when: delayed
+      start_in: 2 hours

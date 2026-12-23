@@ -1,0 +1,6 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "push", "branch": "main"},
+  "changed_paths": ["src/main.go"],
+  "variables": [{"key": "NOT_DOCS", "value": "^(?!docs/)"}]
+}

@@ -1,0 +1,210 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "created",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "deploy",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "rule-when.yml",
+          "line": 2,
+          "col": 3,
+          "offset": 10,
+          "end_line": 9,
+          "end_col": 1,
+          "end_offset": 123
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:manual",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 5,
+            "col": 7,
+            "offset": 54,
+            "end_line": 9,
+            "end_col": 1,
+            "end_offset": 123
+          },
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_BRANCH",
+              "result": "true",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_BRANCH",
+                  "state": "defined",
+                  "value": "main",
+                  "source": "--context main.json: pipeline.branch",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "rule-when.yml",
+                "line": 5,
+                "col": 11,
+                "offset": 58,
+                "end_line": 5,
+                "end_col": 28,
+                "end_offset": 75
+              }
+            }
+          ]
+        },
+        "when": {
+          "value": "manual",
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 6,
+            "col": 13,
+            "offset": 88,
+            "end_line": 6,
+            "end_col": 19,
+            "end_offset": 94
+          }
+        },
+        "allow_failure": {
+          "value": false,
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 7,
+            "col": 22,
+            "offset": 116,
+            "end_line": 7,
+            "end_col": 27,
+            "end_offset": 121
+          }
+        }
+      },
+      {
+        "name": "later",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "rule-when.yml",
+          "line": 10,
+          "col": 3,
+          "offset": 132,
+          "end_line": 15,
+          "end_col": 1,
+          "end_offset": 223
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:delayed",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 12,
+            "col": 7,
+            "offset": 157,
+            "end_line": 15,
+            "end_col": 1,
+            "end_offset": 223
+          },
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_BRANCH",
+              "result": "true",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_BRANCH",
+                  "state": "defined",
+                  "value": "main",
+                  "source": "--context main.json: pipeline.branch",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "rule-when.yml",
+                "line": 12,
+                "col": 11,
+                "offset": 161,
+                "end_line": 12,
+                "end_col": 28,
+                "end_offset": 178
+              }
+            }
+          ]
+        },
+        "when": {
+          "value": "delayed",
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 13,
+            "col": 13,
+            "offset": 191,
+            "end_line": 13,
+            "end_col": 20,
+            "end_offset": 198
+          }
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "start_in": {
+          "value": "2 hours",
+          "position": {
+            "doc": 0,
+            "file": "rule-when.yml",
+            "line": 14,
+            "col": 17,
+            "offset": 215,
+            "end_line": 14,
+            "end_col": 24,
+            "end_offset": 222
+          }
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

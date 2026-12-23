@@ -1,0 +1,5 @@
+exit: 1
+--- stdout ---
+a: not evaluated, the pipeline is config_error
+--- stderr ---
+invalid.yml:2:10: error LOG001: a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post

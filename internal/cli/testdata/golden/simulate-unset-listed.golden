@@ -1,0 +1,14 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    b: when on_success, no rules, only or except
+
+not created
+  a: no rule of its rules matched: rules[0] if: $DEPLOY_ENABLED at unset.yml:4:11 is false (DEPLOY_ENABLED is not set)
+--- stderr ---
+-: info LINT008: variables the rules read and nothing sets, so null: DEPLOY_ENABLED

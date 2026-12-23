@@ -84,6 +84,9 @@ type Result struct {
 	Registry *source.Registry
 	// Graph is the include graph; nil when Stop is StageLoaded.
 	Graph *include.Graph
+	// IncludesFiltered is Config#any_includes_fully_filtered_by_rules?
+	// (include.Result.FullyFilteredByRules).
+	IncludesFiltered bool
 	// Diags holds every diagnostic in GitLab's evaluation order, with the
 	// GitLab-view and certainty marks applied.
 	Diags *diag.List
@@ -188,7 +191,7 @@ func Run(ctx context.Context, opts Options) *Result {
 	res := r.res
 	if c := opts.Context; c != nil && opts.Mode != include.ModeLint && c.VariablesError != "" {
 		// Not an error of the configuration, which GitLab does not read then.
-		res.Diags.Add(diag.Unsupported("simulate", prov.StageSimulate, prov.Path{}, nil).
+		res.Diags.Add(diag.Unsupported("simulate", max(res.Last, prov.StageLoaded), prov.Path{}, nil).
 			WithMessagef("GitLab creates no pipeline with the variables of this context, whatever the configuration: %s", c.VariablesError))
 	}
 	if opts.Mode == include.ModeLint {
@@ -262,6 +265,7 @@ func (r *run) stages() {
 		}
 		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph
+		res.IncludesFiltered = inc.FullyFilteredByRules
 		res.Complete = inc.Complete
 		root = inc.Root
 	}) {

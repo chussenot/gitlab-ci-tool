@@ -1,0 +1,5 @@
+stages: [s1, s2]
+gone: {stage: s1, script: x, rules: [{when: never}]}
+keep: {stage: s1, script: x}
+a: {stage: s2, script: x, needs: [gone]}
+u: {stage: s2, script: x, needs: [gone], rules: [{if: '$CI_COMMIT_MESSAGE =~ /deploy/'}]}

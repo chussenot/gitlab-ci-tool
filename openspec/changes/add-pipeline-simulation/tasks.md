@@ -55,10 +55,10 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 8. Implement simulate and its command (gct-dqc)
 
-- [ ] 8.1 Implement `internal/simulate`: workflow, jobs, `needs`, parse failures, the empty pipeline, the outcome; verify the `simulation` scenarios
-- [ ] 8.2 Register the `RUL` codes, the one for a missing fact among them, and regenerate the diagnostics page; verify the `diagnostics` scenarios and `mise run diag-docs-check`
-- [ ] 8.3 Add the `simulate` command, text and JSON, and `explain --why-not`; verify the `simulate-*` and `explain-why-not*` goldens, the exit codes, and that no masked value appears
-- [ ] 8.4 Compare O4 in the runner; verify every recorded case passes or is a listed known difference, and that an undecided one does not pass
+- [x] 8.1 Implement `internal/simulate`: workflow, jobs, `needs`, parse failures, the empty pipeline, the outcome; verify the `simulation` scenarios
+- [x] 8.2 Register the `RUL` codes, the one for a missing fact among them, and regenerate the diagnostics page; verify the `diagnostics` scenarios and `mise run diag-docs-check`
+- [x] 8.3 Add the `simulate` command, text and JSON, and `explain --why-not`; verify the `simulate-*` and `explain-why-not*` goldens, the exit codes, and that no masked value appears
+- [x] 8.4 Compare O4 in the runner; verify every recorded case passes or is a listed known difference, and that an undecided one does not pass
 
 ## 9. Document the slice (gct-lsv)
 

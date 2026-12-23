@@ -1,0 +1,4 @@
+a:
+  script: x
+  rules:
+    - if: $CI_PAGES_DOMAIN

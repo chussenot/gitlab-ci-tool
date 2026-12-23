@@ -6,8 +6,8 @@ GitLab view
 
 Extended view
 -------------
-  compare.yml:5:11: warning TOOL001: the context does not give diffs["main"], which this include reads: it is neither kept nor dropped
+  compare.yml:5:11: warning RUL007: the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
-  - the context does not give diffs["main"], which this include reads: it is neither kept nor dropped
+  - the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
 --- stderr ---

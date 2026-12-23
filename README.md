@@ -81,8 +81,8 @@ derivation of a whole job (`trace --job build`) and what a source line reaches
 
 `diff` compares two configurations, or two git revisions, value by value. External
 includes (`project`, `remote`, `component`) are pinned in a committed lockfile, so every
-command but `lock` runs offline. Still to come: `simulate`, which jobs a pipeline would
-create. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
+command but `lock` runs offline. `simulate` says which jobs a pipeline would
+have in a given context, and which rule decided. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
 
 ## How it works
 

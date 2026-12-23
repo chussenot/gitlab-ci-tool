@@ -1,0 +1,4 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: no such job: .hidden (the jobs of the configuration after parallel; a hidden job is not one)

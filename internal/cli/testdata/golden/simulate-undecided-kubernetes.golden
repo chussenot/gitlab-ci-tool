@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    b: when on_success, no rules, only or except
+
+undecided
+  a: only:kubernetes at kubernetes.yml:3:22: active is undecided (project.kubernetes_active is not given)
+--- stderr ---
+kubernetes.yml:3:22: warning RUL007: the context does not give project.kubernetes_active, read by only:kubernetes of the job a: undecided; give `project.kubernetes_active`

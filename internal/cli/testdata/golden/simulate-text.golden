@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  dev.json: push, branch dev
+workflow: included, no workflow:rules
+
+created
+  test
+    other: when on_success, no rules, only or except
+
+not created
+  deploy: no rule of its rules matched: rules[0] if: $CI_COMMIT_BRANCH == "main" at only-main.yml:4:11 is false (CI_COMMIT_BRANCH="dev" from --context dev.json: pipeline.branch)
+--- stderr ---

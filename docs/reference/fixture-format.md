@@ -142,8 +142,9 @@ does not list or a value that is not a boolean, `render.merged` for a value it c
 incomplete diagnostic such as an unreadable source). The replay test logs the count of cases
 per status and of not-implemented cases per reason.
 
-No command decides yet which jobs a pipeline has, so every `dry_run` case is `not-implemented`,
-blocked by the feature id `simulate`, and nothing of it is compared.
+The `pipeline` of a `dry_run` case is compared with what `simulate` answers for its
+`context.json`. When that answer is undecided the case is `not-implemented`, never `pass`,
+and `blocked_by` names each fact the context does not give (`case.context.CI_COMMIT_MESSAGE`).
 
 A recorded `null` is a recorded value, not an absence: GitLab writes `merged`, `stages`,
 `jobs` and `includes` as null when processing stops on an error, and a case is not passed
