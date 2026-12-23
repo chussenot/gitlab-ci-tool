@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0004: YAML layer = vendored libyaml port + our own Psych-compatible constructor
 
-- Status: accepted (2026-12-22, owner)
+- Status: accepted (2026-12-22, owner; amended 2026-12-23)
 - Date: 2026-12-17
 
 ## Context
@@ -163,3 +163,42 @@ Not built:
 
 - The differential fuzz run of [Consequences](#consequences). YAML syntax errors are still compared
   by category and position.
+  [Built since: see [as built, 2026-12-23](#as-built-2026-12-23-accepted-owner).]
+
+## As built, 2026-12-23 (accepted, owner)
+
+**Accepted by the owner on 2026-12-23** (bead `gct-vsc.9`). The differential fuzzer that the section
+above lists as not built exists, and the comparison it was the condition for has changed. The
+decision stands.
+
+Built:
+
+- **The differential fuzzer**, [`tools/difffuzz`](../../../tools/difffuzz). It mutates the committed
+  compatibility cases, records what GitLab's own code answers with the tier-1 oracle, and compares
+  that with the tool's answer as the replay does
+  ([testing.md §2.5](../testing.md#25-differential-fuzzing)). `difffuzz.yml` schedules it every night.
+- **Its known list**, `tools/difffuzz/known.txt`: one signature per line, each with its reason. A
+  divergence or a crash of GitLab that is not listed fails the run. Today every entry is a
+  `gitlab-crash` that the tool does not check.
+- **Two classes for an input the oracle refuses**, for which there is no recording to compare
+  ([how to read them](../../how-to/record-compatibility-fixtures.md#read-the-refused-inputs)):
+    - `gitlab-crash`: GitLab's own code raised an exception that the recorder does not accept. It
+      fails the run unless it is listed.
+    - `refused`: a limit of the recorder, or text that is not valid UTF-8. It says nothing about
+      GitLab and never fails the run.
+
+Changed:
+
+- **YAML syntax errors are compared by exact text at tier 1.** The tool must report exactly one
+  error, a YAML syntax error, at the recorded line and column and with the recorded text
+  (`internal/compat/compare.go`,
+  [Comparison](../../reference/fixture-format.md#comparison)). This replaces the `category` policy of
+  [Consequences](#consequences), which was to last until a differential fuzz run passed. Bead
+  `gct-ct9` holds the account of that run.
+
+What does not change:
+
+- **Tier 2 still compares them by category**: one error, at the recorded line and column (rule
+  `yaml-syntax-category`, `tools/oracle/lib/tier2.rb`). Bead `gct-vsc.10` is to tighten it or say why
+  it cannot be.
+- The fuzzer compares under the default Ruby only.

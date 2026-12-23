@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0009: Separate deterministic configuration processing from context-dependent pipeline simulation
 
-- Status: accepted (2026-12-22, owner; amended 2026-12-22)
+- Status: accepted (2026-12-22, owner; amended 2026-12-22 and 2026-12-23)
 - Date: 2026-12-17
 
 ## Context
@@ -114,8 +114,55 @@ Not built:
 - The `simulate` command of the [Decision](#decision): it answers that it is not implemented and
   exits 3. It is part of slice 5 of the [implementation plan](../implementation-plan.md).
 - Recording a context from a real pipeline ([Consequences](#consequences)): the user writes the file.
+  [Built since: see [as built, 2026-12-23](#as-built-2026-12-23-accepted-owner).]
   Planned after slice 5 as a change of its own (owner, 2026-12-23; decision `gct-n9i`, bead
   `gct-vsc.2`): first a job the user adds to a pipeline, which writes the context file from what
   the job can see, with no network access in the tool and no token. A command that reads a
   pipeline through the API would need the network, which only `lock --allow-network` uses
   ([ADR-0005](0005-explicit-external-resolution.md)), and is a decision of its own.
+
+## As built, 2026-12-23 (accepted, owner)
+
+**Accepted by the owner on 2026-12-23** (bead `gct-vsc.6`). The context recorder that the section
+above lists as not built exists, and the context file gained two ways to say that a fact is not
+known. The decision and the amendment of 2026-12-22 stand.
+
+Built:
+
+- **`record-context`** (`internal/cli/record.go`, `internal/evalctx/record.go`). It runs in a job
+  the user adds to a pipeline, reads the job's environment and its clone, and prints the context
+  file of that pipeline. It uses no network and no token. Standard error says, by name and never
+  with a value, what the file does not hold. A predefined variable that GitLab has when it creates
+  the pipeline becomes a field or an entry with its value, but for a text people write (a title, a
+  description), which is recorded by name when the job cannot show that it is unchanged. Any other variable, such as the
+  project's, is recorded by name only unless `--value` or `--masked-value` asks for it. The
+  credentials of a job are never recorded
+  ([reference](../../reference/cli.md#record-context),
+  [how-to](../../how-to/record-a-context-file.md)).
+- **An entry with only a `key` means "value not known".** The variable may be set, and the file does
+  not say to what. Whatever reads it is undecided, also when only its presence counts
+  ([variables](../../reference/cli.md#variables)).
+- **`not_known`**, an optional list of facts the file does not have. It takes three names, and the
+  recorder always writes all three, because no job sees these facts
+  ([reference](../../reference/cli.md#not_known)):
+
+    | Name | What the file does not say |
+    |---|---|
+    | `inputs` | The inputs the pipeline was started with |
+    | `environment_scoped_variables` | The variables that have an environment scope |
+    | `variables_named_like_job_variables` | The project's variables with the name of one that GitLab or the runner sets for a job, such as `CI_JOB_NAME` |
+
+    What reads such a fact is undecided until the user adds the facts, or finds that there are
+    none, and removes the name.
+
+What does not change:
+
+- The schema is still `gitlab-ci-tool/context/v1`. Both additions are optional, and a file without
+  them keeps its meaning.
+- A fact is still given, known to be absent, or not known, and the tool never fills one in.
+- No command reads a pipeline through GitLab's API: that needs the network and is a decision of
+  its own.
+
+The recorder's guarantee is bounded. The known cases where a recorded context can still be wrong
+are in the
+[how-to](../../how-to/record-a-context-file.md#when-a-recorded-context-can-be-wrong).

@@ -134,10 +134,57 @@ Once all three are removed, delete the whole line. Then look at the rest:
 | `changed_paths`, when the log says that it is left out | The log gives git's reason; fetch the history, or add the paths by hand |
 | `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT`, recorded without a value | Rules see them only when the project has a variable of that name. If it has none, remove the entry; if it has one, give its `value` and `"origin": "project"` |
 | `CI_JOB_MANUAL`, `CI_NODE_INDEX`, `KUBE_NAMESPACE` and others that only some jobs have, recorded without a value | The same: remove the entry, or give the `value` and the `"origin"` of yours |
-| A branch or a tag with `$NAME` in its name | The job gets the name with `$NAME` replaced, and the command does not notice: write `pipeline` by hand |
 | A file variable | Add an entry with the content of the file and `"file": true` |
 
 The fields are in the [reference](../reference/cli.md#context-file).
+
+## When a recorded context can be wrong
+
+The recorder's guarantee is bounded. What it knows that a job cannot see is undecided (exit 2), and `simulate` does
+not guess it. In the two rare cases below it takes a wrong value for certain, so `simulate` can give a wrong
+pipeline with exit 0. Look for them once per project, and complete the context by hand.
+
+### A branch, a tag or a config path that holds `$NAME`
+
+Git allows `$` in the name of a branch or a tag, and the project's CI/CD configuration file can have one in its
+path. Rules read the name as it is written, but the job gets it with `$NAME` replaced: `feat$ure` becomes `feat` when
+there is no variable `ure`. Write the real name in the file:
+
+| What holds `$NAME` | What to correct in `context.json` |
+|---|---|
+| The branch or the tag of the pipeline | `pipeline.branch` or `pipeline.tag` |
+| The branches of the merge request | `pipeline.merge_request.source_branch` and `target_branch` |
+| The default branch | `project.default_branch` |
+| The path of the configuration file | The `value` of the entry `CI_CONFIG_PATH` |
+
+Then:
+
+- Correct the `value` of the entry `CI_CONFIG_REF_URI` too: it holds the path, and the branch or the tag.
+- Remove the entries `CI_COMMIT_REF_SLUG` and `CI_DEFAULT_BRANCH_SLUG` if they have only a `key`: the tool derives
+  both from the names you corrected.
+
+The log often shows the case for a branch or a tag: it says that `CI_COMMIT_REF_SLUG` or `CI_DEFAULT_BRANCH_SLUG` "is
+recorded without its value, which is not the one GitLab gives it". It shows nothing for a merge request's target
+branch or for the path.
+
+### A project variable named `CI_PIPELINE_IID`
+
+`workflow:rules` and includes read your variable, but the file holds its value as if it were GitLab's own number, which
+is empty there. Look in the CI/CD settings of the project, of its groups and of the instance. If there is such a
+variable, add its `"origin"` to the entry:
+
+```json
+{"key": "CI_PIPELINE_IID", "value": "42", "origin": "project"}
+```
+
+### What this does not cover
+
+- **Your own changes.** A value you ask for with `--value` or `--masked-value` is recorded as the job has it, with any
+  `$NAME` in it replaced, while `rules:if` reads it as written. If the variable refers to another one, write its `value` by
+  hand, as the settings show it.
+- **What the tests do not show.** They compare `simulate` on a recorded context with the pipeline GitLab gave for every
+  recorded pipeline of the test suite, and find the same pipeline or an undecided one, never another. That is
+  evidence, not a proof for every project: a wrong pipeline given as certain in any other case is a bug to report.
 
 ## Check the file before sharing it
 
