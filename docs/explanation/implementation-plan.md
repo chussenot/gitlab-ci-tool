@@ -237,6 +237,21 @@ creation. One recorded crash stays not checked in `pipeline` mode too,
 `keywords/binary-tags-before-inherit-conflict`: `default:` holds both such a join and an
 image conflict, and the tool does not know which of the two GitLab raises first.
 
+Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
+
+- A non-ASCII `!!binary` URL of a `remote:` include is `INC027` (`yaml/binary-include-remote-*`).
+- In `include:rules:exists`, a non-ASCII `!!binary` path that names a variable with a non-ASCII
+  value is `YAML011` (`yaml/binary-include-rules-exists-*`). Three neighbours stay not checked: the
+  same in a `regexp`, a value that is not ASCII only through another variable, and the comparison
+  of such a path with a non-ASCII file name.
+- An array input whose message joins a non-ASCII `!!binary` item and other non-ASCII text is
+  `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`). An array that
+  holds such an item and causes no crash stays not checked.
+- A `release` on which GitLab crashes stays not checked in both modes. The tier-1 recorder does not
+  record it: it takes the `TypeError` and the `NoMethodError` Ruby raises there for gaps of its own
+  (`ESCAPING_ERRORS`), so no case shows the crash. A GitLab 19.7.0-ee instance does crash on these
+  shapes (2026-12-23, HTTP 500 and the catch-all error with `dry_run`).
+
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
 (`File.fnmatch`) were delivered in slice 1.

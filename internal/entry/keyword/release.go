@@ -19,8 +19,14 @@ import (
 // releaseAllowedKeys is Release::ALLOWED_KEYS.
 var releaseAllowedKeys = []string{"tag_name", "tag_message", "name", "description", "ref", "released_at", "milestones", "assets"}
 
-// notHash is the shape on which GitLab's Release raises a TypeError
-// (config[:tag_name] on a String or an Array) instead of reporting an error.
+// notHash is the shape on which GitLab's Release raises a TypeError or a
+// NoMethodError (config[:description] on what is not a Hash) instead of
+// reporting an error. GitLab crashes there, and on a released_at or a ref that
+// is not a String.
+// shortcut: these crashes stay not checked in pipeline mode too: the recorder
+// takes the two errors for gaps of its own (ESCAPING_ERRORS in
+// tools/oracle/lib/runner.rb), so no case records one. Once it does, report them
+// as diag.Crash with a code of their own.
 func notHash(n *entry.Node) bool { return !isKind(n.Config(), tree.KindMap) }
 
 func isHash(n *entry.Node) bool { return !notHash(n) }
@@ -35,7 +41,7 @@ var Release = &entry.Def{
 	// `type: Hash` message GitLab never reaches is not reported.
 	SkipConfigHashValidation: notHash,
 	Validations: []entry.Validation{
-		entry.Validates("config", entry.Skip("keyword.release", "the TypeError GitLab raises for a `release` that is not a hash")).If(notHash),
+		entry.Validates("config", entry.Skip("keyword.release", "a `release` that is not a hash, on which GitLab crashes")).If(notHash),
 		entry.Validates("config", entry.AllowedKeys(releaseAllowedKeys...)).If(isHash),
 		entry.Validates("tag_name", entry.Type(entry.ClassString), entry.Presence()).If(isHash),
 		entry.Validates("tag_message", entry.Type(entry.ClassString)).AllowBlank().If(isHash),
@@ -94,8 +100,8 @@ func releasedAt(v *entry.V) {
 		return
 	}
 	s, ok := x.Text()
-	if !ok {
-		v.Check("released_at", entry.Skip("keyword.release", "`released_at` that is not a string, on which DateTime.iso8601 raises a TypeError"))
+	if !ok || isKind(x, tree.KindSym) { // the date gem GitLab pins refuses a Symbol; the one of Ruby 3.3 does not
+		v.Check("released_at", entry.Skip("keyword.release", "`released_at` that is not a string, on which GitLab crashes (TypeError)"))
 		return
 	}
 	switch iso8601(s) {
@@ -190,10 +196,17 @@ func releaseRef(v *entry.V) {
 	}
 	s, ok := x.Text()
 	if !ok {
-		v.Check("ref", entry.Skip("keyword.release", "`ref` that is not a string, on which Commit.reference_valid? raises"))
+		v.Check("ref", entry.Skip("keyword.release", "`ref` that is not a string, on which GitLab crashes (NoMethodError)"))
 		return
 	}
-	if commitSHARE.MatchString(s) || validGitRef(s) {
+	if commitSHARE.MatchString(s) {
+		return
+	}
+	if isKind(x, tree.KindSym) && s != "" && !strings.HasPrefix(s, "refs/heads/") && !strings.HasPrefix(s, "refs/remotes/") {
+		v.Check("ref", entry.Skip("keyword.release", "`ref` that is a symbol, on which GitLab crashes (NoMethodError)"))
+		return
+	}
+	if validGitRef(s) {
 		return
 	}
 	v.Add("ref", "must be a valid ref")

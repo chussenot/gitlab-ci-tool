@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 // The readings GitLab makes of an include:remote URL before it connects: its
@@ -37,7 +38,15 @@ var (
 // validURL is Gitlab::UrlSanitizer.valid?: Addressable parses the string,
 // stripped and without its credentials, and its scheme is http, https, ssh or
 // git, in lower case.
-func validURL(s string) bool {
+func validURL(url tree.RubyString) bool {
+	s := url.String()
+	if url.IsBinary() { // a byte that is not ASCII is no character: no space, for one
+		b := []byte(s)
+		for i, c := range b {
+			b[i] = min(c, utf8.RuneSelf)
+		}
+		s = string(b)
+	}
 	s = urlUserinfo.ReplaceAllString(strings.Trim(s, "\x00\t\n\v\f\r "), "${1}//")
 	m := addressableURL.FindStringSubmatch(s)
 	scheme, path := m[1], m[3]

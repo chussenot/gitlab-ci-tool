@@ -86,7 +86,7 @@ func TestValidURL(t *testing.T) {
 		"https://u:p@s?/#s@x/c.yml": true, "https://a:b\nc@/x.yml": false,
 		"\u00a0https://x/c.yml": false, "https://x\u00a0/c.yml": false,
 	} {
-		if got := validURL(in); got != want {
+		if got := validURL(tree.Text(in)); got != want {
 			t.Errorf("validURL(%q) = %v", in, got)
 		}
 	}
@@ -148,6 +148,7 @@ func TestRecordedURLs(t *testing.T) {
 	var rows []struct {
 		URL    string
 		Pad    int
+		Binary bool
 		Valid  bool
 		Answer string
 	}
@@ -159,8 +160,12 @@ func TestRecordedURLs(t *testing.T) {
 	}
 	for _, r := range rows {
 		url := r.URL + strings.Repeat("a", r.Pad)
-		if got := validURL(url); got != r.Valid {
-			t.Errorf("validURL(%q + %d) = %v", r.URL, r.Pad, got)
+		text := tree.Text(url)
+		if r.Binary {
+			text = tree.TextOf(tree.NewBytes([]byte(url), meta), false)
+		}
+		if got := validURL(text); got != r.Valid {
+			t.Errorf("validURL(%q + %d, binary %v) = %v", r.URL, r.Pad, r.Binary, got)
 		}
 		if !r.Valid {
 			continue
