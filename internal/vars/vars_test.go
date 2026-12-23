@@ -69,7 +69,7 @@ func TestRefs(t *testing.T) {
 }
 
 func TestSizeLimit(t *testing.T) {
-	// Collection::MAX_EXPANDED_SIZE: past 10 MB the value is kept unexpanded.
+	// Collection::MAX_EXPANDED_SIZE: past 10 MiB the value is kept unexpanded.
 	c := Collection{{Key: "BIG", Value: strings.Repeat("x", maxExpandedSize/2+1)}}
 	if got, _ := Expand("$BIG$BIG", c); got != "$BIG$BIG" {
 		t.Errorf("Expand over the limit changed the value (%d bytes)", len(got))

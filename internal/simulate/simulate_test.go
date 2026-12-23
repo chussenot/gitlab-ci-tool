@@ -102,9 +102,14 @@ func TestRun(t *testing.T) {
 		"raises beside undecided": {"a: " + invalid + "\nb: " + open + "\nc: {stage: deploy, script: x, needs: [a]}", noDiff, "undecided ?a ?b +c", 2, "", []diag.Code{diag.RULMissingFact}},
 		"circular variables":      {"a: {script: x, variables: {A: $B, B: $A}}", "", "config_error +a", 1, `a: circular variable reference detected: ["A", "B"]`, []diag.Code{diag.RULVariableExpansion}},
 		"circular, dropped":       {"a: {script: x, variables: {A: $B, B: $A}, rules: [{when: never}]}\nb: {script: x}", "", "created -a +b", 0, "", nil},
-		// A commit message holding $A would close the circle.
-		"circle through an unknown text": {"a: {script: x, variables: {A: $CI_COMMIT_MESSAGE}}", "", "undecided +a", 2, "", []diag.Code{diag.RULMissingFact}},
-		"unknown number":                 {"a: {script: x, variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}}", "", "created +a", 0, "", nil},
+		// A description holding $A would close the circle; a lazy variable closes none.
+		"circle through an unknown text": {"a: {script: x, variables: {A: $CI_PROJECT_DESCRIPTION}}", "", "undecided +a", 2, "", []diag.Code{diag.RULMissingFact}},
+		"unknown lazy text":              {"a: {script: x, variables: {A: $CI_COMMIT_MESSAGE$CI_COMMIT_AUTHOR}}", "", "created +a", 0, "", nil},
+		"no pipeline name":               {"a: {script: x, variables: {A: $CI_PIPELINE_NAME}, rules: [{if: $CI_PIPELINE_NAME == null}]}", "", "created +a", 0, "", nil},
+		// P comes first and leads to B, if it exists.
+		"circle, order if protected": {"a: {script: x}", `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true},
+			{"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}]`, "config_error +a", 1, "", []diag.Code{diag.RULVariableExpansion, diag.RULMissingFact}},
+		"unknown number": {"a: {script: x, variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}}", "", "created +a", 0, "", nil},
 		"circle if protected": {"a: {script: x, variables: {A: $P}}", `"variables": [{"key": "P", "value": "$A", "protected": true}]`, "undecided +a", 2, "",
 			[]diag.Code{diag.RULMissingFact}},
 		"null byte": {`a: {script: x, variables: {A: "x\0"}}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
@@ -322,6 +327,22 @@ func TestSanitize(t *testing.T) {
 	for _, in := range []string{"x <a> y", "a <b", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff", "<unk\ufffenown>"} {
 		if got, ok := sanitize(in); ok {
 			t.Errorf("%q: %q, want not reproduced", in, got)
+		}
+	}
+}
+
+// The names of a circle are withheld when a variable that may not exist could
+// change their order, and given once the context says whether it does.
+func TestCircleOrderOfAProtectedVariable(t *testing.T) {
+	const variables = `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true}, {"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}]`
+	for protected, want := range map[string]string{
+		"":                         "a: circular variable reference detected",
+		`, "ref_protected": true`:  `a: circular variable reference detected: ["B", "A"]`,
+		`, "ref_protected": false`: `a: circular variable reference detected: ["A", "B"]`,
+	} {
+		p, _ := run(t, "a: {script: x}", `"pipeline": {"source": "push", "branch": "main"`+protected+`}, `+variables)
+		if p.Outcome != ConfigError || !slices.Equal(p.Errors, []string{want}) || (p.Message == "") != (protected == "") {
+			t.Errorf("%s: %s, errors %q, message %q; want %q", protected, p.Outcome, p.Errors, p.Message, want)
 		}
 	}
 }

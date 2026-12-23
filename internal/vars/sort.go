@@ -14,7 +14,7 @@ import (
 // unset name; `$$` and `%%` kept; a raw variable neither expanded nor
 // re-expanded). A value built from an unknown one is unknown (Need).
 //
-// On a circular reference, or when the expansions exceed 10 MB, it returns c
+// On a circular reference, or when the expansions exceed 10 MiB, it returns c
 // unchanged and GitLab's message, which a caller prefixes with "<job>: ".
 func (c Collection) SortAndExpand() (Collection, string) {
 	components := c.components()
@@ -58,7 +58,7 @@ func (c Collection) SortAndExpand() (Collection, string) {
 					}
 				}
 				if size += len(replacement); size > maxExpandedSize {
-					return c, fmt.Sprintf("expanded variables exceed the limit of 10 MB at variable `%s`", v.Key)
+					return c, fmt.Sprintf("expanded variables exceed the limit of 10 MiB at variable `%s`", v.Key)
 				}
 				b.WriteString(replacement)
 				i += n

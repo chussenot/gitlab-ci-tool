@@ -137,9 +137,17 @@ A job that GitLab creates already failed, because its rule cannot be parsed and 
 of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
 a job that is not created is said to be dropped.
 
-A value GitLab does not know when it creates the pipeline can still matter: when another
-variable refers to a text the context does not give, such as `$CI_COMMIT_MESSAGE`, that text
-could refer back to it and make a circle, which is an error. The pipeline is then `undecided`.
+A text the context does not give can still matter: when a variable of a created job refers to
+one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
+which is an error. The pipeline is then `undecided`. A [lazy variable](#variables), such as
+`$CI_COMMIT_MESSAGE`, closes no circle, so it leaves the pipeline decided.
+
+GitLab's error lists the variables of a circle from the first one that its order of the
+variables leads to. The tool gives them in that order. When a variable that may not exist
+(`ref_protected` is not given) could change the order, the outcome is still `config_error`, but
+the error is given without the names, and `RUL007` says what to give. A project title,
+description or other text the context does not give could change it too, if it holds a reference
+to one of them: the tool does not say so.
 
 `explain --why-not JOB --context FILE` prints every clause GitLab evaluates for one job, with
 the comparisons of its expressions and the variables it reads. It exits 0 when the job's
@@ -247,6 +255,7 @@ With a `pipeline` the tool derives these variables, and only these:
 | `CI_SERVER_FQDN`, `CI_SERVER_HOST`, `CI_SERVER_PORT` | from `server_fqdn`, when given (the port when it has one) |
 | `CI_PIPELINE_SOURCE` | `pipeline.source` |
 | `CI_PIPELINE_IID` | empty in includes: GitLab has not numbered the pipeline yet |
+| `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT` | null, whatever `workflow:name` is and even when a predefined entry gives a value: the pipeline has no name and no date yet when GitLab evaluates includes and rules. An entry of another origin, or the configuration, sets a variable of that name as usual |
 | `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG` | `pipeline.branch`, `pipeline.tag` or the merge request's `source_branch`, and its slug |
 | `CI_COMMIT_BRANCH` | `pipeline.branch`; null otherwise |
 | `CI_COMMIT_TAG` | `pipeline.tag`; null otherwise, as is `CI_COMMIT_TAG_MESSAGE` |
@@ -302,6 +311,17 @@ A predefined entry for a variable derived above must agree with it, or the file 
 error naming the key and the field. Of the entries of one key, the highest origin wins:
 `predefined`, then `instance`, `group`, `project`, `pipeline`, `schedule`; the file's order
 decides only between entries of one origin, the later winning.
+
+A `$NAME` or `%NAME%` in a value is a reference to another variable, which GitLab expands where
+it reads expanded values, such as the patterns of `changes` and `exists`, unless the variable is
+`raw`. Some predefined variables are lazy: GitLab takes their text as written, so with the tag
+`v$A`, `CI_COMMIT_TAG` stays `v$A` where `CI_COMMIT_REF_NAME` is expanded, and a lazy variable
+is never part of a circle. They are `CI_COMMIT_MESSAGE`, `CI_COMMIT_MESSAGE_IS_TRUNCATED`,
+`CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION`, `CI_COMMIT_TIMESTAMP`, `CI_COMMIT_AUTHOR`,
+`CI_COMMIT_USER_LOGIN`, `CI_COMMIT_TAG`, `CI_COMMIT_TAG_MESSAGE`,
+`CI_COMMIT_DEFAULT_BRANCH_BASE_SHA`, `CI_MERGE_REQUEST_PIPELINE_BASE_SHA`,
+`CI_OPEN_MERGE_REQUESTS`, `CI_KUBERNETES_ACTIVE` and `CI_DEPLOY_FREEZE`. An entry of another
+origin with one of these names is an ordinary variable.
 
 GitLab adds a pipeline variable `TRIGGER_PAYLOAD` to every pipeline of the trigger API, and
 `TRIGGER_REQUEST_BODY` when a feature flag is on (off by default) and the request has a JSON

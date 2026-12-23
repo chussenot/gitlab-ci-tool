@@ -16,6 +16,8 @@ require "#{g}/lib/gitlab/ci/variables/collection/lazy_hash"
 require "#{g}/lib/expand_variables"
 require "#{g}/lib/gitlab/ci/mask_secret"
 require 'active_support/number_helper'
+# config/application.rb puts it on the load path: it writes 10 MiB, where Rails writes 10 MB.
+I18n.load_path << "#{g}/config/locales/en.yml"
 require 'tsort'
 require "#{g}/lib/gitlab/ci/variables/collection/sort"
 require "#{g}/lib/gitlab/ci/variables/helpers"

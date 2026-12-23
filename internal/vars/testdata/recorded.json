@@ -1,5 +1,5 @@
 {
-  "ruby": "3.3.6",
+  "ruby": "3.3.14",
   "variables": [
     {
       "key": "A",
@@ -558,7 +558,7 @@
     },
     "limit": {
       "in": null,
-      "errors": "expanded variables exceed the limit of 10 MB at variable `C`",
+      "errors": "expanded variables exceed the limit of 10 MiB at variable `C`",
       "out": [
         [
           "A",

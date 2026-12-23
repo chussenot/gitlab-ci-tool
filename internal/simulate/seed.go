@@ -186,34 +186,41 @@ func (s *simulation) why(j *job) []diag.Related {
 }
 
 // plain are the predefined variables whose value holds no variable reference:
-// numbers, dates, commits, slugs, paths, hosts and logins. The others are
-// written by people.
+// numbers, commits, slugs, paths, hosts and logins. The others are written by
+// people. The lazy ones (vars.Variable.Raw) are not here: GitLab does not look
+// for a reference in them.
 var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|GITLAB_FEATURES` +
 	`|CI_PROJECT_(?:ID|NAME|PATH|URL|VISIBILITY|REPOSITORY_LANGUAGES|\w+_SLUG|(?:ROOT_)?NAMESPACE|NAMESPACE_ID)` +
-	`|CI_PIPELINE_(?:IID|NAME|SOURCE|CREATED_AT|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN|CI_DEFAULT_BRANCH_SLUG` +
-	`|CI_COMMIT_(?:\w*SHA|REF_SLUG|REF_PROTECTED|TIMESTAMP|USER_LOGIN|MESSAGE_IS_TRUNCATED)` +
+	`|CI_PIPELINE_(?:IID|SOURCE|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN|CI_DEFAULT_BRANCH_SLUG` +
+	`|CI_COMMIT_(?:\w*SHA|REF_SLUG|REF_PROTECTED)` +
 	`|CI_MERGE_REQUEST_(?:\w*ID|REF_PATH|\w*PROJECT_(?:PATH|URL)|\w+_SHA|\w+_PROTECTED|DRAFT|EVENT_TYPE|ASSIGNEES|SQUASH_ON_MERGE|\w+_IS_TRUNCATED)` +
-	`|CI_UPSTREAM_\w+|CI_OPEN_MERGE_REQUESTS|CI_GITLAB_FIPS_MODE|CI_KUBERNETES_ACTIVE|CI_DEPLOY_FREEZE|CI_ENVIRONMENT_(?:TIER|ACTION)` +
+	`|CI_UPSTREAM_\w+|CI_GITLAB_FIPS_MODE|CI_ENVIRONMENT_(?:TIER|ACTION)` +
 	`|AUTO_DEVOPS_EXPLICITLY_ENABLED|STAGING_ENABLED|INCREMENTAL_ROLLOUT_\w+|GITLAB_USER_(?:ID|LOGIN))\z`)
 
 // expansion is Seed::Build#variable_expansion_errors, on the variables before
 // the rules. A value the context does not give could close a circle, when
 // another variable refers to it and people write it.
-// shortcut: an unknown text could also take the expansion past 10 MB, which is
+// shortcut: an unknown text could also take the expansion past 10 MiB, which is
 // not reported; to do when a real configuration comes near that limit.
+// shortcut: an unknown text that comes before the variables of a certain circle
+// (a project description holding "$B") could change the name GitLab starts it
+// with; to be said when one is met: every circle would lose its message.
 func (s *simulation) expansion(j *job) {
 	_, message := j.vars.SortAndExpand()
-	known := slices.DeleteFunc(slices.Clone(j.vars), func(v vars.Variable) bool { return v.Need != "" })
+	known := slices.DeleteFunc(slices.Clone(j.vars), func(v vars.Variable) bool {
+		// The ref in CI_CONFIG_REF_URI is known: it leads to the variables the ref names.
+		return v.Need != "" && (v.Key != "CI_CONFIG_REF_URI" || v.Source != "predefined")
+	})
 	certain := message
 	if message != "" && len(known) < len(j.vars) {
 		_, certain = known.SortAndExpand()
 	}
 	unknown := map[string]string{} // every definition of a name counts in a circle
 	for _, v := range j.vars {
-		presence := v.Need == vars.NeedEnvironment || v.Need == vars.NeedRefProtected && v.Source != "predefined"
+		presence := mayExist(v)
 		switch {
 		case v.Need == "", presence && message == certain: // its value is known, whether it exists is not
-		case presence, !plain.MatchString(v.Key):
+		case presence, !v.Raw && !plain.MatchString(v.Key):
 			unknown[v.Key] = v.Need
 		}
 	}
@@ -245,8 +252,22 @@ func (s *simulation) expansion(j *job) {
 		}
 	}
 	if certain != "" && !open {
+		if message != certain { // a variable that may exist leads to those of the error: their names are not certain
+			certain, _, _ = strings.Cut(certain, ": [")
+			certain, _, _ = strings.Cut(certain, " at variable")
+			for _, v := range j.vars {
+				if mayExist(v) && len(v.References()) > 0 {
+					s.missing(v.Key, v.Need, reader{what: "the order of the variables of the job " + j.Name + ", which GitLab's error follows", path: prov.KeyPath(j.Name, "variables"), pos: j.Pos})
+				}
+			}
+		}
 		s.problem(diag.RULVariableExpansion, prov.KeyPath(j.Name, "variables"), j.Pos, j.Name+": "+certain)
 	}
+}
+
+// mayExist reports whether v's value is known, but not whether GitLab has it.
+func mayExist(v vars.Variable) bool {
+	return v.Need == vars.NeedEnvironment || v.Need == vars.NeedRefProtected && v.Source != "predefined"
 }
 
 // nullBytes is Seed::Build#null_byte_errors, on the attributes the job has

@@ -358,3 +358,27 @@ func TestContradiction(t *testing.T) {
 		t.Errorf("error %v", err)
 	}
 }
+
+// The pipeline has no name and no date while its rules are evaluated, whatever
+// a predefined entry gives; an entry of another origin is read as any variable
+// (testdata/compat/variables/pipeline-name-*).
+func TestPipelineNameIsNull(t *testing.T) {
+	for _, name := range []string{"CI_PIPELINE_NAME", "CI_PIPELINE_CREATED_AT"} {
+		for entry, want := range map[string]Fact[string]{
+			"": None[string](),
+			`, "variables": [{"key": "` + name + `", "value": "x"}]`:                      None[string](),
+			`, "variables": [{"key": "` + name + `", "value": null}]`:                     None[string](),
+			`, "variables": [{"key": "` + name + `", "value": "x", "origin": "project"}]`: Value("x"),
+		} {
+			c, err := Parse([]byte(head + `"pipeline": {"source": "push", "branch": "main"}` + entry + `}`))
+			if err != nil {
+				t.Errorf("%s%s: %v", name, entry, err)
+				continue
+			}
+			held := slices.ContainsFunc(c.IncludeVariables(), func(v Variable) bool { return v.Name == name })
+			if got := c.Variable(name); got != want || held != (want != None[string]()) {
+				t.Errorf("%s%s: %+v, want %+v; IncludeVariables holds it: %v", name, entry, got, want, held)
+			}
+		}
+	}
+}

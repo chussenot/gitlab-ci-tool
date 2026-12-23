@@ -203,3 +203,42 @@ func TestGivenIID(t *testing.T) {
 	check(t, "workflow", b.Workflow(nil), map[string]string{"CI_PIPELINE_IID": "=", "CI_JOB_NAME": "undefined"})
 	check(t, "include", b.Include(), map[string]string{"CI_PIPELINE_IID": "=", "CI_JOB_NAME": "undefined"})
 }
+
+// A `$` in a variable GitLab appends as a lazy item is neither expanded nor
+// followed, in the include and the job collections; an entry of another origin
+// is a variable like any other (testdata/compat/variables/lazy-tag-*).
+func TestLazyVariables(t *testing.T) {
+	for _, name := range lazy {
+		if !evalctx.IsPredefined(name) {
+			t.Errorf("%s is not in the table", name)
+		}
+	}
+	tag := Builder{Context: context(t, `"pipeline":{"source":"push","tag":"v$Z"},"variables":[
+		{"key":"A","value":"$CI_COMMIT_TAG"},{"key":"M","value":"$CI_COMMIT_TITLE"},{"key":"CI_COMMIT_TITLE","value":"t$M"},
+		{"key":"CI_COMMIT_AUTHOR","value":"$Z-","origin":"project"}]`)}
+	for label, c := range map[string]Collection{"include": tag.Include(), "job": tag.Job(Job{Name: "j"}, nil)} {
+		out, message := c.SortAndExpand()
+		if message != "" {
+			t.Errorf("%s: %s", label, message)
+		}
+		check(t, label, out, map[string]string{"A": "=v$Z", "CI_COMMIT_TAG": "=v$Z", "CI_COMMIT_REF_NAME": "=v", "M": "=t$M", "CI_COMMIT_AUTHOR": "=-"})
+	}
+}
+
+// GitLab names a circle from the first variable that leads to it, in the order
+// its builder appends them (testdata/compat/variables/cycle-*).
+func TestCycleOrder(t *testing.T) {
+	for _, tc := range []struct{ context, job, a, b, want string }{
+		{`"pipeline":{"source":"push","branch":"b$A"}`, "j", "$CI_COMMIT_REF_NAME", "", `["A", "CI_COMMIT_REF_NAME"]`},
+		{`"pipeline":{"source":"push","tag":"v$A"}`, "j", "$CI_COMMIT_REF_NAME", "", `["A", "CI_COMMIT_REF_NAME"]`},
+		{`"pipeline":{"source":"push","branch":"b$B"}`, "j$A", "$B", "$A", `["A", "B"]`},
+		{`"pipeline":{"source":"push","branch":"b$B"}`, "j", "$B", "$A", `["B", "A"]`},
+		// An entry stands where GitLab appends the variable, not after the others.
+		{`"pipeline":{"source":"push","branch":"b$A"},"variables":[{"key":"CI_PROJECT_TITLE","value":"$B"}]`, "j", "$B", "$A", `["B", "A"]`},
+	} {
+		_, got := Builder{Context: context(t, tc.context)}.Job(Job{Name: tc.job}, yaml("job variables", "A", tc.a, "B", tc.b)).SortAndExpand()
+		if want := "circular variable reference detected: " + tc.want; got != want {
+			t.Errorf("%s, job %s: %s, want %s", tc.context, tc.job, got, want)
+		}
+	}
+}

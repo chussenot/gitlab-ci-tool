@@ -294,7 +294,7 @@ const (
 	// RULTooManyNeeds: a created job has more needs than ci_needs_size_limit.
 	RULTooManyNeeds Code = "RUL004"
 	// RULVariableExpansion: the variables of a created job refer to each other
-	// in a circle, or expand to more than 10 MB.
+	// in a circle, or expand to more than 10 MiB.
 	RULVariableExpansion Code = "RUL005"
 	// RULNullByte: an attribute of a created job holds a NUL byte.
 	RULNullByte Code = "RUL006"
@@ -1168,7 +1168,7 @@ var registry = []Info{
 	{
 		Code: RULVariableExpansion, Name: "RULVariableExpansion", Severity: SeverityError, Stage: prov.StageSimulate,
 		Title:       "Variables that cannot be expanded",
-		Description: "The variables of a created job refer to each other in a circle, or expand to more than 10 MB. Every source counts, the predefined variables and the project's too, but not the `variables` of the rule that matched.",
+		Description: "The variables of a created job refer to each other in a circle, or expand to more than 10 MiB. Every source counts, the predefined variables and the project's too, but not the `variables` of the rule that matched.",
 		GitLab:      "<job>: circular variable reference detected: [<names>]",
 		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:215",
 	},
