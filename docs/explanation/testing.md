@@ -29,7 +29,7 @@ the provenance model that GitLab does not have.
 | Provenance invariants | Every final value has a complete, well-formed derivation | property tests over compat and generated cases | every PR |
 | Invariants over the whole corpus | Every case, replayed with its context, lockfile, variables, flags and (`dry_run`) simulation, breaks only the listed invariants | `TestCompatCases` and `knownViolations` in `internal/invariants` | every PR |
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
-| Corpus | Real-world configurations: the tool does not crash and answers the same twice | `testdata/corpus/sources.json`, `tools/corpus` | nightly |
+| Corpus | Real-world configurations: the tool does not crash, answers the same twice and as recorded | `testdata/corpus/sources.json`, `tools/corpus` | nightly |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
 | Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | [`tools/difffuzz`](#25-differential-fuzzing) (needs the oracle) | nightly |
 | Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
@@ -174,16 +174,24 @@ as that repository states it, and the entry files. Of GitLab, only `.gitlab-ci.y
 `mise run corpus` (`tools/corpus`) fetches each commit shallow into a cache outside the
 repository, verifies it, and runs `check` twice on every entry file. It fails when a run
 crashes or reports an internal error (a panic, `TOOL002`, exit 3), when the two runs differ
-in exit code or output, or when a fetch fails. It does **not** require a file to be valid:
-there is no oracle for these files. Each is checked alone, with no context, no lockfile and
+in exit code or output, when a fetch fails, or when a file's answer is not the one the
+manifest records. It does **not** require a file to be valid: there is no oracle for these
+files. Each is checked alone, with no context, no lockfile and
 not against GitLab, so a template that needs inputs or a sibling job is invalid, and an
 unlocked external include is "not checked". The summary table counts each verdict.
-A verdict that changes between two nights is not detected: nothing expected is stored.
+
+Each entry records the expected `verdict` (`valid`, `invalid` or `not-checked`) and, for an
+invalid file, the `code` of its first error diagnostic, not its text. A run that differs
+prints the file, what was expected and what it got, so "valid stays valid" holds across
+versions of the tool. `mise run corpus -- -update` rewrites the manifest from a run (not one
+with a crash or a failed fetch). A change of verdict is reviewed like a golden file: the
+commit that changes the manifest explains the diff. A recorded verdict is what the tool
+answered, not proof that GitLab would answer the same.
 
 The nightly [`corpus.yml`](../../.github/workflows/corpus.yml) also runs `BenchmarkMonorepo`
 on the fetched GitLab configuration and keeps the figure; it has no budget. It does not run
 on pull requests, which would then depend on third-party hosts. To move a pin, edit its
-commit (`git ls-remote URL HEAD`), and check that the source's licence did not change.
+commit (`git ls-remote URL HEAD`), run with `-update`, and check that the source's licence did not change.
 
 ## 4. Provenance testing
 

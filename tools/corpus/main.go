@@ -1,10 +1,11 @@
 // Command corpus checks real-world CI configurations that this repository does not hold.
 // The manifest (testdata/corpus/sources.json) pins each source by URL and commit; the
 // sources are fetched into a cache outside the repository and the built binary runs
-// `check` twice on every entry file. It fails when a run crashes, or when the two runs
-// differ. It does not say whether a file is valid: nothing here is an oracle for that.
+// `check` twice on every entry file. It fails when a run crashes, when the two runs
+// differ, or when a file's verdict is not the one the manifest records. The recorded
+// verdict is the tool's own answer, not an oracle's.
 //
-//	mise run corpus -- [-cache DIR]
+//	mise run corpus -- [-cache DIR] [-update]
 //
 // Exit codes: 0 every file passed, 1 a failure, 2 bad flags or manifest.
 package main
@@ -21,6 +22,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -32,8 +34,22 @@ type source struct {
 	Licence string `json:"licence"` // SPDX identifier, as the source's repository states it
 	// Sparse limits the checkout to these gitignore-style patterns; empty is the whole tree.
 	Sparse  []string `json:"sparse,omitempty"`
-	Entries []string `json:"entries"`
+	Entries []entry  `json:"entries"`
 }
+
+// entry is one file to check and the answer expected of it.
+type entry struct {
+	Path string `json:"path"`
+	outcome
+}
+
+type outcome struct {
+	Verdict string `json:"verdict"` // one of verdicts
+	// Code is the code of the first error diagnostic of an invalid file.
+	Code string `json:"code,omitempty"`
+}
+
+func (o outcome) String() string { return strings.TrimSpace(o.Verdict + " " + o.Code) }
 
 type manifest struct {
 	Sources []source `json:"sources"`
@@ -45,6 +61,8 @@ var (
 	// crash is what a Go panic or a recovered one (TOOL002) prints. A panic exits 2,
 	// which alone reads as "not checked".
 	crash = regexp.MustCompile(`(?m)^(panic:|fatal error:)|\bTOOL002\b`)
+	// firstError finds an error line of check's extended view: "  WHERE: error CODE: ...".
+	firstError = regexp.MustCompile(`(?m)^  \S+: error ([A-Z]+[0-9]+):`)
 )
 
 func load(path string) (manifest, error) {
@@ -77,8 +95,12 @@ func load(path string) (manifest, error) {
 		}
 		seen[s.Name] = true
 		for _, e := range s.Entries {
-			if !filepath.IsLocal(e) || strings.HasPrefix(e, "-") {
-				return m, fmt.Errorf("%s: %s: entry %q is not a path in the source", path, s.Name, e)
+			if !filepath.IsLocal(e.Path) || strings.HasPrefix(e.Path, "-") {
+				return m, fmt.Errorf("%s: %s: entry %q is not a path in the source", path, s.Name, e.Path)
+			}
+			// An empty verdict is a new entry: it fails a run until -update records it.
+			if e.Verdict != "" && !slices.Contains(verdicts[:], e.Verdict) {
+				return m, fmt.Errorf("%s: %s: %s: unknown verdict %q", path, s.Name, e.Path, e.Verdict)
 			}
 		}
 	}
@@ -157,61 +179,84 @@ func check(bin, dir, entry string, timeout time.Duration) (answer, error) {
 	return answer{cmd.ProcessState.ExitCode(), out.String() + "--- stderr\n" + errs.String()}, nil
 }
 
-// judge runs check twice and returns the exit code both gave: 0, 1 or 2. Exit 3 is an
-// internal error here, as every entry file is one the manifest says exists.
-func judge(bin, dir, entry string) (int, error) {
+// judge runs check twice and returns the answer both gave. Exit 3 is an internal error
+// here, as every entry file is one the manifest says exists.
+func judge(bin, dir, path string) (outcome, error) {
 	var first answer
 	for i := range 2 {
-		a, err := check(bin, dir, entry, 5*time.Minute)
+		a, err := check(bin, dir, path, 5*time.Minute)
 		if err != nil {
-			return 0, err
+			return outcome{}, err
 		}
 		if a.code < 0 || a.code > 2 || crash.MatchString(a.output) {
-			return 0, fmt.Errorf("crash or internal error, exit %d:\n%s", a.code, tail(a.output))
+			return outcome{}, fmt.Errorf("crash or internal error, exit %d:\n%s", a.code, tail(a.output))
 		}
 		if i == 1 && a != first {
-			return 0, fmt.Errorf("two runs differ: exit %d then %d\n--- first\n%s\n--- second\n%s",
+			return outcome{}, fmt.Errorf("two runs differ: exit %d then %d\n--- first\n%s\n--- second\n%s",
 				first.code, a.code, tail(first.output), tail(a.output))
 		}
 		first = a
 	}
-	return first.code, nil
+	o := outcome{Verdict: verdicts[first.code]}
+	if first.code == 1 {
+		if c := firstError.FindStringSubmatch(first.output); c != nil {
+			o.Code = c[1]
+		}
+	}
+	return o, nil
 }
 
 func tail(s string) string { return s[max(0, len(s)-4000):] }
 
-var verdicts = [3]string{"valid", "invalid", "not checked"}
+var verdicts = [3]string{"valid", "invalid", "not-checked"}
 
 // run checks every source and writes one line per file, then the summary table. It
-// reports whether every file passed.
-func run(m manifest, bin, cache string, w io.Writer) bool {
+// reports whether every file passed. With update it records each answer in m instead of
+// comparing it.
+func run(m manifest, bin, cache string, update bool, w io.Writer) bool {
 	ok := true
-	table := "| Source | Commit | Licence | Files | Valid | Invalid | Not checked | Failed |\n" +
-		"|---|---|---|---:|---:|---:|---:|---:|\n"
+	table := "| Source | Commit | Licence | Files | Valid | Invalid | Not checked | Changed | Failed |\n" +
+		"|---|---|---|---:|---:|---:|---:|---:|---:|\n"
 	for _, s := range m.Sources {
 		var n [3]int
-		failed := 0
+		changed, failed := 0, 0
 		dir := filepath.Join(cache, s.Name)
 		if err := fetch(s, dir); err != nil {
 			fmt.Fprintf(w, "FAIL %s: fetch: %v\n", s.Name, err)
 			failed, ok = len(s.Entries), false
 		} else {
-			for _, e := range s.Entries {
-				code, err := judge(bin, dir, e)
+			for i, e := range s.Entries {
+				got, err := judge(bin, dir, e.Path)
 				if err != nil {
-					fmt.Fprintf(w, "FAIL %s %s: %v\n", s.Name, e, err)
+					fmt.Fprintf(w, "FAIL %s %s: %v\n", s.Name, e.Path, err)
 					failed, ok = failed+1, false
 					continue
 				}
-				n[code]++
-				fmt.Fprintf(w, "%s %s: %s\n", s.Name, e, verdicts[code])
+				n[slices.Index(verdicts[:], got.Verdict)]++
+				switch {
+				case update:
+					s.Entries[i].outcome = got // shares m's array
+				case got != e.outcome:
+					fmt.Fprintf(w, "FAIL %s %s: expected %q, got %q\n", s.Name, e.Path, e.outcome, got)
+					changed, ok = changed+1, false
+					continue
+				}
+				fmt.Fprintf(w, "%s %s: %s\n", s.Name, e.Path, got)
 			}
 		}
-		table += fmt.Sprintf("| %s | `%.12s` | %s | %d | %d | %d | %d | %d |\n",
-			s.Name, s.Commit, s.Licence, len(s.Entries), n[0], n[1], n[2], failed)
+		table += fmt.Sprintf("| %s | `%.12s` | %s | %d | %d | %d | %d | %d | %d |\n",
+			s.Name, s.Commit, s.Licence, len(s.Entries), n[0], n[1], n[2], changed, failed)
 	}
 	fmt.Fprintf(w, "\n%s", table)
 	return ok
+}
+
+func save(path string, m manifest) error {
+	b, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(b, '\n'), 0o644)
 }
 
 func main() {
@@ -219,6 +264,7 @@ func main() {
 	manifestPath := flag.String("manifest", "testdata/corpus/sources.json", "the list of pinned sources")
 	bin := flag.String("bin", "dist/gitlab-ci-tool", "the binary under test")
 	cache := flag.String("cache", filepath.Join(userCache, "gitlab-ci-tool", "corpus"), "where sources are fetched; outside the repository")
+	update := flag.Bool("update", false, "record each file's verdict in the manifest instead of comparing it; review the diff")
 	flag.Parse()
 	m, err := load(*manifestPath)
 	if err == nil {
@@ -231,7 +277,14 @@ func main() {
 		fmt.Fprintln(os.Stderr, "corpus:", err)
 		os.Exit(2)
 	}
-	if !run(m, *bin, *cache, os.Stdout) {
+	// A run with a failure writes nothing: the manifest would be half from this run.
+	if !run(m, *bin, *cache, *update, os.Stdout) {
 		os.Exit(1)
+	}
+	if *update {
+		if err := save(*manifestPath, m); err != nil {
+			fmt.Fprintln(os.Stderr, "corpus:", err)
+			os.Exit(1)
+		}
 	}
 }

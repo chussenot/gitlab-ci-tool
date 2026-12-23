@@ -11,7 +11,10 @@
         "/LICENSE"
       ],
       "entries": [
-        ".gitlab-ci.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "valid"
+        }
       ]
     },
     {
@@ -20,12 +23,34 @@
       "commit": "575e72993a57943a6ae2829c79a462a896f562e4",
       "licence": "LGPL-3.0-or-later",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/gitlab-ci-python-aws-codeartifact.yml",
-        "templates/gitlab-ci-python-gcp.yml",
-        "templates/gitlab-ci-python-pypi.yml",
-        "templates/gitlab-ci-python-vault.yml",
-        "templates/gitlab-ci-python.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "not-checked"
+        },
+        {
+          "path": "templates/gitlab-ci-python-aws-codeartifact.yml",
+          "verdict": "invalid",
+          "code": "REF001"
+        },
+        {
+          "path": "templates/gitlab-ci-python-gcp.yml",
+          "verdict": "invalid",
+          "code": "REF001"
+        },
+        {
+          "path": "templates/gitlab-ci-python-pypi.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-python-vault.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-python.yml",
+          "verdict": "valid"
+        }
       ]
     },
     {
@@ -34,12 +59,34 @@
       "commit": "28d31886ef35d1c6609cd6cca078943b049ce876",
       "licence": "LGPL-3.0-or-later",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/gitlab-ci-docker-acr.yml",
-        "templates/gitlab-ci-docker-ecr.yml",
-        "templates/gitlab-ci-docker-gcp.yml",
-        "templates/gitlab-ci-docker-vault.yml",
-        "templates/gitlab-ci-docker.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "not-checked"
+        },
+        {
+          "path": "templates/gitlab-ci-docker-acr.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-docker-ecr.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-docker-gcp.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-docker-vault.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/gitlab-ci-docker.yml",
+          "verdict": "valid"
+        }
       ]
     },
     {
@@ -48,9 +95,20 @@
       "commit": "4e19510296b9669db9b4823dc68b988e82ad9d60",
       "licence": "FSFAP",
       "entries": [
-        ".gitlab-ci.yml",
-        "salsa-ci.yml",
-        "pipeline-jobs.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "salsa-ci.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "pipeline-jobs.yml",
+          "verdict": "invalid",
+          "code": "EXT001"
+        }
       ]
     },
     {
@@ -59,17 +117,60 @@
       "commit": "c458da425bce8e793e3edc41cf8bbd9980f906a4",
       "licence": "MIT",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/alpine.yml",
-        "templates/arch.yml",
-        "templates/centos.yml",
-        "templates/ci-fairy.yml",
-        "templates/debian.yml",
-        "templates/fedora.yml",
-        "templates/freebsd.yml",
-        "templates/opensuse.yml",
-        "templates/rocky.yml",
-        "templates/ubuntu.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/alpine.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/arch.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/centos.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/ci-fairy.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/debian.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/fedora.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/freebsd.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/opensuse.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/rocky.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/ubuntu.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        }
       ]
     },
     {
@@ -78,9 +179,18 @@
       "commit": "732d5e0a4861257ff3dafa4106affb0cbeda6a4f",
       "licence": "MIT",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/iac-sast.yml",
-        "templates/sast.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "not-checked"
+        },
+        {
+          "path": "templates/iac-sast.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/sast.yml",
+          "verdict": "valid"
+        }
       ]
     },
     {
@@ -89,8 +199,14 @@
       "commit": "392989657ca555eaa1af8b85b7008ee3525b44e2",
       "licence": "MIT",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/secret-detection.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "not-checked"
+        },
+        {
+          "path": "templates/secret-detection.yml",
+          "verdict": "valid"
+        }
       ]
     },
     {
@@ -99,29 +215,110 @@
       "commit": "bb56c6b13b0e2273ad9a3335057b267afd603344",
       "licence": "MIT",
       "entries": [
-        ".gitlab-ci.yml",
-        "templates/__internal_id_tokens_base_job.yml",
-        "templates/__internal_image_base_job.yml",
-        "templates/apply.yml",
-        "templates/custom-command.yml",
-        "templates/delete-state.yml",
-        "templates/destroy.yml",
-        "templates/detect-drift.yml",
-        "templates/fetch-mr-plan.yml",
-        "templates/fmt.yml",
-        "templates/full-pipeline.yml",
-        "templates/graph.yml",
-        "templates/job-templates.yml",
-        "templates/module-release.yml",
-        "templates/plan.yml",
-        "templates/policy-enforcement.yml",
-        "templates/provider-release.yml",
-        "templates/publish-policy-bundle.yml",
-        "templates/test.yml",
-        "templates/validate-plan-apply.yml",
-        "templates/validate-plan-destroy.yml",
-        "templates/validate-plan.yml",
-        "templates/validate.yml"
+        {
+          "path": ".gitlab-ci.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/__internal_id_tokens_base_job.yml",
+          "verdict": "invalid",
+          "code": "INP005"
+        },
+        {
+          "path": "templates/__internal_image_base_job.yml",
+          "verdict": "invalid",
+          "code": "INP005"
+        },
+        {
+          "path": "templates/apply.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/custom-command.yml",
+          "verdict": "invalid",
+          "code": "INP005"
+        },
+        {
+          "path": "templates/delete-state.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/destroy.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/detect-drift.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/fetch-mr-plan.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/fmt.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/full-pipeline.yml",
+          "verdict": "not-checked"
+        },
+        {
+          "path": "templates/graph.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/job-templates.yml",
+          "verdict": "invalid",
+          "code": "KEY014"
+        },
+        {
+          "path": "templates/module-release.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/plan.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/policy-enforcement.yml",
+          "verdict": "invalid",
+          "code": "LOG003"
+        },
+        {
+          "path": "templates/provider-release.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        },
+        {
+          "path": "templates/publish-policy-bundle.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/test.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/validate-plan-apply.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/validate-plan-destroy.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/validate-plan.yml",
+          "verdict": "valid"
+        },
+        {
+          "path": "templates/validate.yml",
+          "verdict": "invalid",
+          "code": "LOG001"
+        }
       ]
     }
   ]

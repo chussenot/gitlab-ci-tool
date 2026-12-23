@@ -23,10 +23,10 @@ The corpus SHALL be a manifest giving, for each source, its git URL, a full 40-c
 - **THEN** its files are counted as failed and the run exits non-zero
 
 ### Requirement: A run asserts stability, not validity
-The run SHALL run `check` twice on every entry file and SHALL fail on an exit code other than 0, 1 or 2, on a panic or internal error, or when the two runs differ in exit code or output. It SHALL NOT fail because a file is invalid or not checked. It SHALL print, per source, the files, valid, invalid, not checked and failed.
+The run SHALL run `check` twice on every entry file and SHALL fail on an exit code other than 0, 1 or 2, on a panic or internal error, or when the two runs differ in exit code or output. It SHALL NOT fail only because a file is invalid or not checked. It SHALL print, per source, the files, valid, invalid, not checked, changed and failed.
 
 #### Scenario: A file that needs an unlocked include
-- **WHEN** both runs exit 2 with the same output
+- **WHEN** both runs exit 2 with the same output and the manifest records `not-checked`
 - **THEN** the file is counted as not checked and does not fail the run
 
 #### Scenario: Two different answers
@@ -39,3 +39,10 @@ A scheduled workflow, also started by hand, SHALL run the corpus with read-only 
 #### Scenario: A pull request
 - **WHEN** a pull request is opened
 - **THEN** the corpus is not fetched
+
+### Requirement: Recorded verdicts hold across versions
+The manifest SHALL record each entry file's verdict (`valid`, `invalid`, `not-checked`) and, for an invalid one, its first error's code. A run SHALL fail when either differs, naming the file, expected and got. `-update` SHALL rewrite them from a run without failures.
+
+#### Scenario: A valid file turns invalid
+- **WHEN** a file recorded `valid` is reported invalid
+- **THEN** the run fails and prints the file, `valid`, and `invalid` with the code
