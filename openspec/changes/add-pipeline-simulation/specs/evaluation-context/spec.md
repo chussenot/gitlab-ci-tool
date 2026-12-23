@@ -29,6 +29,13 @@ Every field name of the context file SHALL be matched exactly as this spec write
 - **WHEN** `pipeline` holds `"Source": "push"`
 - **THEN** the tool names `pipeline.Source` and exits 3 (golden `context-name-case`)
 
+### Requirement: A name is written once in an object
+An object of the context file, at any depth, SHALL NOT repeat a name: not a field, a ref of `diffs` or a key within `inputs`. A repeat SHALL be a usage error naming it, with the same message in the tool and in the recorder. Two different objects MAY hold the same name.
+
+#### Scenario: Two pipeline objects
+- **WHEN** the file holds `"pipeline"` twice
+- **THEN** the tool says that `pipeline` is repeated and exits 3, and the recorder refuses the case with the same words
+
 ### Requirement: A list of strings holds no null
 `null` as an item of `changed_paths`, `existing_files`, `pipeline.merge_request.labels` or a list of `diffs` SHALL be a usage error naming the field and the item's index. It SHALL NOT be read as an empty string.
 

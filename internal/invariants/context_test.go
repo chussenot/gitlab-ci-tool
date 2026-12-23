@@ -15,13 +15,13 @@ import (
 // place it is written.
 func TestContextInputs(t *testing.T) {
 	ctx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "INPUTS", "value": "é"}],
- "inputs": {"image": "overridden by the later key"},
+ 
  "inputs": {
   "image": "é \"x\" \/ y", "stage":"tést",
 	"tries" : 2, "big": 123456789012345678901234567890, "ratio": 1.5e0,
   "lax": true,
   "tags": ["a", null, "b"],
-  "rules": [{"if": "$X", "variables": {"DEEP": "é", "DEEP": "z"}}, {}, []]
+  "rules": [{"if": "$X", "variables": {"DEEQ": "é", "DEEP": "z"}}, {}, []]
  }}`))
 	if err != nil {
 		t.Fatal(err)

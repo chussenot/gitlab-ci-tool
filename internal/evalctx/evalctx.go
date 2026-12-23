@@ -279,7 +279,7 @@ func Parse(data []byte) (Context, error) {
 	return c, nil
 }
 
-// inputsOffset is where the value of the last `inputs` field starts in data,
+// inputsOffset is where the value of the `inputs` field starts in data,
 // a file Parse decoded: encoding/json does not say where a field was.
 func inputsOffset(data []byte) int {
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -298,19 +298,24 @@ func inputsOffset(data []byte) int {
 	return at
 }
 
-// checkNames refuses a field name that is not written as defined: encoding/json,
-// which has already refused the unknown ones, matches a name whatever its case.
+// checkNames refuses a field name given twice in one object, at any depth
+// (encoding/json merges the two, the recorder's JSON.parse keeps the last), and
+// a field name that is not written as defined: encoding/json, which has already
+// refused the unknown ones, matches a name whatever its case.
 func checkNames(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
-	var walk func(at string) error
-	walk = func(at string) error {
+	dec.UseNumber() // a number no float64 holds is still a token
+	// defined: the names of the value are the file's own, not a ref or an input.
+	var walk func(at string, defined bool) error
+	walk = func(at string, defined bool) error {
 		open, _ := dec.Token() // the file decoded: no token is an error
-		if open == nil {
+		if open != json.Delim('{') && open != json.Delim('[') {
 			return nil
 		}
+		seen := map[string]bool{}
 		for i := 0; dec.More(); i++ {
-			if open == json.Delim('[') { // variables
-				if err := walk(fmt.Sprintf("%s[%d]", at, i)); err != nil {
+			if open == json.Delim('[') {
+				if err := walk(fmt.Sprintf("%s[%d]", at, i), defined); err != nil {
 					return err
 				}
 				continue
@@ -318,24 +323,21 @@ func checkNames(data []byte) error {
 			token, _ := dec.Token()
 			name, _ := token.(string)
 			field := strings.TrimPrefix(at+"."+name, ".")
-			if strings.Trim(name, "abcdefghijklmnopqrstuvwxyz_") != "" {
+			if defined && strings.Trim(name, "abcdefghijklmnopqrstuvwxyz_") != "" {
 				return fmt.Errorf("field %q: unknown name: every field name is in lower case", field)
 			}
-			var err error
-			switch name {
-			case "project", "pipeline", "merge_request", "variables":
-				err = walk(field)
-			default: // no field of the file in it
-				err = dec.Decode(new(json.RawMessage))
+			if seen[name] {
+				return fmt.Errorf("field %q: repeated: a field name is written once", field)
 			}
-			if err != nil {
+			seen[name] = true
+			if err := walk(field, defined && slices.Contains([]string{"project", "pipeline", "merge_request", "variables"}, name)); err != nil {
 				return err
 			}
 		}
 		_, _ = dec.Token()
 		return nil
 	}
-	return walk("")
+	return walk("", true)
 }
 
 // listOf is the strings of the list given as field.
