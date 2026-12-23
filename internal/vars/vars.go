@@ -54,6 +54,11 @@ const (
 	NeedBinary = "the text of a non-ASCII !!binary string"
 )
 
+// MayExist reports whether v's value is known, but not whether GitLab has it.
+func (v Variable) MayExist() bool {
+	return v.Need == NeedEnvironment || v.Need == NeedRefProtected && v.Source != "predefined"
+}
+
 // Collection is an ordered variable list, lowest precedence first.
 type Collection []Variable
 

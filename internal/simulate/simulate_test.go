@@ -112,7 +112,7 @@ func TestRun(t *testing.T) {
 		"circular, dropped":       {"a: {script: x, variables: {A: $B, B: $A}, rules: [{when: never}]}\nb: {script: x}", "", "created -a +b", 0, "", nil},
 		// A description holding $A would close the circle; a lazy variable closes none.
 		"circle through an unknown text": {"a: {script: x, variables: {A: $CI_PROJECT_DESCRIPTION}}", "", "undecided +a", 2, "", []diag.Code{diag.RULMissingFact}},
-		"unknown lazy text":              {"a: {script: x, variables: {A: $CI_COMMIT_MESSAGE$CI_COMMIT_AUTHOR}}", "", "created +a", 0, "", nil},
+		"unknown lazy text":              {"a: {script: x, variables: {A: $CI_COMMIT_MESSAGE$CI_COMMIT_TIMESTAMP}}", "", "created +a", 0, "", nil},
 		"no pipeline name":               {"a: {script: x, variables: {A: $CI_PIPELINE_NAME}, rules: [{if: $CI_PIPELINE_NAME == null}]}", "", "created +a", 0, "", nil},
 		// P comes first and leads to B, if it exists.
 		"circle, order if protected": {"a: {script: x}", `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true},
@@ -418,5 +418,70 @@ func TestCircleOrderOfAnUnknownText(t *testing.T) {
 		if p.Outcome != ConfigError || res.ExitCode != diag.ExitInvalid || !slices.Equal(p.Errors, []string{c.want}) || (p.Message == "") != (c.missing != nil) || !slices.Equal(p.Missing, c.missing) {
 			t.Errorf("%s: %s, exit %d, errors %q, message %q, missing %q; want %q, missing %q", name, p.Outcome, res.ExitCode, p.Errors, p.Message, p.Missing, c.want, c.missing)
 		}
+	}
+}
+
+// A text the context does not give counts for the longest one GitLab accepts:
+// when that could take the expansion past 10 MiB, the pipeline is undecided.
+func TestSizeOfAnUnknownText(t *testing.T) {
+	job := func(variables string) string { return "a: {script: x, variables: {" + variables + "}}" }
+	refs := func(name string, n int) string { return strings.Repeat("$"+name, n) }
+	const push = `"pipeline": {"source": "push", "branch": "main"}, `
+	kib := strings.Repeat("x", 1024)
+	for name, c := range map[string]struct {
+		ci, context string
+		want        string // outcome
+		missing     []string
+		says        string
+	}{
+		"below the limit":    {job("A: " + refs("CI_COMMIT_MESSAGE", 10)), "", Created, nil, ""},
+		"past the limit":     {job("A: " + refs("CI_COMMIT_MESSAGE", 11)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, "up to 1000000 bytes"},
+		"given":              {job("A: " + refs("CI_COMMIT_MESSAGE", 11)), `"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "m"}]`, Created, nil, ""},
+		"with a known part":  {job("K: " + kib + ", B: " + refs("K", 500) + ", A: " + refs("CI_COMMIT_MESSAGE", 10)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, "up to 1000000 bytes"},
+		"through a variable": {job("A: " + refs("CI_COMMIT_TITLE", 3) + ", B: " + refs("A", 3)), "", Undecided, []string{"CI_COMMIT_TITLE"}, "the variable B of the job a"},
+		"no bound":           {job("A: $CI_COMMIT_AUTHOR"), "", Undecided, []string{"CI_COMMIT_AUTHOR"}, "no bound on the length of this text is known"},
+		// Only what is needed to decide is named.
+		"beside a short text": {job("A: $CI_PROJECT_ID" + refs("CI_COMMIT_MESSAGE", 11)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, ""},
+		"short texts":         {job("A: " + refs("CI_PROJECT_ID", 2000) + ", B: " + refs("CI_REGISTRY_IMAGE", 200)), "", Created, nil, ""},
+		"job left out":        {"a: {script: x, variables: {A: $CI_COMMIT_AUTHOR}, rules: [{when: never}]}\nb: {script: x}", "", Created, nil, ""},
+		// Nothing refers to P, but GitLab expands it if it exists.
+		"may not exist": {job("K: " + kib), push + `"variables": [{"key": "P", "value": "` + refs("K", 10241) + `", "origin": "project", "protected": true}]`, Undecided, []string{"P"}, "give `pipeline.ref_protected`"},
+	} {
+		p, res := run(t, c.ci, c.context)
+		text := fmt.Sprintf("%+v", res.Diags.All())
+		if p.Outcome != c.want || !slices.Equal(p.Missing, c.missing) || !strings.Contains(text, c.says) || (res.ExitCode == diag.ExitIncomplete) != (c.want == Undecided) {
+			t.Errorf("%s: %s, exit %d, missing %q, want %s %q %q\n%.600s", name, p.Outcome, res.ExitCode, p.Missing, c.want, c.missing, c.says, text)
+		}
+	}
+
+	// The limit is crossed whatever the message is, but not always at D.
+	big := "K: " + kib + ", M: " + refs("CI_COMMIT_MESSAGE", 11) + ", D: " + refs("K", 10241)
+	p, _ := run(t, job(big), push+`"variables": [`+texts+noDescription+`]`)
+	if p.Outcome != ConfigError || p.Message != "" || !slices.Equal(p.Errors, []string{"a: expanded variables exceed the limit of 10 MiB"}) || !slices.Equal(p.Missing, []string{"CI_COMMIT_MESSAGE"}) {
+		t.Errorf("name of the variable: %s, message %q, errors %q, missing %q", p.Outcome, p.Message, p.Errors, p.Missing)
+	}
+}
+
+// Each predefined variable in which GitLab follows no reference has a bound, but
+// for those GitLab does not limit: a new name must not fall among them unseen.
+func TestBounds(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "tag": "v1"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lazy := map[string]bool{}
+	for _, v := range (vars.Builder{Context: ectx}).Job(vars.Job{Name: "a"}, nil) {
+		lazy[v.Key] = v.Raw
+	}
+	var none []string
+	for _, r := range evalctx.Table {
+		v := vars.Variable{Key: r.Name, Source: "predefined", Need: "variables"}
+		if (lazy[r.Name] || plain.MatchString(r.Name)) && longest(v) == noBound {
+			none = append(none, r.Name)
+		}
+	}
+	// A pipeline always gives its tag, so CI_COMMIT_TAG is never unknown.
+	if want := []string{"GITLAB_FEATURES", "CI_PROJECT_REPOSITORY_LANGUAGES", "CI_COMMIT_AUTHOR", "CI_COMMIT_TAG"}; !slices.Equal(none, want) {
+		t.Errorf("no bound: %q, want %q", none, want)
 	}
 }

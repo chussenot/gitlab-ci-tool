@@ -200,19 +200,21 @@ var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_
 // expansion is Seed::Build#variable_expansion_errors, on the variables before
 // the rules. A value the context does not give could close a circle, when
 // another variable refers to it and people write it.
-// shortcut: an unknown text could also take the expansion past 10 MiB, which is
-// not reported; to do when a real configuration comes near that limit.
+// Nor does it say how long a text is: see sizeDepends.
+// shortcut: only the texts a variable refers to count, though GitLab expands the
+// others too: a description could itself hold references that close a circle or
+// pass 10 MiB. Reporting it would leave undecided every context without one.
 func (s *simulation) expansion(j *job) {
 	_, message := j.vars.SortAndExpand()
 	// An unknown value refers to nothing here, but for the end of CI_CONFIG_REF_URI.
-	known := slices.DeleteFunc(slices.Clone(j.vars), mayExist)
+	known := slices.DeleteFunc(slices.Clone(j.vars), vars.Variable.MayExist)
 	certain := message
 	if message != "" && len(known) < len(j.vars) {
 		_, certain = known.SortAndExpand()
 	}
 	unknown := map[string]string{} // every definition of a name counts in a circle
 	for _, v := range j.vars {
-		presence := mayExist(v)
+		presence := v.MayExist()
 		switch {
 		case v.Need == "", presence && message == certain: // its value is known, whether it exists is not
 		case presence, unknownText(v):
@@ -246,8 +248,31 @@ func (s *simulation) expansion(j *job) {
 			s.missing(name, need, at)
 		}
 	}
-	if certain != "" && !open {
-		if doubts := namesDepend(j.vars, known, message, certain); len(doubts) > 0 {
+	if open {
+		return
+	}
+	_, limitAt, size := strings.Cut(strings.TrimSuffix(certain, "`"), " at variable `")
+	var sizes []vars.Variable
+	if certain == "" || size {
+		sizes = sizeDepends(j.vars, limitAt)
+	}
+	if certain == "" {
+		for _, v := range sizes {
+			at, _ := j.vars.Get(j.vars.Exceeds(longest))
+			pos := originPos(at)
+			if !pos.IsValid() {
+				pos = j.Pos
+			}
+			holds := "this variable could take them past it"
+			if n := longest(v); n == noBound {
+				holds = "no bound on the length of this text is known"
+			} else if n > 0 {
+				holds = fmt.Sprintf("this text can hold up to %d bytes", n)
+			}
+			s.missing(v.Key, v.Need, reader{what: "the variable " + at.Key + " of the job " + j.Name + " (GitLab refuses expanded variables of more than 10 MiB, and " + holds + ")", path: prov.KeyPath(j.Name, "variables"), pos: pos})
+		}
+	} else {
+		if doubts := append(namesDepend(j.vars, known, message, certain), sizes...); len(doubts) > 0 {
 			text, names, _ := strings.Cut(certain, ": [")
 			text, _, _ = strings.Cut(text, " at variable")
 			what := "the variable GitLab's error on the job " + j.Name + " names"
@@ -263,6 +288,89 @@ func (s *simulation) expansion(j *job) {
 	}
 }
 
+// noBound is the length of a text for which no bound is known: one reference to
+// it is enough to pass the limit.
+const noBound = 1 << 30
+
+// bounds are the longest texts, in bytes, GitLab accepts for the predefined
+// variables in which it follows no reference (plain, and the lazy ones); the
+// first pattern that matches counts. A reference to any other text is undecided
+// whatever its length. What is not here has no bound in GitLab's code outside
+// ee/: CI_COMMIT_AUTHOR (git limits no name), GITLAB_FEATURES and
+// CI_PROJECT_REPOSITORY_LANGUAGES (five names, of any length).
+var bounds = []struct {
+	names *regexp.Regexp
+	bytes int
+}{
+	// Numbers, SHAs, flags, times and words of GitLab's own; the longest are the
+	// SHA-256 (64) and the slugs (63, gems/gitlab-utils/lib/gitlab/utils.rb:68).
+	{regexp.MustCompile(`\A(?:\w+_(?:ID|IID|SHA|SLUG|PROTECTED|IS_TRUNCATED|TIMESTAMP|TIER|ACTION)|CI_PROJECT_VISIBILITY|CI_PIPELINE_(?:SOURCE|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN` +
+		`|CI_MERGE_REQUEST_(?:DRAFT|EVENT_TYPE|SQUASH_ON_MERGE)|CI_GITLAB_FIPS_MODE|CI_KUBERNETES_ACTIVE|CI_DEPLOY_FREEZE|AUTO_DEVOPS_\w+|STAGING_ENABLED|INCREMENTAL_ROLLOUT_\w+)\z`), 64},
+	// 200 user names of 255 (app/models/concerns/issuable.rb:37, app/models/namespace.rb:54) and their commas.
+	{regexp.MustCompile(`\ACI_MERGE_REQUEST_ASSIGNEES\z`), 200 * 256},
+	// MAX_COMMIT_MESSAGE_SIZE_IN_BYTES at its highest setting (lib/gitlab/ci/variables/builder/pipeline.rb:11-13).
+	{regexp.MustCompile(`\ACI_COMMIT_(?:MESSAGE|TITLE|DESCRIPTION)\z`), 1_000_000},
+	// 10 MiB (lib/gitlab/git/tag.rb:13), before the conversion to UTF-8 makes up to three bytes of one.
+	{regexp.MustCompile(`\ACI_COMMIT_TAG_MESSAGE\z`), 3 * 10 << 20},
+	// Paths of 255 (app/models/route.rb:29-30), alone, four in CI_OPEN_MERGE_REQUESTS
+	// (app/models/ci/pipeline.rb:24) or after the instance's address; user names; and
+	// the 1024 characters of a release (lib/gitlab/ci/variables/builder/release.rb:12).
+	// shortcut: GitLab sets no limit on the address, which is in its configuration
+	// file. This takes a host name (253 in DNS) and a path that a web server accepts
+	// in a request line (8 KiB); to raise if an instance has a longer one.
+	{regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|CI_PROJECT_(?:NAME|PATH|URL|(?:ROOT_)?NAMESPACE)` +
+		`|CI_MERGE_REQUEST_(?:REF_PATH|\w*PROJECT_(?:PATH|URL))|CI_OPEN_MERGE_REQUESTS|GITLAB_USER_LOGIN|CI_COMMIT_USER_LOGIN|CI_RELEASE_DESCRIPTION)\z`), 10_000},
+}
+
+// longest is how many bytes the unknown text of v can hold; 0 when v's value is
+// known.
+func longest(v vars.Variable) int {
+	if v.Need == "" || v.Need == vars.NeedBinary || v.MayExist() {
+		return 0
+	}
+	if v.Source == "predefined" {
+		for _, b := range bounds {
+			if b.names.MatchString(v.Key) {
+				return b.bytes
+			}
+		}
+	}
+	return noBound
+}
+
+// sizeDepends are the variables to know, the longest first, before it is certain
+// that the expansion passes GitLab's limit at the variable limitAt, or that it
+// does not (""): without them it does so whatever the other texts are.
+func sizeDepends(all vars.Collection, limitAt string) []vars.Variable {
+	if all.Exceeds(longest) == limitAt {
+		return nil
+	}
+	read := map[string]bool{}
+	for _, v := range all {
+		for _, name := range v.References() {
+			read[name] = true
+		}
+	}
+	var open, out []vars.Variable
+	for _, v := range all {
+		if v.MayExist() || longest(v) > 0 && read[v.Key] {
+			open = append(open, v)
+		}
+	}
+	slices.SortStableFunc(open, func(x, y vars.Variable) int {
+		return longest(y) + len(y.Value) - longest(x) - len(x.Value)
+	})
+	left := slices.Clone(all)
+	for _, v := range open {
+		if left.Exceeds(longest) == limitAt {
+			break
+		}
+		out = append(out, v)
+		left = slices.DeleteFunc(left, func(x vars.Variable) bool { return x.Key == v.Key && x.Need == v.Need })
+	}
+	return out
+}
+
 // namesDepend are the variables that can change which names the error of all
 // holds, or their order: TSort (collection/sort.rb) starts at each variable in
 // the order of the collection, and follows the references it meets. message is
@@ -273,7 +381,7 @@ func (s *simulation) expansion(j *job) {
 func namesDepend(all, known vars.Collection, message, certain string) []vars.Variable {
 	var out []vars.Variable
 	for _, v := range all {
-		if mayExist(v) && len(v.References()) > 0 && message != certain {
+		if v.MayExist() && len(v.References()) > 0 && message != certain {
 			out = append(out, v)
 		}
 	}
@@ -292,12 +400,7 @@ func namesDepend(all, known vars.Collection, message, certain string) []vars.Var
 // unknownText reports whether v's value is not known and may hold a reference
 // that GitLab follows.
 func unknownText(v vars.Variable) bool {
-	return v.Need != "" && !mayExist(v) && !v.Raw && !plain.MatchString(v.Key)
-}
-
-// mayExist reports whether v's value is known, but not whether GitLab has it.
-func mayExist(v vars.Variable) bool {
-	return v.Need == vars.NeedEnvironment || v.Need == vars.NeedRefProtected && v.Source != "predefined"
+	return v.Need != "" && !v.MayExist() && !v.Raw && !plain.MatchString(v.Key)
 }
 
 // nullBytes is Seed::Build#null_byte_errors, on the attributes the job has
