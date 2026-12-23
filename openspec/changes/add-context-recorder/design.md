@@ -64,7 +64,7 @@ it is recorded by its key alone.
 | `changed_paths` of another pipeline | left out: GitLab has none, which is what leaving it out means |
 | `diffs` | left out: not known. The refs are in the configuration, not in the job |
 | `existing_files` | left out: `simulate` then reads the working tree |
-| `inputs` | not visible; the file cannot say so, so the how-to does |
+| `inputs` | not visible; the file cannot say so, so the how-to and standard error do |
 | Variables with an `environment_scope` | not visible either; the how-to says so |
 
 A shallow clone may lack the first commit. git runs offline (`internal/source/gitrepo`), so
@@ -106,6 +106,12 @@ GitLab's own `Variables::Builder#scoped_variables` for a job of that pipeline, a
 runner would export. A Go test feeds it, with the job-only variables added, to the recorder and
 compares `simulate` with the recording of the case, twice: with every value asked for, and with
 none, when the answer must be the recorded one or undecided. What this does not show: the runner's own expansion and variables.
+
+Of the 242 cases, 8 have variables GitLab refuses, so no pipeline. With the values, 210 of the other
+234 give the recorded pipeline and 22 are undecided. With names only, 143 give it and 81 are
+undecided. The rest are what no job can show, listed with the reason in the test: variables of an
+environment, a project variable named `CI_PIPELINE_NAME`, the inputs, and the message of an include
+error that depends on whether a variable is masked.
 
 ## Risks / Trade-offs
 

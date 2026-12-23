@@ -30,6 +30,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
 | `simulate [FILE] --context FILE` | Print the pipeline GitLab would create in the context: its outcome, the jobs it has, those it has not, and the rule that decided each ([below](#simulate)) |
 | `explain --why-not JOB --context FILE` | Print the whole decision that leaves a job out of that pipeline, or keeps it in ([below](#simulate)) |
+| `record-context` | In a job of a GitLab pipeline, print the context file of that pipeline ([below](#record-context)) |
 
 ## Flags
 
@@ -287,7 +288,8 @@ names are matched with their case, all in lower case: `Pipeline` is not a field.
 twice in one object, at any depth (`inputs` and `diffs` included), is a usage error too. A
 `null` inside a list of strings (`changed_paths`, `existing_files`, a list of `diffs`, `labels`)
 is a usage error too, naming the item (`changed_paths[0]`). The tool reads no environment
-variable but the token variable of `lock --allow-network`.
+variable but the token variable of `lock --allow-network` and, in
+[`record-context`](#record-context), which writes such a file, those of the CI job.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -398,7 +400,9 @@ it, the files under the root.
 
 ### variables
 
-An entry has a `key` and a `value`, and may have:
+An entry with a `key` and no other field says that the variable may be set and that its value is
+not known: what reads it, also when only its presence counts, is undecided, whatever a field or
+another entry says of that name. Any other entry has a `key` and a `value`, and may have:
 
 - `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
   `predefined` for a predefined name and `project` otherwise (but see the trigger API below).
@@ -464,6 +468,43 @@ characters of any kind but the space, tab and line breaks of ASCII (`MASK_AND_RA
 message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
+
+## record-context
+
+`record-context` runs in a job of a GitLab pipeline and prints on standard output the
+[context file](#context-file) of that pipeline, from the job's environment variables and its clone.
+It uses no network and no token. The job to add, and what to check before sharing the file, are in
+[Record a context file from a pipeline](../how-to/record-a-context-file.md).
+
+| Flag | Meaning |
+|---|---|
+| `-C DIR` | The job's clone, which `git` reads the changed paths from (default the current directory) |
+| `--value NAME` | Record the value of a variable that is otherwise recorded by name (repeatable) |
+| `--masked-value NAME` | The same, marked `masked`: no command prints the value, but the file holds it (repeatable). The value must be one GitLab masks |
+
+| In the job | In the file |
+|---|---|
+| A predefined variable GitLab has when it creates the pipeline | The field it stands for, or an entry with its value; the value `null` when the job does not have it |
+| `CI_JOB_*`, `CI_RUNNER_*` and the others GitLab or the runner adds to a job; `CI_PIPELINE_NAME` and `CI_PIPELINE_CREATED_AT` | Nothing: rules do not see them |
+| `CI_JOB_TOKEN`, `CI_JOB_JWT`, `CI_JOB_JWT_V1`, `CI_JOB_JWT_V2`, `CI_REGISTRY_PASSWORD`, `CI_REPOSITORY_URL`, `CI_DEPLOY_PASSWORD`, `CI_DEPENDENCY_PROXY_PASSWORD`, `CI_TRIGGER_SHORT_TOKEN`, `CI_RUNNER_SHORT_TOKEN`, `KUBE_TOKEN`, `KUBE_CA_PEM`, `KUBE_CA_PEM_FILE`, `KUBECONFIG` | Nothing, and `--value` refuses them |
+| Any other variable: the project's, the image's | An entry with only its `key`, unless a flag names it |
+| `GITLAB_USER_EMAIL` | Nothing, unless a flag names it. The user's ID, login and name are recorded |
+| The changes of the push or the merge request | `changed_paths`, when the clone has both commits; `null` for the first push of a branch |
+
+Standard error says, by name and never with a value, which variables were recorded without their value and what was left
+out for another reason: `changed_paths` when git cannot compare the two commits; a variable that is
+empty where GitLab may have none (`CI_PROJECT_DESCRIPTION`, `CI_PROJECT_CLASSIFICATION_LABEL`,
+`CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_DESCRIPTION`, `CI_MERGE_REQUEST_DIFF_BASE_SHA`); a variable whose
+value holds that of a credential above; and a commit message, title, description or similar text
+that holds the value of a variable recorded by name. Values under 8 characters are not looked for. `diffs`,
+`inputs` and `existing_files` are never recorded, nor are variables with an environment scope, which the job
+does not have; a last line always recalls the inputs and those variables.
+
+The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an
+`environment`, for a pipeline of a source that is not [simulated](#pipeline), when a branch, a tag or a
+path holds the value of a credential, and when a flag names a variable that is not set, is a job's own, a
+credential, a file variable or cannot be masked, or whose value holds that of a credential or of a
+variable recorded by name.
 
 ## lock
 

@@ -41,7 +41,7 @@ The names of a fixed list of credentials SHALL NOT be in the file, and naming on
 - **THEN** `CI_COMMIT_MESSAGE` is not in the file, and standard error names it
 
 ### Requirement: Any other variable is recorded by name
-A variable that is neither predefined nor added for a job SHALL be recorded as an entry with only its `key`. `--value NAME` (repeatable) SHALL record its value, and `--masked-value NAME` SHALL record it with `"masked": true`. A name the job does not have, a file variable, or a value that cannot be masked SHALL be an error naming the variable and not its value. A text people write that contains the value of a variable recorded by name SHALL be left out.
+A variable that is neither predefined nor added for a job SHALL be recorded as an entry with only its `key`. `--value NAME` (repeatable) SHALL record its value, and `--masked-value NAME` SHALL record it with `"masked": true`. A name the job does not have, a file variable, a value that cannot be masked or one that holds that of a variable recorded by name SHALL be an error without the value. A text people write that contains the value of a variable recorded by name SHALL be left out.
 
 #### Scenario: A project variable
 - **WHEN** the job has `DEPLOY=production` and no flag names it
@@ -52,7 +52,7 @@ A variable that is neither predefined nor added for a job SHALL be recorded as a
 - **THEN** the entry has the value `production`
 
 ### Requirement: A fact the job cannot see is not known
-A fact that the environment does not determine SHALL be left out of the file, and never guessed. Of these, `changed_paths`, a predefined value that may be null or empty, and a value refused SHALL be named on standard error.
+A fact that the environment does not determine SHALL be left out of the file, and never guessed. Of these, `changed_paths`, a predefined value that may be null or empty, a value refused, the inputs and environment-scoped variables SHALL be named on standard error.
 
 #### Scenario: A shallow clone
 - **WHEN** the clone does not have the commit `CI_COMMIT_BEFORE_SHA`
