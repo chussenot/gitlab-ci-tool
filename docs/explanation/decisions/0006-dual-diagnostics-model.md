@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0006: Diagnostics distinguish "what GitLab reports" from "what we can tell you"
 
-- Status: accepted (2026-12-22, owner)
+- Status: accepted (2026-12-22, owner; amended 2026-12-23)
 - Date: 2026-12-17
 
 ## Context
@@ -69,6 +69,30 @@ also report…" vs "Found after GitLab would have stopped…").
   with recovery on and off.
 - Some extended diagnostics depend on recovery heuristics and are labelled as such.
 
+## Amendment 2026-12-23: the GitLab view is checked against GitLab, not against a run without recovery (accepted, owner)
+
+[Consequences](#consequences) has tests assert that the GitLab view is identical with recovery
+on and off. They were never written, and the engine cannot turn recovery off. They are
+withdrawn (decision `gct-5zf`). The rule they were to protect stands: recovery must never
+change the GitLab view. Two things check it:
+
+- **The corpus.** Every compatibility case compares the tool's GitLab view with what GitLab
+  answered for the same configuration, and the engine that computes the view has recovery
+  always on: it carries on after an error wherever a stage leaves it a tree. On 2026-12-22
+  that is 2,541 passing cases, 1,270 of them configurations GitLab refuses. A recovery that
+  moves an error into the view, or out of it, fails the case.
+- **One direct test.** `TestFirstErrorStops` in `internal/engine/engine_test.go`: a missing
+  include and a broken `extends` in one file. The view holds the include error only, and the
+  `extends` error is outside it.
+
+Why no switch: it would exist only to be tested, and comparing the tool with itself says less
+than comparing it with GitLab.
+
+What is given up: the withdrawn tests needed no answer from GitLab, so they could have run on
+generated configurations. The corpus checks only the cases it holds. The differential fuzz run
+(bead `gct-ct9`), which compares generated configurations with the oracle, is the planned way
+to widen that; until it exists, a recovery path no case exercises is not checked.
+
 ## As built, 2026-12-22
 
 The decision above stands as accepted; this section lists where what was built differs from the
@@ -90,7 +114,9 @@ Built differently:
   labelled. They carry only `reported: false`, like every other diagnostic outside the GitLab
   view.
 
-Not built:
+Changed by a later decision:
 
-- The tests of [Consequences](#consequences) that compare the GitLab view with recovery on and off.
-  The engine has no switch for recovery (`Options` in `internal/engine/engine.go`).
+- **The tests with recovery on and off.** [Consequences](#consequences) has them. The engine has
+  no switch for recovery (`Options` in `internal/engine/engine.go`), and the
+  [amendment of 2026-12-23](#amendment-2026-12-23-the-gitlab-view-is-checked-against-gitlab-not-against-a-run-without-recovery-accepted-owner)
+  withdraws them.

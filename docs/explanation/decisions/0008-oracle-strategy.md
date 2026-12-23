@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0008: Differential testing uses GitLab's own Ruby code as the primary oracle
 
-- Status: accepted (2026-12-22, owner; amended 2026-12-22)
+- Status: accepted (2026-12-22, owner; amended 2026-12-22 and 2026-12-23)
 - Date: 2026-12-17
 
 ## Context
@@ -247,6 +247,33 @@ a job that GitLab creates already failed. The [fixture format](../../reference/f
 and [testing](../testing.md) pages say today that `dry_run` is not a mode; they change with the
 recorder, not before.
 
+## Amendment 2026-12-23: the tier-3 probe set waits for the first bump of the pin (accepted, owner)
+
+[Decision](#decision), point 3, has a small probe set run on a schedule against gitlab.com. It
+is not built, and it is not built now (decision `gct-01d`). It is built when the pinned GitLab
+version ([ADR-0007](0007-pin-upstream-gitlab-version.md)) is first bumped: 10 to 20 cases, their
+results stored as observations, as point 3 says (bead `gct-vsc.1`).
+
+Why wait:
+
+- gitlab.com runs ahead of the pin: it answered version `19.8.0-pre` on 2026-12-22, and the pin
+  is 19.7.0. A scheduled comparison would report the changes of the coming version on every
+  run, and none of them is something to fix at the current pin.
+- What the probes are for is to say early what a bump of the pin will change. That is worth
+  having when a bump is being prepared; the re-record and drift job (bead `gct-utl`, slice 6)
+  is planned for the same moment.
+
+Until then:
+
+- Tier 3 is the access check alone: `.github/workflows/oracle-tier3.yml`, started by hand,
+  prints the version gitlab.com runs and lints one configuration.
+- Tier 2, at the pinned version, is the only comparison with a real GitLab. The pinned version
+  is the one the tool states it reproduces.
+- Which Ruby gitlab.com runs stays unknown, so the answers of the Ruby 3.4.13 profile stay
+  checked by tier 1 only ([ADR-0011](0011-ruby-version-is-a-profile-setting.md)).
+- The token of the scratch project expires and nothing scheduled will notice. Run the access
+  check when a bump is being prepared, and replace the secret if it fails.
+
 ## As built, 2026-12-22
 
 The decision above stands as accepted; this section lists where what was built differs from the
@@ -288,5 +315,7 @@ Not built:
 
 - The scheduled probe set of tier 3 ([Decision](#decision), point 3).
   `.github/workflows/oracle-tier3.yml` is started by hand and lints one fixed configuration to
-  prove that the access works.
+  prove that the access works. The
+  [amendment of 2026-12-23](#amendment-2026-12-23-the-tier-3-probe-set-waits-for-the-first-bump-of-the-pin-accepted-owner)
+  has the probe set wait for the first bump of the pin.
 - The differential fuzzing of [Decision](#decision), point 1.

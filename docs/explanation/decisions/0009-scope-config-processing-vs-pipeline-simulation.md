@@ -114,3 +114,8 @@ Not built:
 - The `simulate` command of the [Decision](#decision): it answers that it is not implemented and
   exits 3. It is part of slice 5 of the [implementation plan](../implementation-plan.md).
 - Recording a context from a real pipeline ([Consequences](#consequences)): the user writes the file.
+  Planned after slice 5 as a change of its own (owner, 2026-12-23; decision `gct-n9i`, bead
+  `gct-vsc.2`): first a job the user adds to a pipeline, which writes the context file from what
+  the job can see, with no network access in the tool and no token. A command that reads a
+  pipeline through the API would need the network, which only `lock --allow-network` uses
+  ([ADR-0005](0005-explicit-external-resolution.md)), and is a decision of its own.
