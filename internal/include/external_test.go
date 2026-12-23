@@ -321,7 +321,9 @@ func TestRemoteFetchTimeout(t *testing.T) {
 		}
 	}
 	// The flag makes the limit 90 seconds: the thirtieth URL passes it.
-	flag := func(o *include.Options) { o.Profile = gitlabversion.DefaultProfile().WithFeatureFlag("ci_config_fetch_timeout_override", true) }
+	flag := func(o *include.Options) {
+		o.Profile = gitlabversion.DefaultProfile().WithFeatureFlag("ci_config_fetch_timeout_override", true)
+	}
 	for _, n := range []int{10, 29, 30} {
 		res := runInterp(t, map[string]string{".gitlab-ci.yml": "include: " + list(n) + "\njob: {script: x}\n"}, flag)
 		if got := gitlabErrors(res.Diags); slices.Contains(got, timeout) != (n > 29) {
