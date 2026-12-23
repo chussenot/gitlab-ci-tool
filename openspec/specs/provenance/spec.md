@@ -21,7 +21,7 @@ A source position SHALL name a document, a 1-based line, a 1-based column counte
 - **THEN** the key `image` is at 4:3 and the value at 4:10
 
 ### Requirement: Documents and include edges record why a file is in the configuration
-Each loaded document SHALL record its kind (`root`, `local`, `project`, `remote`, `template` or `component`), its location as GitLab names it, its display path and the sha256 of its bytes. Each include SHALL record the including document, the position of the include item and its index in the include list.
+Each loaded document SHALL record its kind (`root`, `local`, `project`, `remote`, `template` or `component`; `inline` for a context file that gives pipeline inputs), its location as GitLab names it, its display path and the sha256 of its bytes. Each include SHALL record the including document, the position of the include item and its index in the include list.
 
 #### Scenario: Include chain of a value
 - **WHEN** a value is written in `templates/base.yml`, included by `templates/language.yml`, included by `.gitlab-ci.yml`
@@ -33,6 +33,10 @@ Every value node SHALL point to exactly one derivation with the stage that produ
 #### Scenario: Freshly parsed scalar
 - **WHEN** a scalar is read from a file
 - **THEN** its derivation is a `parse` with the scalar's position, lexeme, style and resolved tag, and no inputs
+
+#### Scenario: Pipeline input of a context file
+- **WHEN** the context file `ctx.json` gives the input `image` on line 4 and a job has `image: $[[ inputs.image ]]`
+- **THEN** the job's `image` is an `interpolate` over two `parse` derivations, the template's and the input's, the latter at the value's line and column in `ctx.json`
 
 #### Scenario: Coerced boolean
 - **WHEN** a value is written `on`

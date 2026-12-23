@@ -58,7 +58,7 @@ A `Document` is one fetched configuration source.
 | Field | Meaning |
 |---|---|
 | `ID` | Dense integer, stable within one run, assigned in include-resolution order. |
-| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content), `injected` (recorded server-side injection, see §6). |
+| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content, and the `--context` file when it gives pipeline inputs), `injected` (recorded server-side injection, see §6). |
 | `Location` | The location **as GitLab names it** in `includes` metadata (e.g. `templates/base.yml`, `https://…`, `Auto-DevOps.gitlab-ci.yml`). Used for parity output. |
 | `Display` | Human-friendly path relative to the working directory. |
 | `Project`, `Ref`, `SHA` | Context project/ref/sha the document was resolved against (drives nested relative includes). |
@@ -150,6 +150,12 @@ write the value, so `Derivation.Origins` does not follow it.
 | `normalize` | composed, normalized | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
 | `matrix-expand` | normalized | A `parallel` job is cloned per instance | original job, matrix row | – | instance, total, generated name |
 | `policy-inject` | injected | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | recorded fixture id |
+
+A pipeline input given by the `--context` file is a fact the user wrote, not a value GitLab
+synthesises: it is a `parse`, positioned in that file, and so is each value inside an array or
+an object. The file is registered before the root document, so the root's ID is then 1. The
+lexeme of a JSON string written with escapes is not recorded (it is empty, with style `none`):
+a masked value spelled with escapes would not be recognised, and masked, in an output.
 
 `flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
