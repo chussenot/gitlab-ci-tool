@@ -15,8 +15,9 @@ module OracleEncode
   # A Ruby object's default `inspect`, `#<Class::Name:0x00007f...>`, carries the
   # object's address, which changes on every run. GitLab shows one when a YAML node
   # it cannot stringify (a `!reference` used as a mapping key) reaches a key or an
-  # error message; errors downcase it. The address is replaced by a fixed one.
-  OBJECT_ADDRESS = /(#<[A-Za-z_][A-Za-z0-9_:]*:0x)\h+/
+  # error message; errors downcase it, and JSON in one (an include
+  # entry) escapes the `<`. The address is replaced by a fixed one.
+  OBJECT_ADDRESS = /(#(?:<|\\u003c)[A-Za-z_][A-Za-z0-9_:]*:0x)\h+/
   ADDRESS_PLACEHOLDER = '\\1XXXXXXXX'
 
   Unsupported = Class.new(StandardError)
@@ -73,7 +74,7 @@ module OracleEncode
 
   # A message or key with object addresses normalised (OBJECT_ADDRESS).
   def text(str)
-    return str unless str.is_a?(String) && str.valid_encoding? && str.include?('#<')
+    return str unless str.is_a?(String) && str.valid_encoding? && str.include?('#')
 
     str.gsub(OBJECT_ADDRESS, ADDRESS_PLACEHOLDER)
   end
