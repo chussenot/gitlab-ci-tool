@@ -158,6 +158,22 @@ func TestCrash(t *testing.T) {
 	if d := l.Add(crash); d.Code != TOOLUnsupported || d.Feature != "yaml.tags" || d.Reported || l.ExitCode(true) != ExitIncomplete {
 		t.Errorf("lint: %v", d)
 	}
+	// A known crash empties the CI Lint's view, errors found after it included;
+	// one behind an incomplete code is not known.
+	l = List{Lint: true}
+	l.Add(warning)
+	l.Add(crash)
+	l.Add(gl(SRCNotFound))
+	if l.CheckLintAnswer(25); len(l.GitLabView()) != 0 || len(l.All()) != 3 || l.ExitCode(true) != ExitIncomplete {
+		t.Errorf("lint, known crash: GitLab view %v", l.GitLabView())
+	}
+	l = List{Lint: true}
+	l.Add(warning)
+	l.Add(Unsupported("expr", prov.StageComposed, root(), nil))
+	l.Add(crash)
+	if l.CheckLintAnswer(25); codes(l.GitLabView()) != "KEY016" {
+		t.Errorf("lint, uncertain crash: GitLab view %v", l.GitLabView())
+	}
 }
 
 func TestFatalSameStageStillStops(t *testing.T) {

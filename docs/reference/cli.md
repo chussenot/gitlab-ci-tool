@@ -103,6 +103,10 @@ On a configuration GitLab crashes on, `--mode pipeline` prints
 id of the request, different each time, so compare the text up to the parenthesis. The
 diagnostic's own message, which `--format gitlab` does not print, says that GitLab crashes.
 
+In `lint` mode the CI Lint answers HTTP 500 and nothing else. When the tool knows that GitLab
+reaches the crash, the GitLab view holds no message, neither error nor warning; the extended
+view keeps them all, and `check` exits 2.
+
 ## simulate
 
 `simulate --context FILE` composes the configuration as `check` does in `pipeline` mode, then

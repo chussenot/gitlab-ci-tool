@@ -35,11 +35,15 @@ The GitLab view SHALL hold exactly the diagnostics GitLab would report, with Git
 - **THEN** the GitLab view holds only the include error, and the extends error is in the extended view
 
 ### Requirement: A crash of GitLab is its only error
-Where GitLab itself raises a Ruby error that nothing rescues, in any stage, the GitLab view in `pipeline` mode SHALL hold pipeline creation's catch-all error alone, `Undefined error (<correlation id>)` with 26 zeros as the id, and the extended view SHALL say that GitLab crashes and name the Ruby error. In `lint` mode, where the CI Lint returns no result, and where the crash is not certain, it SHALL be a `TOOL001` diagnostic.
+Where GitLab raises a Ruby error that nothing rescues, the GitLab view in `pipeline` mode SHALL hold the catch-all error alone, `Undefined error (<correlation id>)` with 26 zeros as the id, and the extended view SHALL say that GitLab crashes and name the Ruby error. In `lint` mode, and where the crash is not certain, it SHALL be a `TOOL001` diagnostic. In `lint` mode, where the CI Lint returns no result, a certain crash SHALL leave the GitLab view empty.
 
 #### Scenario: Tags of two encodings
 - **WHEN** a job has `tags: [!!binary "w6k=", é]` and another job has an invalid `when`
 - **THEN** the GitLab view holds the catch-all error alone, the extended view names `Encoding::CompatibilityError`, and `check` exits 1; with `--mode lint` it exits 2 (fixture `keywords/binary-tags-raise`)
+
+#### Scenario: Lint mode, an error beside a crash
+- **WHEN** an include of `b.yml`, which does not exist, is beside one on whose inputs GitLab crashes, and `check --mode lint` runs
+- **THEN** the GitLab view holds no message, the extended view holds both, and `check` exits 2
 
 #### Scenario: Array input of two encodings
 - **WHEN** an array input with `options: [a]` is given `[!!binary "w6k=", ü]`
