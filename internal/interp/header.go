@@ -24,9 +24,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
-// maxInputOptions is BaseInput::ALLOWED_OPTIONS_LIMIT.
-const maxInputOptions = 50
-
 // headerRoot is Header::Root.
 var headerRoot = &entry.Def{
 	Name:     "Root",
@@ -125,20 +122,7 @@ var headerInput = &entry.Def{
 		entry.Validates("input_regex", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("input_type", entry.AllowedValues(inputs.Types...)).AllowNil(),
 		entry.Validates("input_options", entry.Type(entry.ClassArray)).AllowNil(),
-		entry.Validate(func(v *entry.V) {
-			o := v.Attr("input_options")
-			if isKind(o, tree.KindSeq) {
-				if o.Len() > maxInputOptions {
-					v.Add("config", fmt.Sprintf("cannot define more than %d options", maxInputOptions))
-				}
-				for _, it := range o.ItemSlice() {
-					if isNil(it) {
-						v.Add("config", "options array cannot contain null values")
-						break
-					}
-				}
-			}
-		}),
+		entry.Validate(entry.InputOptionsChecks(diag.INPOptionsCrash)),
 		entry.Validates("config", entry.Type(entry.ClassHash)), // Configurable
 		entry.Validates("config", entry.Type(entry.ClassHash), entry.AllowedKeys("default", "description", "options", "regex", "type", "rules")),
 		entry.Validates("config", entry.MutuallyExclusiveKeys("rules", "options")),
@@ -176,8 +160,8 @@ var headerInputRule = &entry.Def{
 			}
 			options := v.Attr("options")
 			isArray := isKind(options, tree.KindSeq)
-			if isArray && options.Len() > maxInputOptions {
-				v.Add("config", fmt.Sprintf("cannot define more than %d options", maxInputOptions))
+			if isArray && options.Len() > entry.MaxInputOptions {
+				v.Add("config", fmt.Sprintf("cannot define more than %d options", entry.MaxInputOptions))
 			}
 			_, hasDefault := v.Config().Map().Get("default")
 			hasOptions := isArray && slices.ContainsFunc(options.ItemSlice(), truthy) // options.any?

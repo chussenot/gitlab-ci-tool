@@ -40,9 +40,9 @@ const gluedDivider = "---\n"
 var bom = []byte{0xEF, 0xBB, 0xBF}
 
 // ErrInvalidUTF8 is returned by Split when the document is not valid UTF-8.
-// GitLab's String#split raises ArgumentError ("invalid byte sequence in
-// UTF-8") outside every rescue of the loader (research §A3), so there is no
-// GitLab message to reproduce: callers report diag.YAMLInvalidUTF8.
+// GitLab parses another text, converted from an encoding ICU guesses
+// (research §A3), so there is nothing to reproduce: callers report
+// diag.YAMLInvalidUTF8.
 var ErrInvalidUTF8 = errors.New("yamlx: document is not valid UTF-8")
 
 // Segment maps a range of a piece's Text to the document.
@@ -80,6 +80,9 @@ type Piece struct {
 	// Glued reports that join_leading_directives made the piece from a
 	// directive-only field, "---\n" and the next field.
 	Glued bool
+	// Binary reports a text Ruby labels ASCII-8BIT (source.Document.Binary):
+	// a byte order mark is not stripped from it.
+	Binary bool
 	// Segments map Text to the document, in order; they cover Text exactly.
 	Segments []Segment
 
@@ -91,11 +94,17 @@ func (p *Piece) Source() source.Piece { return source.Piece{Offset: p.Offset, Li
 
 // BOM reports whether Text starts with a UTF-8 byte order mark, which
 // Loader::Yaml strips before parsing (yaml.rb:23-28).
-func (p *Piece) BOM() bool { return bytes.HasPrefix(p.Text, bom) }
+func (p *Piece) BOM() bool { return !p.Binary && bytes.HasPrefix(p.Text, bom) }
 
-// Body is the text safe_load parses: Text without a leading byte order mark.
+// Body is the text safe_load parses: Text without a leading byte order mark,
+// which stays in a Binary piece.
 // libyaml marks are relative to Body.
-func (p *Piece) Body() []byte { return bytes.TrimPrefix(p.Text, bom) }
+func (p *Piece) Body() []byte {
+	if p.Binary {
+		return p.Text
+	}
+	return bytes.TrimPrefix(p.Text, bom)
+}
 
 // TextOffset maps an offset in Text to the document. Inside the synthetic
 // divider of a glued piece it returns the offset of the real divider and
@@ -151,16 +160,17 @@ func (p *Piece) MarkOffset(m Mark) (int, bool) {
 // documents only after parsing them (see Load).
 //
 // maxYAMLSizeBytes is the max_yaml_size_bytes setting: a leading piece larger
-// than it is never glued (multi_doc_yaml.rb:67). Split returns
-// ErrInvalidUTF8 when data is not valid UTF-8, and no pieces for empty data
-// (Ruby's "".split returns []).
+// than it is never glued (multi_doc_yaml.rb:67). binary says that Ruby labels
+// data ASCII-8BIT (source.Document.Binary). Split returns ErrInvalidUTF8 when
+// data is not valid UTF-8 and not binary, and no pieces for empty data (Ruby's
+// "".split returns []).
 //
 // The divider is `---` at the start of a line (after "\n" only, not "\r"),
 // followed by one or more of " \t\n\v\f\r", all of which it consumes,
 // including the next lines' indentation. A divider inside a block or quoted
 // scalar splits like any other.
-func Split(data []byte, maxYAMLSizeBytes int64) ([]Piece, error) {
-	if !utf8.Valid(data) {
+func Split(data []byte, maxYAMLSizeBytes int64, binary bool) ([]Piece, error) {
+	if !binary && !utf8.Valid(data) {
 		return nil, ErrInvalidUTF8
 	}
 	if len(data) == 0 {
@@ -181,12 +191,12 @@ func Split(data []byte, maxYAMLSizeBytes int64) ([]Piece, error) {
 
 	loc := NewLocator(0, data)
 	mk := func(i, s, e int) Piece {
-		p := Piece{Index: i, Text: data[s:e:e], Offset: s, End: e, Segments: []Segment{{Text: 0, Len: e - s, Offset: s}}}
+		p := Piece{Index: i, Text: data[s:e:e], Offset: s, End: e, Binary: binary, Segments: []Segment{{Text: 0, Len: e - s, Offset: s}}}
 		p.Line, p.Column = loc.lineCol(s)
 		p.bodyLines = lineStarts(p.Body())
 		return p
 	}
-	if len(fields) > 1 && directivesOnly(data[fields[0].start:fields[0].end], maxYAMLSizeBytes) {
+	if len(fields) > 1 && directivesOnly(data[fields[0].start:fields[0].end], maxYAMLSizeBytes, binary) {
 		f0, f1 := fields[0], fields[1]
 		text := make([]byte, 0, f0.end-f0.start+len(gluedDivider)+f1.end-f1.start)
 		text = append(text, data[f0.start:f0.end]...)
@@ -194,7 +204,7 @@ func Split(data []byte, maxYAMLSizeBytes int64) ([]Piece, error) {
 		text = append(text, data[f1.start:f1.end]...)
 		n0 := f0.end - f0.start
 		p := Piece{
-			Text: text, Offset: f0.start, End: f1.end, Glued: true,
+			Text: text, Offset: f0.start, End: f1.end, Glued: true, Binary: binary,
 			Segments: []Segment{
 				{Text: 0, Len: n0, Offset: f0.start},
 				{Text: n0, Len: len(gluedDivider), Offset: f0.end, Synthetic: true},
@@ -247,11 +257,13 @@ func rubySpace(c byte) bool {
 
 // directivesOnly is allowed_directives_only? (multi_doc_yaml.rb:64-80) with
 // the CI loader's single allowed directive.
-func directivesOnly(raw []byte, maxYAMLSizeBytes int64) bool {
+func directivesOnly(raw []byte, maxYAMLSizeBytes int64, binary bool) bool {
 	if int64(len(raw)) > maxYAMLSizeBytes {
 		return false
 	}
-	raw = bytes.TrimPrefix(raw, bom)
+	if !binary {
+		raw = bytes.TrimPrefix(raw, bom)
+	}
 	found := false
 	for len(raw) > 0 {
 		line := raw
@@ -355,8 +367,8 @@ func (l *Locator) lineCol(off int) (line, col int) {
 // Doc is what the constructor reports for one parsed piece: the facts
 // MultiDocYaml and Yaml::Result read from Loader::Yaml.
 type Doc interface {
-	// Blank is ActiveSupport's blank? of the parsed value: true for nil,
-	// false, an empty or white-space-only string, an empty hash or array.
+	// Blank is blank? of the parsed value: true for nil, false, a string of
+	// only ASCII white space and null bytes, an empty hash or array.
 	Blank() bool
 	// Check is Loader::Yaml#load_raw!: nil, or a *FormatError for "The
 	// parsed YAML is too big" (checked first) or "Invalid configuration
@@ -412,8 +424,8 @@ func (l *Loaded[D]) HasHeader() bool { return l.Header >= 0 }
 //
 // Errors are a *FormatError carrying GitLab's message, ErrInvalidUTF8, or an
 // unrescued error from parse.
-func Load[D Doc](data []byte, maxYAMLSizeBytes int64, parse ParseFunc[D]) (*Loaded[D], error) {
-	pieces, err := Split(data, maxYAMLSizeBytes)
+func Load[D Doc](data []byte, maxYAMLSizeBytes int64, binary bool, parse ParseFunc[D]) (*Loaded[D], error) {
+	pieces, err := Split(data, maxYAMLSizeBytes, binary)
 	if err != nil {
 		return nil, err
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -493,5 +494,83 @@ func TestUnsupportedMatrixAliasIsNotNormalised(t *testing.T) {
 	}
 	if r.Complete || r.ExitCode != diag.ExitIncomplete || r.Normalized != nil || r.Builds != nil {
 		t.Errorf("complete=%v exit=%d normalized=%v builds=%v", r.Complete, r.ExitCode, r.Normalized, r.Builds)
+	}
+}
+
+// found is a lock source that answers every request with one content.
+type found string
+
+func (f found) Get(_ context.Context, req lock.Request) (*lock.Entry, []byte, error) {
+	return &lock.Entry{Type: req.Type, Request: req, Outcome: lock.Found,
+		Resolved: map[string]string{"project": "g/p", "sha": strings.Repeat("0", 40)}}, []byte(f), nil
+}
+
+// served is a lock source whose every remote file has one content and charset.
+type served struct {
+	found
+	charset *string
+}
+
+func (s served) Get(ctx context.Context, req lock.Request) (*lock.Entry, []byte, error) {
+	e, b, err := s.found.Get(ctx, req)
+	e.Charset = s.charset
+	return e, b, err
+}
+
+// TestRemoteCharset: a remote file that is not all ASCII is not checked when the
+// lockfile, written before it held the charset, does not say how GitLab reads it;
+// neither is one GitLab crashes on in lint mode, which has no result.
+func TestRemoteCharset(t *testing.T) {
+	files := source.MemFS{".gitlab-ci.yml": []byte("include: https://example.com/a.yml\nk: {script: x}\n")}
+	utf8 := "utf-8"
+	for _, c := range []struct {
+		src  served
+		mode engine.Mode
+		want string
+	}{
+		{served{found("j: {script: café}\n"), nil}, engine.ModePipeline, "run gitlab-ci-tool lock --allow-network"},
+		{served{found("j: {script: café}\n"), nil}, engine.ModeLint, "run gitlab-ci-tool lock --allow-network"},
+		{served{found("j: {script: caf\xe9}\n"), &utf8}, engine.ModeLint, "is not valid UTF-8"},
+	} {
+		r := run(t, files, engine.Options{Mode: c.mode, External: c.src})
+		n := 0
+		for _, d := range r.Diags.All() {
+			if d.Code == diag.TOOLUnsupported && d.Feature == "include.remote" && strings.Contains(d.Message, c.want) {
+				n++
+			}
+		}
+		if n != 1 || r.Complete || r.ExitCode != diag.ExitIncomplete || len(r.Diags.GitLabView()) != 0 {
+			t.Errorf("%q, mode %v: complete=%v exit=%d diags=%v", c.src.found, c.mode, r.Complete, r.ExitCode, r.Diags.All())
+		}
+	}
+}
+
+// TestFileNotUTF8: GitLab converts such a repository file from an encoding ICU
+// guesses, which is not reproduced, so the file is not checked on any path. A
+// remote file is read by its charset (TestRemoteCharset).
+// The bundled templates are valid (TestTemplateBundleFiles in internal/source).
+func TestFileNotUTF8(t *testing.T) {
+	const bad, job = "j: {script: caf\xe9}\n", "\nk: {script: x}\n"
+	for name, files := range map[string]source.MemFS{
+		"entry":     {".gitlab-ci.yml": []byte(bad)},
+		"local":     {".gitlab-ci.yml": []byte("include: a.yml" + job), "a.yml": []byte(bad)},
+		"project":   {".gitlab-ci.yml": []byte("include: {project: g/p, file: a.yml}" + job)},
+		"component": {".gitlab-ci.yml": []byte("include: {component: localhost/g/p/c@main}" + job)},
+	} {
+		for _, mode := range []engine.Mode{engine.ModePipeline, engine.ModeLint} {
+			r := run(t, files, engine.Options{Mode: mode, External: found(bad)})
+			n := 0
+			for _, d := range r.Diags.All() {
+				if d.Code == diag.YAMLInvalidUTF8 {
+					if d.Span == nil || !strings.Contains(d.Message, "byte offset 15") {
+						t.Errorf("%s: no position: %v", name, d)
+					}
+					n++
+				}
+			}
+			if n != 1 || r.Complete || r.ExitCode != diag.ExitIncomplete || len(r.Diags.GitLabView()) != 0 {
+				t.Errorf("%s, mode %v: complete=%v exit=%d diags=%v", name, mode, r.Complete, r.ExitCode, r.Diags.All())
+			}
+		}
 	}
 }

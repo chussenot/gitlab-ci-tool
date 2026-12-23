@@ -29,10 +29,9 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"math"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Kind is the origin of a document. The zero value is not a kind.
@@ -132,12 +131,18 @@ type Document struct {
 	// Project, Ref and SHA identify the repository state the document was
 	// read from; empty when unknown or not applicable (the working tree).
 	Project, Ref, SHA string
-	// Digest is the SHA-256 of Bytes, set by Registry.Register.
+	// Digest is the SHA-256 of Raw, or of Bytes without one, set by
+	// Registry.Register.
 	Digest [32]byte
 	// Pieces are the MultiDocYaml pieces, filled by the YAML layer.
 	Pieces []Piece
 	// Bytes are the exact bytes parsed.
 	Bytes []byte
+	// Raw is what Bytes was converted from, nil when it was not (Fetched.Raw).
+	Raw []byte
+	// Binary reports a text Ruby labels ASCII-8BIT: GitLab's loader strips no
+	// byte order mark from it, and invalid UTF-8 in it is a YAML syntax error.
+	Binary bool
 }
 
 // NewDocument returns an unregistered document of kind k with f's location,
@@ -151,6 +156,8 @@ func NewDocument(k Kind, f *Fetched) Document {
 		Ref:      f.Ref,
 		SHA:      f.SHA,
 		Bytes:    f.Bytes,
+		Raw:      f.Raw,
+		Binary:   f.Binary,
 	}
 }
 
@@ -171,6 +178,9 @@ func (r *Registry) Register(d Document) *Document {
 	}
 	d.ID = prov.DocID(len(r.docs))
 	d.Digest = sha256.Sum256(d.Bytes)
+	if d.Raw != nil {
+		d.Digest = sha256.Sum256(d.Raw)
+	}
 	p := &d
 	r.docs = append(r.docs, p)
 	return p
@@ -191,16 +201,6 @@ func (r *Registry) Docs() []*Document { return append([]*Document(nil), r.docs..
 // Len returns the number of registered documents.
 func (r *Registry) Len() int { return len(r.docs) }
 
-// Blank reports whether b is empty or only white space, as Ruby's blank?
-// decides it for a String: GitLab reports such an include:local file as
-// empty (diag.SRCEmpty). Invalid UTF-8 bytes are not white space.
-func Blank(b []byte) bool {
-	for len(b) > 0 {
-		r, n := utf8.DecodeRune(b)
-		if r == utf8.RuneError && n <= 1 || !unicode.IsSpace(r) {
-			return false
-		}
-		b = b[n:]
-	}
-	return true
-}
+// Blank is String#blank? on a file's content: GitLab reports such an
+// include:local file as empty (diag.SRCEmpty).
+func Blank(b []byte) bool { return rstr.Blank(string(b)) }

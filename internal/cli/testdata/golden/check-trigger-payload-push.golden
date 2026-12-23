@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   -: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is valid: every stage ran and nothing out of scope was met.
 --- stderr ---

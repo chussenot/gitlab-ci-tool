@@ -1,0 +1,47 @@
+# The divergences between the tool and GitLab that tools/difffuzz meets and that are understood
+# but not fixed, and the crashes of GitLab the recorder does not accept: the signature summary.txt
+# prints, then the reason on the next line, indented. One that is not listed fails the run.
+
+# YAML.safe_load raises something else than a Psych::Exception, and nothing rescues it. A real
+# pipeline gets there, so the answer is the catch-all error; the tool says TOOL002, not checked.
+gitlab-crash: TypeError: can't convert nil into Float at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!float` on a null: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: TypeError: can't convert true into Float at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!float` on true: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: TypeError: can't convert false into Float at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!float` on false: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: TypeError: can't convert Symbol into Float at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!float` on a symbol: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: FrozenError: can't modify frozen NilClass: nil at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!str` on a mapping: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: NameError: `@*' is not allowed as an instance variable name at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!str` on a mapping with a key that is no variable name: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: NoMethodError: undefined method `first' for nil at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!omap` on a list with an item that is no mapping: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: NoMethodError: undefined method `map' for nil at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!omap` on nothing: reachable; the tool gives no answer, so none is wrong
+gitlab-crash: NoMethodError: undefined method `map' for an instance of String at lib/gitlab/config/loader/yaml.rb:30; the tool does not check it
+  `!!omap` on a string: reachable; the tool gives no answer, so none is wrong
+
+gitlab-crash: NoMethodError: undefined method `keys' for an instance of Array at lib/gitlab/ci/config/external/header/processor.rb:25; the tool does not check it
+  the `inputs` of a `spec:include` file are a list: reachable; the tool gives no answer (spec.include), so none is wrong
+gitlab-crash: NoMethodError: undefined method `keys' for an instance of Integer at lib/gitlab/ci/config/external/header/processor.rb:25; the tool does not check it
+  the `inputs` of a `spec:include` file are a number: reachable; the tool gives no answer (spec.include), so none is wrong
+gitlab-crash: NoMethodError: undefined method `keys' for an instance of String at lib/gitlab/ci/config/external/header/processor.rb:25; the tool does not check it
+  the `inputs` of a `spec:include` file are a string: reachable; the tool gives no answer (spec.include), so none is wrong
+gitlab-crash: NoMethodError: undefined method `each' for nil at lib/gitlab/ci/build/rules/rule.rb:17; the tool does not check it
+  a null rule of `workflow:rules`: reachable, but outside the rescue that gives the catch-all error, so there is no answer to record; the tool gives none (workflow.rules)
+gitlab-crash: NameError: uninitialized constant SecretsManagement::BaseSecret at ee/lib/gitlab/ci/config/entry/gitlab_secrets_manager/secret.rb:19; the tool does not check it
+  a limit of the oracle, which does not load that class; the tool gives no answer (keyword.secrets)
+
+# The inputs of a spec:include file are not validated, and an inline input accepts some of these too.
+gitlab-crash: TypeError: no implicit conversion of Symbol into Integer at lib/ci/inputs/rules_evaluator.rb:39; the tool does not check it
+  a rule of an input that is a string or a number: reachable; the tool gives no answer (inputs.defaults), so none is wrong
+gitlab-crash: NoMethodError: undefined method `[]' for nil at lib/ci/inputs/rules_evaluator.rb:39; the tool does not check it
+  a null rule of an input: reachable; the tool gives no answer (inputs.defaults), so none is wrong
+gitlab-crash: NoMethodError: undefined method `map' for an instance of Integer at lib/ci/inputs/base_input.rb:97; the tool does not check it
+  the `rules` of an input are a number: reachable; the tool gives no answer (inputs.defaults), so none is wrong
+gitlab-crash: NoMethodError: undefined method `map' for an instance of Float at lib/ci/inputs/string_input.rb:34; the tool does not check it
+  the `options` of an input are a decimal number: reachable; the tool gives no answer (inputs.types), so none is wrong
+gitlab-crash: TypeError: no implicit conversion of nil into String at gems/gitlab-utils/lib/gitlab/untrusted_regexp.rb:28; the tool does not check it
+  the `regex` of an input is null: reachable; the tool gives no answer (inputs.types), so none is wrong

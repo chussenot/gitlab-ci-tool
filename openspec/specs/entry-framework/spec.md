@@ -138,7 +138,7 @@ Every composed value SHALL be either the merged tree node it came from or a new 
 - **THEN** its composed image is `{name: alpine}` with a `normalize` derivation whose input is the `alpine` node
 
 ### Requirement: Unimplemented keywords and checks produce TOOL diagnostics
-A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception, save the crashes of `YAML011` and `KEY018`) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
+A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception, save the crash codes `YAML011`, `INC022`, `INC027`, `INC029`, `INC030`, `INC031`, `INP017`, `KEY018`, `KEY019` and `LOG017`) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
 
 #### Scenario: Keyword not implemented in a job
 - **WHEN** job `a` has `secrets: {T: {gitlab_secrets_manager: {name: n}}}` and `stage: 1`
@@ -161,3 +161,14 @@ Every server setting and feature flag an entry reads (`ci_max_caches_per_job`, t
 #### Scenario: Cache limit setting
 - **WHEN** `--setting ci_max_caches_per_job=2` is given and a job has three caches
 - **THEN** the message is `jobs:<job>:caches config no more than 2 caches can be created`
+
+### Requirement: A string is blank when it holds only ASCII white space and null bytes
+Where GitLab tests an entry's value with `blank?`, `present?` or `presence`, a string SHALL be blank when it is empty or holds only spaces, `\t`, `\n`, `\v`, `\f`, `\r` and null bytes, as the gem `fast_blank` says. A Unicode space, such as U+00A0, SHALL NOT be blank.
+
+#### Scenario: No-break space
+- **WHEN** a job has `image: {name: "\u00a0"}`
+- **THEN** no error is reported (fixture `keywords/blank-nbsp-image-name`)
+
+#### Scenario: Null byte
+- **WHEN** a job has `image: {name: "\0"}`
+- **THEN** the message is `jobs:job:image name can't be blank` (fixture `keywords/blank-null-byte-image-name`)

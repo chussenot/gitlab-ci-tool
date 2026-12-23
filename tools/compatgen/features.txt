@@ -23,8 +23,8 @@ yaml.reference-tag | `!reference` construction and validation | slice 1
 yaml.limits.raw-size | `The provided YAML is too big` | slice 1
 yaml.limits.parsed-size | `The parsed YAML is too big` (Ruby `memsize_of`) | slice 1 (Partial at best)
 yaml.limits.depth | Depth limit | slice 1
-yaml.errors | Psych syntax error messages | slice 1 (category and position)
-yaml.encoding | BOM, CRLF, invalid UTF-8 | slice 1
+yaml.errors | Psych syntax error messages | slice 1 (exact text since slice 6)
+yaml.encoding | BOM, CRLF | slice 1
 header.spec | `spec:` header validation | slice 4
 inputs.types | `string`, `number`, `boolean`, `array`, options, regex | slice 4
 inputs.defaults | Defaults, rules-selected defaults | slice 4

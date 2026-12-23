@@ -17,6 +17,9 @@ import (
 // pipeline); or Unknown. field names the context field that does, or would.
 // Without a pipeline nothing is derived. The names of a job are internal/vars'.
 func (c Context) Derived(name string) (value Fact[string], field string) {
+	if slices.Contains(c.Hidden(), name) {
+		return Fact[string]{}, NotKnownHidden
+	}
 	p := c.Pipeline
 	if p == nil {
 		return Fact[string]{}, ""
@@ -27,6 +30,12 @@ func (c Context) Derived(name string) (value Fact[string], field string) {
 		ref, refField = p.Tag, "pipeline.tag"
 	case p.MergeRequest != nil:
 		ref, refField = p.MergeRequest.SourceBranch, "pipeline.merge_request.source_branch"
+	}
+	switch {
+	case p.Source == "" && (name == "CI_PIPELINE_SOURCE" || name == "CI_PIPELINE_SCHEDULE_DESCRIPTION" || strings.HasPrefix(name, "CI_UPSTREAM_") && IsPredefined(name)):
+		return Fact[string]{}, NotKnownSource
+	case !p.RefKnown() && slices.Contains(ofRef, name):
+		return Fact[string]{}, NotKnownRef
 	}
 	no := None[string]()
 	only := func(set bool, v, field string) (Fact[string], string) {
@@ -113,6 +122,10 @@ func (c Context) Derived(name string) (value Fact[string], field string) {
 	return Fact[string]{}, ""
 }
 
+// ofRef are the variables of a commit or a tag that Derived gives from the ref.
+var ofRef = strings.Fields(`CI_COMMIT_REF_NAME CI_COMMIT_REF_SLUG CI_COMMIT_BRANCH CI_COMMIT_TAG CI_COMMIT_TAG_MESSAGE
+	CI_COMMIT_DEFAULT_BRANCH_BASE_SHA`)
+
 // server splits server_fqdn (host, non-default port, relative URL root).
 func (c Context) server(name string) (Fact[string], string) {
 	if !c.fqdnGiven { // the default is a guess
@@ -152,6 +165,13 @@ func (c Context) project(name string) (Fact[string], string) {
 // predefined_merge_request_variables, as far as the context gives them.
 func (c Context) mergeRequest(name, refField string) (Fact[string], string) {
 	m := c.Pipeline.MergeRequest
+	if s := c.Pipeline.Source; !c.Pipeline.RefKnown() && (s == "" || s == "merge_request_event") {
+		switch name {
+		case "CI_MERGE_REQUEST_IID", "CI_MERGE_REQUEST_REF_PATH", "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "CI_MERGE_REQUEST_TARGET_BRANCH_NAME":
+			return Fact[string]{}, NotKnownRef
+		}
+		return Fact[string]{}, ""
+	}
 	if m == nil {
 		return None[string](), refField
 	}
@@ -205,8 +225,8 @@ func Slugify(s string) string {
 
 // entry is the variables entry GitLab's config_variables would take name
 // from: the last one that applies. Unknown: it is protected and the context
-// does not say whether the ref is, or a pipeline variable that no entry gives
-// may win (NotGiven).
+// does not say whether the ref is, or its value is not given (NotGiven), or a
+// variable of the project may give it (Hidden).
 func (c Context) entry(name string) (Variable, State) {
 	if slices.Contains(c.NotGiven(), name) {
 		return Variable{}, Unknown
@@ -216,14 +236,20 @@ func (c Context) entry(name string) (Variable, State) {
 	if c.Pipeline != nil {
 		protected, known = c.Pipeline.RefProtected.Get()
 	}
+	hidden := slices.Contains(c.Hidden(), name)
 	for _, v := range slices.Backward(c.Variables) {
 		switch {
+		case hidden && v.Origin != "pipeline" && v.Origin != "schedule": // the project's wins over the rest
+			return Variable{}, Unknown
 		case v.Name != name, v.Scope != "" && v.Scope != "*", !inConfig(v): // no environment here
 		case !v.Protected, known == Given && protected:
 			return v, Given
 		case known != Given:
 			return Variable{}, Unknown
 		}
+	}
+	if hidden {
+		return Variable{}, Unknown
 	}
 	return Variable{}, Absent
 }
@@ -270,8 +296,9 @@ func (c Context) NullForCertain(name string) bool {
 // file's that apply without an environment.
 func (c Context) IncludeVariables() []Variable {
 	var out []Variable
+	notGiven := c.NotGiven()
 	for _, r := range Table {
-		if r.Job || r.Name == "CI_SERVER_FQDN" || c.nulls[r.Name] { // FQDN is the first of c.Variables
+		if slices.Contains(notGiven, r.Name) || r.Job || r.Name == "CI_SERVER_FQDN" || c.nulls[r.Name] { // FQDN is the first of c.Variables
 			continue
 		}
 		f, _ := c.Derived(r.Name)
@@ -291,6 +318,9 @@ func (c Context) IncludeVariables() []Variable {
 	return out
 }
 
+// Masked is the fact that an entry with only a key does not give.
+const Masked = "whether its variables are masked"
+
 // Missing says that the context does not give a fact, a variable or a field,
 // and how to give it. field is what determines the variable
 // (vars.Variable.Need): a context field, or "" or "variables" when only an
@@ -298,6 +328,21 @@ func (c Context) IncludeVariables() []Variable {
 func Missing(fact, field string) (lack, give string) {
 	lack = "the context does not give " + fact
 	switch {
+	case fact == NotKnownInputs:
+		return lack, "give `inputs` (`{}` if there are none) and remove it from `not_known`"
+	case fact == Masked:
+		return lack, "give each variable that has only a `key` its value, and `masked` when GitLab masks it, and remove `" + NotKnownHidden + "` from `not_known`"
+	case field == NotKnownHidden:
+		return "the context does not determine " + fact,
+			"give the variable of the project with that name and its `origin`, if there is one, then remove `" + NotKnownHidden + "` from `not_known`"
+	case fact == NotKnownSource || field == NotKnownSource:
+		return "the context does not determine " + fact, "give `pipeline.source` and remove `" + NotKnownSource + "` from `not_known`"
+	case fact == NotKnownRef || field == NotKnownRef:
+		return "the context does not determine " + fact,
+			"give `pipeline.branch`, `pipeline.tag` or `pipeline.merge_request` and remove `" + NotKnownRef + "` from `not_known`"
+	case field == NotKnownScoped:
+		return "the context does not determine " + fact,
+			"give the variables of the environment scopes, if there are any, then remove `" + NotKnownScoped + "` from `not_known`"
 	case field != "" && field != "variables" && field != fact:
 		lack = "the context does not determine " + fact
 		if strings.Contains(field, " ") { // not a field: vars.NeedEnvironment

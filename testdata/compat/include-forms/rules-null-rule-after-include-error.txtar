@@ -1,0 +1,54 @@
+An include whose rules are invalid, then one with a null rule: GitLab reports the error of the first.
+area: include-forms
+features: [include.rules]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - local: missing.yml
+    rules:
+      - when: sometimes
+  - local: missing.yml
+    rules:
+      -
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T16:01:03Z"
+  },
+  "valid": false,
+  "errors": [
+    "include:rule when unknown value: sometimes"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

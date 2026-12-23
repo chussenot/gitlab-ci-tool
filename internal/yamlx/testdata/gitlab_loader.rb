@@ -7,6 +7,7 @@ require 'yaml'
 require 'json'
 require 'active_support'
 require 'active_support/all'
+require 'fast_blank' # String#blank? is this gem's in GitLab (tools/oracle/lib/boot.rb)
 
 GITLAB_SRC = ENV.fetch('GITLAB_SRC') { abort 'set GITLAB_SRC to the pinned gitlab checkout' }
 def gl_require(rel) = require File.join(GITLAB_SRC, rel)

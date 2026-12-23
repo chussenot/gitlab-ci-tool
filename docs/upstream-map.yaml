@@ -20,6 +20,11 @@
 #
 version: 1
 entries:
+  - go: internal/render/codequality.go
+    note: "the required fields of a Code Quality degradation, which the parser validates each entry against"
+    upstream:
+      - path: app/validators/json_schemas/codeclimate.json
+        lines: 1-35
   - go: internal/engine/engine.go
     note: "the stage order of build_config, then Entry::Root and the logical validations of YamlProcessor#execute; recovery after the first error, snapshots and the extended view are the tool's own"
     upstream:
@@ -168,7 +173,7 @@ entries:
       - path: lib/gitlab/config/loader/yaml.rb
         lines: 59-61
   - go: internal/yamlx/blank.go
-    note: Yaml#blank? (ActiveSupport Object#blank?)
+    note: Yaml#blank? (Object#blank?; String#blank? is the fast_blank gem's)
     upstream:
       - path: lib/gitlab/config/loader/yaml.rb
         lines: 63-65
@@ -304,6 +309,8 @@ entries:
       - path: lib/gitlab/ci/pipeline/seed/stage.rb
       - path: lib/gitlab/ci/build/cache.rb
       - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
+      - path: lib/gitlab/ci/build/context/build.rb
+      - path: app/models/concerns/has_environment_scope.rb
   - go: internal/simulate/binary.go
     note: "where a !!binary string makes GitLab raise while it creates a job (generate_checksum, cache_prefix, evaluate_runner_tags) or names the pipeline, and a null byte in cache:key:files_commits: all give TOOL"
     upstream:
@@ -331,6 +338,16 @@ entries:
         lines: 232-242
       - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
         lines: 392-426
+  - go: internal/include/charset.go
+    note: "what the charset label of a remote file's body does in the loader: Ruby's encoding names, the split that raises on invalid bytes, Psych's conversion to UTF-8 (ISO-8859-1 only)"
+    upstream:
+      - path: gem:httparty-0.24.3/lib/httparty/text_encoder.rb
+      - path: lib/gitlab/config/loader/multi_doc_yaml.rb
+        lines: 43-53
+  - go: internal/source/lock/charset.go
+    note: TextEncoder#charset, the charset parameter of a Content-Type.
+    upstream:
+      - path: gem:httparty-0.24.3/lib/httparty/text_encoder.rb
   - go: internal/source/metadata.go
     note: "UrlBlocker's cloud metadata host name and addresses, refused before the DNS lookup."
     upstream:
@@ -427,11 +444,23 @@ entries:
       - path: app/models/ci/pipeline.rb
       - path: app/models/merge_request.rb
   - go: internal/evalctx/creation.go
-    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (app/services/ci/pipeline_trigger_service.rb, outside the sparse checkout); not the count, size and permission checks"
+    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (PipelineTriggerService); not the count, size and permission checks"
     upstream:
       - path: lib/gitlab/ci/pipeline/chain/build/associations.rb
       - path: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
       - path: app/models/ci/pipeline_variable_item.rb
+      - path: app/services/ci/pipeline_trigger_service.rb
+  - go: internal/evalctx/record.go
+    note: "only the names of the variables a job has once it exists, which of them are credentials, and that a user's variable replaces a predefined one, and how the texts of a commit follow from its git object; those the runner adds are not in GitLab's code"
+    upstream:
+      - path: app/models/ci/build.rb
+        lines: 769-852
+      - path: app/models/ci/runner.rb
+        lines: 519-526
+      - path: app/models/commit.rb
+        lines: 244-268
+      - path: lib/gitlab/ci/variables/builder.rb
+        lines: 20-59
   - go: internal/evalctx/predefined.go
     note: the table of predefined names with the line that sets each; runner variables and EE names are not listed
     upstream:
@@ -718,6 +747,10 @@ entries:
     note: "the validate block of Concerns::BaseInclude, shared by Entry::Include and Header::Include"
     upstream:
       - path: lib/gitlab/ci/config/entry/concerns/base_include.rb
+  - go: internal/entry/input.go
+    note: "the check of BaseInput on options, shared by Header::Input and JobInput"
+    upstream:
+      - path: lib/gitlab/ci/config/entry/base_input.rb
   - go: internal/entry/jsonschema.go
     note: "JsonSchemaValidator with detail_errors and hash_conversion; Oj's rails-mode dump is reproduced for the size limit, not byte for byte"
     upstream:

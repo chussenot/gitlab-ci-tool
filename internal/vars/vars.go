@@ -14,10 +14,12 @@ package vars
 
 import (
 	"fmt"
+	"slices"
 	"strings"
-	"unicode"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Variable is one CI variable. A file variable's Value is the file's content.
@@ -41,6 +43,8 @@ type Variable struct {
 	// for CI_CONFIG_REF_URI, where it is its end (Builder.refPath): read
 	// through Collection.Read.
 	Need string
+	// any: it stands for a variable of every name (Builder.Job, NeedScoped).
+	any bool
 }
 
 // The values of Need that are not "variables" or the context field that
@@ -50,6 +54,10 @@ const (
 	NeedRefProtected = "pipeline.ref_protected"
 	// NeedEnvironment: whether a variable of an environment scope applies.
 	NeedEnvironment = "the environment name"
+	// NeedScoped: whether a variable of an environment scope sets the name.
+	NeedScoped = evalctx.NotKnownScoped
+	// NeedHidden: whether the project has a variable named like one of GitLab's.
+	NeedHidden = evalctx.NotKnownHidden
 	// NeedBinary: GitLab compares the value with UTF-8 text, or raises.
 	NeedBinary = "the text of a non-ASCII !!binary string"
 )
@@ -62,11 +70,18 @@ func (v Variable) MayExist() bool {
 // Collection is an ordered variable list, lowest precedence first.
 type Collection []Variable
 
+// MayBeScoped reports whether variables of an environment scope that are not
+// known can be in c.
+func (c Collection) MayBeScoped() bool {
+	return slices.ContainsFunc(c, func(v Variable) bool { return v.any })
+}
+
 // Get is Collection#[]: the last variable of key.
 func (c Collection) Get(key string) (Variable, bool) {
 	for i := len(c) - 1; i >= 0; i-- {
-		if c[i].Key == key {
-			return c[i], true
+		if v := c[i]; v.Key == key || v.any {
+			v.Key = key
+			return v, true
 		}
 	}
 	return Variable{}, false
@@ -79,7 +94,7 @@ func (c Collection) Read(name string) prov.VarRead {
 	found := false
 	for i := len(c) - 1; i >= 0; i-- {
 		v := c[i]
-		if v.Key != name {
+		if v.Key != name && !v.any {
 			continue
 		}
 		switch {
@@ -197,7 +212,7 @@ const MaskedString = "[MASKED]"
 // variable, in collection order, replaced as MaskSecret.mask! does.
 func Mask(s string, c Collection) string {
 	for _, v := range c {
-		if !v.Masked || blank(s) || blank(v.Value) {
+		if !v.Masked || rstr.Blank(s) || rstr.Blank(v.Value) {
 			continue
 		}
 		mask := strings.Repeat("x", len(v.Value))
@@ -233,7 +248,7 @@ func (c Collection) Shown() Collection {
 func Scrub(s string, c Collection) string {
 	s = Mask(s, c)
 	for _, v := range c {
-		if !v.Masked || blank(s) || blank(v.Value) {
+		if !v.Masked || rstr.Blank(s) || rstr.Blank(v.Value) {
 			continue
 		}
 		mask := Mask(v.Value, Collection{v})
@@ -265,9 +280,4 @@ func escape(s, keep string, plus bool) string {
 		}
 	}
 	return b.String()
-}
-
-// blank is String#blank? for the masking guard (present?).
-func blank(s string) bool {
-	return strings.TrimFunc(s, unicode.IsSpace) == ""
 }

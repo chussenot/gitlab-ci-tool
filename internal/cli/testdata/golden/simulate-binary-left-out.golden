@@ -11,3 +11,4 @@ created
 not created
   j: rules[0] at binary-left-out.yml:4:7: when: never
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

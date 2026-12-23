@@ -6,13 +6,16 @@ package vars
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
 // SortAndExpand is Collection#sort_and_expand_all: each variable after those it
 // refers to, its references replaced by their expanded values (none for an
 // unset name; `$$` and `%%` kept; a raw variable neither expanded nor
-// re-expanded). A value built from an unknown one is unknown (Need).
+// re-expanded). A value built from an unknown one is unknown (Need). The result is
+// not in the order of precedence between names, so the variables that one of an
+// environment scope may hide (NeedScoped) are marked, and it comes first.
 //
 // On a circular reference, or when the expansions exceed 10 MiB, it returns c
 // unchanged and GitLab's message, which a caller prefixes with "<job>: ".
@@ -35,8 +38,18 @@ func (c Collection) SortAndExpand() (Collection, string) {
 	out := make(Collection, 0, len(c))
 	last := map[string]int{} // out's Collection#[]
 	size := 0
+	scoped := slices.IndexFunc(c, func(v Variable) bool { return v.any })
+	if scoped >= 0 {
+		out = append(out, c[scoped])
+	}
 	for _, comp := range components {
 		v := c[comp[0]]
+		if v.any {
+			continue
+		}
+		if comp[0] < scoped && v.Need == "" {
+			v.Need = NeedScoped
+		}
 		if expandable(v) {
 			var b strings.Builder
 			s := v.Value
@@ -55,6 +68,8 @@ func (c Collection) SortAndExpand() (Collection, string) {
 						if out[j].Need != "" {
 							v.Need = out[j].Need
 						}
+					} else if scoped >= 0 {
+						v.Need = NeedScoped
 					}
 				}
 				if size += len(replacement); size > MaxExpandedSize {

@@ -1,0 +1,54 @@
+# The differential fuzzer (tools/difffuzz): mutated compatibility cases, the tool's answer
+# against GitLab's own code, for a fixed budget. The run number is the seed, so every night
+# asks about new inputs and any night can be repeated. It fails on a divergence that
+# tools/difffuzz/known.txt does not list; the findings, minimised cases included, are the
+# artifact. It commits nothing and opens no issue: a person turns a finding into a case
+# (docs/how-to/record-compatibility-fixtures.md, "Fuzz the tool against the oracle").
+name: difffuzz
+
+on:
+  schedule:
+    - cron: "43 1 * * *" # every night, 01:43 UTC
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Seed number (default: the run number)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  MISE_VERSION: "2026.12.10" # keep in step with ci.yml
+
+jobs:
+  difffuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The default Ruby of the pin, which the image is built with.
+      - name: Build the oracle image
+        run: docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - name: Fuzz for 30 minutes
+        env:
+          SEED: ${{ inputs.seed || github.run_number }}
+        run: |
+          mise run difffuzz -- -seed "$SEED" -duration 30m \
+            -oracle "docker run --rm -v $PWD:/work gitlab-ci-tool-oracle"
+      - name: Show the summary
+        if: always()
+        run: |
+          if [ -f dist/difffuzz/summary.txt ]; then
+            { echo '```'; cat dist/difffuzz/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload the findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: difffuzz-findings
+          path: dist/difffuzz
+          if-no-files-found: ignore

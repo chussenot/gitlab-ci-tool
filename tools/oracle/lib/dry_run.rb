@@ -41,7 +41,8 @@ end
 module OracleDryRun
   STEPS = %w[Build Validate::Repository Build::Associations Config::Content Config::Process EvaluateWorkflowRules Seed Populate
              PopulateMetadata StopDryRun].freeze
-  # The outcomes of the recording; another failure reason is one no case should meet.
+  # The outcomes GitLab gives a pipeline; another failure reason is one no case should meet. The
+  # recording has one more, `crash`: what OracleRunner::SEED_CRASH accepts, and no pipeline.
   OUTCOMES = %w[created filtered_by_workflow_rules filtered_by_rules config_error].freeze
   INSTANCE = { server_fqdn: URI(OracleStubs::INSTANCE_URL).host, full_path: OracleFake::PROJECT_PATH, sha: OracleFake::SHA }.freeze
 
@@ -71,7 +72,7 @@ module OracleDryRun
       super(refs.values.to_h { |sha| [sha, files] }, refs: refs, default_branch: context.default_branch,
         full_path: OracleFake::PROJECT_PATH)
       @changed = { OracleFake::SHA => [] }
-      context.diffs.each { |ref, paths| changed("diffs: #{ref}", @refs[short(ref)], paths) }
+      context.diffs.each { |ref, paths| changed("diffs: #{ref}", ref == @mr_ref ? OracleFake::SHA : @refs[short(ref)], paths) }
       changed('changed_paths', mr ? @refs[mr['target_branch']] : OracleFake::BEFORE_SHA, context.changed_paths) if context.changed_paths.is_a?(Array)
     end
 
@@ -190,7 +191,13 @@ module OracleDryRun
       Variables.new(ranked)
     end
 
-    def sanitize_sql_array(query) = query
+    # The values are bound in Ruby (ActiveRecord::Sanitization), each through PG::Connection#escape,
+    # which raises this on a String with a null byte: before any row is read.
+    def sanitize_sql_array((query, values))
+      raise ArgumentError, 'string contains null byte' if values.each_value.any? { |v| v.is_a?(String) && v.include?("\0") }
+
+      [query, values]
+    end
 
     private
 
@@ -574,20 +581,48 @@ module OracleDryRun
   # The project the context describes, for OracleFake::World.
   def project(context, files, entry) = Project.new(context, Repository.new(files, context), entry)
 
-  # Runs the chain on the world's project. Returns YamlProcessor's result (nil when it raised)
+  # Returns YamlProcessor's result (nil when it raised)
   # and the recording's `pipeline`.
   def run(project)
+    command, pipeline, crash = create(project)
+    answer = crash ? { 'outcome' => 'crash', 'errors' => ["#{crash.class}: #{crash.message}"], 'jobs' => [] } : answer(pipeline)
+    [command.yaml_processor_result, answer]
+  end
+
+  # The variables GitLab gives a job of the case's pipeline that adds none of its own, as the job's
+  # environment has them: Ci::Build#scoped_variables, expanded, with "" for null and a path for a
+  # file. Not those that need a saved job (its id, its token), nor the runner's.
+  def job_environment(project)
+    _, pipeline = create(project)
+    pipeline.iid = 1 # numbered by then
+    with_pipeline_model do
+      job = Job.new(name: 'record-context', stage: '.pre', options: {}, yaml_variables: [], tag_list: [], user: pipeline.user,
+        project: project, pipeline: pipeline, protected: pipeline.protected_ref?)
+      job.define_singleton_method(:runner) { nil }
+      job.scoped_variables(environment: nil).sort_and_expand_all(keep_undefined: true, expand_file_refs: false, expand_raw_refs: false)
+         .to_runner_variables.to_h do |v|
+        [v[:key], v[:file] ? "/builds/#{OracleFake::PROJECT_PATH}.tmp/#{v[:key]}" : v[:value].to_s]
+      end
+    end
+  end
+
+  # Runs the chain on the world's project: the command, the pipeline it built and, when GitLab
+  # crashes while it seeds the jobs, the error.
+  def create(project)
     context = project.context
     # Without this flag of the instance, no cluster is ever active.
     OracleStubs::STATE.flag_overrides['certificate_based_clusters'] = true if context.kubernetes_active
     pipeline = Pipeline.new
     command = command(project, context)
+    crash = nil
     with_pipeline_model do
       steps = STEPS.map { |s| Gitlab::Ci::Pipeline::Chain.const_get(s, false) }
       Gitlab::Ci::Pipeline::Chain::Sequence.new(pipeline, command, steps).build!
       check_predefined(context, project, pipeline)
+    rescue OracleRunner::SEED_CRASH => crash
+      nil
     end
-    [command.yaml_processor_result, answer(pipeline)]
+    [command, pipeline, crash]
   end
 
   def command(project, context)

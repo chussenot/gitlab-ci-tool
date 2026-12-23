@@ -1,0 +1,6 @@
+stages: [build]
+image: alpine
+build:
+  stage: build
+  script: [make]
+  tags: [docker]

@@ -303,6 +303,8 @@ Built differently:
   [ADR-0013](0013-component-version-resolution.md).
 - **Match policies.** [Decision](#decision) has each comparison declare one per field. They are fixed
   for all cases in `internal/compat/compare.go`: `exact`, or `category` for YAML syntax errors.
+  [Since 2026-12-23 tier 1 compares YAML syntax errors by exact text too; `category` remains for
+  tier 2 only: see [ADR-0004](0004-yaml-parsing-layer.md), As built, 2026-12-23.]
   There is no `set` policy ([Comparison](../../reference/fixture-format.md#comparison)).
 - **The tier-1 container exists.** [Consequences](#consequences) has the spike record until then. It
   is `tools/oracle/Dockerfile`; the committed recordings are those of the EE code at the pin and

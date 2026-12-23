@@ -74,8 +74,7 @@ jobs:
             GOOS="$goos" GOARCH="$goarch" mise exec -- go build -trimpath \
               -ldflags "-s -w -X main.version=${TAG}" \
               -o "stage/$name/gitlab-ci-tool${ext}" ./cmd/gitlab-ci-tool
-            cp README.md CHANGELOG.md "stage/$name/"
-            if [ -f LICENSE ]; then cp LICENSE "stage/$name/"; fi
+            cp README.md CHANGELOG.md LICENSE NOTICE "stage/$name/"
             if [ "$goos" = windows ]; then
               (cd stage && zip -qr "../dist/$name.zip" "$name")
             else
@@ -87,6 +86,7 @@ jobs:
       - name: The linux/amd64 binary reports the tag
         run: |
           got="$(tar -xzOf "dist/gitlab-ci-tool_${TAG#v}_linux_amd64.tar.gz" "gitlab-ci-tool_${TAG#v}_linux_amd64/gitlab-ci-tool" > gct && chmod +x gct && ./gct version)"
+          got="${got%%$'\n'*}" # the second line names the GitLab version
           test "$got" = "gitlab-ci-tool $TAG" || { echo "::error::binary reports '$got', expected 'gitlab-ci-tool $TAG'"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

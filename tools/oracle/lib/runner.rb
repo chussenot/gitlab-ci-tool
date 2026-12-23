@@ -22,6 +22,21 @@ module OracleRunner
     def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
   end
 
+  # The ArgumentError of a file path or an SQL value that holds a null byte, and no other ArgumentError.
+  NULL_BYTE = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message.end_with?('contains null byte')
+  end
+
+  # The ArgumentError of a String operation on bytes invalid in the String's encoding, and no other ArgumentError.
+  INVALID_BYTES = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message.start_with?('invalid byte sequence in ')
+  end
+
+  # What calling the method name on an object without one raises, and no other NoMethodError.
+  def self.without(name)
+    Module.new { define_singleton_method(:===) { |error| error.is_a?(NoMethodError) && error.name == name } }
+  end
+
   # An error of these classes GitLab's own code raises in one of these files, under the
   # checkout: that file is the first one of GitLab in the backtrace.
   def self.raised_in(files, *classes)
@@ -42,12 +57,25 @@ module OracleRunner
   # non-ASCII text the next; then lowering a validation message that holds a `!!binary`
   # String which is not valid UTF-8, or writing it as JSON in the message about an include
   # entry; and the last, a `release` that is not a hash, or whose `ref` or `released_at` is
-  # not a String. A gap of the recorder raises the classes of these last two just as well:
-  # each is accepted only from the files where GitLab raises it.
+  # not a String; and a `trigger:include` item whose `job` is not nil, false, a String or a
+  # Symbol, on which the logical checks call `to_sym`; an include location that holds a null
+  # byte, on the check of its extension; and the `options` of an input that has no `size` (a
+  # Float, a boolean, a !reference); a null rule of `include:rules`; and a remote file whose
+  # bytes are invalid in the charset of its response, on its split into documents. A gap of the recorder
+  # raises the classes of the last seven just as well: each is accepted only from the files where GitLab raises it.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
     OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
     raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
-    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError)].freeze
+    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError),
+    raised_in(%w[lib/gitlab/ci/yaml_processor.rb], NoMethodError),
+    raised_in(%w[lib/gitlab/ci/config/external/file/base.rb], NULL_BYTE),
+    raised_in(%w[lib/gitlab/ci/config/entry/base_input.rb], without(:size)),
+    raised_in(%w[lib/gitlab/ci/build/rules/rule.rb], without(:each)),
+    raised_in(%w[lib/gitlab/config/loader/multi_doc_yaml.rb], INVALID_BYTES)].freeze
+  # The one error accepted from the steps after Config::Process, which nothing rescues: no pipeline
+  # is created, and none says why. An environment name that holds a null byte, bound into the query
+  # for the scoped variables.
+  SEED_CRASH = raised_in(%w[app/models/concerns/has_environment_scope.rb], NULL_BYTE)
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 
@@ -97,8 +125,39 @@ module OracleRunner
       "expected/#{ORACLE_ID}@#{pin.fetch('tag')}+ruby-#{RUBY_VERSION}.json"
     end
 
+    # Where error was raised: `<file>:<line>` of the first line of its backtrace in GitLab's checkout
+    # or in the oracle (tools/oracle/...), nil when none is. For an exception GitLab reported and
+    # did not raise, that one's.
+    def frame(error)
+      error = error.cause if error.is_a?(CaseError) && error.cause
+      roots = { "#{ENV.fetch('GITLAB_DIR')}/" => '', "#{File.expand_path('..', __dir__)}/" => 'tools/oracle/' }
+      error.backtrace&.each do |line|
+        line = File.expand_path(line) # the oracle's own script may run under a relative path
+        roots.each { |root, prefix| return prefix + line.delete_prefix(root)[/\A[^:]+:\d+/] if line.start_with?(root) }
+      end
+      nil
+    end
+
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
+      in_case(files) do |kase, repo, world|
+        case kase['mode']
+        when 'lint' then build(lint(world.project, repo, kase))
+        when 'pipeline' then build(pipeline(world.project, world))
+        else dry_run(world.project)
+        end
+      end
+    end
+
+    # The environment of a job of a dry_run case's pipeline; nil for a case of another mode.
+    def job_environment(files)
+      in_case(files) { |kase, _, world| OracleDryRun.job_environment(world.project) if kase['mode'] == 'dry_run' }
+    end
+
+    private
+
+    # Yields the case, its repository files and its world, with GitLab's state set to them.
+    def in_case(files)
       kase = read_case(files)
       repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE, OracleContext::FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
@@ -117,17 +176,11 @@ module OracleRunner
       Thread.current[:oracle_world] = world
       BatchLoader::Executor.clear_current
 
-      case kase['mode']
-      when 'lint' then build(lint(world.project, repo, kase))
-      when 'pipeline' then build(pipeline(world.project, world))
-      else dry_run(world.project)
-      end
+      yield kase, repo, world
     ensure
       Thread.current[:oracle_case_variables] = nil
       Thread.current[:oracle_world] = nil
     end
-
-    private
 
     def read_external(files)
       raw = files.find { |name, _| name == EXTERNAL_FILE }&.last or return
@@ -174,6 +227,9 @@ module OracleRunner
     def lint(project, repo, kase)
       content = repo.fetch(kase['entry']) { raise CaseError, "entry #{kase['entry']} is not in the archive" }
       Gitlab::Ci::YamlProcessor.new(content, project: project, user: nil, sha: OracleFake::SHA).execute
+    rescue *ESCAPING_ERRORS => e
+      # The CI Lint API answers HTTP 500: no result to record. tools/difffuzz reads this text.
+      raise CaseError, "mode lint has no answer where GitLab crashes: #{e.class}: #{e.message}"
     end
 
     # Pipeline creation: Chain::Config::Content asks Gitlab::Ci::ProjectConfig for the
@@ -228,7 +284,7 @@ module OracleRunner
       out['stamp'] = stamp
       unexpected = OracleStubs::STATE.exceptions.reject { |e| out['errors'].include?(OracleEncode.text(e.message)) }
       unless unexpected.empty?
-        raise CaseError, "GitLab reported an exception: #{unexpected.map(&:inspect).join('; ')}"
+        raise CaseError, "GitLab reported an exception: #{unexpected.map(&:inspect).join('; ')}", cause: unexpected.first
       end
 
       out

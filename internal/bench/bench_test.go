@@ -4,11 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/chussenot/gitlab-ci-tool/internal/compat"
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -47,26 +46,65 @@ test:
 `),
 }
 
-// largestTemplate is the largest GitLab template the engine loads: the larger
-// Jobs/Dependency-Scanning.v2 starts with a spec: header (not implemented yet).
-const largestTemplate = "Jobs-SAST"
+// autoDevOps includes the largest set of GitLab's templates, from the bundle.
+var autoDevOps = source.MemFS{
+	".gitlab-ci.yml": []byte("include: [{template: Auto-DevOps.gitlab-ci.yml}]\n"),
+}
 
-func template(tb testing.TB) source.MemFS {
-	tb.Helper()
-	file := filepath.Join("..", "..", "testdata", "compat", "templates", largestTemplate+".txtar")
-	data, err := os.ReadFile(file)
-	if err != nil {
-		tb.Fatal(err)
+// matrix200 is one job that parallel:matrix expands to 200, GitLab's limit,
+// and a job that needs them all.
+func matrix200() source.MemFS {
+	list := func(prefix string, n int) string {
+		items := make([]string, n)
+		for i := range items {
+			items[i] = fmt.Sprintf("%s-%d", prefix, i)
+		}
+		return "[" + strings.Join(items, ", ") + "]"
 	}
-	c, err := compat.ParseCase(string(data), compat.Pin{})
-	if err != nil {
-		tb.Fatal(err)
+	return source.MemFS{".gitlab-ci.yml": fmt.Appendf(nil, `test:
+  stage: test
+  image: alpine:3.20
+  script: [make test]
+  variables: {LEVEL: job}
+  parallel:
+    matrix:
+      - OS: %s
+        VERSION: %s
+report:
+  stage: deploy
+  needs: [test]
+  script: [make report]
+`, list("os", 10), list("v", 20))}
+}
+
+// workload is an input with a budget: the most time and allocations one
+// engine.Run of every stage may take (docs/explanation/testing.md §7.1, which
+// TestBudgetsAreDocumented compares with this table).
+type workload struct {
+	name string
+	fs   source.MemFS
+	jobs int // Result#builds has as many
+	// Measured baselines: baseline-budgets.txt.
+	baseMS     float64
+	baseAllocs int64
+}
+
+// The budget is the baseline times these: time with room for a slower or a
+// loaded runner; allocations hardly vary, so their budget is tight.
+const (
+	timeFactor  = 3
+	allocFactor = 1.25
+)
+
+func (w workload) budgetMS() float64   { return w.baseMS * timeFactor }
+func (w workload) budgetAllocs() int64 { return int64(float64(w.baseAllocs) * allocFactor) }
+
+func workloads() []workload {
+	return []workload{
+		{"auto-devops", autoDevOps, 64, 40, 240150},
+		{"synthetic-1000", synthetic(1000), 1000, 186, 1680860},
+		{"matrix-200", matrix200(), 201, 5.4, 48545},
 	}
-	fs := source.MemFS{}
-	for _, f := range c.Files {
-		fs[f.Name] = []byte(f.Data)
-	}
-	return fs
 }
 
 // synthetic returns a configuration of n jobs: 20 local include files of n/20
@@ -108,23 +146,18 @@ func run(fs source.MemFS, stop prov.Stage) *engine.Result {
 func mustRun(tb testing.TB, fs source.MemFS) *engine.Result {
 	tb.Helper()
 	res := run(fs, prov.StageNone)
-	if !res.Complete || res.Failed() || res.Merged() == nil {
+	if !res.Complete || res.Failed() || res.Merged() == nil || res.Builds == nil {
 		tb.Fatalf("benchmark input does not run cleanly: complete=%v diags=%v", res.Complete, res.Diags.All())
 	}
 	return res
 }
 
 func BenchmarkEngineRun(b *testing.B) {
-	inputs := []struct {
-		name string
-		fs   source.MemFS
-	}{
-		{"small", small},
-		{"template-" + largestTemplate, template(b)},
-		{"synthetic-500", synthetic(500)},
-		{"synthetic-1000", synthetic(1000)},
-		{"synthetic-2000", synthetic(2000)},
-	}
+	inputs := append(workloads(),
+		workload{name: "small", fs: small},
+		workload{name: "synthetic-500", fs: synthetic(500)},
+		workload{name: "synthetic-2000", fs: synthetic(2000)},
+	)
 	for _, in := range inputs {
 		mustRun(b, in.fs)
 		b.Run(in.name, func(b *testing.B) {
@@ -133,6 +166,35 @@ func BenchmarkEngineRun(b *testing.B) {
 				run(in.fs, prov.StageNone)
 			}
 		})
+	}
+}
+
+// monorepoDir names a checkout of GitLab, whose own CI configuration
+// BenchmarkMonorepo reads: this repository does not hold it.
+const monorepoDir = "GITLAB_MONOREPO_DIR"
+
+// BenchmarkMonorepo has no budget: it has no baseline yet. It also runs when
+// the result is incomplete, as an include GitLab fetches from a project is not
+// locked, but not when an include is missing or the configuration is invalid.
+func BenchmarkMonorepo(b *testing.B) {
+	dir := os.Getenv(monorepoDir)
+	if dir == "" {
+		b.Skipf("%s is unset: want the root of a GitLab checkout with .gitlab-ci.yml and .gitlab/ci/", monorepoDir)
+	}
+	wt, err := source.NewWorktree(dir)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer func() { _ = wt.Close() }()
+	opts := engine.Options{Resolver: wt}
+	res := engine.Run(context.Background(), opts)
+	if res.Merged() == nil || res.ExitCode == diag.ExitInvalid {
+		b.Fatalf("%s does not compose: %v", dir, res.Diags.All())
+	}
+	b.Logf("%d documents, complete: %v", len(res.Registry.Docs()), res.Complete)
+	b.ReportAllocs()
+	for b.Loop() {
+		engine.Run(context.Background(), opts)
 	}
 }
 

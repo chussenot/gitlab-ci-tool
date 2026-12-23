@@ -1,9 +1,6 @@
 package keyword
 
 import (
-	"strings"
-	"unicode"
-
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -36,26 +33,8 @@ func assetTruthy(n *tree.Node) bool {
 	return !ok || b
 }
 
-// assetBlank is ActiveSupport's blank?.
-func assetBlank(n *tree.Node) bool {
-	if assetNil(n) {
-		return true
-	}
-	switch n.Kind() {
-	case tree.KindBool:
-		b, _ := n.Bool()
-		return !b
-	case tree.KindStr, tree.KindTmpl, tree.KindBytes:
-		s, _ := n.Text()
-		return strings.TrimFunc(s, unicode.IsSpace) == ""
-	case tree.KindSym:
-		s, _ := n.Sym()
-		return s == ""
-	case tree.KindSeq, tree.KindMap:
-		return n.Len() == 0
-	}
-	return false
-}
+// assetBlank is blank?.
+func assetBlank(n *tree.Node) bool { return entry.Blank(n) }
 
 // assetGet is config[key] for a Hash config, nil otherwise.
 func assetGet(cfg *tree.Node, key string) *tree.Node {

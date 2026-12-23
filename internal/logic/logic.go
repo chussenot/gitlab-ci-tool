@@ -4,6 +4,7 @@ package logic
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
@@ -114,6 +115,11 @@ func (c *checker) validateStage(j *job) {
 		return
 	}
 	s, isStr := str(st)
+	if injectedReservedStage(j) {
+		c.tool(prov.StageLogic, j.path.Key("stage"), spanOf(st, j.cfg), "logic.stages", fmt.Sprintf(
+			"%s job: the stage %s comes from an injection; where GitLab places this reserved stage and which jobs it accepts there is not known, so the job's stage is not checked", j.name, s))
+		return
+	}
 	if !isStr || c.stageIndex(s) < 0 {
 		c.error(diag.LOGStageUndefined, j, "stage", st, "%s job: chosen stage %s does not exist; available stages are %s",
 			j.name, c.text(st), c.stages)
@@ -125,6 +131,16 @@ func (c *checker) validateStage(j *job) {
 			return
 		}
 	}
+}
+
+// injectedReservedStage says whether a recorded injection, not the project,
+// puts j in a reserved stage. The recordings only show the project's own jobs
+// refused there, and GitLab's code outside EE does not name these stages.
+func injectedReservedStage(j *job) bool {
+	st := get(j.value, "stage")
+	s, ok := str(st)
+	return ok && slices.ContainsFunc(reservedStages, func(r string) bool { return s == tree.Text(r) }) &&
+		slices.ContainsFunc(st.Derivation().Origins(), func(o *prov.Derivation) bool { return o.Op() == prov.OpPolicyInject })
 }
 
 // validateDependencies is validate_job_dependencies!.
@@ -149,6 +165,13 @@ func (c *checker) validateDynamicChildPipelineDependencies(j *job) {
 	at := j.path.Key("trigger").Key("include")
 	for i, it := range items(inc) { // Array(includes): a Hash or a String gives no Hash item
 		if dep := get(it, "job"); truthy(dep) {
+			// The entry checks no type: `dependency.to_sym` (yaml_processor.rb:147) raises
+			// NoMethodError on anything but a String or a Symbol.
+			if _, isStr := str(dep); !isStr && dep.Kind() != tree.KindSym {
+				c.out = append(c.out, diag.Crash(diag.LOGTriggerJobCrash, prov.StageLogic, at.Index(i).Key("job"), spanOf(dep, j.cfg),
+					"NoMethodError", fmt.Sprintf("%s job: the `job` of a `trigger:include` item is not a string", j.name)))
+				return
+			}
 			if !c.validateDependency(j, c.text(dep), dep, at.Index(i).Key("job"), "dependency", false) {
 				return
 			}
@@ -225,6 +248,9 @@ func (c *checker) validateDependency(j *job, name tree.RubyString, nameNode *tre
 	if depType == "need" && name.Len() > maxNeedNameLength {
 		c.errorAt(diag.LOGNeedNameTooLong, at, sp, "%s job: need `%s` name is too long (maximum is %d characters)", j.name, name, maxNeedNameLength)
 		return false
+	}
+	if injectedReservedStage(j) || injectedReservedStage(c.byName[name]) {
+		return true // the order is unknown; validateStage says so
 	}
 	jobIndex, depIndex := c.jobStageIndex(j), c.jobStageIndex(c.byName[name])
 	if jobIndex < 0 {

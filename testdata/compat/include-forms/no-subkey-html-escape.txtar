@@ -1,0 +1,89 @@
+An include entry without a location is shown as JSON with <, >, & and the Unicode line separators escaped, in keys too; a mapping used as a key is written as its Ruby prints it.
+area: include-forms
+features: [include.local]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - "a<b": "c>d&e \u2028 \u2029"
+    ? {x: ">"}
+    : {"n>": [1, "<"], ? {y: 1} : 2}
+    ? [a, "&"]
+    : 1
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T13:59:38Z"
+  },
+  "valid": false,
+  "errors": [
+    "`{\"a\\u003cb\":\"c\\u003ed\\u0026e \\u2028 \\u2029\",\"{\\\"x\\\"=\\u003e\\\"\\u003e\\\"}\":{\"n\\u003e\":[1,\"\\u003c\"],\"{\\\"y\\\"=\\u003e1}\":2},\"[\\\"a\\\", \\\"\\u0026\\\"]\":1}` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}
+-- expected/gitlab-src@v19.7.0-ee+ruby-3.4.13.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.4.13",
+    "psych": "5.2.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T13:59:41Z"
+  },
+  "valid": false,
+  "errors": [
+    "`{\"a\\u003cb\":\"c\\u003ed\\u0026e \\u2028 \\u2029\",\"{\\\"x\\\" =\\u003e \\\"\\u003e\\\"}\":{\"n\\u003e\":[1,\"\\u003c\"],\"{\\\"y\\\" =\\u003e 1}\":2},\"[\\\"a\\\", \\\"\\u0026\\\"]\":1}` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

@@ -95,7 +95,7 @@ A `<<` key whose key node is not tagged `!!str` SHALL merge in document order an
 
 #### Scenario: Merge of a reference
 - **WHEN** a mapping holds `<<: !reference [.base]`
-- **THEN** loading stops with `YAML010` (not valid UTF-8), without a GitLab message, and the result is incomplete and the GitLab view states that GitLab fails with a server error
+- **THEN** loading stops with `TOOL002`, which names the Ruby error, without a GitLab message, and `check` exits 3
 
 ### Requirement: Duplicate keys keep the first position and the last value
 A key repeated in one mapping SHALL keep the position of its first occurrence and the value of its last, without an error in the GitLab view.
@@ -149,12 +149,27 @@ A syntax error SHALL read `(<unknown>): <problem> <context> at line <L> column <
 - **THEN** its content is `{}` and no error is reported
 
 ### Requirement: Encoding is handled as GitLab does
-A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. Invalid UTF-8, on which GitLab fails with an uncaught exception, SHALL produce the `YAML010` diagnostic, which has no GitLab message and makes the result incomplete.
+A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. A file that is not valid UTF-8, which GitLab converts from an encoding it guesses, SHALL NOT be converted: it SHALL give `YAML010`, which has no GitLab message and makes the result incomplete. Its message and position SHALL name the file, and the message SHALL give the byte offset of the first invalid sequence. A remote file is read by its charset instead (`external-includes`).
 
 #### Scenario: Byte-order mark
 - **WHEN** a file starts with a UTF-8 byte-order mark
 - **THEN** it loads as if the mark were absent, and positions count from the first character after it
 
 #### Scenario: Invalid UTF-8
-- **WHEN** a file contains the byte 0xFF
-- **THEN** loading stops with `YAML010` (not valid UTF-8), without a GitLab message, and the result is incomplete
+- **WHEN** the entry file, or a local, project or component include, contains the byte 0xFF
+- **THEN** loading stops with `YAML010` (not valid UTF-8), naming that file and the byte offset of the 0xFF byte, without a GitLab message, and the result is incomplete
+
+### Requirement: A blank document or file holds only ASCII white space and null bytes
+A document whose value is a string SHALL be dropped as blank only when the string holds nothing but ASCII white space and null bytes. The content of a file SHALL be empty for GitLab by the same rule. A Unicode space SHALL NOT be blank in either.
+
+#### Scenario: First document of one null byte
+- **WHEN** a file is `"\0"`, `---`, then a job
+- **THEN** the job is the content (fixture `yaml/blank-document-null-byte`)
+
+#### Scenario: First document of one no-break space
+- **WHEN** a file is `"\u00a0"`, `---`, then a job
+- **THEN** the error is `Invalid configuration format` (fixture `yaml/blank-document-nbsp`)
+
+#### Scenario: File of null bytes
+- **WHEN** an included local file holds only null bytes and white space
+- **THEN** the error is ``Local file `ci/a.yml` is empty!`` (fixture `include/local-file-of-null-byte`)

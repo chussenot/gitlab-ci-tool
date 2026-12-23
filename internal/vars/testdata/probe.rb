@@ -7,6 +7,7 @@
 require 'json'
 require 'active_support'
 require 'active_support/core_ext'
+require 'fast_blank' # String#blank? is this gem's in GitLab (tools/oracle/lib/boot.rb)
 
 g = ARGV.fetch(0)
 require "#{g}/gems/gitlab-utils/lib/gitlab/utils/strong_memoize"
@@ -57,7 +58,8 @@ VARIABLES = [
   { key: 'A_', value: 'u' }, { key: 'F', value: 'content $A', file: true }, { key: 'D', value: 'old' },
   { key: 'D', value: 'new' }, { key: 'TOKEN', value: 'secret-token-1', masked: true },
   { key: 'SHORT', value: 'abc', masked: true }, { key: 'U', value: 'ünï' }, { key: 'PCT', value: '%A%' },
-  { key: 'WS', value: ' ', masked: true }
+  { key: 'WS', value: ' ', masked: true },
+  { key: 'NBSP', value: "\u00a0", masked: true }, { key: 'NUL', value: "\0", masked: true }
 ].freeze
 
 STRINGS = [
@@ -69,7 +71,7 @@ STRINGS = [
 
 MASK = [
   'https://gitlab.com/secret-token-1/a.yml', 'abc abcabc', 'secret-token-1secret-token-1', 'nothing', '',
-  'a b c', '  '
+  'a b c', '  ', "a\u00a0b", "\u00a0", "a\0b"
 ].freeze
 
 collection = Gitlab::Ci::Variables::Collection.new(VARIABLES)

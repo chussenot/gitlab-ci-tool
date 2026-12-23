@@ -40,7 +40,7 @@ func TestParse(t *testing.T) {
 		t.Errorf("null changed paths: %#v, %v", c.ChangedPaths, err)
 	}
 	for _, bad := range []string{`{"schema": "gitlab-ci-tool/context/v1", "variabels": []}`, `{"schema": "v2"}`, `{}`, `[`,
-		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A"}]}`,
+		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "origin": "project"}]}`,
 		// Ci::Maskable::REGEX: 8 characters at least, of its alphabet.
 		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "1234567", "masked": true}]}`,
 		`{"schema": "gitlab-ci-tool/context/v1", "variables": [{"key": "A", "value": "12345678 ", "masked": true}]}`,
@@ -201,7 +201,8 @@ func TestChangedPathsStates(t *testing.T) {
 // testdata/contexts.json is one table for this reader and the recorder's
 // (tools/oracle/test/context_test.rb): `refused` is what both errors name.
 // `recorder: refuses` is a context the tool reads and no recording can be made
-// of; `later` one the recorder refuses only once GitLab's code has answered.
+// of; `later` one the recorder refuses only once GitLab's code has answered,
+// with `late` where only the recorder does.
 func TestSharedContexts(t *testing.T) {
 	data, err := os.ReadFile("testdata/contexts.json")
 	if err != nil {

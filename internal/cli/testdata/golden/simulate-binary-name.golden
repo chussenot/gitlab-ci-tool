@@ -12,3 +12,4 @@ undecided
   ÿþA: no rules, only or except
 --- stderr ---
 binary-name.yml:2:3: warning TOOL001: the name of the job ÿþA is not valid UTF-8: GitLab's dry run accepts it, but its database refuses it when the pipeline is saved: the pipeline is not simulated
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -68,8 +68,8 @@ func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 			}
 		case "stages":
 			if v.Kind != Null {
-				if v.Kind != Array || slices.ContainsFunc(v.Items, func(s Value) bool { return s.Kind != String && s.Kind != Bytes }) {
-					return nil, errors.New("stages must be null or an array of strings")
+				if v.Kind != Array || slices.ContainsFunc(v.Items, func(s Value) bool { return s.Kind != String && s.Kind != Sym && s.Kind != Bytes }) {
+					return nil, errors.New("stages must be null or an array of strings and symbols")
 				}
 			}
 			e.Stages = v

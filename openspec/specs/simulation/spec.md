@@ -35,7 +35,7 @@ When the only error of a configuration is that it has no visible job, and `inclu
 - **THEN** the outcome is `undecided`, the error about the visible job is not certain, and `simulate` exits 2 (golden `simulate-include-left-out-unchecked-json`)
 
 ### Requirement: The pipeline has one outcome
-The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.
+The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; `crash`; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless a decided job makes it `config_error` or `crash` whatever the others do.
 
 #### Scenario: Created
 - **WHEN** at least one job outside `.pre` and `.post` is created, not already failed, and there is no error
@@ -57,7 +57,7 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **THEN** the outcome is `filtered_by_rules` (fixture `simulate/only-failed-job-and-pre`)
 
 ### Requirement: message is the text GitLab stores and errors are its parts
-`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` removes U+FFFE and U+FFFF, and drops the tags `<b>` and `<i>`, keeping what they hold.
+`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;`, removes U+FFFE and U+FFFF, reads character references, and drops tags, keeping what they hold.
 
 #### Scenario: Characters of HTML
 - **WHEN** the job `a & b <> c` needs a job that is not created
@@ -71,19 +71,31 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **WHEN** the context repeats the pipeline variable key `a<b>&`
 - **THEN** `message` is `Duplicate variable name: a&amp;` (fixture `simulate/variables-repeated-key-html`)
 
+#### Scenario: Character references
+- **WHEN** the names of such jobs hold `a&amp;b`, `x&#60;y` and `a&b;c`
+- **THEN** `message` holds `a&amp;b`, `x&lt;y` and `a&amp;b;c` (fixture `simulate/error-markup-references`)
+
+#### Scenario: Any tag without attributes
+- **WHEN** the names of such jobs hold `x<B>y`, `deploy <env>` and `<<b>b>`
+- **THEN** `message` holds `xy`, `deploy ` and `&lt;b&gt;` (fixture `simulate/error-markup-tags`)
+
 ### Requirement: message is null when GitLab's text is not known
-`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
+`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds markup the tool does not reproduce (a tag with an attribute, a comment, an entity such as `&copy;`). The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
 
 #### Scenario: Certain error beside an undecided job
 - **WHEN** a created job needs a job that is not created, and another job is undecided
 - **THEN** the outcome is `config_error`, `errors` holds the missing need, `message` is null, and `simulate` exits 1 (golden `simulate-errors-beside-undecided-json`)
 
 #### Scenario: Job name that looks like a tag
-- **WHEN** the job `a<s>c` needs a job that is not created
+- **WHEN** the job `a<s x>c` needs a job that is not created
 - **THEN** `errors` holds the raw text, `message` is null, and `simulate` exits 1 (golden `simulate-error-with-markup-json`)
 
+#### Scenario: Tag with an attribute
+- **WHEN** the name of a job that needs a missing job holds `a<b c>d`
+- **THEN** the outcome is `config_error` and `message` is null (recorded in `simulate/error-markup-attribute`)
+
 ### Requirement: An unknown text that could close a circle is undecided
-When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec), or a predefined one whose value cannot hold a reference (a number, a slug, a host), SHALL NOT make the outcome undecided for that reason.
+When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec), or a predefined one whose value cannot hold a reference (a number, a slug, a host, the name of the project), SHALL NOT make the outcome undecided for that reason.
 
 #### Scenario: Description
 - **WHEN** a created job has `variables: {A: $CI_PROJECT_DESCRIPTION}` and the context does not give the description
@@ -96,6 +108,10 @@ When a variable of a created job refers to a text the context does not give, and
 #### Scenario: Number
 - **WHEN** a created job has `variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}` and the context gives neither
 - **THEN** the outcome is `created` (no recorded case: what is unknown is the tool's own state; `TestRun` in `internal/simulate`)
+
+#### Scenario: Name of the project
+- **WHEN** a created job has `variables: {A: $CI_PROJECT_TITLE}` and the context does not give the title, in which GitLab accepts neither `$` nor `%`
+- **THEN** the outcome is `created` (`TestSizeOfAnUnknownText` in `internal/simulate`)
 
 ### Requirement: An unknown text that could pass the size limit is undecided
 When a variable of a created job refers to a text the context does not give, that text SHALL count for the longest one GitLab accepts. If the expanded variables could then pass 10 MiB, the outcome SHALL be `undecided`, and the diagnostic SHALL name the text and its bound, or say that no bound is known. If they could not, the text SHALL change nothing.
@@ -154,7 +170,7 @@ When GitLab can raise an error it does not rescue while it creates a job the rul
 - **THEN** the outcome is `created` and `simulate` exits 0 (`TestInvalidUTF8` in `internal/simulate`)
 
 ### Requirement: Exit codes say whether the question was answered
-`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
+`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding) or a `crash`; 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
 
 #### Scenario: Filtered pipeline
 - **WHEN** `workflow:rules` excludes the pipeline
@@ -267,3 +283,29 @@ A clause that raises GitLab's `ParseError` SHALL give `Failed to parse rule for 
 #### Scenario: Pipeline variables GitLab refuses
 - **WHEN** a pipeline variable has a key GitLab refuses, and `JOB` is a job of the configuration
 - **THEN** the tool says that the job was not evaluated and exits 1 (golden `explain-why-not-refused-variables`); for a `JOB` that does not exist it exits 3 (golden `explain-why-not-unknown-refused-variables`)
+
+### Requirement: An error that may quote a masked value has no certain text
+GitLab hides the values of masked variables in the locations its include errors quote. When an entry with only a `key`, or `variables_named_like_job_variables` in `not_known`, leaves open whether such a variable is masked, and the error quotes a text its value could be in, the outcome SHALL stay `config_error`, `message` SHALL be null, and a `RUL007` SHALL say what is missing. A quoted text without 8 characters in a row that are not spaces, nor a non-ASCII `!!binary` string, SHALL stay certain.
+
+#### Scenario: A file that does not exist
+- **WHEN** the context has `{"key": "NAME"}` and the entry includes `ci/production.yml`, which does not exist
+- **THEN** the outcome is `config_error`, `message` is null and the exit code is 1
+
+#### Scenario: Every value is given
+- **WHEN** the entry `NAME` has a value and is not masked
+- **THEN** `message` is GitLab's text
+
+### Requirement: A null byte in an environment name is a crash
+When the expanded name of a job's environment holds a null byte, the outcome SHALL be `crash`, with the Ruby error in `errors`, a null `message` and `RUL010`, whatever the errors of the jobs, if GitLab builds the job's variables. It does so for a job that is created, and for any other whose rules evaluate an `if` or `only:variables`, or a `changes` or `exists` that refers to a variable. When that is not known, the outcome SHALL be `undecided`.
+
+#### Scenario: Created job
+- **WHEN** a created job has `environment: $E` and `E` is `"a\0b"`
+- **THEN** the outcome is `crash` and `simulate` exits 1 (fixture `variables/environment-null-byte-inside`; beside an error, `variables/environment-null-byte-beside-error`)
+
+#### Scenario: Job left out by an expression
+- **WHEN** an `if` without any variable leaves that job out
+- **THEN** the outcome is `crash` (fixture `variables/environment-null-byte-if-false`)
+
+#### Scenario: Job left out without its variables
+- **WHEN** `when: never`, or a glob without a reference, leaves that job out
+- **THEN** the outcome is that of the other jobs (fixture `variables/environment-null-byte-not-read`)

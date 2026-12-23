@@ -18,8 +18,8 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 
 | Command | Effect |
 |---|---|
-| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
+| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)), `--format codequality` a Code Quality report ([below](#check---format-codequality)) |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|injected\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `--stage injected` prints the merged configuration with the [recorded injections](#recorded-injections) |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path the merged configuration does not hold is read as `JOB.ATTRIBUTE` of the builds GitLab creates (`build.when`, `"build 1/2".stage_idx`), when the configuration is valid. A path neither holds exits 3 and names the nearest one in the merged configuration |
 | `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults`. A name the merged configuration does not hold is looked up in the jobs `parallel` generates (`--job 'build: [gcp, x]'`, `--job 'test 2/5'`): the trace then shows the normalised job and starts with an `expanded` line naming the original job, the instance and, for a matrix, the row's position and the combination |
@@ -30,6 +30,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
 | `simulate [FILE] --context FILE` | Print the pipeline GitLab would create in the context: its outcome, the jobs it has, those it has not, and the rule that decided each ([below](#simulate)) |
 | `explain --why-not JOB --context FILE` | Print the whole decision that leaves a job out of that pipeline, or keeps it in ([below](#simulate)) |
+| `record-context` | In a job of a GitLab pipeline, print the context file of that pipeline ([below](#record-context)) |
 
 ## Flags
 
@@ -41,12 +42,14 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON, and `codequality`, a GitLab Code Quality report (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown. `simulate` and `explain --why-not` need it, with a `pipeline` |
+| `--injections FILE` | [Recorded server-side injections](#recorded-injections), applied after stage 5 |
 | `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
+| `--debug-stages` | Print to standard error one line per stage that ran, `stage NAME  TIME ms  COUNT nodes`: its wall time and the number of values (collections and scalars, not keys) in the tree it left, `-` when it left none. `loaded` has the time of loading every document but counts the entry document, as `dump --stage loaded` prints it; `included` has the rest of the include stage; `logic` counts the build attributes of the jobs. `diff` starts each line with its side, `a:` or `b:`. The times differ from run to run; standard output and the exit code do not change |
 
 Standard output carries only the result. In text mode the diagnostics of every command
 but `check` go to standard error. JSON output is one object with `"schema":
@@ -57,6 +60,53 @@ The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
 [first tutorial](../tutorials/first-provenance.md), and of `simulate` in the
 [second](../tutorials/first-simulation.md).
+
+## Recorded injections
+
+A GitLab server can add content to a project's configuration that the repository does not
+hold: a required pipeline template, pipeline execution policies. The tool is offline and
+cannot know them. `--injections FILE` gives it what you recorded:
+
+```json
+{"schema": "gitlab-ci-tool/injections/v1",
+ "injections": [
+   {"kind": "required_template", "source": "Acme baseline", "merge": "under",
+    "content": "image: busybox\n"},
+   {"kind": "execution_policy", "source": "Acme security", "merge": "over",
+    "content": "scan:\n  script: [make scan]\n"}
+ ]}
+```
+
+**The tool applies what the file says; it does not check that GitLab would inject the same.**
+The combination logic is GitLab EE code, and no recording of it exists: the merge below is the
+tool's own rule.
+
+| Field | Value |
+|---|---|
+| `kind` | `required_template` or `execution_policy`; a label, both combine the same way |
+| `source` | Your name for where the content came from; `explain` shows it |
+| `merge` | `over`: the injected value wins a conflict; `under`: the project's value wins |
+| `content` | One YAML mapping. `include`, a `spec:` header, `extends` in a job and `!reference` are refused |
+
+All four fields are required, and unknown or repeated field names are refused. A wrong file
+is a usage error (exit 3) naming the field.
+
+Injections apply in file order after stage 5. Mappings merge key by key, the project's keys
+keeping their order and new keys coming after them; anything else, sequences included, is
+replaced by the winner. A changed `stages` list is wrapped in `.pre` and `.post` again. Each
+injected value has a `policy-inject` derivation without a position, and a replaced value an
+`override`. A mapping that only receives keys keeps its derivation. The variable precedence and
+job renaming of policy pipelines are not modelled.
+
+A job whose `stage` an injection sets to `.pipeline-policy-pre` or `.pipeline-policy-post` is
+**not checked** (`TOOL001`, exit 2), whether or not `stages` lists that name: where GitLab
+places these reserved stages, and which jobs it accepts there, is EE behaviour no recording
+shows. The order of a `needs` or `dependencies` between such a job and another is not checked
+either. A job that the repository itself puts in one of them is refused (`LOG002`), as recorded.
+
+The diagnostic `TOOL003` (info, no effect on the exit code) says what happened. Without a
+file, `check`, `simulate` and `dump --stage injected` say the injections were not applied;
+with one, every command that applied it says so.
 
 ## check --format gitlab
 
@@ -107,6 +157,31 @@ In `lint` mode the CI Lint answers HTTP 500 and nothing else. When the tool know
 reaches the crash, the GitLab view holds no message, neither error nor warning; the extended
 view keeps them all, and `check` exits 2.
 
+## check --format codequality
+
+`check --format codequality` prints a GitLab Code Quality report: a JSON array with one
+entry for each diagnostic of the extended view (which holds the GitLab view's), `[]` when
+there is none. It has no envelope, writes nothing on standard error, runs in `pipeline`
+mode by default and exits as `check --format json` does. A usage error (exit 3) prints no
+report. To publish it from a job, see
+[Show diagnostics in merge requests](../how-to/report-code-quality.md).
+
+| Key | Value |
+|---|---|
+| `description` | The diagnostic's message |
+| `check_name` | The [diagnostic code](diagnostics.md) |
+| `fingerprint` | SHA-256 of the code, the file, the value's path and the message. It holds no line or column, so it survives lines added elsewhere. A repeat of all four also hashes its ordinal, because GitLab keeps one entry per fingerprint |
+| `severity` | `critical` for an error, `major` for an error the tool is not certain GitLab reports, `minor` for a warning (which includes what was not checked), `info` for a remark |
+| `location.path` | The file, relative to the repository root |
+| `location.lines.begin` | The line |
+
+GitLab requires a path, so no diagnostic of the configuration is left out; the one remark
+about the run, `TOOL003` when no `--injections` file was given, is not in the report. One with no position (some warnings of
+GitLab's, the lockfile's) takes the entry file and line 1. One whose position is in no file
+of the repository (an external include, the context file) takes the same, and its
+description starts with `<document>:<line>: `. Masked values are replaced as in every other
+output, before the fingerprint is computed.
+
 ## simulate
 
 `simulate --context FILE` composes the configuration as `check` does in `pipeline` mode, then
@@ -133,9 +208,10 @@ not created
 | `filtered_by_workflow_rules` | `workflow:rules` leaves the pipeline out | 0 |
 | `filtered_by_rules` | No job is left outside `.pre` and `.post` | 0 |
 | `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)). Or GitLab refuses the pipeline variables of the context, before it reads the configuration | 1 |
+| `crash` | GitLab raises an error that nothing rescues while it creates the jobs: there is no pipeline, not even a failed one, and no message. The output gives the Ruby error. The one crash that is certain here is a null byte in the expanded name of an environment ([`RUL010`](diagnostics.md)) | 1 |
 | `undecided` | A decision reads a fact the context does not give (`RUL007` names it and says how to give it), or something the tool does not check (`TOOL001`). The jobs that are decided are still listed | 2 |
 
-An error of the decided jobs makes the outcome `config_error` even when another job is
+A crash replaces the errors of every job. An error of the decided jobs makes the outcome `config_error` even when another job is
 undecided. GitLab joins its errors in one message, which may then hold more: the output lists
 the certain errors and gives no `GitLab:` message.
 
@@ -155,7 +231,7 @@ When GitLab refuses the pipeline variables of the context, `RUL009` gives its er
 only error of the GitLab view, as GitLab does not read the configuration then. `check` says with
 `TOOL001` that GitLab creates no pipeline, and exits 2. Both quote the error as GitLab shows it,
 through its HTML sanitizer: the repeated key `a<b>&` reads `a&amp;`. When the tool does not
-reproduce the sanitized text, `check` quotes the error as it is before that and says so, and
+reproduce the sanitized text (a tag with an attribute, a comment, an entity such as `&copy;`), `check` quotes the error as it is before that and says so, and
 `simulate` gives no `GitLab:` message.
 
 A text the context does not give can still matter: when a variable of a created job refers to
@@ -172,7 +248,7 @@ pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
 | `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION` | 1,000,000 bytes: 11 references are too many |
 | `CI_COMMIT_TAG_MESSAGE` | 30 MiB: one reference is too many |
 | `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES`, `CI_MERGE_REQUEST_ASSIGNEES` | no known bound: one reference is too many |
-| Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
+| Paths, the name of the project, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
 | Numbers, SHAs, slugs and flags | 64 bytes |
 
 GitLab also expands the references in a text that no variable refers to. A lazy text and a `raw`
@@ -212,7 +288,7 @@ reader on one line; `--format json` keeps one diagnostic for each:
 - whether a variable exists (`ref_protected` is not given);
 - a text that people write, that GitLab reads before it reaches the circle and in which it
   follows references: a project description that holds `$B` makes GitLab start with `B`. For a
-  circle of the configuration's variables in a push, they are `CI_PROJECT_TITLE`,
+  circle of the configuration's variables in a push, they are
   `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`,
   `CI_CONFIG_PATH` and `KUBECONFIG`, as [`variables`](#variables) entries (`null` for one GitLab
   does not set), and `project.default_branch`. A schedule, a merge request or an `environment`
@@ -233,7 +309,7 @@ policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
 `rules:exists:project` is reported not checked (`TOOL001`).
 
 Nor is a pipeline that GitLab can crash on, or cannot save, because of a `!!binary` string or a
-null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
+null byte, but for the outcome `crash` above. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
 cause (exit 2), unless GitLab gives an error of the jobs first. That is the case when:
 
 - a job the rules keep holds a string that is not valid UTF-8 in its script, its variables (the
@@ -287,7 +363,8 @@ names are matched with their case, all in lower case: `Pipeline` is not a field.
 twice in one object, at any depth (`inputs` and `diffs` included), is a usage error too. A
 `null` inside a list of strings (`changed_paths`, `existing_files`, a list of `diffs`, `labels`)
 is a usage error too, naming the item (`changed_paths[0]`). The tool reads no environment
-variable but the token variable of `lock --allow-network`.
+variable but the token variable of `lock --allow-network` and, in
+[`record-context`](#record-context), which writes such a file, those of the CI job.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -319,7 +396,8 @@ is undecided, unless this table or the sections below say what leaving it out me
 | `pipeline.ref_protected` | `CI_COMMIT_REF_PROTECTED` and every `protected` variable are not known |
 | `pipeline.merge_request.event_type`, `title`, `draft`, `labels` | The matching `CI_MERGE_REQUEST_*` variable is not known |
 | `changed_paths`, `diffs`, `existing_files` | [Below](#changed_paths-diffs-and-existing_files) |
-| `inputs` | No pipeline input is given |
+| `inputs` | No pipeline input is given, unless [`not_known`](#not_known) says otherwise |
+| `not_known` | The file has the pipeline's source and ref, every input, every environment-scoped variable and every variable of yours named like one of GitLab's or the runner's |
 | `variables` | Only the derived variables are known ([below](#pipeline)) |
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
@@ -333,13 +411,42 @@ Each fact is given, known to be absent, or not known. An include that reads a fa
 does not know is neither kept nor dropped: a `RUL007` diagnostic names the fact, `includes`
 lists it as not followed, and the exit code is 2.
 
+### not_known
+
+`not_known` lists facts the file does not have. [`record-context`](#record-context) always writes it, as no job
+sees them: `"not_known": ["inputs", "environment_scoped_variables", "variables_named_like_job_variables"]`.
+It adds `pipeline_source` or `pipeline_ref` when the job's variables
+[disagree](#when-the-variables-of-a-job-disagree). Remove a name once you have added the facts, or when there are none:
+answers are then certain again. Any other name is a usage error.
+
+| Name | What is undecided |
+|---|---|
+| `inputs` | In `pipeline` mode, a configuration whose entry file declares an input in `spec:inputs`: it is not loaded. One that declares none is read as usual. The field `inputs` beside this name is a usage error |
+| `environment_scoped_variables` | In a job with an `environment`, a rule that reads a variable, and a variable that refers to another. A scoped variable wins over the project's other variables, the configuration's and the predefined ones, so this counts for every name (`CI_COMMIT_BRANCH` too) but one that an entry of origin `pipeline` or `schedule`, or a release, gives. Jobs without an environment, `workflow:rules` and includes never see a scoped variable. Entries with an `environment_scope` may stand beside this name |
+| `variables_named_like_job_variables` | What reads a name that GitLab or the runner sets for a job ([below](#names-of-a-job)), or a predefined name whose entry has no `origin`, when no field gives it: the project may have a variable of that name, which wins over GitLab's value in rules, and which rules read before a `$NAME` in it is replaced. Also what reads a predefined name that the configuration's `variables` set too, unless an entry says that it is GitLab's or null: yours wins over the configuration's, and GitLab's does not. An entry of that name settles it when its origin is `pipeline` or `schedule`, or `project` without an `environment_scope`; for a predefined name that no field gives, any `origin` does, `predefined` included. `workflow:rules` read no name in `CI_JOB`, so they stay decided. A variable that only refers to such a name, as `$CI_PROJECT_DIR/.cache` does, leaves nothing undecided: the pipeline that was recorded had no circular reference through it. After a change to the configuration that is an assumption |
+| `pipeline_source` | What reads `pipeline.source`, which the file then leaves out: every value of `only:refs` and `except:refs` but `tags` and `branches`, `CI_PIPELINE_SOURCE`, and the variables GitLab sets for one source only. The field beside this name is a usage error |
+| `pipeline_ref` | What reads `pipeline.branch`, `pipeline.tag` or `pipeline.merge_request`, which the file then leaves out: `only:refs` and `except:refs`, but for a source that matches and in a merge request pipeline, and the variables derived from the ref. One of the three fields beside this name is a usage error |
+
+#### Names of a job
+
+`CI_JOB_NAME`, `CI_JOB_NAME_SLUG`, `CI_JOB_GROUP_NAME`, `CI_JOB_STAGE` and `CI_NODE_TOTAL`, which rules read with
+the value of their own job when the project has no such variable; and these, which rules read as null then:
+`CI_JOB_TAGS`, `CI_JOB_ID`, `CI_JOB_URL`, `CI_JOB_STARTED_AT`, `CI_JOB_STARTED_AT_SLUG`, `CI_JOB_RETRY_COUNT`,
+`CI_JOB_IMAGE`, `CI_JOB_STATUS`, `CI_JOB_TIMEOUT`, `CI_TRACEPARENT`, `CI_TRACESTATE`, `CI_PIPELINE_ID`, `CI_PIPELINE_URL`,
+`CI_REGISTRY_USER`, `CI_DEPLOY_USER`, `CI_DEPENDENCY_PROXY_USER`, `CI_ENVIRONMENT_ID`, `CI_ENVIRONMENT_SLUG`,
+`CI_PAGES_URL`, `CI_RUNNER_ID`, `CI_RUNNER_DESCRIPTION`, `CI_RUNNER_TAGS`, `CI_RUNNER_VERSION`, `CI_RUNNER_REVISION`,
+`CI_RUNNER_EXECUTABLE_ARCH`, `CI_SERVER`, `CI_SERVER_TLS_CA_FILE`, `CI_PROJECT_DIR`, `CI_BUILDS_DIR`, `CI_CONCURRENT_ID`,
+`CI_CONCURRENT_PROJECT_ID`, `CI_SHARED_ENVIRONMENT`, `CI_DISPOSABLE_ENVIRONMENT`, `GITLAB_ENV` and the credentials that
+[`record-context`](#record-context) never records.
+
 ### pipeline
 
 `source` is one of `push`, `web`, `trigger`, `schedule`, `api`, `pipeline` and
 `merge_request_event`; pipelines of any other source are not simulated (exit 3). `webide` is refused
 because GitLab builds a Web IDE pipeline from its own terminal configuration, not from
 `.gitlab-ci.yml`: `if: $CI_PIPELINE_SOURCE == "webide"` never matches in a pipeline of this file.
-Exactly one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly with
+Exactly one of `branch`, `tag` and `merge_request` is given (but see `pipeline_ref` in
+[`not_known`](#not_known)), `merge_request` exactly with
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
 `event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads `draft`
 from the title, so the two must agree when both are given. `ref_protected` says whether the ref is
@@ -391,14 +498,28 @@ not known: `develop` and `refs/heads/develop` are two keys, so list each name th
 configuration uses. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
 it reads, so for that commit's own branch give an empty list. A null `compare_to` compares with the
 default branch: it reads `project.default_branch` and the entry of `diffs` with that name, so in a
-pipeline of the default branch give that branch an empty list too. When `project.default_branch` is
-given, a `null` diff for it (also written `refs/heads/<name>` or `HEAD`) is a usage error: a
-repository always has its default branch. `existing_files` are the files `exists` matches in the analysed project; without
+pipeline of the default branch give that branch an empty list too.
+
+A `null` diff is a usage error for these refs, which must resolve: `HEAD`,
+`project.default_branch` when given, the pipeline's own branch or tag (each of the last two
+also under its `refs/heads/` or `refs/tags/` name) and `refs/merge-requests/<iid>/head`.
+GitLab creates no pipeline for a ref that does not resolve.
+
+Any other `null` is read, a merge request's source and target branches included. Without
+`project.default_branch` no branch is assumed to be the default one, so `{"main": null}` is
+read. The recorder cannot record a `null` for those two branches, nor, as it assumes `main`,
+that last context.
+
+`existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
 ### variables
 
-An entry has a `key` and a `value`, and may have:
+An entry with a `key` and no other field says that the variable may be set and that its value is
+not known: what reads it, also when only its presence counts, is undecided, whatever a field or
+another entry says of that name. As GitLab may mask such a variable, the text of an include error that
+quotes a location is not certain: [`simulate`](#simulate) gives the outcome `config_error` without a
+`GitLab:` message, and a `RUL007` says why. Any other entry has a `key` and a `value`, and may have:
 
 - `origin`: `predefined`, `instance`, `group`, `project`, `pipeline` or `schedule`; without it,
   `predefined` for a predefined name and `project` otherwise (but see the trigger API below).
@@ -464,6 +585,77 @@ characters of any kind but the space, tab and line breaks of ASCII (`MASK_AND_RA
 message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.
+
+## record-context
+
+`record-context` runs in a job of a GitLab pipeline and prints on standard output the
+[context file](#context-file) of that pipeline, from the job's environment variables and its clone.
+It uses no network and no token. The job to add, and what to check before sharing the file, are in
+[Record a context file from a pipeline](../how-to/record-a-context-file.md).
+
+| Flag | Meaning |
+|---|---|
+| `-C DIR` | The job's clone, which `git` reads the changed paths, the commit, the tag and the commit checked out from (default the current directory) |
+| `--value NAME` | Record the value of a variable that is otherwise recorded by name (repeatable). For a predefined name it says that the variable is GitLab's own, and for a text people write that it holds no `$NAME`: the entry has `"origin": "predefined"` |
+| `--masked-value NAME` | The same, marked `masked`: no command prints the value, but the file holds it (repeatable). The value must be one GitLab masks |
+
+| In the job | In the file |
+|---|---|
+| A predefined variable GitLab has when it creates the pipeline | The field it stands for, or an entry with its value; the value `null` when the job does not have it. An entry with a value has no `origin`, as a job cannot tell a variable of the project from GitLab's: what reads it is undecided until you remove `variables_named_like_job_variables` from [`not_known`](#not_known), or give the `origin` |
+| `CI_JOB_NAME`, `CI_RUNNER_ID` and the other [names of a job](#names-of-a-job) | `variables_named_like_job_variables` in [`not_known`](#not_known), and no entry: a job cannot tell a variable of the project from its own. `--value` refuses them |
+| `CI_JOB_MANUAL`, `CI_NODE_INDEX`, `CI_PIPELINE_TRIGGERED`, `CI_ENVIRONMENT_*`, `KUBE_URL`, `KUBE_NAMESPACE`, `CI_RELEASE_*` | An entry with only its `key`, when the job has it, for the same reason (not `CI_PIPELINE_TRIGGERED` in a triggered pipeline, where every rule reads `true`). Nothing otherwise: the project has none either. `--value` refuses them |
+| A text people write: `CI_COMMIT_MESSAGE`, `_TITLE`, `_DESCRIPTION`, `_AUTHOR`, `CI_COMMIT_TAG_MESSAGE` | An entry with its value and `"origin": "predefined"` when the commit or the tag in the clone has the same text, without `$` and `%`; else one with only its `key`, unless a flag names it. The runner replaces a `$NAME` in the text, and rules read it as written |
+| `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`, `CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_TITLE`, `_DESCRIPTION`, `_MILESTONE`, `_LABELS`, `GITLAB_USER_NAME` | An entry with only its `key`, unless a flag names it: nothing in the job shows whether the text held a `$NAME` |
+| `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT` | An entry with only its `key`, when the job has it: rules see only a variable of the project with that name, and a job cannot tell it from GitLab's own. `--value` refuses them |
+| `CI_JOB_TOKEN`, `CI_JOB_JWT`, `CI_JOB_JWT_V1`, `CI_JOB_JWT_V2`, `CI_REGISTRY_PASSWORD`, `CI_REPOSITORY_URL`, `CI_DEPLOY_PASSWORD`, `CI_DEPENDENCY_PROXY_PASSWORD`, `CI_TRIGGER_SHORT_TOKEN`, `CI_RUNNER_SHORT_TOKEN`, `KUBE_TOKEN`, `KUBE_CA_PEM`, `KUBE_CA_PEM_FILE`, `KUBECONFIG` | Nothing, and `--value` refuses them |
+| Any other variable: the project's, the image's | An entry with only its `key`, unless a flag names it |
+| `GITLAB_USER_EMAIL` | Nothing, unless a flag names it. The user's ID and login are recorded |
+| The changes of the push or the merge request | `changed_paths`, when the clone has both commits; `null` for the first push of a branch |
+
+Standard error says, by name and never with a value, which variables were recorded without their value and what was left
+out for another reason: `changed_paths` when git cannot compare the two commits; a variable that is
+empty where GitLab may have none (`CI_PROJECT_DESCRIPTION`, `CI_PROJECT_CLASSIFICATION_LABEL`,
+`CI_PIPELINE_SCHEDULE_DESCRIPTION`, `CI_MERGE_REQUEST_DESCRIPTION`, `CI_MERGE_REQUEST_DIFF_BASE_SHA`); a variable whose
+value holds that of a credential above; and a commit message, title, description or similar text
+that holds the value of a variable recorded by name. Values under 8 characters are not looked for. `diffs`
+and `existing_files` are never recorded. Nor are `inputs`, variables with an environment scope, which the job
+does not have, and whether a variable of yours has the name of one of GitLab's: the file says so in [`not_known`](#not_known), and standard error says how to complete it.
+
+### When the variables of a job disagree
+
+GitLab reserves no name: a variable of the instance, the group, the project, the pipeline or the schedule replaces the
+predefined one in the job. So a field is recorded only when the other sources of the same fact, as far as the job has them, say
+the same. When one does not, the field is left out or named in [`not_known`](#not_known), the variables the tool derives
+from it are recorded by `key` when the job has them, and standard error says which variables do not agree.
+
+| Field | Read from | Compared with |
+|---|---|---|
+| `server_fqdn` | `CI_SERVER_FQDN` | `CI_SERVER_URL` |
+| `project.full_path` | `CI_PROJECT_PATH` | `CI_PROJECT_PATH_SLUG`, `CI_PROJECT_URL` |
+| `project.sha` | `CI_COMMIT_SHA` | `CI_COMMIT_SHORT_SHA`, the commit checked out in the clone |
+| `project.default_branch` | `CI_DEFAULT_BRANCH` | `CI_DEFAULT_BRANCH_SLUG`; `CI_COMMIT_DEFAULT_BRANCH_BASE_SHA`, which only another branch has |
+| `project.kubernetes_active`, `pipeline.ref_protected` | `CI_KUBERNETES_ACTIVE`, `CI_COMMIT_REF_PROTECTED` | Only the values GitLab gives them: `true`; `true` or `false` |
+| `pipeline.source` | `CI_PIPELINE_SOURCE` | `CI_MERGE_REQUEST_IID`, `CI_PIPELINE_SCHEDULE_DESCRIPTION` and `CI_PIPELINE_TRIGGERED`, each set for one source only; `CI_UPSTREAM_PIPELINE_ID`, set only for `pipeline`; `CI_COMMIT_BEFORE_SHA`, zeros but for a push or a merge request |
+| `pipeline.branch` | `CI_COMMIT_BRANCH` | `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG`; `CI_COMMIT_TAG` is not set |
+| `pipeline.tag` | `CI_COMMIT_TAG` | `CI_COMMIT_REF_NAME`, `CI_COMMIT_REF_SLUG`; `CI_COMMIT_BRANCH` is not set |
+| `pipeline.merge_request` | `CI_MERGE_REQUEST_IID`, `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `CI_MERGE_REQUEST_REF_PATH` for the first, `CI_COMMIT_REF_NAME` and `CI_COMMIT_REF_SLUG` for the second; nothing for the third |
+| `changed_paths` | The clone, between `CI_COMMIT_BEFORE_SHA` or `CI_MERGE_REQUEST_DIFF_BASE_SHA` and the commit | `CI_MERGE_REQUEST_PIPELINE_BASE_SHA` for the second, unless the pipeline is of a merged result; nothing for the first. Left out too when the source, the ref or the commit is not known |
+
+Of these pairs GitLab makes the first from the second. When the job has both and they do not agree, neither has a value in the file, only
+a `key` (but for a field), and standard error names them: `CI_SERVER_URL` and `CI_SERVER_FQDN`; `CI_SERVER_PROTOCOL`, `CI_API_V4_URL`,
+`CI_API_GRAPHQL_URL` and `CI_PROJECT_URL`, each with `CI_SERVER_URL`; `CI_MERGE_REQUEST_PROJECT_URL` and
+`CI_MERGE_REQUEST_SOURCE_PROJECT_URL`, each with its `_PATH`; `CI_REGISTRY_IMAGE` and `CI_REGISTRY`; `CI_SERVER_VERSION_MAJOR`,
+`_MINOR` and `_PATCH`, each with `CI_SERVER_VERSION`.
+
+A recorded context can still be wrong, and taken for certain, when nothing contradicts a variable of the project, or when
+a merge request's target branch or the config path holds `$NAME`:
+[what to do](../how-to/record-a-context-file.md#when-a-recorded-context-can-be-wrong).
+
+The exit code is 0, or 3 with nothing on standard output: outside a GitLab CI job, in a job with an
+`environment`, for a pipeline of a source that is not [simulated](#pipeline), when a branch, a tag or a
+path holds the value of a credential, and when a flag names a variable that is not set, is a job's own, a
+credential, a file variable or cannot be masked, or whose value holds that of a credential or of a
+variable recorded by name.
 
 ## lock
 
@@ -610,6 +802,9 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 (`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
+- a file that is not valid UTF-8 (`YAML010`): GitLab converts a file of a repository from an
+  encoding it guesses, which the tool does not reproduce
+  ([Known differences](gitlab-compatibility.md#known-differences-by-design));
 - the CI expression constructs the tool does not evaluate, such as a regular expression
   compared with `==`, and an input rule's `if` that reads an array input or the variable
   `$inputs` (`expr`);
@@ -630,7 +825,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
   the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
-  interpolation function or inserted in a larger string, a `!reference`, a decimal of more
+  interpolation function or inserted in a larger string, a string that GitLab's JSON parser
+  accepts although it is not JSON, such as `01` or one that starts with a comment, a `!!binary`
+  string of JSON that is not valid UTF-8, a `!reference`, a decimal of more
   than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a
@@ -663,6 +860,10 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   that escapes nothing, an unescaped `[`, `]`, `{`, `}` or `|` in the path, a second `#`, an
   unescaped `@` in the credentials, or a bracketed host that is no IP address. Or it has no
   slash after `http:` or `https:`;
+- a `remote` include whose lock entry does not say with which charset the server sent it, when it
+  is not all ASCII, or names a charset the tool does not read (`include.remote`):
+  [charset of a remote file](lockfile.md#charset-of-a-remote-file). In `lint` mode, also one whose
+  bytes are invalid in its charset, on which GitLab crashes; in `pipeline` mode it is `INC031`;
 - an include that reads a fact the context does not give (`include.rules`,
   `include.variables`): see [Context file](#context-file);
 - the `include:rules` clause `exists:project`, or a clause holding a non-ASCII `!!binary` string
@@ -681,6 +882,16 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   (`keyword.release`): a value that is not a hash, or a `released_at` or a `ref` that is not a
   string (a symbol such as `:main` included); in `pipeline` mode it is GitLab's catch-all error
   (`KEY018`), unless the tool cannot tell whether GitLab gets that far;
+- in `lint` mode, a `trigger:include` item whose `job` is not a string, on which GitLab crashes
+  likewise (`keyword.trigger`); in `pipeline` mode it is `LOG017`;
+- in `lint` mode, an include location of any type but `component` that holds a null byte (`"\0"`),
+  on which GitLab crashes likewise (`include.local`); in `pipeline` mode it is `INC029`;
+- in `lint` mode, a null rule in the `rules` of an include, on which GitLab crashes likewise
+  (`include.rules`); in `pipeline` mode it is `INC030`. In `simulate`, a null rule of
+  `workflow:rules` (`workflow.rules`): GitLab creates no pipeline and gives no error message;
+- in `lint` mode, an input whose `options` is a decimal, a boolean or, in a header, a `!reference`,
+  on which GitLab crashes likewise (`inputs.types` in `spec:inputs`, `keyword.inputs` in a job);
+  in `pipeline` mode it is `INP017` or `KEY019`;
 - a `released_at` in an ISO 8601 form the tool does not parse (`keyword.release`);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
   (`keyword.secrets`);

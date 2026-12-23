@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   compare.yml:5:11: error INC026: include:rules:changes:compare_to is not a valid ref
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

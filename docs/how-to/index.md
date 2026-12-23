@@ -19,8 +19,12 @@ Using the tool:
   stages.
 - **[Validate a configuration in CI](validate-in-ci.md)**: gate on `check`, read its exit
   codes, and decide what to do when something was not checked.
+- **[Show diagnostics in merge requests](report-code-quality.md)**: publish `check`'s
+  diagnostics as a Code Quality report.
 - **[Lock external includes](lock-external-includes.md)**: pin `remote`, `project` and
   `component` includes in a committed lockfile, check offline in CI, update it.
+- **[Record a context file from a pipeline](record-a-context-file.md)**: a job that writes
+  the context `simulate` needs, and what to check in it.
 
 Working on the project:
 
@@ -32,6 +36,8 @@ Working on the project:
   matter, navigation, the docs gates.
 - **[Cut a release](release.md)**: version and changelog with Cocogitto, then the
   release workflow.
+- **[Move the GitLab pin](move-the-gitlab-pin.md)**: read what a newer GitLab would
+  change, then re-pin.
 - **[Record compatibility fixtures](record-compatibility-fixtures.md)**: set up the
   tier-1 oracle (GitLab's own Ruby code) and record the expected results of
   `testdata/compat/` cases.

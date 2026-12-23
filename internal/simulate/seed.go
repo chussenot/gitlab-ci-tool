@@ -2,6 +2,8 @@
 // Upstream: lib/gitlab/ci/pipeline/seed/stage.rb
 // Upstream: lib/gitlab/ci/build/cache.rb
 // Upstream: lib/gitlab/ci/pipeline/seed/build/cache.rb
+// Upstream: lib/gitlab/ci/build/context/build.rb
+// Upstream: app/models/concerns/has_environment_scope.rb
 
 package simulate
 
@@ -31,6 +33,9 @@ type job struct {
 	yaml   []vars.Variable
 	vars   vars.Collection
 	result rules.JobResult
+	// nullName: the expanded name of its environment holds a null byte;
+	// mayNullName: it may, for what is known.
+	nullName, mayNullName bool
 }
 
 func (j *job) failed() bool { return j.result.Decision.Outcome == prov.OutcomeFailed }
@@ -92,6 +97,7 @@ func (s *simulation) seed() {
 			j.Created, j.FailureReason = nil, ""
 		}
 	}
+	s.environments()
 	if s.raises {
 		s.errs = nil
 	}
@@ -107,6 +113,59 @@ func (s *simulation) seed() {
 			s.attributes(j, byName)
 		}
 	}
+}
+
+// environments is HasEnvironmentScope.on_environment on a name that holds a null
+// byte. Building the variables of a job reads the group's and the project's by
+// scope, whether they have any or not, and nothing rescues the ArgumentError of
+// binding that name into the query. GitLab decides on every job first, then
+// asks each for its errors, then reads the tags of the jobs created failed.
+func (s *simulation) environments() {
+	if s.raises { // which error comes first is not checked
+		return
+	}
+	for _, built := range []func(*job) bool{
+		(*job).built,
+		func(j *job) bool { return j.Created != nil && *j.Created && !j.failed() },
+		func(j *job) bool {
+			return len(s.errs) == 0 && j.FailureReason != "" && slices.ContainsFunc(items(get(j.build, "tag_list")), func(tag *tree.Node) bool {
+				_, refs := vars.ExpandExisting(textOf(tag), nil)
+				return len(refs) > 0
+			})
+		},
+	} {
+		for _, j := range s.jobs {
+			if !built(j) || !j.mayNullName {
+				continue
+			}
+			path, pos := prov.KeyPath(j.Name, "environment"), get(j.build, "environment").Span()
+			if !j.nullName {
+				s.raises = true
+				s.tool("simulate", "whether the name of the environment of the job "+j.Name+" holds a null byte, on which GitLab crashes, is not known: the pipeline is not simulated", path, pos)
+				return
+			}
+			s.crash, s.errs = "ArgumentError: string contains null byte", nil
+			s.problem(diag.RULEnvironmentNullByte, path, pos, "the name of the environment of the job "+j.Name+
+				" holds a null byte once its variables are expanded: GitLab itself crashes here ("+s.crash+"), and creates no pipeline")
+			return
+		}
+	}
+	// An undecided job could be one of them, and GitLab then gives no error.
+	s.raises = slices.ContainsFunc(s.jobs, func(j *job) bool { return j.Created == nil && j.mayNullName })
+}
+
+// built reports that deciding on j certainly built its variables: an
+// expression always does, a glob, a pattern or a ref only when it refers to one.
+func (j *job) built() bool {
+	return slices.ContainsFunc(j.result.Decision.Clauses, func(c prov.ClauseTrace) bool {
+		switch c.Kind {
+		case prov.ClauseIf:
+			return true
+		case prov.ClauseOnly, prov.ClauseExcept:
+			return strings.HasPrefix(c.Expr, "variables:")
+		}
+		return slices.ContainsFunc(c.Vars, func(r prov.VarRead) bool { return !strings.Contains(r.Name, ".") }) // not a field of the context
+	})
 }
 
 // reader says what of j's rules was undecided.
@@ -186,11 +245,12 @@ func (s *simulation) why(j *job) []diag.Related {
 }
 
 // plain are the predefined variables whose value holds no variable reference:
-// numbers, commits, slugs, paths, hosts and logins. The others are written by
-// people. The lazy ones (vars.Variable.Raw) are not here: GitLab does not look
+// numbers, commits, slugs, paths, hosts, logins, and the project's name, whose
+// format takes neither `$` nor `%` (lib/gitlab/regex.rb:14). The others are written
+// by people. The lazy ones (vars.Variable.Raw) are not here: GitLab does not look
 // for a reference in them.
 var plain = regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|GITLAB_FEATURES` +
-	`|CI_PROJECT_(?:ID|NAME|PATH|URL|VISIBILITY|REPOSITORY_LANGUAGES|\w+_SLUG|(?:ROOT_)?NAMESPACE|NAMESPACE_ID)` +
+	`|CI_PROJECT_(?:ID|NAME|TITLE|PATH|URL|VISIBILITY|REPOSITORY_LANGUAGES|\w+_SLUG|(?:ROOT_)?NAMESPACE|NAMESPACE_ID)` +
 	`|CI_PIPELINE_(?:IID|SOURCE|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN|CI_DEFAULT_BRANCH_SLUG` +
 	`|CI_COMMIT_(?:\w*SHA|REF_SLUG|REF_PROTECTED)` +
 	`|CI_MERGE_REQUEST_(?:\w*ID|REF_PATH|\w*PROJECT_(?:PATH|URL)|\w+_SHA|\w+_PROTECTED|DRAFT|EVENT_TYPE|ASSIGNEES|SQUASH_ON_MERGE|\w+_IS_TRUNCATED)` +
@@ -221,10 +281,13 @@ func (s *simulation) expansion(j *job) {
 			unknown[v.Key] = v.Need
 		}
 	}
-	open := false
+	open, scoped := false, j.vars.MayBeScoped()
 	for _, v := range j.vars {
 		for _, name := range v.References() {
 			need, ok := unknown[name]
+			if !ok && scoped { // also when another variable of that name wins: every definition counts
+				need, ok = vars.NeedScoped, true
+			}
 			if v.Need == vars.NeedBinary { // it may refer to non-ASCII text
 				name, need, ok = v.Key, v.Need, true
 			}
@@ -318,19 +381,20 @@ var bounds = []struct {
 	// 10 MiB (lib/gitlab/git/tag.rb:13), before the conversion to UTF-8 makes up to three bytes of one.
 	{regexp.MustCompile(`\ACI_COMMIT_TAG_MESSAGE\z`), 3 * 10 << 20},
 	// Paths of 255 (app/models/route.rb:29-30), alone, four in CI_OPEN_MERGE_REQUESTS
-	// (app/models/ci/pipeline.rb:24) or after the instance's address; user names; and
+	// (app/models/ci/pipeline.rb:24) or after the instance's address; names of users and,
+	// of 255 characters, of projects (app/models/project.rb:688-689); and
 	// the 1024 characters of a release (lib/gitlab/ci/variables/builder/release.rb:12).
 	// shortcut: GitLab sets no limit on the address, which is in its configuration
 	// file. This takes a host name (253 in DNS) and a path that a web server accepts
 	// in a request line (8 KiB); to raise if an instance has a longer one.
-	{regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|CI_PROJECT_(?:NAME|PATH|URL|(?:ROOT_)?NAMESPACE)` +
+	{regexp.MustCompile(`\A(?:CI_SERVER_\w+|CI_API_\w+|CI_REGISTRY\w*|CI_DEPENDENCY_PROXY_\w+|CI_PAGES_\w+|CI_TEMPLATE_REGISTRY_HOST|CI_PROJECT_(?:NAME|TITLE|PATH|URL|(?:ROOT_)?NAMESPACE)` +
 		`|CI_MERGE_REQUEST_(?:REF_PATH|\w*PROJECT_(?:PATH|URL))|CI_OPEN_MERGE_REQUESTS|GITLAB_USER_LOGIN|CI_COMMIT_USER_LOGIN|CI_RELEASE_DESCRIPTION)\z`), 10_000},
 }
 
 // longest is how many bytes the unknown text of v can hold; 0 when v's value is
 // known.
 func longest(v vars.Variable) int {
-	if v.Need == "" || v.Need == vars.NeedBinary || v.MayExist() {
+	if v.Need == "" || v.Need == vars.NeedBinary || v.Need == vars.NeedHidden || v.MayExist() {
 		return 0
 	}
 	if v.Source == "predefined" {
@@ -380,8 +444,6 @@ func sizeDepends(all vars.Collection, limitAt string) []vars.Variable {
 // references it expands, each time it creates a job, whether a variable refers to
 // them or not (lib/gitlab/ci/variables/collection.rb:133-157; Item#depends_on is
 // nil only for a raw item, and always for a lazy one).
-// CI_PROJECT_TITLE is not one: its format takes neither `$` nor `%`
-// (lib/gitlab/regex.rb:14).
 // shortcut: a text without a limit in GitLab's code outside ee/ is not here, so
 // not counted: one could hold any number of references, and a push never gives
 // all of them (CI_DEFAULT_BRANCH, KUBECONFIG).
@@ -476,8 +538,13 @@ func namesDepend(all, known vars.Collection, message, certain string) []vars.Var
 
 // unknownText reports whether v's value is not known and may hold a reference
 // that GitLab follows.
+// shortcut: a variable of the project named like one of a job (NeedHidden) is
+// taken to close no circle and to be short. GitLab checked that for the pipeline
+// that was recorded, or it would have had no job; a configuration written since
+// could make one with it. Reporting it would leave undecided each use of
+// $CI_PROJECT_DIR in a variable, until the user completes the file.
 func unknownText(v vars.Variable) bool {
-	return v.Need != "" && !v.MayExist() && !v.Raw && !plain.MatchString(v.Key)
+	return v.Need != "" && v.Need != vars.NeedHidden && !v.MayExist() && !v.Raw && !plain.MatchString(v.Key)
 }
 
 // nullBytes is Seed::Build#null_byte_errors, on the attributes the job has

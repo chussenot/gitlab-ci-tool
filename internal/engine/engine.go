@@ -16,6 +16,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/extends"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/inject"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
@@ -54,7 +55,7 @@ type Options struct {
 	// Context.Profile.
 	Profile gitlabversion.Profile
 	// Stop is the last stage to run: StageLoaded, StageIncluded,
-	// StageExtended, StageReferenced, StageMerged, StageComposed (the entry
+	// StageExtended, StageReferenced, StageMerged, StageInjected, StageComposed (the entry
 	// stage) or StageLogic. StageNone runs every stage (up to StageLogic in
 	// this slice; stage 7 needs no run, see doc.go).
 	Stop prov.Stage
@@ -65,6 +66,14 @@ type Options struct {
 	// includes: the lockfile (include.Options.External). Nil means a
 	// lockfile without entries; the engine never uses the network.
 	External lock.Source
+	// Injections are the recorded server-side injections of stage 5b
+	// (inject.Parse); none by default.
+	Injections []inject.Injection
+	// Observe, when set, is called when a stage starts, and the function it
+	// returns when the stage ends: the caller's clock, as the engine reads
+	// none. StageLoaded starts and ends inside StageIncluded, once per load;
+	// StageLogic runs a second time to build Result.Builds.
+	Observe func(prov.Stage) (end func())
 }
 
 // Snapshot is the configuration after one stage.
@@ -77,7 +86,8 @@ type Snapshot struct {
 type Result struct {
 	// Snapshots holds the root after each stage that ran and produced one,
 	// in stage order: loaded (the entry document), included, extended,
-	// referenced, merged, composed (keyword.Composed: stages, variables,
+	// referenced, merged, injected (only with Options.Injections or when Stop
+	// is that stage), composed (keyword.Composed: stages, variables,
 	// workflow, jobs), normalized ({stages, jobs}: the normalised jobs, kept
 	// when the normaliser reported no error).
 	Snapshots []Snapshot
@@ -139,7 +149,8 @@ func (r *Result) Failed() bool {
 }
 
 // Merged returns GitLab's merged configuration (Config#to_hash, the source of
-// merged_yaml): the merged snapshot when stages 1–5 ran and none failed, with
+// merged_yaml): the merged snapshot (the injected one when there are recorded
+// injections) when stages 1–5 ran and none failed, with
 // the in-place rewrites of stage 6 when it ran and reported no error; nil
 // when the run failed or stopped earlier.
 func (r *Result) Merged() *tree.Node {
@@ -148,6 +159,9 @@ func (r *Result) Merged() *tree.Node {
 	}
 	if r.gitlabMerged != nil {
 		return r.gitlabMerged
+	}
+	if root, ok := r.Snapshot(prov.StageInjected); ok {
+		return root
 	}
 	root, _ := r.Snapshot(prov.StageMerged)
 	return root
@@ -230,6 +244,7 @@ func (r *run) stopAfter(s prov.Stage) bool {
 // guard runs f as stage s, turning a panic into a TOOL002 diagnostic. It
 // reports whether f returned normally.
 func (r *run) guard(s prov.Stage, f func()) (ok bool) {
+	defer r.observe(s)()
 	defer func() {
 		if p := recover(); p != nil {
 			r.internal = true
@@ -240,6 +255,14 @@ func (r *run) guard(s prov.Stage, f func()) (ok bool) {
 	f()
 	r.res.Last = s
 	return true
+}
+
+// observe calls Options.Observe.
+func (r *run) observe(s prov.Stage) (end func()) {
+	if r.opts.Observe == nil {
+		return func() {}
+	}
+	return r.opts.Observe(s)
 }
 
 func (r *run) keep(s prov.Stage, root *tree.Node) {
@@ -265,7 +288,9 @@ func (r *run) stages() {
 			}
 			ctxFile = nil
 		}
+		end := r.observe(prov.StageLoaded)
 		n, ds := interp.Load(doc, args, r.prof)
+		end()
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
 		}
@@ -346,6 +371,25 @@ func (r *run) stages() {
 	r.keep(prov.StageMerged, root)
 	if r.stopAfter(prov.StageMerged) || r.Failed() {
 		return
+	}
+
+	// Stage 5b: recorded server-side injections. Without any, the snapshot is
+	// kept only when asked for.
+	if inj := r.opts.Injections; len(inj) > 0 || r.opts.Stop == prov.StageInjected {
+		if !r.guard(prov.StageInjected, func() {
+			docs := make([]prov.DocID, len(inj))
+			for i, in := range inj {
+				docs[i] = res.Registry.Register(source.Document{Kind: source.KindInjected,
+					Location: in.Label(), Display: in.Label(), Bytes: in.Bytes}).ID
+			}
+			root = inject.Apply(root, inj, docs)
+		}) {
+			return
+		}
+		r.keep(prov.StageInjected, root)
+		if r.stopAfter(prov.StageInjected) {
+			return
+		}
 	}
 
 	// Stage 6: the entries. Its derivations are StageComposed, so the

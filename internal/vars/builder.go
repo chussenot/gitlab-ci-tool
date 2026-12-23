@@ -21,6 +21,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Builder is Variables::Builder for the pipeline a context describes.
@@ -132,20 +133,28 @@ func (b Builder) Workflow(yaml []Variable) Collection {
 // the scoped ones.
 func (b Builder) Job(j Job, yaml []Variable) Collection {
 	env := evalctx.None[string]()
-	if j.Environment != nil {
-		simple, _ := b.build(&j, yaml, env).SortAndExpand()
-		name, refs := Expand(j.Environment.Name, simple)
+	switch name, known := b.Environment(j, yaml); {
+	case !known:
+		env = evalctx.Fact[string]{}
+	case !rstr.Blank(name): // `if environment.present?`
 		env = evalctx.Value(name)
-		for _, r := range refs {
-			if v, ok := simple.Get(r.Name); ok && v.Need != "" {
-				env = evalctx.Fact[string]{}
-			}
-		}
-		if name == "" && env != (evalctx.Fact[string]{}) { // `if environment.present?`
-			env = evalctx.None[string]()
-		}
 	}
 	return b.build(&j, yaml, env)
+}
+
+// Environment is Build::Context::Build#seed_environment: the expanded name of
+// j's environment, "" without one. known is false when it refers to a variable
+// that is not known, whose value name then lacks.
+func (b Builder) Environment(j Job, yaml []Variable) (name string, known bool) {
+	if j.Environment == nil {
+		return "", true
+	}
+	simple, _ := b.build(&j, yaml, evalctx.None[string]()).SortAndExpand()
+	name, refs := Expand(j.Environment.Name, simple)
+	return name, !slices.ContainsFunc(refs, func(r Ref) bool {
+		v, ok := simple.Get(r.Name)
+		return ok && v.Need != ""
+	})
 }
 
 // Ranks of the sources, lowest first, after predefined and yaml.
@@ -242,11 +251,28 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			}
 			c = append(c, out)
 		}
-		if origin == "pipeline" {
-			for _, name := range b.Context.NotGiven() {
-				c = append(c, Variable{Key: name, Source: "trigger API", Need: "variables"})
+		if origin == "project" {
+			var configured []string
+			for _, v := range yaml {
+				configured = append(configured, v.Key)
+			}
+			for _, name := range b.Context.Hidden(configured...) {
+				c = append(c, Variable{Key: name, Source: b.entry(evalctx.Variable{Origin: "value not given"}).Source, Need: NeedHidden})
 			}
 		}
+		// Any name: GitLab reserves none. Only what comes after it is certain.
+		if _, state := env.Get(); origin == "project" && b.Context.ScopedNotKnown && state != evalctx.Absent {
+			c = append(c, Variable{any: true, Source: b.entry(evalctx.Variable{Origin: "environment scope not known"}).Source, Need: NeedScoped})
+		}
+	}
+	// Last, so that they win: those the trigger API adds are pipeline variables,
+	// and a pipeline it creates has no schedule ones.
+	for _, name := range b.Context.NotGiven() {
+		source := "trigger API"
+		if name != "TRIGGER_PAYLOAD" && name != "TRIGGER_REQUEST_BODY" {
+			source = b.entry(evalctx.Variable{Origin: "value not given"}).Source
+		}
+		c = append(c, Variable{Key: name, Source: source, Need: "variables"})
 	}
 	return append(c, release...)
 }
@@ -324,10 +350,15 @@ func (b Builder) jobValue(name string, job *Job, env evalctx.Fact[string]) (eval
 	case strings.HasPrefix(name, "GITLAB_USER_"):
 		return unknown, "variables"
 	case strings.HasPrefix(name, "CI_RELEASE_"): // `return unless @pipeline.tag?`
+		if !p.RefKnown() {
+			return unknown, evalctx.NotKnownRef
+		}
 		if p.Tag == "" {
 			return no, ""
 		}
 		return unknown, "variables"
+	case p.Source == "" && (name == "CI_PIPELINE_TRIGGERED" || name == "CI_TRIGGER_SHORT_TOKEN" && job != nil):
+		return unknown, evalctx.NotKnownSource
 	case name == "CI_PIPELINE_TRIGGERED":
 		return when(p.Source == "trigger", "true")
 	case name == "CI_TRIGGER_SHORT_TOKEN":

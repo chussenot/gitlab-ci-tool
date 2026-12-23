@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -54,6 +55,8 @@ type processor struct {
 	// loadUnknown is a variable of unknown value expand_vars read in the
 	// file being loaded, "" for none.
 	loadUnknown string
+	// inputsAt is the header that declares inputs the context does not give.
+	inputsAt *prov.Span
 	// unset lists, once each in first-read order, the variables read but
 	// not set.
 	unset []string
@@ -235,7 +238,8 @@ func spanPtr(s prov.Span) *prov.Span {
 // {} ← each file in order ← values and deletes include. It returns values
 // unchanged when the list resolves to no file, include: included.
 func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
-	items := includeItems(values, prov.KeyPath("include"))
+	inc, _ := values.Get("include")
+	items := includeItems(inc, prov.KeyPath("include"))
 	if len(items) == 0 {
 		return values
 	}
@@ -487,6 +491,10 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	if !ok {
 		return 0, false
 	}
+	size := len(fetched.Bytes)
+	if fetched.Raw != nil {
+		size = len(fetched.Raw)
+	}
 	al, argsLoader := p.opts.Loader.(ArgsLoader)
 	if f.loc.get("inputs") != nil && !argsLoader {
 		f.status = EdgeUnsupported
@@ -529,6 +537,9 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if f.kind == source.KindComponent {
 			args.ComponentAddress = f.shown
 		}
+		if f.root && p.opts.Facts.InputsNotKnown {
+			args.InputsNotKnown = func(at *prov.Span) { p.inputsAt = at }
+		}
 		outer := p.loadUnknown
 		p.loadUnknown = ""
 		node, ds = al.LoadArgs(doc, args)
@@ -537,6 +548,11 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		}
 		unknown := p.loadUnknown
 		p.loadUnknown = outer
+		if p.inputsAt != nil {
+			f.status = EdgeUnsupported
+			p.missingFact(prov.KeyPath("spec", "inputs"), p.inputsAt, lvl, evalctx.NotKnownInputs, "", "the header of "+f.shown+" declares: it was not loaded")
+			return 0, false
+		}
 		if unknown != "" {
 			// expand_vars read it: the content and its errors rest on a
 			// guess, so none is reported.
@@ -603,7 +619,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		}
 		f.result = node
 		f.status = EdgeLoaded
-		return len(fetched.Bytes), true
+		return size, true
 	}
 	res := p.expand(node, child)
 	if p.aborted {
@@ -611,7 +627,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 	}
 	f.result = res
 	f.status = EdgeLoaded
-	return len(fetched.Bytes), true
+	return size, true
 }
 
 // args is what a file is loaded with: the include's inputs, its

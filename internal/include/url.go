@@ -77,6 +77,7 @@ func validURL(url tree.RubyString) bool {
 	if host == "" && path == "" && scheme != "git" {
 		return false
 	}
+	// Addressable::URI#validate matches the host with a [[:space:]] regexp, not blank?.
 	if strings.ContainsAny(host, `<>{}/\?#@"`) || strings.ContainsFunc(host, unicode.IsSpace) {
 		return false
 	}

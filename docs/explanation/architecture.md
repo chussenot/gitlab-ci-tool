@@ -98,6 +98,8 @@ Notes:
   execution policies, required instance templates) depend on instance and group
   configuration. They can be supplied as a recorded injection file and appear in provenance
   as `policy-inject`. Without that file the tool states that injections were not applied.
+  With it, the tool merges the content by its own rule, which is not verified against GitLab
+  ([CLI reference](../reference/cli.md#recorded-injections)).
 - **Recovery** only changes the extended view. Once a stage has recorded a fatal GitLab-view
   error, every later diagnostic is marked `reported_by_gitlab: false`.
 - **Lint and pipeline modes.** Pipeline creation wraps the root file in a synthetic
@@ -409,8 +411,8 @@ type Diagnostic struct {
 }
 ```
 
-A crash of GitLab (a Ruby error nothing rescues: `INC022`, `INC027`, `KEY018`,
-`YAML011`) is the
+A crash of GitLab (a Ruby error nothing rescues: `INC022`, `INC027`, `INC029`, `INC030`, `INC031`,
+`INP017`, `KEY018`, `KEY019`, `LOG017`, `YAML011`) is the
 exception in every stage: pipeline creation then has its catch-all error alone, so `List`
 takes back what it had recorded in the GitLab view. The CI Lint has no result there, so in
 lint mode `List` records the crash as `TOOL001`; it does so too for a message the CI Lint cannot
@@ -466,10 +468,12 @@ accept `--format text|json`. JSON output is versioned (`"schema": "gitlab-ci-too
 | `lock` | Resolve external includes (with `--allow-network`) and write `.gitlab-ci-tool.lock`. |
 | `simulate --context FILE` | Evaluate `workflow:rules`, job rules, `only`/`except` and `needs` against an explicit context: which jobs GitLab would create and why. |
 | `explain --why-not JOB --context FILE` | The whole decision that leaves one job out of that pipeline, or keeps it in. |
+| `record-context` | In a CI job: write the context file of its pipeline from the job's environment. The only command that reads the environment, but for the token of `lock`. |
 | `version` | Tool version and the pinned GitLab version, edition and feature-flag profile. |
 
 Global flags: `--mode pipeline|lint`, `--context FILE`, `--feature-flag NAME=BOOL`,
-`--setting NAME=VALUE`, `--allow-network`, `--locked`, `--offline`, `--format`.
+`--setting NAME=VALUE`, `--allow-network`, `--locked`, `--offline`, `--format`,
+`--debug-stages`.
 
 Exit codes for `check`:
 
@@ -513,10 +517,12 @@ Nothing is sent anywhere.
 
 ## 9. Public API
 
-None at first: all packages are under `internal/`. The likely consumers of a Go API are a
+None for 1.0: all packages are under `internal/`
+([ADR-0016](decisions/0016-no-public-go-api-for-1-0.md), which also says when to reopen the
+question). Other programs run the command and read its
+[JSON outputs](../reference/output-formats.md). The likely consumers of a Go API are a
 language server (positions and provenance make go-to-definition and hover exact), policy
-tools, and template catalogue tooling. The API is designed in Phase 5, once `tree`, `prov`
-and `diag` have been exercised by every stage.
+tools, and template catalogue tooling.
 
 ## 10. Upstream traceability
 

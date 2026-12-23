@@ -1,0 +1,137 @@
+A pipeline workflow:rules leave out has no jobs to seed: GitLab does not crash on their environment names.
+area: variables
+features: [simulate, workflow.rules]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+variables: {E: "a\0b"}
+workflow: {rules: [{when: never}]}
+a: {script: x, environment: $E}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T18:43:06Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "E": "a\u0000b"
+    },
+    "workflow": {
+      "rules": [
+        {
+          "when": "never"
+        }
+      ]
+    },
+    "a": {
+      "script": "x",
+      "environment": "$E"
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  E: \"a\\0b\"\nworkflow:\n  rules:\n  - when: never\na:\n  script: x\n  environment: \"$E\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "filtered_by_workflow_rules",
+    "errors": [
+      "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+    ],
+    "jobs": []
+  }
+}

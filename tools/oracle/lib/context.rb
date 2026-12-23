@@ -23,7 +23,7 @@ class OracleContext
   STRINGS = ->(v) { v.is_a?(Array) && v.all?(String) }
   FIELDS = {
     FILE => { 'schema' => String, 'server_fqdn' => String, 'project' => Hash, 'pipeline' => Hash, 'changed_paths' => STRINGS,
-              'diffs' => ->(v) { v.is_a?(Hash) && v.values.compact.all?(STRINGS) }, 'existing_files' => STRINGS, 'inputs' => Hash,
+              'diffs' => ->(v) { v.is_a?(Hash) && v.values.compact.all?(STRINGS) }, 'existing_files' => STRINGS, 'inputs' => Hash, 'not_known' => STRINGS,
               'variables' => ->(v) { v.is_a?(Array) && v.all?(Hash) } },
     'project' => { 'full_path' => String, 'sha' => String, 'default_branch' => String, 'kubernetes_active' => BOOLEAN },
     'pipeline' => { 'source' => String, 'ref_protected' => BOOLEAN, 'branch' => String, 'tag' => String, 'merge_request' => Hash },
@@ -75,6 +75,7 @@ class OracleContext
     unless doc['existing_files'].nil? || doc['existing_files'].sort == files.sort
       refuse('existing_files', "the repository's files are those of the case: #{files.sort.join(', ')}")
     end
+    refuse('not_known[0]', "#{doc['not_known'].first}: a recording needs every fact") if doc['not_known']&.any?
     @inputs = doc['inputs'] || {}
     read_pipeline(fields('pipeline', doc['pipeline'] || refuse('pipeline', 'mode dry_run needs one')))
     read_diffs(doc)
@@ -207,6 +208,7 @@ class OracleContext
   end
 
   def read_variable(at, entry)
+    refuse(at, "#{entry['key']}: its value is not given, and a recording needs it") if entry.keys == ['key']
     refuse(at, 'want a string key and value') unless entry['key'] && entry.key?('value')
     key, value, origin = entry.values_at('key', 'value', 'origin')
     no = ->(why) { refuse(at, "#{key}: #{why}") }

@@ -108,11 +108,12 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/ and the commit-msg hook, at warning severity, then the self-tests of scripts/trim.sh and of the hook"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/ and the commit-msg hook, at warning severity, then the self-tests of scripts/trim.sh, scripts/release-notes.sh and of the hook"
 run = [
   "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup .beads/hooks/commit-msg",
   "scripts/trim_test.sh",
   "scripts/commit-msg_test.sh",
+  "scripts/release-notes_test.sh",
 ]
 
 [tasks."oracle-tier2-test"]
@@ -122,7 +123,12 @@ run = [
   "ruby tools/oracle/test/txtar_test.rb",
   "ruby tools/oracle/test/minispec_test.rb",
   "ruby tools/oracle/test/context_test.rb",
+  "ruby tools/oracle/test/drift_test.rb",
 ]
+
+[tasks.drift]
+description = "What a newer GitLab would change (testing.md §6): mise run drift -- <step|all> --ref vX.Y.Z-ee (docs/how-to/move-the-gitlab-pin.md). `all`, `prepare` and `record` need a Ruby of gitlab-pin.yaml, which `mise run` does not choose: run tools/oracle/drift under it"
+run = "ruby tools/oracle/drift"
 
 [tasks."oracle-check"]
 description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and, in each, check the versions of the libraries it loads (tools/oracle/test/bundle_test.rb) and the Ruby errors it takes for a crash of GitLab (runner_test.rb), and run `record --check` on testdata/compat (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
@@ -136,9 +142,22 @@ for v in $(sed -n 's/^ruby: *"\\(.*\\)"$/\\1/p' gitlab-pin.yaml); do
 done
 """
 
+[tasks.difffuzz]
+description = "Fuzz the tool against the tier-1 oracle, not in `check`: mise run difffuzz -- -seed 1 -count 5000 (needs the oracle; .github/workflows/difffuzz.yml runs it nightly)"
+run = "go run ./tools/difffuzz"
+
 [tasks.bench]
 description = "Run the baseline benchmarks (internal/bench), five times each, for benchstat; the numbers are in docs/explanation/testing.md §7"
 run = "go test -run '^$' -bench . -benchmem -count 5 ./internal/bench"
+
+[tasks."bench-budgets"]
+description = "Fail when a workload of internal/bench passes its time or allocation budget (docs/explanation/testing.md §7); not in `check`, where the load of the machine would decide (nightly in .github/workflows/bench.yml)"
+env = { BENCH_BUDGETS = "1" }
+run = "go test -count=1 -v -run '^TestBudgets$' ./internal/bench"
+
+[tasks.corpus]
+description = "Fetch the real-world configurations testdata/corpus/sources.json pins (network, third-party hosts) and run check twice on each: fails on a crash, two different answers or a verdict other than the recorded one (-- -update rewrites them); not in `check`"
+run = ["mise run build", "go run ./tools/corpus"]
 
 [tasks."bench-overhead"]
 description = "Measure what provenance costs: engine.Run end to end with and without derivations (-tags provstub, which is not correct and only for this)"
@@ -177,8 +196,15 @@ description = "Print what would free disk (old Go build cache entries, finished 
 run = "scripts/trim.sh"
 
 [tasks."commits-check"]
-description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
-run = "cog check --ignore-merge-commits \"$(git merge-base origin/main HEAD)..HEAD\""
+description = "Check that every commit since main is a conventional commit, as CI does on a pull request; skipped, saying so, without origin/main"
+run = """
+if ! git rev-parse --verify --quiet origin/main >/dev/null; then
+  echo "commits-check: skipped, this clone has no origin/main to compare with (git fetch origin main)"
+  exit 0
+fi
+base="$(git merge-base origin/main HEAD)" || { echo "commits-check: no common ancestor with origin/main (shallow clone?)"; exit 1; }
+cog check --ignore-merge-commits "$base..HEAD"
+"""
 
 [tasks."compat-matrix"]
 description = "Replay the compatibility cases and regenerate the matrix in docs/reference/gitlab-compatibility.md"
@@ -207,6 +233,7 @@ run = "go run ./tools/diaggen -check"
 [tasks.check]
 description = "Run the full CI gate locally, serially, as CI does"
 run = [
+  "mise run commits-check",
   "mise run fmt-check",
   "mise run lint",
   "mise run lint-scripts",

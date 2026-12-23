@@ -74,11 +74,14 @@ nav:
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
       - See what a stage did: how-to/see-what-a-stage-did.md
       - Validate a configuration in CI: how-to/validate-in-ci.md
+      - Show diagnostics in merge requests: how-to/report-code-quality.md
       - Lock external includes: how-to/lock-external-includes.md
+      - Record a context file from a pipeline: how-to/record-a-context-file.md
       - Set up a development environment: how-to/development.md
       - Plan and track work: how-to/track-work.md
       - Write documentation: how-to/write-documentation.md
       - Cut a release: how-to/release.md
+      - Move the GitLab pin: how-to/move-the-gitlab-pin.md
       - Record compatibility fixtures: how-to/record-compatibility-fixtures.md
       - Run the Ruby oracle spike: how-to/run-the-oracle-spike.md
       - Run the YAML divergence experiment: how-to/run-the-yaml-divergence-experiment.md
@@ -115,6 +118,7 @@ nav:
           - explanation/decisions/0013-component-version-resolution.md
           - explanation/decisions/0014-lockfile-format.md
           - explanation/decisions/0015-decision-records-can-be-undecided.md
+          - explanation/decisions/0016-no-public-go-api-for-1-0.md
       - Phase 0 study:
           - explanation/research/index.md
           - Source map: explanation/research/source-map.md

@@ -8,3 +8,4 @@ created
   test
     a: when on_success, by rules[0] at not-reached.yml:4:7: if: $CI_COMMIT_BRANCH is true (CI_COMMIT_BRANCH="main" from --context main.json: pipeline.branch)
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

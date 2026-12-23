@@ -51,6 +51,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is valid: every stage ran and nothing out of scope was met.
 --- stderr ---

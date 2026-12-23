@@ -135,6 +135,12 @@ const (
 	INCRemoteURI Code = "INC027"
 	// INCTimeout: GitLab passes its time limit on fetching the configuration.
 	INCTimeout Code = "INC028"
+	// INCNullByte: GitLab crashes on an include location that holds a null byte.
+	INCNullByte Code = "INC029"
+	// INCNullRule: GitLab crashes on a null rule of `include:rules`.
+	INCNullRule Code = "INC030"
+	// INCRemoteCharset: GitLab crashes on the bytes of a remote file.
+	INCRemoteCharset Code = "INC031"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -214,6 +220,8 @@ const (
 	// INPDuplicateInputs: an input is declared more than once across the
 	// `spec:include` files and `spec:inputs`.
 	INPDuplicateInputs Code = "INP016"
+	// INPOptionsCrash: GitLab crashes on the `options` of a `spec:inputs` input.
+	INPOptionsCrash Code = "INP017"
 
 	// KEYUnknownKeys: an entry has keys it does not allow (allowed_keys).
 	KEYUnknownKeys Code = "KEY001"
@@ -251,6 +259,8 @@ const (
 	KEYInheritConflict Code = "KEY017"
 	// KEYReleaseCrash: GitLab crashes on the value of a `release`.
 	KEYReleaseCrash Code = "KEY018"
+	// KEYInputOptionsCrash: GitLab crashes on the `options` of a job input.
+	KEYInputOptionsCrash Code = "KEY019"
 
 	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
 	NRMMatrixVariable Code = "NRM001"
@@ -288,6 +298,8 @@ const (
 	// LOGIdentityUnavailable: a job sets `identity: google_cloud`, which a
 	// self-managed instance does not support.
 	LOGIdentityUnavailable Code = "LOG016"
+	// LOGTriggerJobCrash: GitLab crashes on the `job` of a `trigger:include` item.
+	LOGTriggerJobCrash Code = "LOG017"
 
 	// RULParse: a rule of a job raises Clause::ParseError.
 	RULParse Code = "RUL001"
@@ -310,11 +322,15 @@ const (
 	RULWorkflowParse Code = "RUL008"
 	// RULVariablesRefused: GitLab refuses the pipeline variables of the context.
 	RULVariablesRefused Code = "RUL009"
+	// RULEnvironmentNullByte: GitLab crashes on the name of a job's environment.
+	RULEnvironmentNullByte Code = "RUL010"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
 	// TOOLInternal: a bug in the tool.
 	TOOLInternal Code = "TOOL002"
+	// TOOLInjections: what happened to server-side injections.
+	TOOLInjections Code = "TOOL003"
 )
 
 // registry is the code table. Order is irrelevant (Codes sorts); keep it by
@@ -386,8 +402,8 @@ var registry = []Info{
 	{
 		Code: YAMLInvalidUTF8, Name: "YAMLInvalidUTF8", Severity: SeverityError, Stage: prov.StageLoaded,
 		Title:       "Content is not valid UTF-8",
-		Description: "The content contains bytes that are not valid UTF-8. GitLab's loader does not rescue the resulting error, so what a user sees is not established: the tool reports the condition without a GitLab message, and the analysis is incomplete.",
-		Upstream:    "lib/gitlab/config/loader/multi_doc_yaml.rb",
+		Description: "A file is not valid UTF-8, which the tool does not check; the message names the file and the byte offset of the first invalid sequence. The analysis is incomplete and there is no GitLab message. GitLab converts a file of a repository to UTF-8 before it parses it, from an encoding it guesses with the ICU library, which the tool does not reproduce. A remote file is read with the `charset` of its response instead, and never gives this code. Save the file as UTF-8.",
+		Upstream:    "lib/gitlab/encoding_helper.rb:20-41",
 		Incomplete:  true,
 	},
 	{
@@ -431,7 +447,7 @@ var registry = []Info{
 	{
 		Code: SRCEmpty, Name: "SRCEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "File is empty",
-		Description: "The file is empty or contains only whitespace.",
+		Description: "The file is empty or contains only ASCII white space and null bytes.",
 		GitLab:      "Local file `<location>` is empty!",
 		Upstream:    "lib/gitlab/ci/config/external/file/local.rb:50",
 	},
@@ -573,7 +589,7 @@ var registry = []Info{
 	{
 		Code: INCProjectFileEmpty, Name: "INCProjectFileEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Included project file is empty",
-		Description: "The file of a `project:` include is empty or holds only whitespace.",
+		Description: "The file of a `project:` include is empty or holds only ASCII white space and null bytes.",
 		GitLab:      "Project `<project>` file `<file>` is empty!",
 		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:65",
 	},
@@ -673,9 +689,30 @@ var registry = []Info{
 	{
 		Code: INCTimeout, Name: "INCTimeout", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Fetching the configuration takes too long",
-		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
+		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. With the feature flag `ci_config_fetch_timeout_override` the limit is 90 seconds, and the thirtieth passes it. An instance can set another limit, of 0 to 60 seconds, with the environment variable `GITLAB_CI_CONFIG_FETCH_TIMEOUT_SECONDS`: the tool cannot know it, and answers for the default. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
 		GitLab:      "Request timed out when fetching configuration files.",
 		Upstream:    "lib/gitlab/ci/config/external/context.rb:129",
+	}, {
+		Code: INCNullByte, Name: "INCNullByte", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on a null byte in an include location",
+		Description: "This is a crash of GitLab, not a validation. The location of an include (any type but `component`) holds a null byte, `\\0` in a double-quoted YAML string, and the check of its extension raises an `ArgumentError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.local`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/external/file/base.rb:40",
+		Crash:       "include.local",
+	}, {
+		Code: INCNullRule, Name: "INCNullRule", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on a null rule of `include:rules`",
+		Description: "This is a crash of GitLab, not a validation. An item of an include's `rules` is null (`rules: [null]`, or a `-` with nothing after it), which the validation of the rules accepts, and reading it raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, even when a rule before it matches. An error in the rules of the same or an earlier include is reported instead. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.rules`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/build/rules/rule.rb:17",
+		Crash:       "include.rules",
+	}, {
+		Code: INCRemoteCharset, Name: "INCRemoteCharset", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on the bytes of a remote file",
+		Description: "This is a crash of GitLab, not a validation. The server sent a `remote:` file with a `charset` its bytes are not valid in (`utf-8` for a file that is not UTF-8, `us-ascii` for one that is not all ASCII), and splitting it into documents raises an `ArgumentError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`). Save the file as UTF-8, or correct the server's `Content-Type`.",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/config/loader/multi_doc_yaml.rb:44",
+		Crash:       "include.remote",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
@@ -903,6 +940,13 @@ var registry = []Info{
 		Title:    "Input declared more than once",
 		GitLab:   "Duplicate input keys found: <names>. Input keys must be unique across all included files and inline specifications.",
 		Upstream: "lib/gitlab/ci/config/external/header/processor.rb:35",
+	}, {
+		Code: INPOptionsCrash, Name: "INPOptionsCrash", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "GitLab crashes on the `options` of an input",
+		Description: "This is a crash of GitLab, not a validation. The `options` of an input of the header is a number with a decimal point, `true`, `false` or a `!reference`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the file is reported as not checked (`TOOL001`, `inputs.types`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/entry/base_input.rb:31",
+		Crash:       "inputs.types",
 	},
 
 	// KEY: stage 6, the entries. GitLab collects every error, in its own order.
@@ -958,7 +1002,7 @@ var registry = []Info{
 	{
 		Code: KEYBlank, Name: "KEYBlank", Severity: SeverityError, Stage: prov.StageComposed,
 		Title:       "Blank value",
-		Description: "A value that must be present is nil, false, empty or whitespace (ActiveModel presence).",
+		Description: "A value that must be present is nil, false, empty or a string of only ASCII white space and null bytes (ActiveModel presence).",
 		GitLab:      "<location> <attribute> can't be blank",
 		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
 	},
@@ -1032,6 +1076,13 @@ var registry = []Info{
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "keyword.release",
+	}, {
+		Code: KEYInputOptionsCrash, Name: "KEYInputOptionsCrash", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "GitLab crashes on the `options` of a job input",
+		Description: "This is a crash of GitLab, not a validation. The `options` of an input of a job is a number with a decimal point, `true`, `false`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.inputs`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/entry/base_input.rb:31",
+		Crash:       "keyword.inputs",
 	},
 
 	// NRM: stage 7, normalisation. GitLab joins its errors into one.
@@ -1054,7 +1105,7 @@ var registry = []Info{
 	{
 		Code: LOGStageReserved, Name: "LOGStageReserved", Severity: SeverityError, Stage: prov.StageLogic,
 		Title:       "Reserved policy stage",
-		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar).",
+		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar). When a recorded injection gives the stage, it is reported as not checked instead (`TOOL001`, `logic.stages`).",
 		GitLab:      "<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies",
 	},
 	{
@@ -1154,6 +1205,14 @@ var registry = []Info{
 		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
 		GitLab:      "<job> job: The google_cloud_support feature is not available",
 	},
+	{
+		Code: LOGTriggerJobCrash, Name: "LOGTriggerJobCrash", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "GitLab crashes on the `job` of a `trigger:include` item",
+		Description: "This is a crash of GitLab, not a validation. The `job` of a `trigger:include` item is not a string or a symbol (a number, `true`, a non-empty list or hash; an empty one too when the item has no `artifact`), and the logical check of the dependency raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error. An error GitLab raises earlier in the logical checks is reported instead. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.trigger`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:147",
+		Crash:       "keyword.trigger",
+	},
 
 	// RUL: pipeline creation. GitLab joins the errors of every job, in stage
 	// order, with a newline into the pipeline's one error: the GitLab view holds
@@ -1219,6 +1278,13 @@ var registry = []Info{
 		GitLab:      "Duplicate variable name: <key>",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/build/associations.rb",
 	},
+	{
+		Code: RULEnvironmentNullByte, Name: "RULEnvironmentNullByte", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "GitLab crashes on a null byte in an environment name",
+		Description: "This is a crash of GitLab, not a validation. The name of a job's environment holds a null byte once its variables are expanded, and GitLab binds it into the query for the scoped variables of the group and of the project, whether they have any or not: Ruby raises an `ArgumentError` (`string contains null byte`) that nothing rescues, and no pipeline is created, not even a failed one, so GitLab gives no message. It replaces the errors of every job. A job the rules leave out counts only when they read variables: any `if` or `only:variables`, or a reference in `changes` or `exists`.",
+		Upstream:    "app/models/concerns/has_environment_scope.rb:47",
+		Crash:       "simulate",
+	},
 
 	// TOOL: the tool itself.
 	{
@@ -1231,5 +1297,10 @@ var registry = []Info{
 		Code: TOOLInternal, Name: "TOOLInternal", Severity: SeverityError,
 		Title:       "Internal error",
 		Description: "A bug in the tool. `check` exits 3.",
+	},
+	{
+		Code: TOOLInjections, Name: "TOOLInjections", Severity: SeverityInfo,
+		Title:       "Server-side injections",
+		Description: "A GitLab server can add content the repository does not hold: a required pipeline template, pipeline execution policies. The tool is offline: without `--injections` it says they were not applied; with it, that the recorded file was applied as it says. The merge is the tool's own rule and is not checked against GitLab. It changes no exit code.",
 	},
 }

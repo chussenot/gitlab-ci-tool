@@ -376,16 +376,17 @@ func TestCompare(t *testing.T) {
 func TestCompareYAMLError(t *testing.T) {
 	exp := &Expected{Errors: []string{"libyaml wording"}, YAMLError: &YAMLError{Line: 2, Column: 4}}
 	both := FieldErrors | FieldYAMLError
-	ok := Observed{Implemented: both, Errors: []string{"other wording"}, YAMLError: &YAMLError{Line: 2, Column: 4, Problem: "x"}}
+	ok := Observed{Implemented: both, Errors: []string{"libyaml wording"}, YAMLError: &YAMLError{Line: 2, Column: 4, Problem: "x"}}
 	if o := Compare(exp, ok); len(o.Mismatches) != 0 || o.Compared != both {
-		t.Fatalf("wording must not matter, and both fields count as compared: %+v", o)
+		t.Fatalf("both fields count as compared: %+v", o)
 	}
 	// M2: exactly one error, of the syntax-error category, at the recorded
-	// line and column.
+	// line and column, with the recorded text.
 	muts := map[string]func(*Observed){
-		"want line 2 column 4, got line 5 column 4": func(o *Observed) { o.YAMLError = &YAMLError{Line: 5, Column: 4} },
-		"want line 2 column 4, got line 2 column 1": func(o *Observed) { o.YAMLError = &YAMLError{Line: 2, Column: 1} },
-		"got another kind of error: \"Local file":   func(o *Observed) { o.YAMLError, o.Errors = nil, []string{"Local file `x` does not exist!"} },
+		`want "libyaml wording", got "other wording"`: func(o *Observed) { o.Errors = []string{"other wording"} },
+		"want line 2 column 4, got line 5 column 4":   func(o *Observed) { o.YAMLError = &YAMLError{Line: 5, Column: 4} },
+		"want line 2 column 4, got line 2 column 1":   func(o *Observed) { o.YAMLError = &YAMLError{Line: 2, Column: 1} },
+		"got another kind of error: \"Local file":     func(o *Observed) { o.YAMLError, o.Errors = nil, []string{"Local file `x` does not exist!"} },
 		"got no error": func(o *Observed) { o.YAMLError, o.Errors = nil, nil },
 		"want exactly one error": func(o *Observed) {
 			o.Errors = []string{"syntax", "jobs config should contain at least one visible job"}

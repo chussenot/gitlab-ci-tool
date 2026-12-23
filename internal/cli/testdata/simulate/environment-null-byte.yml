@@ -1,0 +1,4 @@
+variables: {E: "a\0b"}
+gone: {script: x, rules: [{when: never}]}
+needs: {script: x, needs: [gone]}
+deploy: {stage: deploy, script: x, environment: $E}

@@ -27,6 +27,7 @@ GitLab view
 Extended view
 -------------
   .gitlab-ci.yml:2:5: error SRC007: component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
   - component gitlab.com/group/hidden/build@1.0.0: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → gitlab.com/group/hidden/build@1.0.0)

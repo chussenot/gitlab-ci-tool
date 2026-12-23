@@ -24,7 +24,7 @@ Without `workflow:rules` the pipeline SHALL go on. Otherwise the first matching 
 - **THEN** the pipeline is filtered by the first (fixture `workflow-rules/never-first`)
 
 ### Requirement: The workflow context has no job
-Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, whatever sets it, nor any job's variables. `CI_PIPELINE_IID` SHALL be an empty string, even when an entry gives it: GitLab numbers the pipeline later.
+Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, whatever sets it, nor any job's variables. GitLab's own `CI_PIPELINE_IID` SHALL be an empty string there, because GitLab numbers the pipeline later; an entry of another origin with that name SHALL keep its value.
 
 #### Scenario: Root variable
 - **WHEN** the root has `variables: {RUN: "yes"}` and the workflow rule is `if: $RUN == "yes"`
@@ -70,3 +70,10 @@ An undecided workflow decision SHALL make the pipeline `undecided` and no job SH
 #### Scenario: Invalid compare_to
 - **WHEN** a workflow rule has `changes: {paths: [a], compare_to: nope}` and `nope` does not resolve
 - **THEN** the outcome is `filtered_by_workflow_rules`, and the extended view says that `compare_to` is not a valid ref (fixture `workflow-rules/compare-to-invalid`)
+
+### Requirement: A null workflow rule is not checked
+A null item in `workflow:rules` SHALL leave the decision undecided, with a `TOOL001` diagnostic (`workflow.rules`), even when a rule before it matches: GitLab raises an error there that nothing rescues, and creates no pipeline and no message.
+
+#### Scenario: Null rule after a match
+- **WHEN** `workflow:rules` is `[{when: always}, null]`
+- **THEN** `simulate` does not say whether a pipeline is created

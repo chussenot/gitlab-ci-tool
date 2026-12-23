@@ -6,7 +6,7 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 to 4 are built and closed; slice 5 is built, its exit review open**.
+> Status: **slices 0 to 5 are built and closed; slice 6 is being built**.
 > See [section 3.7](#37-status) and [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
@@ -144,7 +144,7 @@ must not report "valid" for something it has not validated. Slice 2 lifts it (se
 | The oracle's stub repository for local includes is harder than expected (Gitaly calls, batching) | medium | blocks recording | Stub at `Gitlab::Ci::Config::External::File::Local#fetch_local_content` level first; fall back to tier-2 Docker for include cases |
 | Ruby 3.4 changes Psych or `inspect` behaviour observed on 3.3 | medium | re-record | Slice 0 moves the oracle to 3.4.13 before any recording |
 | The immutable tree is too slow for large configurations | low | redesign | Benchmarks in slice 1; builder pattern; sharing by pointer |
-| The vendored libyaml port differs from libyaml 0.2.5 on some error paths | medium | message mismatch | Compare by category and position until the differential fuzz run is clean |
+| The vendored libyaml port differs from libyaml 0.2.5 on some error paths | medium | message mismatch | The differential fuzz run is clean (slice 6): compared by exact text |
 
 ### 3.7 Status
 
@@ -233,9 +233,10 @@ as with real waits. A GitLab 19.7.0-ee answered the first include's error for ni
 includes after 27.2 seconds and the timeout for ten after 30.2, in an `include:` list and in
 a `spec:include`. A nested list that fails stops GitLab, which then waits on no later
 include (`remote-url-ssh-nested-first`). The tool counts these waits only,
-for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
-makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
-any configuration.
+for the default limit, or for the 90 seconds of the ops flag `ci_config_fetch_timeout_override`
+(`--feature-flag`, off by default; `include-forms/remote-url-ssh-override-*`, bead `gct-q3fx`). An
+instance may set another limit, of 0 to 60 seconds, with an environment variable that is no setting of
+the profile, and a slow server can time GitLab out on any configuration.
 
 The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
 GitLab crashes on as a certain error, as it already did for a template name that fails
@@ -261,6 +262,13 @@ Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
   `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`).
   Bead `gct-05u` made the messages keep their encoding, so an array that holds such an item and
   causes no crash is checked too (`inputs/binary-array-valid`).
+  GitLab parses an input value that is not a string input's as JSON, with Oj. Bead `gct-x2mq` decided
+  a `!!binary` string of non-ASCII JSON, an array that holds a `!!binary` item beside `.nan` or a
+  symbol, a form feed or a null byte around the JSON, and the same values in a job's `inputs:`. These
+  stay not checked: a number Oj reads leniently, a comment or `NaN`, as in
+  `inputs/binary-value-json-lenient-numbers`, a form feed inside the JSON, and JSON that is not valid
+  UTF-8 (GitLab parses it to text with the invalid byte, and raises an `ArgumentError` when it builds
+  the configuration, which the recorder does not record).
 - A `release` on which GitLab crashes is `KEY018` (`keywords/release-*-raises*`, bead `gct-u6h`). A
   GitLab 19.7.0-ee instance does crash on these 18 configurations (2026-12-23, HTTP 500, and the
   catch-all error with `dry_run`). The tier-1 recorder accepts the `TypeError` and the
@@ -279,7 +287,7 @@ keyword validation (delivered there), `where-used` was added to the commands, an
 | **3. Remaining keywords, normalize, logic** | Remaining entries (release, pages, id_tokens, hooks, secrets, coverage, dependencies, trigger, parallel, publish, manual_confirmation, run); JSON-schema-validated keys (needs a dependency ADR); `parallel` and `parallel:matrix` with the normaliser's errors; the logical checks of these keywords (`dependencies`, `trigger:include` jobs, `pages:publish`, `identity`, needs expanded by `parallel`); `Result#builds` parity | O3 | `json_schemer` message parity; EE keywords need the EE oracle |
 | **4. Inputs, other include types, lockfile** | `interp` (header, inputs typing, functions, size limits); `include:inputs`, `spec:include`; `include:rules` (needs `expr` and `vars`); variables in locations; `template` (vendored bundle per version); `project`, `component`, `remote` through `source.Lock` and the `lock` command; `diff` | O1–O3 | Component version resolution (docs and code disagree); remote include caching |
 | **5. Simulation** | `expr` complete, `vars` precedence and expansion, `rules`, `only`/`except`, `workflow:rules`, `needs` pruning; `simulate --context` | O4 | Oracle: pipeline creation does not run outside Rails today |
-| **6. Production readiness** | Public Go API (if justified), release process, performance tuning, `--format codequality` (GitLab Code Quality report, so diagnostics show in merge requests) | – | – |
+| **6. Production readiness** | Public Go API (decided: none for 1.0, [ADR-0016](decisions/0016-no-public-go-api-for-1-0.md)), release process, performance tuning, `--format codequality` (GitLab Code Quality report, so diagnostics show in merge requests) | – | – |
 
 Slice 2 exit criteria (bead `gct-c1p`): every slice-2 fixture, the `logic.stages`,
 `logic.needs`, `logic.environment` and `logic.dag` cases among them, passes at O2 or is a
@@ -288,6 +296,14 @@ listed known difference; tier-1 versus tier-2 calibration shows no unexplained d
 core keywords that GitLab accepts, 1 when GitLab rejects it, and 2 when something out of
 scope was met. The four logical checks moved from slice 3 by an owner decision (bead
 `gct-auo.6`); slice 3 keeps the logical checks of its own keywords.
+
+Slice 6, server-side injections (stage 5b): `--injections FILE` applies content the user
+recorded, with `policy-inject` derivations, and the tool says when none were given
+([CLI reference](../reference/cli.md#recorded-injections)). **Not reproduced**: how GitLab EE
+combines a required template or a pipeline execution policy with a project's configuration
+(EE code, never recorded), scan execution policies' generated jobs, the reserved
+`.pipeline-policy-pre`/`-post` stages (an injected job there is reported as not checked), and
+policy variable precedence.
 
 ## 5. Rough effort
 
@@ -322,7 +338,7 @@ slice 1 reviews found the defects. Revise again at the slice 2 exit.
 | Repository licence | MIT, Apache-2.0 | Apache-2.0 (patent grant). Both are compatible with the vendored libyaml port (MIT) and with GitLab CE code outside `doc/` and `ee/` (MIT). The Go code translates GitLab's logic, so GitLab's MIT notice goes in `NOTICE` either way |
 | Target GitLab version | latest stable (19.7.x), or `master` | Latest stable, so goldens match what self-managed users run; re-pin each minor release |
 | Use of GitLab `doc/` (CC BY-SA 4.0) and `ee/` (EE licence) content in fixtures | include, exclude | Exclude from the repository; derive EE behaviour from black-box oracle output ([testing.md §3](testing.md#3-where-cases-come-from)) |
-| YAML syntax error wording | emulate libyaml text exactly, compare by category | Category and position now; exact text after a clean differential fuzz run |
+| YAML syntax error wording | emulate libyaml text exactly, compare by category | Exact text, since the clean differential fuzz run of slice 6; category and position before |
 | Tier-2 and tier-3 oracle access | Docker Hub (or a mirror) for GitLab EE images; a gitlab.com token and scratch project | Needed by slice 2 for calibration, not for slice 1 |
 
 ## 7. How the plan is tracked

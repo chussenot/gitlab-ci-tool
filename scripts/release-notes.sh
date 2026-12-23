@@ -8,6 +8,9 @@
 # line after the heading to the line before the separator. A tag with no section,
 # or an empty one, is an error: a release must not ship with blank notes because
 # `cog bump` was skipped or the changelog was edited by hand.
+#
+# GitHub refuses a release body over 125000 characters, and the first release
+# covers the whole history: a longer section is cut at a line, and says so.
 set -euo pipefail
 
 tag="${1:?usage: release-notes.sh <tag> [changelog]}"
@@ -23,4 +26,9 @@ if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
   echo "release-notes: no section for $tag in $changelog (run cog bump to write it)" >&2
   exit 1
 fi
-printf '%s\n' "$notes"
+printf '%s\n' "$notes" | LC_ALL=C awk -v max=120000 '
+  cut { next } # read to the end: leaving early kills the writer with SIGPIPE, which pipefail reports
+  { size += length($0) + 1 }
+  size > max { print "\n_Cut here, GitHub limits the length of release notes: CHANGELOG.md, in every archive, has the full list._"; cut = 1; next }
+  { print }
+'

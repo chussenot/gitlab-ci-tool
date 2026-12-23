@@ -7,8 +7,9 @@ audience: contributors
 # Testing strategy
 
 > Status: **partly implemented (slice 3)**. Implemented: the unit, stage golden, CLI golden,
-> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`)
-> and benchmark (`internal/bench`) layers. Planned: the corpus, differential fuzz and
+> compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`),
+> differential fuzz (`tools/difffuzz`)
+> corpus and benchmark (`internal/bench`) layers. Planned: the
 > scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
 > recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
 > [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
@@ -28,11 +29,11 @@ the provenance model that GitLab does not have.
 | Provenance invariants | Every final value has a complete, well-formed derivation | property tests over compat and generated cases | every PR |
 | Invariants over the whole corpus | Every case, replayed with its context, lockfile, variables, flags and (`dry_run`) simulation, breaks only the listed invariants | `TestCompatCases` and `knownViolations` in `internal/invariants` | every PR |
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
-| Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
+| Corpus | Real-world configurations: the tool does not crash, answers the same twice and as recorded | `testdata/corpus/sources.json`, `tools/corpus` | nightly |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
-| Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | `tools/difffuzz` (needs oracle container) | nightly |
+| Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | [`tools/difffuzz`](#25-differential-fuzzing) (needs the oracle) | nightly |
 | Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
-| Benchmarks | Provenance stays cheap on large configurations | `*_bench_test.go` | nightly, tracked |
+| Benchmarks | The tool stays within its budgets, and provenance cheap, on large configurations (§ 7) | `internal/bench` | nightly, tracked |
 
 Go CI on pull requests never needs Ruby, Docker, network access or credentials.
 
@@ -89,7 +90,7 @@ include: templates/base.yml
 |---|---|---|
 | `valid` | exact | |
 | `errors` | exact, ordered | GitLab stops at the first fatal error at most stages; only diagnostics with `reported_by_gitlab = true` are compared ([ADR-0006](decisions/0006-dual-diagnostics-model.md)). |
-| YAML syntax errors | `category` + line and column | libyaml's wording (`did not find expected ',' or ']' while parsing a flow sequence at line 2 column 11`) is compared by category and position until a differential fuzz run shows the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)). |
+| YAML syntax errors | exact | One error, a YAML syntax error, at the recorded line and column, with the recorded text. Until a differential fuzz run showed that the vendored scanner matches libyaml ([ADR-0004](decisions/0004-yaml-parsing-layer.md)) the text was not compared. |
 | `warnings` | exact, ordered | capped at 25 by GitLab |
 | `merged` | exact, **order-sensitive** | Parsed `merged_yaml`. Key order is observable in GitLab and is compared. |
 | `stages` | exact | |
@@ -126,6 +127,26 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
 
 A pull request cannot mark a feature implemented by editing prose.
 
+### 2.5 Differential fuzzing
+
+`tools/difffuzz` asks the tool and the tier-1 oracle the same question about inputs nobody
+wrote: a committed case with one file changed by one to three mutations of its YAML syntax or
+its bytes. It compares as the replay does, with two outcomes that are no divergence: what the
+tool says it does not check, counted by reason, and an input the oracle refuses (invalid UTF-8,
+mostly), grouped by reason and by the place that raised. A group that is a crash of GitLab's own
+code fails the run like a divergence, unless `known.txt` lists it. Every other difference is a divergence, minimised and written as a
+case; one that `tools/difffuzz/known.txt` does not list, with a reason, fails the run.
+
+It is a driver, not a `go test -fuzz` target: the oracle needs seconds to load GitLab's code and
+milliseconds per case, so inputs are recorded a thousand at a time. Input *n* of a seed number is
+always the same bytes. The nightly workflow uses its run number as the seed; it uploads what it
+finds and changes nothing: turning a finding into a case is done
+[by hand](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle).
+
+Its limits: it compares under the default Ruby only; it mutates syntax and does not know the
+keywords; and where GitLab's own code raises an exception the recorder does not accept, nothing is
+compared: the run only says whether the tool gave an answer there.
+
 ## 3. Where cases come from
 
 | Source | Volume | How | Licence |
@@ -134,11 +155,43 @@ A pull request cannot mark a feature implemented by editing prose.
 | **Spec-mined** | ~2.5k examples in `spec/lib/gitlab/ci/config/**`, `spec/lib/gitlab/config/**`, `yaml_processor_spec.rb` | Run GitLab's specs under the tier-1 bootstrap with a recorder prepended to `YamlProcessor#execute`, `Config#initialize`, `Extendable#to_hash`, `Tags::Resolver#to_hash`; each captured input becomes a case. Static extraction is impractical (nested `let`s). | MIT |
 | GitLab templates | 134 files | Wrapped in a host config the way `spec/lib/gitlab/ci/templates/templates_spec.rb` does | MIT |
 | GitLab's own CI configuration | `.gitlab-ci.yml` + 82 files in `.gitlab/ci/` + 52 nested | Real-world, heavy use of `include:local`, `rules`, `!reference`, `needs`, matrices | MIT (outside `ee/`) |
-| Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | Pinned snapshots, per-source licence recorded | varies |
+| Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | [Pinned references](#31-the-real-world-corpus), per-source licence recorded | varies |
 | Fuzz-found divergences | open-ended | Minimised by the differential fuzzer, then committed | ours |
 | GitLab docs examples | ~550 YAML blocks | **Not used.** GitLab's `doc/` content is excluded, as its `ee/` text is (decision `gct-czm`) | CC BY-SA 4.0 |
 
 Rule: **every discovered incompatibility becomes a compat case** before it is fixed.
+
+### 3.1 The real-world corpus
+
+The repository stores **nothing third-party** for it: no snapshot of another project's
+configuration, only references and licence names.
+[`testdata/corpus/sources.json`](../../testdata/corpus/sources.json) gives, per source
+(GitLab's own configuration, two to-be-continuous templates, Salsa CI, freedesktop
+ci-templates, three `gitlab.com/components`), the git URL, a full commit, the SPDX licence
+as that repository states it, and the entry files. Of GitLab, only `.gitlab-ci.yml`,
+`.gitlab/` and `LICENSE` are checked out, so no file of its `ee/` or `doc/` is fetched.
+
+`mise run corpus` (`tools/corpus`) fetches each commit shallow into a cache outside the
+repository, verifies it, and runs `check` twice on every entry file. It fails when a run
+crashes or reports an internal error (a panic, `TOOL002`, exit 3), when the two runs differ
+in exit code or output, when a fetch fails, or when a file's answer is not the one the
+manifest records. It does **not** require a file to be valid: there is no oracle for these
+files. Each is checked alone, with no context, no lockfile and
+not against GitLab, so a template that needs inputs or a sibling job is invalid, and an
+unlocked external include is "not checked". The summary table counts each verdict.
+
+Each entry records the expected `verdict` (`valid`, `invalid` or `not-checked`) and, for an
+invalid file, the `code` of its first error diagnostic, not its text. A run that differs
+prints the file, what was expected and what it got, so "valid stays valid" holds across
+versions of the tool. `mise run corpus -- -update` rewrites the manifest from a run (not one
+with a crash or a failed fetch). A change of verdict is reviewed like a golden file: the
+commit that changes the manifest explains the diff. A recorded verdict is what the tool
+answered, not proof that GitLab would answer the same.
+
+The nightly [`corpus.yml`](../../.github/workflows/corpus.yml) also runs `BenchmarkMonorepo`
+on the fetched GitLab configuration and keeps the figure; it has no budget. It does not run
+on pull requests, which would then depend on third-party hosts. To move a pin, edit its
+commit (`git ls-remote URL HEAD`), run with `-update`, and check that the source's licence did not change.
 
 ## 4. Provenance testing
 
@@ -199,37 +252,92 @@ the invariants:
 
 ## 6. Drift and re-recording
 
-Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
+`tools/oracle/drift` (`mise run drift -- <step> --ref <tag>`) reports what a candidate GitLab
+release tag would change against the pin, without changing the repository.
+`.github/workflows/oracle-drift.yml` runs it weekly against the highest `vX.Y.Z-ee` tag, and on
+demand for a given tag. It writes the summary to the job summary and uploads the results; it
+opens no pull request. A difference does not fail the run. How to read the results:
+[Move the GitLab pin](../how-to/move-the-gitlab-pin.md).
 
-1. Build the tier-1 oracle at the target tag and re-record all goldens under a new oracle id.
-2. Diff against the previous goldens; open a merge request summarising semantic changes per
-   feature area.
-3. **Upstream source watch**: diff the Ruby files listed in `docs/upstream-map.yaml`
-   between the pinned commit and the new tag. Any change to a mapped file is flagged even
-   if no golden changed, because that points to a coverage gap.
-4. **Feature-flag watch**: diff `config/feature_flags/**` for flags the engine consults; a
-   `default_enabled` flip or a removal triggers re-recording with the new default.
-5. **Message catalogue**: extract every literal error and warning template from the mapped
-   Ruby files; report added, removed or reworded messages.
-6. Calibrate tier 1 against tier 2 (Docker) on the full corpus; any difference is a
-   harness bug and blocks re-pinning. Two comparisons, both weekly
-   (`.github/workflows/oracle-tier2.yml`): `tools/oracle/tier2 compare` sends the `lint` and
-   `pipeline` cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline
-   creation service which jobs each `dry_run` case has. How to run them on a container of your
-   own, and how to remove what they leave there:
-   [Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2).
+1. **Re-record** (`record`): build the tier-1 oracle at the candidate and record the cases, in a
+   copy, under the oracle id of the candidate tag.
+2. **Diff per feature area** (`cases`): compare each case's recorded answers at the two ids.
+3. **Upstream source watch** (`upstream`): the files of `docs/upstream-map.yaml` that differ or
+   are gone, and new files of the CI configuration code and templates. A change to a mapped
+   file matters even if no recording changed, because that points to a coverage gap.
+4. **Feature-flag watch** (`flags`): flags the configuration code starts or stops consulting,
+   and `default_enabled` flips or removals in `config/feature_flags`. EE flags show in step 2,
+   in the flag values each recording lists.
+5. **Message catalogue** (`messages`): the string literals added, removed or reworded in the
+   mapped Ruby files and the new ones.
+6. **Calibrate tier 1 against tier 2** (Docker) on the full corpus; any difference is a harness
+   bug and blocks re-pinning. The drift job does not repeat it:
+   `.github/workflows/oracle-tier2.yml` compares weekly at the pin, and runs on the pull request
+   that changes the image digest. `tools/oracle/tier2 compare` sends the `lint` and `pipeline`
+   cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline creation
+   service which jobs each `dry_run` case has
+   ([Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2)).
 
 ## 7. Performance
 
 Benchmarks on: the GitLab monorepo CI configuration (many local includes), the largest
 templates (Auto-DevOps), a synthetic 1,000-job configuration with 3-level `extends`, and a
-200-instance `parallel:matrix`. Budgets are set in Phase 5 after a baseline. The design
-target is that full provenance costs under 2× the time of a provenance-free run of the same
+200-instance `parallel:matrix`. The design target is that full provenance costs under 2× the time of a provenance-free run of the same
 engine (measured with a build tag that stubs derivations, used only for this benchmark).
 
-### 7.1 Baseline (slice 1)
+### 7.1 Budgets
 
-The benchmarks are in [`internal/bench`](https://github.com/chussenot/gitlab-ci-tool/tree/main/internal/bench);
+`mise run bench-budgets` runs each workload below and fails when one passes a budget.
+[`bench.yml`](https://github.com/chussenot/gitlab-ci-tool/blob/main/.github/workflows/bench.yml)
+runs it every night and keeps the numbers; `mise run check` does not, as the load of the
+machine would decide. One operation is `engine.Run` with every stage, up to `Result#builds`.
+
+| Workload | Baseline time | Time budget | Baseline allocations | Allocation budget |
+|---|---:|---:|---:|---:|
+| `auto-devops` | 40 ms | 120 ms | 240150 | 300187 |
+| `synthetic-1000` | 186 ms | 558 ms | 1680860 | 2101075 |
+| `matrix-200` | 5.4 ms | 16.2 ms | 48545 | 60681 |
+
+- **Workloads.** `auto-devops` includes the bundled `Auto-DevOps.gitlab-ci.yml` (64 jobs);
+  `synthetic-1000` is described in § 7.2; `matrix-200` is one job with a 10 × 20
+  `parallel:matrix`, GitLab's limit, and a job that needs it.
+- **Baseline.** The minimum of 15 runs of about one second each, on a 4-vCPU Xeon 2.1 GHz container
+  (Go 1.27.5), recorded 2026-12-23: the minimum, because load only ever adds time, and other
+  processes ran during the last eleven. The runs are in `internal/bench/baseline-budgets.txt`.
+- **Rule.** Time: 3 × the baseline, room for a slower or a loaded runner, so it catches a
+  change of order and not a slow drift. Allocations: 1.25 × the baseline; they vary by less
+  than 0.1 % between runs, so this is the budget that catches a regression. The nightly run
+  compares the fastest of five.
+- **Changing one.** The values are in `workloads` in `internal/bench/bench_test.go`; a test of
+  `mise run test` fails when this table differs. Raise a budget only with a new baseline.
+
+GitLab's own configuration has a benchmark and no budget. It is not in this repository:
+`GITLAB_MONOREPO_DIR=DIR go test -run '^$' -bench Monorepo -benchmem ./internal/bench` reads it
+from a checkout with `.gitlab-ci.yml` and `.gitlab/ci/`, and skips when the variable is unset.
+At commit `24e7b595` of GitLab (the [corpus](#31-the-real-world-corpus) pin, 61 documents),
+the median of five runs on a 4-vCPU Xeon 2.1 GHz container was 564 ms, 274 MB and 3.50 M
+allocations per run; the nightly `corpus` job prints it again.
+
+To see where the time of one configuration goes, use
+[`--debug-stages`](../reference/cli.md#flags).
+
+**Provenance.** `mise run bench-overhead` compares a run with derivations and one with the
+stub of § 7.2. Medians of the first four of the 15 runs, alternating, on a quiet machine:
+
+| Workload | with derivations | stub | time ratio | allocations, with / stub | allocation ratio |
+|---|---:|---:|---:|---:|---:|
+| `auto-devops` | 41.7 ms | 45.2 ms | 0.92 | 240,154 / 202,384 | 1.19 |
+| `synthetic-1000` | 211 ms | 209 ms | 1.01 | 1,680,864 / 1,377,903 | 1.22 |
+| `matrix-200` | 6.3 ms | 5.7 ms | 1.12 | 48,547 / 34,657 | 1.40 |
+
+All are inside the 2× target. Four runs leave noise of 10 % or more in a time ratio (one is
+below 1), so the time says "small", not how small; the allocation ratios are exact. The stub
+is a lower bound (§ 7.2). The nightly run records the ratio; no gate fails on it.
+
+### 7.2 Baseline (slice 1)
+
+These numbers are the history of slice 1, whose engine stopped at stage 5; the `Jobs/SAST`
+benchmark has since given way to Auto-DevOps. The benchmarks are in [`internal/bench`](https://github.com/chussenot/gitlab-ci-tool/tree/main/internal/bench);
 `mise run bench` runs them (five runs each, for `benchstat`) and
 `mise run bench-overhead` the with/without-derivations pair. The raw numbers are
 committed in `internal/bench/baseline.txt`; the table is the median of five runs on a 4-vCPU
@@ -252,8 +360,8 @@ costs of loading, includes, `extends`, `!reference` and the edge stages, plus re
 The synthetic configuration has 20 local include files, ten hidden `.mid-k` jobs extending
 one `.base` (so every job is a three-level chain), and a `!reference` in every fourth job.
 `Jobs/Dependency-Scanning.v2` is larger (29 KB) but starts with a `spec:` header, which the
-engine does not implement yet, so `Jobs/SAST` stands for "the largest template". Per-stage
-numbers for 500 and 1,000 jobs are in the baseline file. No budget is set yet (Phase 5).
+engine did not implement then, so `Jobs/SAST` stood for "the largest template". Per-stage
+numbers for 500 and 1,000 jobs are in the baseline file.
 
 **Scaling.** Time and allocations grow linearly with the job count: 34 → 63 → 124 ms for
 500 → 1,000 → 2,000 jobs (×1.9, ×2.0), allocations ×1.97 and ×2.00, and every stage
@@ -271,7 +379,7 @@ shared derivation (`internal/prov/new_stub.go`; the build is wrong on purpose). 
 | synthetic 2,000 jobs | 123.9 ms | 108.9 ms | 1.14 | 1,037,837 / 707,690 |
 
 Derivations cost about 14 % time and 33 % allocations on the large inputs, well inside the 2×
-target, which is reported here and not yet enforced. The stub removes the derivation objects
+target. The stub removes the derivation objects
 only, not the spans and metadata nodes keep, so it is a lower bound of the cost of
 provenance; the small configuration (0.2 ms) is too short to measure a difference above the noise.
 

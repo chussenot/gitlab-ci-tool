@@ -242,3 +242,88 @@ func TestCycleOrder(t *testing.T) {
 		}
 	}
 }
+
+// An entry with only a key is not known for rules either, above every origin.
+func TestKeyAlone(t *testing.T) {
+	c, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "schedule", "branch": "main"},
+		"variables": [{"key": "A"}, {"key": "A", "value": "1", "origin": "schedule"}, {"key": "CI_COMMIT_BRANCH"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, vs := range []Collection{(Builder{Context: c}).Workflow(nil), (Builder{Context: c}).Job(Job{Name: "j"}, nil)} {
+		for _, name := range []string{"A", "CI_COMMIT_BRANCH"} {
+			if v, ok := vs.Get(name); !ok || v.Need != "variables" || v.Source != "--context: value not given" {
+				t.Errorf("%s: %+v", name, v)
+			}
+		}
+	}
+}
+
+// The variables that may be scoped hide those of the project and below, before
+// and after the expansion, which changes the order.
+func TestScopedNotKnown(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"},
+		"not_known": ["environment_scoped_variables"], "variables": [
+		{"key": "P", "value": "1"}, {"key": "Q", "value": "2", "origin": "pipeline"}, {"key": "R", "value": "$P", "origin": "pipeline"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	yaml := []Variable{{Key: "Y", Value: "$Q"}}
+	c := Builder{Context: ectx}.Job(Job{Name: "j", Environment: &Environment{Name: "prod"}}, yaml)
+	sorted, message := c.SortAndExpand()
+	if message != "" {
+		t.Fatal(message)
+	}
+	for name, want := range map[string]struct{ raw, expanded string }{
+		"CI_COMMIT_BRANCH": {NeedScoped, NeedScoped}, "P": {NeedScoped, NeedScoped}, "Y": {NeedScoped, NeedScoped}, "NOPE": {NeedScoped, NeedScoped},
+		"Q": {"", ""}, "R": {"", NeedScoped},
+	} {
+		v, _ := c.Get(name)
+		x, _ := sorted.Get(name)
+		if v.Key != name || v.Need != want.raw || x.Need != want.expanded || c.Read(name).State != map[bool]prov.VarState{true: prov.VarDefined, false: prov.VarUnknown}[v.Need == ""] {
+			t.Errorf("%s: %+v, expanded %+v, want %v", name, v, x, want)
+		}
+	}
+	if v, _ := sorted.Get("Q"); v.Value != "2" {
+		t.Errorf("Q is %q", v.Value)
+	}
+	if (Builder{Context: ectx}).Job(Job{Name: "j"}, yaml).MayBeScoped() || (Builder{Context: ectx}).Workflow(yaml).MayBeScoped() {
+		t.Error("without an environment")
+	}
+}
+
+// A variable of the project named like one of a job hides those below it, and no
+// other name; one of the pipeline, or the project's own, settles the name.
+func TestHiddenNotKnown(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"},
+		"not_known": ["variables_named_like_job_variables"], "variables": [
+		{"key": "CI_JOB_STAGE", "value": "1", "origin": "group"}, {"key": "CI_JOB_ID", "value": "2", "origin": "project"},
+		{"key": "CI_RUNNER_ID", "value": "3", "origin": "pipeline"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	yaml := []Variable{{Key: "CI_REGISTRY_USER", Value: "y"}, {Key: "Y", Value: "$CI_PROJECT_DIR/$CI_JOB_NAME"}}
+	c := Builder{Context: ectx}.Job(Job{Name: "j"}, yaml)
+	sorted, message := c.SortAndExpand()
+	if message != "" {
+		t.Fatal(message)
+	}
+	for name, want := range map[string]struct{ raw, expanded string }{
+		"CI_JOB_NAME": {NeedHidden, NeedHidden}, "CI_JOB_STAGE": {NeedHidden, NeedHidden}, "CI_REGISTRY_USER": {NeedHidden, NeedHidden},
+		"CI_JOB_TOKEN": {NeedHidden, NeedHidden}, "Y": {"", NeedHidden},
+		"CI_JOB_ID": {"", ""}, "CI_RUNNER_ID": {"", ""}, "CI_COMMIT_BRANCH": {"", ""},
+	} {
+		v, _ := c.Get(name)
+		x, _ := sorted.Get(name)
+		if v.Key != name || v.Need != want.raw || x.Need != want.expanded {
+			t.Errorf("%s: %+v, expanded %+v, want %v", name, v, x, want)
+		}
+	}
+	w := Builder{Context: ectx}.Workflow(yaml)
+	if _, ok := w.Get("CI_JOB_NAME"); ok { // GitLab removes it, whoever sets it
+		t.Error("workflow:rules see CI_JOB_NAME")
+	}
+	if v, _ := w.Get("CI_PIPELINE_ID"); v.Need != NeedHidden {
+		t.Errorf("CI_PIPELINE_ID: %+v", v)
+	}
+}

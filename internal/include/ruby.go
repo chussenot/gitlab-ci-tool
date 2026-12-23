@@ -54,15 +54,15 @@ func rubyInspect(n *tree.Node, ruby34 bool) string {
 }
 
 // rubyToJSON is ActiveSupport's to_json of a value, as the Matcher prints an
-// include location: Symbols are strings, Hash keys are strings, nothing is
-// escaped beyond what JSON requires.
-func rubyToJSON(n *tree.Node) string {
+// include location: Symbols are strings, Hash keys are strings (their to_s, a
+// collection inspected as Ruby 3.4 does when ruby34 is set).
+func rubyToJSON(n *tree.Node, ruby34 bool) string {
 	var b strings.Builder
-	writeJSON(&b, n)
-	return b.String()
+	writeJSON(&b, n, ruby34)
+	return escapeHTML.Replace(b.String())
 }
 
-func writeJSON(b *strings.Builder, n *tree.Node) {
+func writeJSON(b *strings.Builder, n *tree.Node, ruby34 bool) {
 	if n == nil {
 		b.WriteString("null")
 		return
@@ -95,27 +95,32 @@ func writeJSON(b *strings.Builder, n *tree.Node) {
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			writeJSON(b, it)
+			writeJSON(b, it, ruby34)
 		}
 		b.WriteByte(']')
 	case tree.KindMap:
-		writeJSONMap(b, n.Map().Entries())
+		writeJSONMap(b, n.Map().Entries(), ruby34)
 	case tree.KindRef:
-		writeJSON(b, tree.ReferenceObject(n))
+		writeJSON(b, tree.ReferenceObject(n), ruby34)
 	default:
 		writeJSONString(b, tree.KeyString(n))
 	}
 }
 
-func writeJSONMap(b *strings.Builder, entries []tree.Entry) {
+// escapeHTML turns the JSON of a value into ActiveSupport's: GitLab sets
+// escape_html_entities_in_json (config/application.rb:317), and these characters
+// occur in JSON inside strings only.
+var escapeHTML = strings.NewReplacer("<", `\u003c`, ">", `\u003e`, "&", `\u0026`, "\u2028", `\u2028`, "\u2029", `\u2029`)
+
+func writeJSONMap(b *strings.Builder, entries []tree.Entry, ruby34 bool) {
 	b.WriteByte('{')
 	for i, e := range entries {
 		if i > 0 {
 			b.WriteByte(',')
 		}
-		writeJSONString(b, tree.KeyString(e.Key))
+		writeJSONString(b, tree.KeyStringRuby(e.Key, ruby34))
 		b.WriteByte(':')
-		writeJSON(b, e.Value)
+		writeJSON(b, e.Value, ruby34)
 	}
 	b.WriteByte('}')
 }
@@ -155,8 +160,8 @@ func writeJSONString(b *strings.Builder, s string) {
 	b.WriteByte('"')
 }
 
-// rubyBlank is ActiveSupport's blank?: nil, false, an empty or whitespace
-// String, an empty Array or Hash.
+// rubyBlank is blank?: nil, false, a blank String (rstr.Blank), an empty
+// Symbol, Array or Hash.
 func rubyBlank(n *tree.Node) bool {
 	if n == nil {
 		return true

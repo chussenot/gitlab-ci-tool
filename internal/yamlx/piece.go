@@ -46,6 +46,7 @@ func ParsePiece(loc *Locator, opts Options) ParseFunc[*Document] {
 		o.MarkPos = func(m libyaml.Mark) prov.Pos {
 			return loc.MarkPos(p, Mark{Line: m.Line, Column: m.Column, Index: m.Index, Offset: m.Offset})
 		}
+		o.Binary = p.Binary
 		d, diags := Construct(p.Text, o)
 		if d == nil {
 			return nil, asError(diags)

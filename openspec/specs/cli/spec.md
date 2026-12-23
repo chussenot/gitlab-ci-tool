@@ -40,7 +40,7 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **THEN** the tool says the flag is unknown to `check` and exits 3
 
 ### Requirement: dump prints the tree after a composition stage
-`dump --stage loaded|included|extended|referenced|merged|composed|normalized` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. `merged` SHALL equal GitLab's `merged_yaml`, key order included. `normalized` SHALL print the jobs after `parallel` expansion. `injected` SHALL be a usage error until edge stages are implemented.
+`dump --stage loaded|included|extended|referenced|merged|injected|composed|normalized` SHALL print the configuration after that stage, as YAML (`--format text`, the default) or JSON. Without `--injections`, `merged` SHALL equal GitLab's `merged_yaml`, key order included. `injected` SHALL print the merged configuration with the recorded injections. `normalized` SHALL print the jobs after `parallel` expansion.
 
 #### Scenario: Merged snapshot
 - **WHEN** `dump --stage merged` runs on a configuration GitLab loads
@@ -54,8 +54,12 @@ Every configuration command SHALL accept `--mode pipeline|lint` (default `pipeli
 - **WHEN** `dump --stage extended` runs on a configuration with a `!reference`
 - **THEN** the reference tag is still present in the output
 
+#### Scenario: Injected snapshot
+- **WHEN** `dump --stage injected --injections FILE` runs
+- **THEN** the output holds the injected values (golden `dump-injected`)
+
 #### Scenario: Later stage requested
-- **WHEN** `dump --stage injected` runs
+- **WHEN** `dump --stage logic` runs
 - **THEN** the tool says the stage is not implemented and exits 3
 
 ### Requirement: dump --provenance annotates every value
@@ -215,3 +219,43 @@ An edge dropped by `include:rules` SHALL appear as skipped with the rule that dr
 #### Scenario: No context
 - **WHEN** `explain --why-not deploy` runs without `--context`
 - **THEN** the tool says that a context with `pipeline` is needed and exits 3
+
+### Requirement: check emits a Code Quality report
+`check --format codequality` SHALL print a JSON array, one entry per diagnostic, with `description`, `check_name` (the code), `fingerprint`, `severity` and `location` (`path`, `lines.begin`). Errors are `critical` (`major` if uncertain), warnings `minor`, infos `info`. It SHALL exit as `check --format json` does and print no masked value.
+
+#### Scenario: Error, warning and unchecked feature
+- **WHEN** the configuration has one of each
+- **THEN** the report holds an entry for each and two runs give identical bytes
+
+#### Scenario: No diagnostic
+- **WHEN** `check --format codequality` runs on a clean configuration
+- **THEN** it prints `[]` and exits 0
+
+### Requirement: A Code Quality entry names a file of the repository
+An entry whose diagnostic has no position, or one outside the repository's files, SHALL take the root configuration file and line 1; an outside position SHALL start the description. The fingerprint SHALL NOT depend on line or column, and SHALL differ between entries.
+
+#### Scenario: Unrelated line added
+- **WHEN** a line unrelated to a diagnostic is added above it
+- **THEN** its `lines.begin` changes and its fingerprint does not
+
+### Requirement: --debug-stages prints the cost of each stage
+Every configuration command SHALL accept `--debug-stages`. It SHALL print to standard error, in stage order, one line per stage that ran: the stage's name, its wall time and the node count of the tree the stage left, `-` when it left none. `diff` SHALL prefix each line with its side, `a` or `b`. Standard output and the exit code SHALL be the same as without the flag.
+
+#### Scenario: Stages of check
+- **WHEN** `check --debug-stages` runs on a valid configuration
+- **THEN** standard error holds one line for each of `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized` and `logic`, each with a time and a node count
+
+#### Scenario: Standard output is unchanged
+- **WHEN** a command runs with and without `--debug-stages`
+- **THEN** both runs print the same bytes on standard output and exit with the same code
+
+#### Scenario: Stages that did not run
+- **WHEN** `dump --stage included --debug-stages` runs
+- **THEN** standard error has lines for `loaded` and `included` only
+
+### Requirement: Loading is timed apart from including
+The include stage loads every document, so `--debug-stages` SHALL give `loaded` the time spent loading all documents and `included` the rest of the include stage. The node count of `loaded` SHALL be that of the entry document, which is what `dump --stage loaded` prints.
+
+#### Scenario: A configuration with includes
+- **WHEN** `check --debug-stages` runs on an entry that includes a local file
+- **THEN** the time of `included` does not contain that of `loaded`, and the node count of `included` counts the included file's values

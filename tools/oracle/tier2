@@ -115,6 +115,7 @@ end
 
 def token_file(opts) = File.join(opts[:state], 'token')
 def project_file(opts) = File.join(opts[:state], 'project')
+def versions_file(opts) = File.join(opts[:state], 'versions')
 
 def up(opts)
   FileUtils.mkdir_p(opts[:state])
@@ -136,11 +137,15 @@ def up(opts)
   puts "::add-mask::#{token}"
   # A root personal access token with a value we choose, as GitLab's own docs do it.
   ruby = "t = User.find_by_username('root').personal_access_tokens.create!(scopes: [:api], name: 'tier2', " \
-         "expires_at: 30.days.from_now); t.set_token('#{token}'); t.save!; puts 'token-ok'"
+         "expires_at: 30.days.from_now); t.set_token('#{token}'); t.save!; " \
+         "puts ['token-ok', 'psych=' + Psych::VERSION, 'libyaml=' + Psych::LIBYAML_VERSION].join(' ')"
   out, = sh('docker', 'exec', opts[:name], 'gitlab-rails', 'runner', ruby)
   raise Fail, "token creation: #{out.lines.last(3).join}" unless out.include?('token-ok')
 
   File.write(token_file(opts), token, perm: 0o600)
+  versions = Tier2.versions(out) || {}
+  File.write(versions_file(opts), JSON.generate(versions))
+  puts "instance: #{versions.empty? ? 'Psych and libyaml versions unknown' : versions.map { |k, v| "#{k} #{v}" }.join(', ')}"
   api = Api.new(opts[:port], token)
   status, version = api.call(:get, '/version')
   raise Fail, "GET /version: #{status} #{version}" unless status == 200
@@ -213,6 +218,7 @@ def compare(opts)
   pid = File.read(project_file(opts)).strip
   api = Api.new(opts[:port], token)
   FileUtils.mkdir_p(opts[:out])
+  versions = File.exist?(versions_file(opts)) ? JSON.parse(File.read(versions_file(opts))) : {}
 
   paths = case_paths(opts)
   tree = repo_tree(api, pid) # what the project's head holds now (contents unknown: first write updates)
@@ -235,7 +241,7 @@ def compare(opts)
       next
     end
     compared += 1
-    d, rules = Tier2.compare(kase, body)
+    d, rules = Tier2.compare(kase, body, versions)
     diffs.concat(d)
     rules.each { |r| explained[r] += 1 }
     puts "#{i + 1}/#{paths.size} #{(Time.now - started).round}s" if ((i + 1) % 100).zero?
@@ -274,7 +280,11 @@ def calibrate(opts)
     failed[kase.name] = "context.json: #{e.message}"
   end
   answers = plans.empty? ? {} : ask_service(opts, plans)
-  plans.each_key { |name| answers.fetch(name)['failed']&.then { |why| failed[name] = why } }
+  cases.each do |kase|
+    why = answers.dig(kase.name, 'failed') or next
+    crash = Tier2DryRun.crash(kase, why)
+    crash ? answers[kase.name] = crash : failed[kase.name] = why
+  end
   answered = cases.select { |k| plans.key?(k.name) && !failed.key?(k.name) }
   diffs = answered.flat_map { |k| Tier2DryRun.compare(k, answers[k.name]) }
   report_calibration(opts, cases.size, answered.size, diffs, not_buildable, failed)

@@ -28,7 +28,7 @@ list of tasks and tools is in the [harness reference](../reference/harness.md).
     mise run check
     ```
 
-    It runs `fmt-check`, `lint`, `lint-scripts`, `test`,
+    It runs `commits-check`, `fmt-check`, `lint`, `lint-scripts`, `test`,
     the generated-page, upstream-map and OpenSpec checks, `build`, `check-docs` and
     `docs-build`. A green `mise run check` is a green CI run.
 

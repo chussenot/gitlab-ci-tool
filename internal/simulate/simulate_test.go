@@ -53,11 +53,13 @@ func summary(p *Plan) string {
 }
 
 const (
-	drop    = "{script: x, rules: [{if: $NOPE}]}"
-	open    = "{script: x, rules: [{if: $CI_COMMIT_MESSAGE}]}"
-	invalid = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
-	commits = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
-	noDiff  = `"diffs": {"nope": null}`
+	drop = "{script: x, rules: [{if: $NOPE}]}"
+	open = "{script: x, rules: [{if: $CI_COMMIT_MESSAGE}]}"
+	// nullName defines $E, a name for an environment that holds a null byte.
+	nullName = "variables: {E: \"a\\0b\"}\n"
+	invalid  = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
+	commits  = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
+	noDiff   = `"diffs": {"nope": null}`
 	// texts are the ones GitLab follows references in and a push does not give,
 	// but for the project's description.
 	texts = `{"key": "CI_PROJECT_TITLE", "value": "p"}, {"key": "CI_PROJECT_TOPICS", "value": ""}, {"key": "CI_PROJECT_CLASSIFICATION_LABEL", "value": null},
@@ -127,9 +129,19 @@ func TestRun(t *testing.T) {
 		"files_commits, failed":        {"b: {stage: deploy, script: x}\n" + commits + ", rules: [{changes: {paths: [x], compare_to: nope}}]}", noDiff, "undecided ?j +b", 2, "", []diag.Code{diag.TOOLUnsupported}},
 		"null byte replaced by a rule": {`a: {script: x, variables: {A: "x\0"}, rules: [{when: always, variables: {A: y}}]}`, "", "created +a", 0, "", nil},
 		"null byte of a rule":          {`a: {script: x, rules: [{when: always, variables: {A: "\0"}}]}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
+		// Beside what is undecided or an error, and when the job's own decision is open.
+		"null byte in an environment": {nullName + "a: {script: x, environment: $E}\nb: " + drop + "\nc: {script: x, needs: [b]}\nd: " + open, "", "crash +a -b +c ?d", 1, "",
+			[]diag.Code{diag.RULEnvironmentNullByte, diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"null byte in an environment, undecided if": {nullName + "a: {script: x, environment: $E, rules: [{if: $CI_COMMIT_MESSAGE}]}", "", "crash ?a", 1, "",
+			[]diag.Code{diag.RULEnvironmentNullByte, diag.RULMissingFact}},
+		"null byte in an environment, undecided changes": {nullName + "a: {script: x, environment: $E, rules: [{changes: [x]}]}\nb: " + drop + "\nc: {script: x, needs: [b]}", "", "undecided ?a -b +c", 2, "",
+			[]diag.Code{diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"null byte in an environment, may be replaced": {nullName + "a: {script: x, environment: $E}", `"variables": [{"key": "E", "value": "x", "origin": "project", "protected": true}]`, "undecided +a", 2, "",
+			[]diag.Code{diag.TOOLUnsupported}},
+		"null byte in an environment, replaced": {nullName + "a: {script: x, environment: $E, inherit: {variables: false}}", `"variables": [{"key": "E", "value": "x", "origin": "project"}]`, "created +a", 0, "", nil},
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
 			[]diag.Code{diag.RULParse}},
-		"markup in the message": {"<s>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
+		"markup in the message": {"<s x>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s x> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
 		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
 			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.RULVariablesRefused}},
 		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
@@ -172,9 +184,9 @@ func TestUncertainMessage(t *testing.T) {
 		"undecided": {"b&b", "", "", []string{missing("b&b", "a")}},
 		"decided": {"b&b", given, strings.Replace(missing("b&b", "a"), "&", "&amp;", 1) + "\n" + missing("c", "a"),
 			[]string{missing("b&b", "a"), missing("c", "a")}},
-		"tag":            {"a<s>c", given, "", []string{missing("a<s>c", "a"), missing("c", "a")}},
+		"tag":            {"a<s x>c", given, "", []string{missing("a<s x>c", "a"), missing("c", "a")}},
 		"comment":        {"a<!--", given, "", []string{missing("a<!--", "a"), missing("c", "a")}},
-		"tag, undecided": {"a<s>c", "", "", []string{missing("a<s>c", "a")}},
+		"tag, undecided": {"a<s x>c", "", "", []string{missing("a<s x>c", "a")}},
 	} {
 		p, res := run(t, "a: "+drop+"\n"+c.job+": {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}", c.context)
 		view := res.Diags.GitLabView()
@@ -369,7 +381,7 @@ func TestCircleOrderOfAnUnknownText(t *testing.T) {
 		without = "circular variable reference detected"
 	)
 	big := "{script: x, variables: {A: " + strings.Repeat("x", 100) + ", B: " + strings.Repeat("$A", 100) + ", C: " + strings.Repeat("$B", 100) + ", D: " + strings.Repeat("$C", 11) + "}}"
-	project := []string{"CI_PROJECT_TITLE", "CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PROJECT_CLASSIFICATION_LABEL", "CI_DEFAULT_BRANCH", "CI_CONFIG_PATH", "KUBECONFIG"}
+	project := []string{"CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PROJECT_CLASSIFICATION_LABEL", "CI_DEFAULT_BRANCH", "CI_CONFIG_PATH", "KUBECONFIG"}
 	push := func(branch, entries string) string {
 		return `"pipeline": {"source": "push", "branch": "` + branch + `"}, "variables": [` + entries + `]`
 	}
@@ -419,7 +431,9 @@ func TestSizeOfAnUnknownText(t *testing.T) {
 		"given":              {job("A: " + refs("CI_COMMIT_MESSAGE", 11)), `"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "m"}]`, Created, nil, ""},
 		"with a known part":  {job("K: " + kib + ", B: " + refs("K", 500) + ", A: " + refs("CI_COMMIT_MESSAGE", 10)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, "up to 1000000 bytes"},
 		"through a variable": {job("A: " + refs("CI_COMMIT_TITLE", 3) + ", B: " + refs("A", 3)), "", Undecided, []string{"CI_COMMIT_TITLE"}, "the variable B of the job a"},
-		"no bound":           {job("A: $CI_COMMIT_AUTHOR"), "", Undecided, []string{"CI_COMMIT_AUTHOR"}, "no bound on the length of this text is known"},
+		// A project's name takes neither `$` nor `%`: it closes no circle, and is at most 255 characters.
+		"project name": {job("A: $CI_PROJECT_TITLE"), "", Created, nil, ""},
+		"no bound":     {job("A: $CI_COMMIT_AUTHOR"), "", Undecided, []string{"CI_COMMIT_AUTHOR"}, "no bound on the length of this text is known"},
 		// Only what is needed to decide is named.
 		"beside a short text": {job("A: $CI_PROJECT_ID" + refs("CI_COMMIT_MESSAGE", 11)), "", Undecided, []string{"CI_COMMIT_MESSAGE"}, ""},
 		"short texts":         {job("A: " + refs("CI_PROJECT_ID", 2000) + ", B: " + refs("CI_REGISTRY_IMAGE", 200)), "", Created, nil, ""},
@@ -499,5 +513,91 @@ func TestBounds(t *testing.T) {
 	// A pipeline always gives its tag, so CI_COMMIT_TAG is never unknown.
 	if want := []string{"GITLAB_FEATURES", "CI_PROJECT_REPOSITORY_LANGUAGES", "CI_COMMIT_AUTHOR", "CI_COMMIT_TAG", "CI_MERGE_REQUEST_ASSIGNEES"}; !slices.Equal(none, want) {
 		t.Errorf("no bound: %q, want %q", none, want)
+	}
+}
+
+// With `not_known`, what reads one of its facts is undecided, and nothing else.
+func TestNotKnown(t *testing.T) {
+	const (
+		scoped = `"not_known": ["environment_scoped_variables"]`
+		inputs = `"not_known": ["inputs"]`
+		hidden = `"not_known": ["variables_named_like_job_variables"]`
+		main   = `rules: [{if: '$CI_COMMIT_BRANCH == "main"'}]}`
+		deploy = `"variables": [{"key": "DEPLOY", "value": "1", "origin": "`
+		env    = "a: {script: x, environment: prod, "
+		spec   = "spec: {inputs: {b: {default: x}}}\n---\n"
+
+		noRef     = `"pipeline": {"source": "push"}, "not_known": ["pipeline_ref"]`
+		noRequest = `"pipeline": {"source": "merge_request_event"}, "not_known": ["pipeline_ref"]`
+		noSource  = `"pipeline": {"branch": "main"}, "not_known": ["pipeline_source"]`
+	)
+	for name, c := range map[string]struct{ ci, context, want string }{
+		"no rules":                {"a: {script: x, environment: prod}", scoped, "created +a"},
+		"a predefined name":       {env + main + "\nb: {script: x, " + main, scoped, "undecided ?a +b"},
+		"without the field":       {env + main, "", "created +a"},
+		"an empty environment":    {`a: {script: x, environment: "$NOPE", ` + main, scoped, "created +a"},
+		"an unknown environment":  {`a: {script: x, environment: "$CI_COMMIT_MESSAGE", ` + main, scoped, "undecided ?a"},
+		"a name nothing sets":     {env + "rules: [{if: $NOPE}]}", scoped, "undecided ?a"},
+		"a project variable":      {env + "rules: [{if: $DEPLOY}]}", deploy + `project"}], ` + scoped, "undecided ?a"},
+		"a pipeline variable":     {env + "rules: [{if: $DEPLOY}]}", deploy + `pipeline"}], ` + scoped, "created +a"},
+		"a variable of the YAML":  {env + "variables: {B: x}, rules: [{if: $B}]}", scoped, "undecided ?a"},
+		"only:variables":          {env + "only: {variables: [$B]}}", scoped, "undecided ?a"},
+		"a path":                  {env + "rules: [{exists: [$B.yml]}]}", scoped, "undecided ?a"},
+		"a path, certain":         {env + "rules: [{exists: [$F]}]}", `"variables": [{"key": "F", "value": "a.yml", "origin": "pipeline"}], ` + scoped, "created +a"},
+		"a reference, a circle?":  {env + "variables: {B: $C}}", scoped, "undecided +a"},
+		"such a job is left out":  {env + "variables: {B: $C}, rules: [{when: never}]}\nb: {script: x}", scoped, "created -a +b"},
+		"workflow:rules":          {"workflow: {" + main + "\na: {script: x}", scoped, "created +a"},
+		"an include":              {"include: [{local: a.yml, " + main + "]", scoped, "created +a"},
+		"a job's name":            {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"a\"'}]}\nb: {script: x, " + main, hidden, "undecided ?a +b"},
+		"a job's name, certain":   {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"a\"'}]}", "", "created +a"},
+		"a job's name, given":     {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"p\"'}]}", `"variables": [{"key": "CI_JOB_NAME", "value": "p", "origin": "project"}], ` + hidden, "created +a"},
+		"a runner's name":         {"a: {script: x, rules: [{if: $CI_RUNNER_ID}, {when: always}]}", hidden, "undecided ?a"},
+		"in a path":               {"a: {script: x, rules: [{exists: [$CI_PROJECT_DIR/a.yml]}]}\nb: {script: x}", hidden, "undecided ?a +b"},
+		"in a variable":           {"variables: {D: $CI_PROJECT_DIR/$CI_JOB_NAME}\na: {script: x, " + main, hidden, "created +a"},
+		"CI_JOB in the workflow":  {"workflow: {rules: [{if: $CI_JOB_NAME, when: never}, {when: always}]}\na: {script: x}", hidden, "created +a"},
+		"a name in the workflow":  {"workflow: {rules: [{if: $CI_PIPELINE_ID, when: never}, {when: always}]}\na: {script: x}", hidden, "undecided ?a"},
+		"a name in an include":    {"include: [{local: a.yml, rules: [{if: $CI_PIPELINE_ID}]}]\nb: {script: x}", hidden, "undecided"},
+		"the ref":                 {"a: {script: x, only: [main]}\nb: {script: x, only: [pushes]}\nc: {script: x, only: [tags]}", noRef, "undecided ?a +b ?c"},
+		"the ref, in a rule":      {"a: {script: x, " + main + "\nb: {script: x, rules: [{if: $CI_MERGE_REQUEST_ID}]}", noRef, "undecided ?a -b"},
+		"the ref, of a request":   {"a: {script: x, only: [main]}\nb: {script: x, only: [merge_requests]}", noRequest, "created -a +b"},
+		"a request's branch":      {"a: {script: x, rules: [{if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME}]}", noRequest, "undecided ?a"},
+		"the source":              {"a: {script: x, only: [pushes]}\nb: {script: x, " + main, noSource, "undecided ?a +b"},
+		"the source, in a rule":   {"a: {script: x, rules: [{if: $CI_PIPELINE_SOURCE}]}\nb: {script: x, rules: [{if: $CI_PIPELINE_TRIGGERED}]}\nc: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}", noSource, "undecided ?a ?b ?c"},
+		"inputs, declared":        {spec + "a: {script: x}", inputs, "undecided"},
+		"inputs, not declared":    {"a: {script: x}", inputs, "created +a"},
+		"inputs, an empty header": {"spec: {}\n---\na: {script: x}", inputs, "created +a"},
+		"inputs, given":           {spec + "a: {script: x}", `"inputs": {}`, "created +a"},
+	} {
+		p, res := run(t, c.ci, c.context)
+		undecided := p.Outcome == Undecided
+		if summary(p) != c.want || (res.ExitCode == diag.ExitIncomplete) != undecided {
+			t.Errorf("%s: %s, exit %d, want %s: %v", name, summary(p), res.ExitCode, c.want, res.Diags.All())
+		}
+		if undecided && !slices.ContainsFunc(res.Diags.All(), func(d diag.Diagnostic) bool {
+			return d.Code == diag.RULMissingFact && strings.Contains(d.Message, "`not_known`")
+		}) && name != "an unknown environment" {
+			t.Errorf("%s: no message says what to do: %v", name, res.Diags.All())
+		}
+	}
+}
+
+// GitLab hides a masked value in the location an error quotes: with a variable
+// that may be masked, the outcome is certain and the text is not.
+func TestErrorThatMayHoldAMaskedValue(t *testing.T) {
+	const long, short = "include: ci/production.yml", "include: b.yml"
+	for name, c := range map[string]struct{ ci, entry, message string }{
+		"not known":            {long, `{"key": "NAME"}`, ""},
+		"given":                {long, `{"key": "NAME", "value": "x"}`, "Local file `ci/production.yml` does not exist!"},
+		"too short to be one":  {short, `{"key": "NAME"}`, "Local file `b.yml` does not exist!"},
+		"no location":          {"a: {script: x, retry: nope}", `{"key": "NAME"}`, "retry config has to be either an integer or a hash"},
+		"a binary location":    {"include: [{local: !!binary w6kueW1s}]", `{"key": "NAME"}`, ""},
+		"what the entry holds": {"a: [", `{"key": "NAME"}`, ""},
+	} {
+		p, res := run(t, c.ci, `"variables": [`+c.entry+`]`)
+		view := res.Diags.GitLabView()
+		if p.Outcome != ConfigError || p.Message != c.message || res.ExitCode != diag.ExitInvalid || len(p.Errors) != map[bool]int{true: 0, false: 1}[c.message == ""] ||
+			c.message == "" && (len(view) != 1 || view[0].GitLab != "") {
+			t.Errorf("%s: %s, message %q, errors %q, exit %d, view %v", name, p.Outcome, p.Message, p.Errors, res.ExitCode, view)
+		}
 	}
 }

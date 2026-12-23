@@ -32,9 +32,9 @@ for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/s
 
 `setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
 gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
-`lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, `config/locales`, the feature-flag definitions and
+`lib`, `ee/lib`, `gems`, `app/models`, `app/services/ci`, `app/validators`, `config/locales`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
-checkout, refuses a checkout at another commit, and runs `bundle install` into
+checkout (an older checkout needs `git sparse-checkout add app/services/ci` once), refuses a checkout at another commit, and runs `bundle install` into
 `ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
@@ -122,6 +122,9 @@ remote:                          # URL => the response (status 200, body '' by d
       build:
         script: make
   https://example.com/ci/missing.yml: {status: 404}
+  https://example.com/ci/latin1.yml:
+    content_type: text/plain; charset=iso-8859-1   # the response's Content-Type (none)
+    body: !!binary Y2Fm6TogMQo=  # !!binary for a body that is not UTF-8
 projects:                        # full path => another project of the instance
   my-group/ci-lib:
     default_branch: main         # what HEAD and a project include without ref read (main)
@@ -278,6 +281,7 @@ from the oracle's output, not from `ee/` text.
 ```sh
 tools/oracle/oracle run testdata/compat/include/local-missing-file.txtar   # print the JSON
 tools/oracle/oracle record testdata/compat                                  # write expected/ files
+tools/oracle/oracle job-env testdata/compat > internal/compat/testdata/job-env.json   # after a change to a dry_run case
 ```
 
 `record` runs once per Ruby of the pin, the default first: the oracle starts itself again
@@ -309,7 +313,10 @@ it prints `DIFFERS <case>: ... differs from GitLab's answer at <field path>` and
 command exits 1; a case with no recording for the pin also fails. It checks under each
 pinned Ruby it finds, and says which one it could not: under 3.4.13 a case with no second
 recording must answer as the default one does, and a second recording equal to the default
-fails too. It passes on the
+fails too. Given the whole
+`testdata/compat`, it also builds what `job-env` would print and fails when
+`internal/compat/testdata/job-env.json` differs (`go test`, in `mise run check`, only
+checks that the file lists exactly the `dry_run` cases). It passes on the
 committed corpus. It needs the oracle environment, so it is not in `mise run check`: the
 weekly workflow `.github/workflows/oracle-recheck.yml` builds the container
 (`tools/oracle/Dockerfile`) once per Ruby and runs it in each, and `mise run oracle-check`
@@ -323,6 +330,72 @@ Cost, measured on a 4-vCPU container: about 0.6 s to boot, then 1–20 ms per ca
 first case of a run pays about 180 ms of lazy loading). The 241 cases of
 `testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
+
+## Fuzz the tool against the oracle
+
+[`tools/difffuzz`](../../tools/difffuzz) mutates the committed cases, records them with the
+oracle and compares ([what it is for](../explanation/testing.md#25-differential-fuzzing)):
+
+```sh
+mise run difffuzz -- -seed 1 -count 5000 -oracle "mise exec ruby@3.3.14 -- tools/oracle/oracle"
+```
+
+`-count` or `-duration` (such as `20m`) is the budget. About 100 inputs per second are compared
+on a 4-vCPU container. The exit status is 0 without an unknown divergence, and not 0 with one
+or a [crash of GitLab](#read-the-refused-inputs) that is not listed, or when the run itself failed.
+
+**Read the run.** `dist/difffuzz/summary.txt` has the counts, then each divergence with the number
+of inputs that show it. Beside it, per divergence:
+
+| File | Holds |
+|---|---|
+| `<class>/<id>.txt` | what differs, the tool's answer, GitLab's, and the seed and input number |
+| `<class>/<id>.txtar` | the minimised input with GitLab's recording |
+| `<class>/<id>.found.txtar` | the input as it was found |
+
+| Class | Meaning |
+|---|---|
+| `accept-differs` | one side says valid, the other invalid: the worst one |
+| `syntax-text`, `syntax-position` | both report a YAML syntax error, with another text or at another place |
+| `error-differs` | both say invalid, with other errors |
+| `value-differs` | a value of the result (`merged`, `jobs`, ...) differs |
+| `tool-panic` | the tool panicked |
+
+#### Read the refused inputs
+
+The oracle records nothing for some inputs. The summary lists them under `refused by the oracle`,
+one group per reason and place (`<file>:<line>`, in GitLab's checkout or in the oracle), with one
+minimised input each. Such a `.txtar` has no recording; its `.txt` holds the oracle's reason and
+the tool's answer.
+
+| Class | Meaning | Fails the run |
+|---|---|---|
+| `gitlab-crash` | GitLab's own code raised an exception the recorder does not accept. The signature ends with what the tool does: `answers normally` is a wrong answer if a real GitLab gets there | unless `known.txt` lists it |
+| `refused` | A limit of the oracle: text that is not valid UTF-8 (GitLab replaces it before it reads it), something the case does not declare, a crash in mode `lint` that the recorder accepts in mode `pipeline` | no |
+
+For a new `gitlab-crash`, read GitLab's code at that place:
+
+- GitLab can get there, and the tool answers normally: add the exception to `ESCAPING_ERRORS`, as
+  narrowly as the others, record a case in mode `pipeline`, and give the tool a crash diagnostic.
+- Only the oracle can get there, or the tool already says it does not check the input: add the
+  signature and the reason to `known.txt`.
+
+The nightly run's files are in the `difffuzz-findings` artifact of
+[`difffuzz.yml`](../../.github/workflows/difffuzz.yml), which commits nothing. Its summary names the
+seed: the same `-seed` gives the same inputs here, and `-first N -count 1` input *N* alone, as long
+as the committed cases are the same.
+
+**Turn a finding into a case**, before the fix:
+
+1. Copy `<id>.txtar` to `testdata/compat/<area>/<name>.txtar`, and write its description, `area:`
+   and `features:` (they are still those of the case it was made from). Tidy the input.
+2. Run `tools/oracle/oracle record` on it: it adds the recording of the other Ruby, if that
+   differs. `go test ./internal/compat -run TestCompatReplay` now fails on the case.
+3. Fix the tool, from the rule in GitLab's source.
+
+When the fix has to wait, add the signature `summary.txt` prints and a reason to
+[`tools/difffuzz/known.txt`](../../tools/difffuzz/known.txt), and the case to
+`testdata/compat/known-differences.yaml`.
 
 ## Calibrate against a real GitLab (tier 2)
 
@@ -361,11 +434,12 @@ the cases each applied to. Anything else is unexplained.
 
 | Rule | What differs, and why it is not a harness bug |
 |---|---|
-| `yaml-syntax-category` | libyaml's wording is compared as a category: one error at the recorded line and column |
+| `yaml-syntax-other-version` | A YAML syntax error's text is libyaml's and Psych's: it is compared exactly, unless `up` read from the instance a Psych or libyaml version other than the recording's stamp. Then only one error at the recorded line and column is required, and the report names the versions |
 | `warnings-cap` | The API returns the first 25 warnings; tier 1 records all |
 | `pipeline-wrapper-include` | The wrapper's own `include` of the entry file is listed first by the static lint; pipeline creation hides it (`internal_include_prepended?`), tier 1 matches that |
 | `include-type-file` | The API shows an include of type `project` as `file` |
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
+| `rails-env-key-tag` | In some GitLab processes every key `production` of `merged_yaml` is written `!ruby/string:ActiveSupport::EnvironmentInquirer production`: the symbol `:production` was made from `Rails.env` and keeps its class ([cause](../explanation/research/yaml-and-interpolation.md#a10-a-tagged-key-in-merged_yaml)). It is decided when GitLab starts, so a run has it in all such cases or in none (seen in one run, on 2026-12-23). The tag is left out; the string is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
 | `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. `calibrate` compares it ([below](#calibrate-the-pipeline-creation-cases)) |
@@ -574,7 +648,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Ci::PipelineMetadata` enums and `NAME_MAX_LENGTH`, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body); HTTParty's own `TextEncoder` labels the body with the charset of the declared `content_type`, binary without one. First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |
@@ -624,7 +698,8 @@ Two parts of the repository stand-in decide results, so they follow production c
   enables some earlier. The flags a case read, with their values, are in its `stamp`.
 - **Encoding.** Gitaly blobs normally go through `Gitlab::EncodingHelper#encode!`
   (charlock_holmes detection); the oracle passes the bytes as UTF-8. Cases with invalid
-  UTF-8 are not faithful.
+  UTF-8 are not faithful: do not record one. The tool reports such a file as not checked
+  (`YAML010`). A remote body is the exception: GitLab converts nothing, and the oracle neither.
 - **Instance identity.** `blob` and `raw` URLs, `context_project` and `context_sha` in
   `includes` use the fixed values above, not a real instance's.
 - **Lint mode** is the static CI Lint (REST API, web page). The GraphQL `ciLint` mutation
@@ -647,7 +722,15 @@ Two parts of the repository stand-in decide results, so they follow production c
   lowercasing one that is not valid UTF-8; any other exception fails the case. A `TypeError`, a
   `NoMethodError` or a `JSON::GeneratorError` may also be a gap of the oracle, so each is
   accepted only when the first GitLab file of its backtrace is one where GitLab itself is known
-  to raise it: the `release` entry and the ref validator it calls, or GitLab's JSON encoder.
+  to raise it: the `release` entry and the ref validator it calls, GitLab's JSON encoder,
+  for an `invalid byte sequence` alone `config/loader/multi_doc_yaml.rb` (a remote file its charset makes invalid), for a `NoMethodError` alone the logical checks of `yaml_processor.rb` (a `trigger:include`
+  `job` that is not a string), for a call of `size` alone `base_input.rb` (the `options` of an
+  input), or, for a call of `each` alone, `build/rules/rule.rb` (a null rule of `include:rules`). The `ArgumentError` of a null byte in an include location is accepted from
+  `external/file/base.rb` in the same way. One error is accepted after `Config::Process`, in mode `dry_run`
+  (`SEED_CRASH`): the `ArgumentError` of a null byte in the name of an environment, from
+  `app/models/concerns/has_environment_scope.rb`. Nothing rescues it, so the recording has the outcome
+  `crash` and the error, and `tier2 calibrate` accepts the same error from the creation service. In mode `lint` the CI Lint API answers HTTP 500
+  instead, so there is nothing to record and the case fails.
   `tools/oracle/test/runner_test.rb` checks that the same error from another file fails the case.
 - **Not reachable** without the network or the database: `include:template` content
   beyond what the checkout holds, `rules:exists` against a real tree. Those are

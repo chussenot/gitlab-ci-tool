@@ -120,6 +120,7 @@ specified in `openspec/` before it is built, and work is tracked with beads. Sta
 
 ## Licence
 
-Not yet chosen; see [implementation-plan.md §6](docs/explanation/implementation-plan.md#6-decisions-needed-before-slice-0).
+[Apache-2.0](LICENSE). The logic ported from GitLab's MIT-licensed code, and every other
+derived part, is listed in [NOTICE](NOTICE).
 GitLab is a trademark of GitLab Inc. This project is not affiliated with or endorsed by
 GitLab Inc.

@@ -45,6 +45,10 @@ module OracleBoot
     # it "to reproduce the production behavior"). active_support/all leaves it
     # autoloaded, so it is required here.
     require 'active_support/ordered_hash'
+    # GitLab's Gemfile loads fast_blank after Rails, so String#blank? is the gem's, not
+    # ActiveSupport's: a null byte is blank there. A real instance answers an include of "\0"
+    # with "does not have a valid subkey", not with the crash ActiveSupport's leads to.
+    require 'fast_blank'
     require 'active_model' # Rails loads it; entry validators are ActiveModel validators
     require 'tsort' # loaded by Rails at boot; YamlProcessor::Dag includes it
     require 'rack/utils' # loaded by Rails; include:remote `integrity:` compares with Rack::Utils.secure_compare

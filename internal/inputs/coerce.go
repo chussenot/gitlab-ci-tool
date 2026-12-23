@@ -10,8 +10,10 @@ import (
 	"math"
 	"math/big"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -28,8 +30,8 @@ var errUnsure = errors.New("inputs: JSON coercion not reproduced")
 const maxCertainDigits = 15
 
 // coerceJSON is BaseInput#coerced_value for a non-nil value: Gitlab::Json.parse
-// of value.to_s, or the value itself when that is not JSON. A binary String
-// that is JSON is decided when it is ASCII only. For a value that
+// of value.to_s, or the value itself when that is not JSON. What a binary String
+// holds comes back as text (inputs/binary-value-json-non-ascii). For a value that
 // is not a String the result is the value itself: its to_s is Ruby's inspect,
 // which parses back to an equal value or not at all, except for decimals Oj
 // would load as BigDecimal and binary Strings (errUnsure).
@@ -46,8 +48,8 @@ func coerceJSON(v *tree.Node) (*tree.Node, error) {
 	if errors.Is(err, errNotJSON) {
 		return v, nil // rescue JSON::ParserError
 	}
-	if text.IsBinary() {
-		return nil, errUnsure // non-ASCII bytes that parse: not recorded
+	if text.IsBinary() && !utf8.ValidString(s) {
+		return nil, errUnsure // text that is not valid UTF-8, which a tree does not hold
 	}
 	return out, err
 }
@@ -106,31 +108,42 @@ var lenientWords = []string{"true", "false", "null", "nan", "inf"}
 // differently.
 var surrogate = regexp.MustCompile(`(?i)\\ud[89a-f]`)
 
+// ojSpace is the white space Oj skips between tokens.
+const ojSpace = " \t\n\r\f"
+
 // ojLoad is Oj.load(s, mode: :rails) as Gitlab::Json.parse calls it: the
 // value of a strict JSON text, errNotJSON for a text Oj certainly rejects, or
-// errUnsure. Objects keep their key order, with String keys.
+// errUnsure. Objects keep their key order, with String keys. Oj reads a C
+// string (ext/oj/parse.c, oj_parse2): a NUL byte after the value ends the text,
+// whatever follows it, and anything else there but white space is refused.
 func ojLoad(s string, m tree.Meta) (*tree.Node, error) {
-	t := strings.Trim(s, " \t\n\r")
+	t := strings.TrimLeft(s, ojSpace)
 	if t == "" {
 		return nil, errNotJSON
 	}
-	if !json.Valid([]byte(t)) {
-		// Oj certainly rejects a text whose first character starts no JSON
-		// value and none of its extensions (numbers with a sign, a point or
-		// leading zeros, NaN, Infinity, comments).
-		c := t[0]
-		letter := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-		if !letter && c < 0x80 && !strings.ContainsRune("#$%&'()*:;<=>?@\\^_`|~!,", rune(c)) {
-			return nil, errUnsure
-		}
+	// Oj certainly rejects a text whose first character starts no JSON value and
+	// none of its extensions (numbers with a sign or leading zeros, NaN,
+	// Infinity, comments).
+	if !strings.ContainsRune(`{["+-/0123456789`, rune(t[0])) {
 		lower := strings.ToLower(t)
-		for _, w := range lenientWords {
-			if strings.HasPrefix(lower, w) {
-				return nil, errUnsure
-			}
+		if !slices.ContainsFunc(lenientWords, func(w string) bool { return strings.HasPrefix(lower, w) }) {
+			return nil, errNotJSON
+		}
+	}
+	var first json.RawMessage
+	d := json.NewDecoder(strings.NewReader(t))
+	if d.Decode(&first) != nil {
+		return nil, errUnsure
+	}
+	rest := t[d.InputOffset():]
+	after := strings.TrimLeft(rest, ojSpace)
+	if after != "" && after[0] != 0 {
+		if after == rest && strings.ContainsRune("-0123456789", rune(t[0])) {
+			return nil, errUnsure // Oj may read more as the number: 01, 1.
 		}
 		return nil, errNotJSON
 	}
+	t = string(first)
 	if surrogate.MatchString(t) {
 		return nil, errUnsure
 	}

@@ -24,6 +24,7 @@ package simulate
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -38,14 +39,17 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
-// The outcomes of a pipeline: created, or GitLab's failure reasons, or
-// undecided.
+// The outcomes of a pipeline: created, or GitLab's failure reasons, or a crash,
+// or undecided.
 const (
 	Created            = "created"
 	FilteredByWorkflow = "filtered_by_workflow_rules"
 	FilteredByRules    = "filtered_by_rules"
 	ConfigError        = "config_error"
-	Undecided          = "undecided"
+	// Crash: GitLab raises while it seeds the jobs, and nothing rescues it.
+	// There is no pipeline, not even a failed one, and no message.
+	Crash     = "crash"
+	Undecided = "undecided"
 )
 
 const (
@@ -70,12 +74,13 @@ type Options struct {
 type Plan struct {
 	Outcome string
 	// Message is the pipeline's error in GitLab, for every outcome but created;
-	// "" when the outcome is undecided, when GitLab's text is not reproduced
+	// "" when the outcome is undecided or a crash, when GitLab's text is not reproduced
 	// (a TOOL diagnostic says so), or when it is not certain: something else is
 	// undecided or not checked, and may add an error to it.
 	Message string
 	// Errors are the certain errors Message joins, in GitLab's order; GitLab may
-	// have others when Message is "" because it is not certain.
+	// have others when Message is "" because it is not certain. For a crash, the
+	// Ruby error alone.
 	Errors []string
 	// Workflow is the decision of workflow:rules, nil when it was not made.
 	Workflow *prov.Decision
@@ -96,7 +101,7 @@ type Job struct {
 	Pos prov.Span
 	// Created says whether the rules leave the job in the pipeline, nil when
 	// undecided, and when GitLab can crash while it creates the job or cannot
-	// save it. With the outcomes config_error and filtered_by_rules GitLab
+	// save it. With the outcomes config_error, crash and filtered_by_rules GitLab
 	// creates no pipeline, whatever the jobs left in it.
 	Created *bool
 	// Decision is nil when the job was not evaluated: the pipeline is filtered
@@ -142,7 +147,8 @@ type simulation struct {
 	swallowed *rules.ParseError // workflow:rules raised, and GitLab does not say so
 	facts     []fact
 	tools     []diag.Diagnostic
-	raises    bool // GitLab can raise while it seeds the jobs: it then gives none of errs
+	crash     string // the Ruby error GitLab certainly raises while it seeds the jobs; errs then says why
+	raises    bool   // GitLab can raise while it seeds the jobs: it then gives none of errs
 }
 
 // problem is one of GitLab's errors while it seeds the jobs.
@@ -235,12 +241,37 @@ func (s *simulation) invalid() {
 	s.plan.Outcome = ConfigError
 	// The entry stage collects its errors: what it did not check may have one before.
 	if first := errs[0]; first.Certain && (first.Fatal() || s.res.Complete) {
+		if s.mayHoldMasked(first) {
+			at := reader{what: "GitLab's error, which hides the value of a masked variable in the location it quotes", path: first.Path}
+			if first.Span != nil {
+				at.pos = *first.Span
+			}
+			s.missing(evalctx.Masked, "variables", at)
+			s.recast(func(d *diag.Diagnostic) { d.GitLab, d.GitLabBinary = "", false })
+			s.fail(nil)
+			return
+		}
 		text := first.GitLab
 		if first.GitLabBinary {
 			text = latin1(text)
 		}
 		s.fail([]string{text})
 	}
+}
+
+// quoted is the text an error quotes, and unspaced one that Ci::Maskable accepts
+// (MASK_AND_RAW_REGEX) as a value.
+var (
+	quoted   = regexp.MustCompile("(?s)`.*`")
+	unspaced = regexp.MustCompile(`[^ \t\n\v\f\r]{8}`)
+)
+
+// mayHoldMasked reports whether GitLab may have hidden a part of d's text
+// (Context#mask_variables_from), or raised on it: d quotes the location of a
+// file, and an entry of the context leaves open whether its variable is masked.
+func (s *simulation) mayHoldMasked(d diag.Diagnostic) bool {
+	return s.opts.Context.MaskedNotKnown() && d.Stage <= prov.StageIncluded &&
+		(d.GitLabBinary || unspaced.MatchString(quoted.FindString(d.GitLab)))
 }
 
 // recast changes the certain errors of the GitLab view, and records the list
@@ -314,6 +345,11 @@ func (s *simulation) pipeline() {
 	for _, j := range s.jobs {
 		j.yaml = vars.Inherit(root, vars.FromYAML(get(j.build, "job_variables"), "job variables"), vars.InheritanceOf(j.build))
 		j.vars = b.Job(vars.JobOf(j.build), j.yaml)
+		if slices.ContainsFunc(j.yaml, func(v vars.Variable) bool { return strings.Contains(v.Value, "\x00") }) { // the entry accepts none in the name itself
+			name, known := b.Environment(vars.JobOf(j.build), j.yaml)
+			j.nullName = strings.Contains(name, "\x00")
+			j.mayNullName = j.nullName || !known
+		}
 		markBinary(j)
 		s.ctx.Variables = j.vars
 		j.result = rules.Job(j.build, s.ctx)
@@ -336,6 +372,8 @@ func (s *simulation) outcome(root []vars.Variable, b vars.Builder, workflow *tre
 		filled = filled || j.FailureReason == "" && j.Stage != ".pre" && j.Stage != ".post"
 	}
 	switch {
+	case s.crash != "":
+		s.plan.Outcome, s.plan.Errors = Crash, []string{s.crash}
 	case len(s.errs) > 0:
 		var errs []string
 		for _, e := range s.errs {

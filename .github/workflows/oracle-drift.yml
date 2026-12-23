@@ -1,0 +1,90 @@
+# What a newer GitLab would change (testing.md §6, how-to "Move the GitLab pin"): the steps
+# of tools/oracle/drift against a candidate release, weekly against the highest tag. The
+# summary is the job summary, the results an artifact. It changes nothing in the repository
+# and opens no pull request. A difference does not fail the run; a step that cannot run does.
+# Tier 1 versus tier 2 is not repeated here: oracle-tier2.yml compares weekly at the pin and
+# runs on the pull request that moves it.
+name: oracle-drift
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Candidate release tag (vX.Y.Z-ee), or latest"
+        default: latest
+
+permissions:
+  contents: read
+
+env:
+  MISE_VERSION: "2026.12.10" # keep in step with ci.yml
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OUT: ${{ github.workspace }}/dist/drift
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - name: Move the pin in a copy
+        env:
+          REF: ${{ inputs.ref || 'latest' }} # never interpolated into the script
+        run: ruby tools/oracle/drift prepare --no-fetch --ref "$REF" --out "$OUT"
+      # The candidate is fetched the way the pin is: tools/oracle/setup, in the oracle image.
+      - name: Build the oracle images, at the pin and at the candidate
+        id: trees
+        run: |
+          set -euo pipefail
+          commit="$(jq -r .commit "$OUT/candidate.json")"
+          docker build -f tools/oracle/Dockerfile -t oracle-pin .
+          for v in $(sed -n 's/^ruby: *"\(.*\)"$/\1/p' gitlab-pin.yaml); do
+            docker build -f "$OUT/root/tools/oracle/Dockerfile" --build-arg RUBY_VERSION="$v" \
+              --build-arg GITLAB_COMMIT="$commit" -t "oracle-candidate:$v" "$OUT/root"
+          done
+          first="$(sed -n 's/^ruby: *"\([^ "]*\).*/\1/p' gitlab-pin.yaml)"
+          for side in "base oracle-pin" "candidate oracle-candidate:$first"; do
+            read -r name image <<<"$side"
+            id="$(docker create "$image")"
+            docker cp "$id:/opt/gitlab" "$RUNNER_TEMP/$name"
+            docker rm "$id"
+          done
+      - name: 1. Re-record the cases at the candidate
+        run: |
+          images=()
+          for v in $(sed -n 's/^ruby: *"\(.*\)"$/\1/p' gitlab-pin.yaml); do images+=(--image "oracle-candidate:$v"); done
+          ruby tools/oracle/drift record "${images[@]}" --out "$OUT"
+      - name: 2. Compare the recordings per area
+        if: ${{ !cancelled() && steps.trees.outcome == 'success' }}
+        run: ruby tools/oracle/drift cases --out "$OUT"
+      - name: 3 to 5. Upstream files, feature flags, messages
+        if: ${{ !cancelled() && steps.trees.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          for step in upstream flags messages; do
+            ruby tools/oracle/drift "$step" --base "$RUNNER_TEMP/base" --candidate "$RUNNER_TEMP/candidate" --out "$OUT"
+          done
+      - name: 6 and the summary
+        if: ${{ !cancelled() && steps.trees.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          ruby tools/oracle/drift calibration --out "$OUT"
+          ruby tools/oracle/drift summary --out "$OUT"
+          head -c 900000 "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the results and the candidate's recordings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drift
+          path: |
+            dist/drift/*.json
+            dist/drift/*.md
+            dist/drift/*.log
+            dist/drift/root/gitlab-pin.yaml
+            dist/drift/root/testdata/compat
+          if-no-files-found: ignore

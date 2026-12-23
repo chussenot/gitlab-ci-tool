@@ -166,7 +166,7 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 - **THEN** the tool names `changed_paths` and exits 3
 
 ### Requirement: diffs gives the changes against other refs
-`diffs` (object, optional) SHALL map a ref, exactly as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the array of files changed since the merge base with it, or to `null` when the ref does not resolve. A ref that is not listed SHALL be not known. When `project.default_branch` is given, `null` for that branch, for `refs/heads/` followed by it or for `HEAD` SHALL be a usage error: a repository always has its default branch.
+`diffs` (object, optional) SHALL map a ref, as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the files changed since the merge base with it, or `null` when it does not resolve. A ref not listed SHALL be not known. `null` SHALL be a usage error for `HEAD`, a given `project.default_branch`, the pipeline's branch or tag, and `refs/merge-requests/<iid>/head`.
 
 #### Scenario: Unresolved ref
 - **WHEN** `diffs` is `{"nope": null}` and a job rule has `changes: {paths: [a], compare_to: nope}`
@@ -179,6 +179,18 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 #### Scenario: A default branch that does not resolve
 - **WHEN** `project.default_branch` is `trunk` and `diffs` is `{"trunk": null}`
 - **THEN** the tool names `diffs.trunk` and exits 3, and the recorder refuses the case too (row `a default branch that does not resolve` of `internal/evalctx/testdata/contexts.json`)
+
+#### Scenario: The pipeline's branch
+- **WHEN** `pipeline.branch` is `feature` and `diffs` is `{"feature": null}`
+- **THEN** the tool names `diffs.feature` and exits 3, and the recorder refuses the case too
+
+#### Scenario: No default branch given
+- **WHEN** the context has no `project.default_branch`, the branch is `feature` and `diffs` is `{"main": null}`
+- **THEN** the context is read, though the recorder, which assumes `main`, cannot record it
+
+#### Scenario: A merge request's branch that is gone
+- **WHEN** `diffs` is `null` for a merge request's source or target branch, not the default one
+- **THEN** the context is read and the ref does not resolve, though the recorder cannot record it
 
 ### Requirement: Existing files default to the working tree
 `existing_files` (array of strings, optional) SHALL be the repository's files at the pipeline's commit, for `exists`. Without it, the files under the root SHALL be used, as for `include:rules`.
@@ -270,3 +282,85 @@ With a `pipeline`, the derived variables SHALL also be seen by include locations
 #### Scenario: include:rules and job rules agree
 - **WHEN** the context simulates a tag and both an include and a job have `rules: [{if: $CI_COMMIT_TAG}]`
 - **THEN** the file is included and the job is created (fixture `simulate/include-and-job-rules`)
+
+### Requirement: An entry with only a key is a variable that is not known
+An entry of `variables` with a `key` and no other field SHALL say that the variable may be set and that its value is not known. What reads it, its presence included, SHALL be undecided, whatever another entry or field says of that name. An entry without a `value` that has another field SHALL be a usage error. The recorder of compatibility cases SHALL refuse the entry.
+
+#### Scenario: A rule reads it
+- **WHEN** the context has `{"key": "DEPLOY"}` and a job has the rule `if: $DEPLOY`
+- **THEN** the job is undecided, the message names `DEPLOY`, and the exit code is 2
+
+#### Scenario: Another field
+- **WHEN** an entry is `{"key": "DEPLOY", "origin": "project"}`
+- **THEN** the tool asks for a string key and value and exits 3
+
+### Requirement: The context says which facts it does not have
+`not_known` (array, optional) SHALL name facts the file does not have: `inputs`, `environment_scoped_variables`, `variables_named_like_job_variables`, `pipeline_source` and `pipeline_ref`. Another name, or the name of a fact the file has (`inputs`, the pipeline's source, its ref), SHALL be a usage error. Without the field, or without a name in it, the file SHALL mean what it meant before. The recorder of compatibility cases SHALL refuse the field.
+
+#### Scenario: Another name
+- **WHEN** the context has `"not_known": ["diffs"]`
+- **THEN** the tool names `not_known[0]` and exits 3
+
+#### Scenario: There are none
+- **WHEN** the user removes every name from a recorded file
+- **THEN** each input takes its default, a variable no entry gives is not set, and answers are certain
+
+### Requirement: Inputs that are not known leave the configuration undecided
+When `inputs` is in `not_known`, an entry file whose header declares an input, itself or through `spec:include`, SHALL NOT be loaded in `pipeline` mode: a `RUL007` SHALL say that the inputs are not given, and the result SHALL be incomplete. An entry file that declares none SHALL be read as before.
+
+#### Scenario: A declared input
+- **WHEN** the entry declares `env` with a default, and `inputs` is not known
+- **THEN** `simulate` gives no pipeline and exits 2
+
+#### Scenario: No declared input
+- **WHEN** the entry has no `spec:inputs`
+- **THEN** the answer is the one without `not_known`
+
+### Requirement: Scoped variables that are not known leave the reads of a deployment job undecided
+When `environment_scoped_variables` is in `not_known`, what a job with an environment reads by name in its rules SHALL be undecided, unless a variable of the origins `pipeline` or `schedule`, or of the release, gives that name. So SHALL be a reference between the variables of such a job. `workflow:rules`, includes, the environment's name and jobs without an environment SHALL be decided as before.
+
+#### Scenario: A predefined name
+- **WHEN** a job with `environment: prod` has the rule `if: $CI_COMMIT_BRANCH == "main"`
+- **THEN** the job is undecided, and the message names `environment_scoped_variables`
+
+#### Scenario: A job without an environment
+- **WHEN** another job of that configuration has the same rule and no environment
+- **THEN** the job is decided
+
+#### Scenario: A pipeline variable
+- **WHEN** the rule reads `$DEPLOY`, which an entry of origin `pipeline` gives
+- **THEN** the job is decided: a scoped variable does not win over it
+
+### Requirement: Variables named like those of a job leave the reads of these names undecided
+When `variables_named_like_job_variables` is in `not_known`, these names SHALL be undecided where they are read: one set for every job; a predefined one that only an entry without `origin` gives; one the configuration sets too, unless an entry says that it is GitLab's or null. An entry of origin `pipeline` or `schedule`, or `project` for every environment, SHALL settle a name. `workflow:rules` SHALL read null for `CI_JOB*`. A reference to such a name SHALL NOT alone leave a job undecided.
+
+#### Scenario: A rule on the job's name
+- **WHEN** a job has the rule `if: $CI_JOB_NAME == "a"`
+- **THEN** the job is undecided, and the message names `variables_named_like_job_variables`
+
+#### Scenario: A variable that refers to one
+- **WHEN** the configuration has the variable `CACHE: $CI_PROJECT_DIR/.cache` and no rule reads it
+- **THEN** the pipeline is decided
+
+#### Scenario: The project's variable is given
+- **WHEN** the file has `{"key": "CI_JOB_NAME", "value": "p", "origin": "project"}`
+- **THEN** a rule reads `p`, and is decided
+
+#### Scenario: An entry without its origin
+- **WHEN** the file has `{"key": "CI_PROJECT_ID", "value": "1"}` and a rule reads `$CI_PROJECT_ID`
+- **THEN** the job is undecided; with `"origin": "predefined"` in the entry it is decided
+
+#### Scenario: A name the configuration sets
+- **WHEN** the file has `project.default_branch`, the configuration sets `CI_DEFAULT_BRANCH`, and a rule reads it
+- **THEN** the job is undecided; when the configuration does not set it, it is decided
+
+### Requirement: A source or a ref that is not known leaves its reads undecided
+With `pipeline_source` in `not_known`, `pipeline` SHALL need no `source`; with `pipeline_ref`, no `branch`, `tag` or `merge_request`. What reads the missing fact, in `only`, `except`, a variable derived from it or an include, SHALL be undecided. A source that matches a value of `only:refs` SHALL decide it without the ref, and a merge request pipeline SHALL match no branch and no tag.
+
+#### Scenario: A branch name
+- **WHEN** the source is `push`, the ref is not known, and jobs have `only: [main]` and `only: [pushes]`
+- **THEN** the first is undecided, the message names `pipeline_ref`, and the second is created
+
+#### Scenario: The source is given too
+- **WHEN** the file has `pipeline.source` and `pipeline_source` in `not_known`
+- **THEN** the tool names `not_known[0]` and exits 3

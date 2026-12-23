@@ -30,12 +30,12 @@ The runner SHALL compare `valid`, `stages` and `includes` exactly; `errors` and 
 - **WHEN** the tool reports the recorded errors in a different order
 - **THEN** the case fails on `errors`
 
-### Requirement: YAML syntax errors are compared by category and position
-When the recording's `yaml_error` is not null, the runner SHALL compare under the `category` policy: the case matches when the tool's GitLab view holds exactly one error, it is a YAML syntax error, and its line and column equal `yaml_error.line` and `yaml_error.column`. Message wording SHALL NOT be compared. The policy reads both `errors` and `yaml_error`; it SHALL apply only when the tool implements both, and then counts as comparing both.
+### Requirement: YAML syntax errors are compared by category, position and text
+When the recording's `yaml_error` is not null, the case SHALL match only when the tool's GitLab view holds exactly one error, it is a YAML syntax error, its line and column equal `yaml_error.line` and `yaml_error.column`, and its text equals the recorded error byte for byte. The policy reads both `errors` and `yaml_error`; it SHALL apply only when the tool implements both, and then counts as comparing both.
 
 #### Scenario: Same position, different wording
 - **WHEN** the recording has `yaml_error` at line 2 column 4 and the tool reports one YAML syntax error at line 2 column 4 with different text
-- **THEN** the YAML error matches
+- **THEN** the case fails, naming both texts
 
 #### Scenario: Different line
 - **WHEN** the tool reports its YAML syntax error at line 3 and the recording says line 2
@@ -52,11 +52,6 @@ When the recording's `yaml_error` is not null, the runner SHALL compare under th
 #### Scenario: Tool reports a second error
 - **WHEN** the recording has a `yaml_error` and the tool reports the syntax error plus another error
 - **THEN** the case fails, because exactly one error is expected
-
-<!-- A `set` policy (multisets, order ignored) was specified here as available but
-unassigned. No field uses it and none is planned to, so it was removed rather than built
-as dead code (gct-311.2): GitLab's lists are ordered. Add it back, with the field that
-needs it, when fixture-format.md assigns one. -->
 
 ### Requirement: Ruby object addresses are normalised on both sides
 The runner SHALL rewrite `#<Name:0x<hex>>` to `#<Name:0xXXXXXXXX>` in every string and object key of the tool's output before comparing, as the oracle does with GitLab's.

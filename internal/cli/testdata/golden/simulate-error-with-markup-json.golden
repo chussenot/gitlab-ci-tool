@@ -13,7 +13,7 @@ exit: 1
       "outcome": "config_error",
       "message": null,
       "errors": [
-        "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+        "'a<s x>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
       ]
     },
     "workflow": {
@@ -59,17 +59,17 @@ exit: 1
         }
       },
       {
-        "name": "a<s>c",
+        "name": "a<s x>c",
         "stage": "test",
         "position": {
           "doc": 0,
           "file": "markup.yml",
           "line": 2,
-          "col": 10,
-          "offset": 51,
+          "col": 12,
+          "offset": 53,
           "end_line": 2,
-          "end_col": 36,
-          "end_offset": 77
+          "end_col": 38,
+          "end_offset": 79
         },
         "created": true,
         "decision": {
@@ -97,11 +97,11 @@ exit: 1
               "doc": 0,
               "file": "markup.yml",
               "line": 2,
-              "col": 30,
-              "offset": 71,
+              "col": 32,
+              "offset": 73,
               "end_line": 2,
-              "end_col": 34,
-              "end_offset": 75
+              "end_col": 36,
+              "end_offset": 77
             }
           }
         ]
@@ -113,12 +113,12 @@ exit: 1
       "code": "RUL002",
       "severity": "error",
       "stage": "simulate",
-      "message": "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "message": "'a<s x>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
       "gitlab_message": null,
       "reported": true,
       "certain": true,
-      "path": "a<s>c.needs[0]",
-      "span": {"doc": "markup.yml", "start": {"line": 2, "col": 30, "offset": 71}, "end": {"line": 2, "col": 34, "offset": 75}},
+      "path": "\"a<s x>c\".needs[0]",
+      "span": {"doc": "markup.yml", "start": {"line": 2, "col": 32, "offset": 73}, "end": {"line": 2, "col": 36, "offset": 77}},
       "related": [
         {"label": "the job gone is left out: rules[0]", "path": "gone", "span": {"doc": "markup.yml", "start": {"line": 1, "col": 27, "offset": 26}, "end": {"line": 1, "col": 40, "offset": 39}}}
       ]
@@ -131,6 +131,18 @@ exit: 1
       "gitlab_message": null,
       "reported": false,
       "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
       "path": "",
       "span": null,
       "related": []

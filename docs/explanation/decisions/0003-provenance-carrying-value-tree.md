@@ -45,6 +45,22 @@ Properties:
    `$[[ ]]`) exist only before their resolving stage. A validator asserts that no
    transient node survives its stage.
 
+## Amendment 2026-12-23: `inject` is allowed at stage `included` (accepted, owner)
+
+**Accepted by the owner on 2026-12-23** (bead `gct-qd8t`). The [Decision](#decision) has every
+node carry a derivation; the stages that may emit each operation are listed in
+[provenance.md](../provenance.md#3-operations) and checked by `Derivation().Check()`.
+
+What changes: the operation `inject` is allowed at stage `included`, as well as at `merged`,
+`composed` and `normalized`.
+
+Why: GitLab adds the keys `project` and `ref` of a project include's metadata, and the ref
+`HEAD` when none is written, at the include stage. `inject` at `included` is the truthful
+derivation there, and the rule table rejected it.
+
+What does not change: the operations, the meaning of `inject` (terminal, no position), the
+stage order, the value tree, and every output of the tool.
+
 ## Alternatives considered
 
 1. **`yaml.Node` everywhere**: carries positions, but is mutable, has no derivation

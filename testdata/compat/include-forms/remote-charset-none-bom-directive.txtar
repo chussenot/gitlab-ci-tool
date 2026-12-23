@@ -1,0 +1,94 @@
+A byte order mark before a %YAML directive, in a remote file whose response names no charset, is a YAML syntax error.
+area: include-forms
+features: [include.remote]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - remote: https://example.com/ci/build.yml
+job:
+  script: echo
+-- external.yaml --
+remote:
+  https://example.com/ci/build.yml:
+    content_type: text/plain
+    body: !!binary 77u/JVlBTUwgMS4xCi0tLQpidWlsZDoKICBzY3JpcHQ6IG1ha2UK
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "remote https://example.com/ci/build.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://example.com/ci/build.yml"
+      },
+      "digest": "sha256:4f5355a661f92eb20288f19d2a712f3f11f981900fd4477f0facb1014218a36e",
+      "size": 39,
+      "charset": "",
+      "assumptions": [],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/4f5355a661f92eb20288f19d2a712f3f11f981900fd4477f0facb1014218a36e --
+﻿%YAML 1.1
+---
+build:
+  script: make
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T20:33:56Z"
+  },
+  "valid": false,
+  "errors": [
+    "`https://example.com/ci/build.yml`: (<unknown>): found character that cannot start any token while scanning for the next token at line 1 column 2"
+  ],
+  "warnings": [],
+  "yaml_error": {
+    "line": 1,
+    "column": 2,
+    "problem": "found character that cannot start any token",
+    "context": "while scanning for the next token"
+  },
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

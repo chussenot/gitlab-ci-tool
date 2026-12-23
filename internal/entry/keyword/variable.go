@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -142,7 +143,7 @@ func optionsExclude(opts, value *tree.Node) bool {
 	case tree.KindStr, tree.KindBytes:
 		s, val := tree.TextOf(opts, false), tree.TextOf(value, false)
 		_, compatible := tree.Join([]tree.RubyString{s, val}, "")
-		if strings.TrimSpace(s.String()) == "" || !isStr(value) || !compatible {
+		if rstr.Blank(s.String()) || !isStr(value) || !compatible {
 			// shortcut: Ruby raises for a non-String value or another encoding here
 			// (a GitLab 500, not a message); a blank String is not present.
 			return false

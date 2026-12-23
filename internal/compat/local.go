@@ -59,8 +59,9 @@ import (
 // names why, for every case it does not claim in full.
 type LocalEngine struct{}
 
-// syntaxPosition is the end of a Psych syntax error message.
-var syntaxPosition = regexp.MustCompile(`at line (\d+) column (\d+)$`)
+// syntaxPosition is a Psych syntax error message, bare, after the names of the files, or
+// (a spec:include file's) before the errors about the inputs.
+var syntaxPosition = regexp.MustCompile(`\(<unknown>\): .*? at line (\d+) column (\d+)(?:, |$)`)
 
 // blockedFeatures are the feature ids of the TOOL diagnostics of a run, sorted.
 func blockedFeatures(res *engine.Result) []string {
@@ -143,8 +144,10 @@ func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
 			return unsupported
 		}
 	}
-	if slices.Contains(blocked, "yaml.tags") || slices.Contains(blocked, "keyword.release") {
-		// After the merge, these are a crash of GitLab (diag.YAMLBinaryJoin, KEYReleaseCrash) the
+	if slices.Contains(blocked, "yaml.tags") || slices.Contains(blocked, "keyword.release") || slices.Contains(blocked, "keyword.trigger") ||
+		slices.Contains(blocked, "keyword.inputs") {
+		// After the merge, these are a crash of GitLab (diag.YAMLBinaryJoin, KEYReleaseCrash, LOGTriggerJobCrash,
+		// KEYInputOptionsCrash) the
 		// tool is not certain of, or one of the CI Lint: there may be no merged configuration.
 		// shortcut: keyed on the feature id; a case with a released_at whose ISO 8601 form the tool does not parse compares nothing; give what is not a crash its own id to compare it.
 		return unsupported
@@ -160,7 +163,8 @@ func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
 				continue
 			}
 			obs.Errors = append(obs.Errors, d.GitLab)
-			if d.Code == diag.YAMLSyntax && obs.YAMLError == nil {
+			// INPHeaderInclude carries the error of a spec:include file, whatever it is.
+			if (d.Code == diag.YAMLSyntax || d.Code == diag.INPHeaderInclude) && obs.YAMLError == nil {
 				if m := syntaxPosition.FindStringSubmatch(d.GitLab); m != nil {
 					line, _ := strconv.Atoi(m[1])
 					col, _ := strconv.Atoi(m[2])
@@ -277,7 +281,7 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 			o.Blocked = append(slices.Clip(o.Blocked), d.Feature)
 		}
 	}
-	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Message == "" {
+	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Outcome != simulate.Crash && plan.Message == "" {
 		return
 	}
 	if opts.Context.VariablesError != "" { // the configuration is not read
@@ -287,7 +291,10 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 		}
 	}
 	p := &Pipeline{Outcome: plan.Outcome}
-	if plan.Message != "" {
+	switch {
+	case plan.Outcome == simulate.Crash:
+		p.Errors = plan.Errors
+	case plan.Message != "":
 		p.Errors = []string{plan.Message}
 	}
 	for _, j := range plan.Jobs {

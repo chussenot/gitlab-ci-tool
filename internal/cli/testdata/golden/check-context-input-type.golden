@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   wrong-type.json:5:13: error INP006: `tags` input: provided value is not an array
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

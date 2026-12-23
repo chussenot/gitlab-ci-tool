@@ -7,6 +7,7 @@ GitLab view
 Extended view
 -------------
   payload.yml:2:5: error SRC001: .gitlab-ci/none.yml: source: local ".gitlab-ci/none.yml": not found (include chain: payload.yml → .gitlab-ci/none.yml)
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 The configuration is invalid.
 --- stderr ---

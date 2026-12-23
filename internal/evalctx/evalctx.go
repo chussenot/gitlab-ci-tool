@@ -7,8 +7,9 @@
 // that GitLab consults while composing a configuration. It is layer L0.
 //
 // The facts come from the `--context` file (Parse), never from the
-// environment: the variables, the pipeline inputs, the project, the simulated
-// pipeline and its diffs. A fact is given, absent or unknown (Fact); Variable
+// environment (Record writes such a file from that of a CI job): the
+// variables, the pipeline inputs, the project, the simulated pipeline and its
+// diffs. A fact is given, absent or unknown (Fact); Variable
 // and IncludeVariables answer for what include locations and include:rules
 // read (GitLab's config_variables).
 package evalctx
@@ -20,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -32,6 +34,17 @@ func (c Context) Null(name string) bool { return c.nulls[name] }
 
 // Schema is the `schema` a context file must declare.
 const Schema = "gitlab-ci-tool/context/v1"
+
+// The names `not_known` can hold.
+const (
+	NotKnownInputs = "inputs"
+	NotKnownScoped = "environment_scoped_variables"
+	NotKnownHidden = "variables_named_like_job_variables"
+	// The file then has no pipeline.source, or none of pipeline.branch,
+	// pipeline.tag and pipeline.merge_request.
+	NotKnownSource = "pipeline_source"
+	NotKnownRef    = "pipeline_ref"
+)
 
 // DefaultServerFQDN is the server name when the context gives none.
 const DefaultServerFQDN = "gitlab.com"
@@ -56,13 +69,17 @@ type Variable struct {
 }
 
 // Pipeline says which pipeline is simulated. Exactly one of Branch, Tag and
-// MergeRequest is set.
+// MergeRequest is set, or none when `not_known` names the ref; Source is ""
+// when it names the source.
 type Pipeline struct {
 	Source       string
 	Branch, Tag  string
 	MergeRequest *MergeRequest
 	RefProtected Fact[bool]
 }
+
+// RefKnown reports whether the context gives the ref.
+func (p Pipeline) RefKnown() bool { return p.Branch != "" || p.Tag != "" || p.MergeRequest != nil }
 
 // MergeRequest is the merge request of a merge request pipeline.
 type MergeRequest struct {
@@ -96,6 +113,12 @@ type Context struct {
 	Ref string
 	// SHA is the commit the configuration is read at; empty when unknown.
 	SHA string
+	// InputsNotKnown and ScopedNotKnown: `not_known` names the pipeline inputs,
+	// and the variables of an environment scope: the file may lack some.
+	InputsNotKnown, ScopedNotKnown bool
+	// HiddenNotKnown: `not_known` names the variables of the project that have
+	// the name of one GitLab or the runner sets (Hidden).
+	HiddenNotKnown bool
 	// ServerFQDN is the instance's host (with a non-default port and relative
 	// URL root); DefaultServerFQDN when the context gives none.
 	ServerFQDN string
@@ -123,6 +146,11 @@ type Context struct {
 	VariablesError string
 	// nulls are the names an entry says are not set.
 	nulls map[string]bool
+	// unknown are the names an entry gives without a value (NotGiven).
+	unknown []string
+	// unsettled are the predefined names an entry gives without saying its origin,
+	// and that no field gives: with HiddenNotKnown they may be the project's (Hidden).
+	unsettled []string
 	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
 	fqdnGiven bool
 }
@@ -154,6 +182,7 @@ type file struct {
 	Diffs        map[string]*[]*string `json:"diffs,omitempty"`
 	Files        *[]*string            `json:"existing_files,omitempty"`
 	Inputs       json.RawMessage       `json:"inputs,omitempty"`
+	NotKnown     *[]*string            `json:"not_known,omitempty"`
 	Variables    []fileVariable        `json:"variables,omitempty"`
 }
 
@@ -218,7 +247,7 @@ func Parse(data []byte) (Context, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Context{}, errors.New("more than one JSON value")
 	}
-	if err := checkNames(data); err != nil {
+	if err := CheckNames(data); err != nil {
 		return Context{}, err
 	}
 	if f.Schema == nil || *f.Schema != Schema {
@@ -239,8 +268,15 @@ func Parse(data []byte) (Context, error) {
 		c.Project, c.SHA = p.FullPath, p.SHA
 		c.DefaultBranch, c.KubernetesActive = optional(p.DefaultBranch), optional(p.KubernetesActive)
 	}
+	var notKnown []string
+	if f.NotKnown != nil {
+		var err error
+		if notKnown, err = listOf("not_known", f.NotKnown); err != nil {
+			return Context{}, err
+		}
+	}
 	if f.Pipeline != nil {
-		p, err := parsePipeline(f.Pipeline)
+		p, err := parsePipeline(f.Pipeline, notKnown)
 		if err != nil {
 			return Context{}, err
 		}
@@ -255,6 +291,28 @@ func Parse(data []byte) (Context, error) {
 			return Context{}, err
 		}
 		c.ExistingFiles = files
+	}
+	for i, name := range notKnown {
+		given := ""
+		switch p := f.Pipeline; {
+		case name == NotKnownInputs && len(f.Inputs) > 0:
+			given = "inputs"
+		case name == NotKnownSource && p != nil && p.Source != nil:
+			given = "pipeline.source"
+		case name == NotKnownRef && c.Pipeline != nil && c.Pipeline.RefKnown():
+			given = "pipeline.branch, pipeline.tag or pipeline.merge_request"
+		case name == NotKnownInputs:
+			c.InputsNotKnown = true
+		case name == NotKnownScoped:
+			c.ScopedNotKnown = true
+		case name == NotKnownHidden:
+			c.HiddenNotKnown = true
+		case name != NotKnownSource && name != NotKnownRef:
+			return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q, %q, %q, %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, NotKnownHidden, NotKnownSource, NotKnownRef, name)
+		}
+		if given != "" {
+			return Context{}, fmt.Errorf("field \"not_known[%d]\": the file has the field %q; remove one of the two", i, given)
+		}
 	}
 	var keys []string // of the pipeline variables, as written
 	for i, v := range f.Variables {
@@ -301,11 +359,11 @@ func inputsOffset(data []byte) int {
 	return at
 }
 
-// checkNames refuses a field name given twice in one object, at any depth
+// CheckNames refuses a field name given twice in one object, at any depth
 // (encoding/json merges the two, the recorder's JSON.parse keeps the last), and
 // a field name that is not written as defined: encoding/json, which has already
 // refused the unknown ones, matches a name whatever its case.
-func checkNames(data []byte) error {
+func CheckNames(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber() // a number no float64 holds is still a token
 	// defined: the names of the value are the file's own, not a ref or an input.
@@ -366,17 +424,20 @@ func optional[T any](v *T) Fact[T] {
 // draftTitle is MergeRequest::DRAFT_REGEX, as far as it decides `draft?`.
 var draftTitle = regexp.MustCompile(`\A(?i:\[draft\]|\(draft\)|draft:)`)
 
-func parsePipeline(f *filePipeline) (*Pipeline, error) {
-	if f.Source == nil {
+func parsePipeline(f *filePipeline, notKnown []string) (*Pipeline, error) {
+	source := "" // not known
+	if f.Source != nil {
+		source = *f.Source
+	} else if !slices.Contains(notKnown, NotKnownSource) {
 		return nil, errors.New(`field "pipeline.source": want a string`)
 	}
-	if *f.Source == "webide" {
+	if source == "webide" {
 		return nil, errors.New(`field "pipeline.source": pipelines of source "webide" are not simulated: GitLab builds a Web IDE pipeline from its own terminal configuration, not from .gitlab-ci.yml`)
 	}
-	if !slices.Contains(sources, *f.Source) {
-		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", *f.Source, strings.Join(sources, ", "))
+	if f.Source != nil && !slices.Contains(sources, source) {
+		return nil, fmt.Errorf("field \"pipeline.source\": pipelines of source %q are not simulated (simulated: %s)", source, strings.Join(sources, ", "))
 	}
-	p := &Pipeline{Source: *f.Source, RefProtected: optional(f.RefProtected)}
+	p := &Pipeline{Source: source, RefProtected: optional(f.RefProtected)}
 	var refs []string
 	for _, r := range []struct {
 		name string
@@ -385,6 +446,9 @@ func parsePipeline(f *filePipeline) (*Pipeline, error) {
 		if r.set {
 			refs = append(refs, r.name)
 		}
+	}
+	if len(refs) == 0 && slices.Contains(notKnown, NotKnownRef) {
+		return p, nil
 	}
 	if len(refs) != 1 {
 		got := "none"
@@ -456,12 +520,16 @@ func (c *Context) parseDiffs(f file) error {
 			return errors.New(`field "changed_paths": a merge request always has a diff; give its files, or leave it out`)
 		}
 	}
+	must := c.resolvingRefs()
 	for _, ref := range slices.Sorted(maps.Keys(f.Diffs)) {
 		paths := f.Diffs[ref]
 		if c.Diffs == nil {
 			c.Diffs = map[string]Fact[[]string]{}
 		}
 		if paths == nil {
+			if what, ok := must[ref]; ok {
+				return fmt.Errorf("field \"diffs.%s\": %s; give its changed files", ref, what)
+			}
 			c.Diffs[ref] = None[[]string]()
 			continue
 		}
@@ -471,23 +539,49 @@ func (c *Context) parseDiffs(f file) error {
 		}
 		c.Diffs[ref] = Value(list)
 	}
-	// The recorder refuses this too: a repository always has its default branch.
-	if b, s := c.DefaultBranch.Get(); s == Given {
-		for _, ref := range []string{b, "refs/heads/" + b, "HEAD"} {
-			if paths, ok := f.Diffs[ref]; ok && paths == nil {
-				return fmt.Errorf("field \"diffs.%s\": the default branch always resolves; give its changed files", ref)
-			}
+	return nil
+}
+
+// resolvingRefs maps each name of a ref that diffs cannot say is gone to why.
+// GitLab creates no pipeline for a ref that does not resolve (Validate::Repository).
+// No branch is assumed to be the default one: without project.default_branch only HEAD is it.
+func (c *Context) resolvingRefs() map[string]string {
+	must := map[string]string{}
+	add := func(why string, refs ...string) {
+		for _, ref := range refs {
+			must[ref] = why
 		}
 	}
-	return nil
+	if p := c.Pipeline; p != nil {
+		const own = "the pipeline's own ref always resolves"
+		if p.Branch != "" {
+			add(own, p.Branch, "refs/heads/"+p.Branch)
+		}
+		if p.Tag != "" {
+			add(own, p.Tag, "refs/tags/"+p.Tag)
+		}
+		if m := p.MergeRequest; m != nil {
+			add(own, fmt.Sprintf("refs/merge-requests/%d/head", m.IID))
+		}
+	}
+	const def = "the default branch always resolves"
+	add(def, "HEAD")
+	if b, s := c.DefaultBranch.Get(); s == Given {
+		add(def, b, "refs/heads/"+b)
+	}
+	return must
 }
 
 // parseVariable adds an entry and returns its origin, "" when it only says that
 // the variable is not set.
 func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 	var value *string
+	if v.Key != nil && reflect.DeepEqual(v, fileVariable{Key: v.Key}) {
+		c.unknown = append(c.unknown, *v.Key)
+		return "", nil
+	}
 	if v.Key == nil || len(v.Value) == 0 || json.Unmarshal(v.Value, &value) != nil {
-		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value (or only a key: the value is then not known)", i)
 	}
 	key := *v.Key
 	at := fmt.Sprintf("field \"variables[%d]\": %s", i, key)
@@ -506,7 +600,7 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 			return "", fmt.Errorf("%s: origin predefined: it is not a predefined variable", at)
 		}
 	}
-	if p := c.Pipeline; p != nil && (origin == "schedule" && p.Source != "schedule" || origin == "pipeline" && p.Source == "schedule") {
+	if p := c.Pipeline; p != nil && p.Source != "" && (origin == "schedule" && p.Source != "schedule" || origin == "pipeline" && p.Source == "schedule") {
 		return "", fmt.Errorf("%s: origin: a pipeline of source %q has no %s variables", at, p.Source, origin)
 	}
 	if v.Protected != nil && origin != "instance" && origin != "group" && origin != "project" {
@@ -531,6 +625,8 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {
 				return "", fmt.Errorf("%s contradicts the field %q", at, from)
 			}
+		} else if v.Origin == nil && value != nil {
+			c.unsettled = append(c.unsettled, key)
 		}
 	}
 	if value == nil {

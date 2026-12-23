@@ -53,7 +53,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `yaml_error` | object or null | For a YAML syntax error: `line`, `column` (both required), `problem`, `context` as Psych reports them |
 | `merged` | value or null | `Config#to_hash` with keys stringified, as an ordered JSON value; null when loading failed |
 | `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
-| `stages` | string[] or null | `Result#stages`; a non-ASCII `!!binary` one is `{"$bytes": …}` |
+| `stages` | string[] or null | `Result#stages`; a symbol is `{"$sym": …}`, a non-ASCII `!!binary` one `{"$bytes": …}` |
 | `jobs` | object[] or null | `Result#builds`, in order |
 | `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
@@ -72,8 +72,9 @@ A `dry_run` recording holds the fields above for the same configuration, and `pi
 }
 ```
 
-`outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules` or `config_error`;
-`errors` holds the pipeline's messages, in order; `jobs` the created jobs, in order, and none
+`outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules`, `config_error` or
+`crash`; `errors` holds the pipeline's messages, in order, or for a `crash`, where GitLab raises while it seeds the
+jobs and creates no pipeline, the Ruby error (`<class>: <message>`); `jobs` the created jobs, in order, and none
 unless the outcome is `created`. `failure_reason` is null, or why GitLab creates the job already
 failed (`rules_parse_failure`). `needs` and `start_in` are always there:
 
@@ -118,7 +119,7 @@ prints GitLab's object, not as a tag: `{"data": {"tag": "!reference", "style": 1
 
 Strings are recorded as GitLab produced them, with one normalisation: the address in a
 Ruby object's default `inspect` (`#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f…>`,
-also downcased inside error messages) is replaced by `0xXXXXXXXX`, in `errors`,
+also downcased inside error messages, or with the `<` as `\u003c` where one shows JSON) is replaced by `0xXXXXXXXX`, in `errors`,
 `warnings`, `merged` keys and values, `merged_yaml` and `jobs`. GitLab prints one when a
 `!reference` is used as a mapping key; the real address changes on every run.
 
@@ -131,7 +132,7 @@ recorder keeps the previous value when nothing else changed.
 |---|---|
 | `valid`, `stages`, `includes` | exact |
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
-| YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
+| YAML syntax errors | exact: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column` and with the recorded text. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
 | `merged`, `jobs`, `composed` | exact, key order included |
 | `pipeline` | exact: the outcome; the messages, in order; the created jobs, in order, each with its stage, `when`, `allow_failure`, `failure_reason`, `start_in` and `needs`. The tool's `needs` and `dropped_needs` are together the recorded list: `dropped_needs` must be exactly the optional needs of jobs that are not in the recorded pipeline, `needs` the others, both in GitLab's order, and each need's `created` must say whether the recorded pipeline has its job. `null` and `[]` differ. Nothing else GitLab decides at creation is recorded or compared: not why, nor variable values, tags, `workflow:name` or `auto_cancel` |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |

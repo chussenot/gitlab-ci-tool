@@ -12,3 +12,4 @@ undecided
   a: only:refs at project-path.yml:3:9: main@group/app is undecided (project.full_path is not given)
 --- stderr ---
 project-path.yml:3:10: warning RUL007: the context does not give project.full_path, read by only:refs of the job a: undecided; give `project.full_path`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -48,6 +48,10 @@ func LoadFile(doc *source.Document, prof gitlabversion.Profile) (*tree.Node, []d
 type Args struct {
 	// Inputs is the include's `inputs:` node as written, nil for none.
 	Inputs *tree.Node
+	// InputsNotKnown, when set, says that inputs may be given that Inputs does
+	// not hold. It is told where the header is when the header declares inputs:
+	// Load then returns nothing.
+	InputsNotKnown func(at *prov.Span)
 	// Header resolves the header's spec:include in header_include_context
 	// (External::Header::Processor): the file's own context, its includer's
 	// with ci_spec_include_own_context off; nil when
@@ -193,6 +197,10 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		default:
 			specInputs = hr.Inputs
 		}
+	}
+	if a.InputsNotKnown != nil && (specErrs != nil || specInputs != nil && specInputs.Len() > 0) {
+		a.InputsNotKnown(at)
+		return result{}
 	}
 	ruby34 := prof.RubyAtLeast("3.4")
 	in, err := inputs.New(specInputs, args, ruby34)

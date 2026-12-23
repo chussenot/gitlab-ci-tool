@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -97,8 +98,8 @@ func textDiagnostics(diags []diag.Diagnostic) []diag.Diagnostic {
 		}
 		if name, ok := strings.CutSuffix(strings.TrimPrefix(give, "give "), asVariable); ok {
 			add(&g.gets[0], name)
-		} else {
-			add(&g.gets[1], strings.TrimPrefix(give, "give "))
+		} else if give = strings.TrimPrefix(give, "give "); !strings.Contains(g.gets[1], give) {
+			add(&g.gets[1], give)
 		}
 		var lacks, gets []string
 		for k, verb := range []string{"give ", "determine "} {
@@ -180,6 +181,8 @@ func refText(p *evalctx.Pipeline) string {
 		return fmt.Sprintf("merge request !%d from %s into %s", p.MergeRequest.IID, p.MergeRequest.SourceBranch, p.MergeRequest.TargetBranch)
 	case p.Tag != "":
 		return "tag " + p.Tag
+	case p.Branch == "":
+		return "ref not known"
 	}
 	return "branch " + p.Branch
 }
@@ -200,13 +203,15 @@ func (s *session) planText(context string) string {
 	switch {
 	case p.Message != "":
 		fmt.Fprintf(&sb, "  GitLab: %s\n", strings.ReplaceAll(p.Message, "\n", "\n          "))
+	case p.Outcome == simulate.Crash:
+		fmt.Fprintf(&sb, "  GitLab raises %s, and gives no message\n", p.Errors[0])
 	case len(p.Errors) > 0:
 		sb.WriteString("  certain errors (GitLab's message is not certain: it may hold more, or differ):\n")
 		for _, e := range p.Errors {
 			fmt.Fprintf(&sb, "    %s\n", strings.ReplaceAll(e, "\n", "\n    "))
 		}
 	}
-	fmt.Fprintf(&sb, "context:  %s: %s, %s\n", context, s.ectx.Pipeline.Source, refText(s.ectx.Pipeline))
+	fmt.Fprintf(&sb, "context:  %s: %s, %s\n", context, cmp.Or(s.ectx.Pipeline.Source, "source not known"), refText(s.ectx.Pipeline))
 	if p.Workflow != nil {
 		fmt.Fprintf(&sb, "workflow: %s%s\n", p.Workflow.Outcome, s.by(p.Workflow))
 	}
@@ -217,7 +222,7 @@ func (s *session) planText(context string) string {
 		fmt.Fprintf(&sb, "\nno job was evaluated: %s\n", strings.Join(jobNames(p.Jobs), ", "))
 		return sb.String()
 	}
-	if p.Outcome == simulate.ConfigError || p.Outcome == simulate.FilteredByRules {
+	if p.Outcome == simulate.ConfigError || p.Outcome == simulate.Crash || p.Outcome == simulate.FilteredByRules {
 		sb.WriteString("\nGitLab creates no pipeline. What the rules decide:\n")
 	}
 	if len(p.Stages) > 0 {
@@ -483,9 +488,9 @@ type (
 		Jobs     []jsonPlanJob   `json:"jobs"`
 	}
 	jsonPlanContext struct {
-		Label  string `json:"label"`
-		Source string `json:"source"`
-		Ref    string `json:"ref"`
+		Label  string  `json:"label"`
+		Source *string `json:"source"` // null: not known
+		Ref    *string `json:"ref"`
 	}
 	jsonPipeline struct {
 		Outcome string   `json:"outcome"`
@@ -579,7 +584,7 @@ func (s *session) planJSON(context string) jsonPlan {
 		ref = fmt.Sprintf("refs/merge-requests/%d/head", m.IID)
 	}
 	out := jsonPlan{
-		Context:  jsonPlanContext{Label: context, Source: pipe.Source, Ref: ref},
+		Context:  jsonPlanContext{Label: context, Source: orNull(pipe.Source), Ref: orNull(ref)},
 		Pipeline: jsonPipeline{Outcome: p.Outcome, Message: orNull(p.Message), Errors: p.Errors},
 		Workflow: s.decisionJSON(p.Workflow), Stages: p.Stages,
 	}

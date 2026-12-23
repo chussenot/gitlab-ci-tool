@@ -95,7 +95,7 @@ func (e *UnsupportedError) Error() string { return e.What + " is not evaluated" 
 type UndecidedError struct {
 	// Fact names it: a variable, or a field of the context (changed_paths,
 	// diffs["ref"], project.default_branch, project.full_path,
-	// project.kubernetes_active).
+	// project.kubernetes_active), or a name of `not_known`.
 	Fact string
 	// Need is, for a variable another field of the context would give, that
 	// field (vars.Variable.Need).
@@ -139,6 +139,10 @@ func Workflow(workflow *tree.Node, ctx Context) Result {
 	if list == nil {
 		e.d.Default = true
 		return e.end(prov.OutcomeIncluded)
+	}
+	// Rule.fabricate_list reads them all before it evaluates one.
+	if i := slices.IndexFunc(list.ItemSlice(), NullRule); i >= 0 {
+		return e.fail(&UnsupportedError{Feature: "workflow.rules", What: "a null rule of `workflow:rules` (GitLab raises NoMethodError)", At: list.ItemSlice()[i]})
 	}
 	r := e.rules(list, "always", "workflow:rules:variables", func(string) string { return prov.OutcomeIncluded })
 	if r.Decision.Outcome == prov.OutcomeFailed {
@@ -231,6 +235,10 @@ func (e *evaluation) rules(list *tree.Node, defaultWhen, source string, outcome 
 	}
 	return e.end(prov.OutcomeExcluded)
 }
+
+// NullRule reports that GitLab raises a NoMethodError on a composed rule: it is
+// null, which the entries of `include:rules` and `workflow:rules` accept.
+func NullRule(rule *tree.Node) bool { return rule == nil || rule.Kind() == tree.KindNull }
 
 func (e *evaluation) matches(i int, rule *tree.Node) (bool, error) {
 	if rule.Kind() != tree.KindMap {

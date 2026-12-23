@@ -19,12 +19,15 @@ import (
 type Env struct {
 	// Version is the tool version printed by `version`.
 	Version string
-	// Now is the clock of the lockfile's timestamps; nil is time.Now.
+	// Now is the clock of the lockfile's timestamps and of --debug-stages;
+	// nil is time.Now.
 	Now func() time.Time
 	// Transport carries lock --allow-network's HTTP requests (tests); nil is
 	// a transport of the standard library's, restricted as the http source
 	// requires.
 	Transport http.RoundTripper
+	// Environ is the environment record-context reads; nil is the process's.
+	Environ []string
 }
 
 // ExitUsage is the exit code of a usage or internal error.
@@ -50,6 +53,7 @@ Commands:
   diff A B              Compare two composed configurations, job by job, with the
                         origin of each changed value (--rev A..B [FILE]: two git
                         revisions, without the working tree)
+  record-context        In a CI job: print the context file of its pipeline, for --context
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
@@ -57,15 +61,22 @@ Flags of the configuration commands:
   -C DIR                repository root (default .)
   -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
   --mode pipeline|lint  GitLab entry point to reproduce (default pipeline; lint with --format gitlab)
-  --format FORMAT       output format; text or json for every command, gitlab for check
+  --format FORMAT       output format; text or json for every command, gitlab or
+                        codequality for check
   --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
   --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
                         CI variables include locations and include:rules read, the
                         changed paths of rules:changes; without it, none are set.
                         simulate and explain --why-not need it, with a pipeline
+  --injections FILE     recorded server-side injections (JSON, schema
+                        gitlab-ci-tool/injections/v1): required templates and
+                        execution policies, merged as the file says, which is not
+                        checked against GitLab
   --locked              a stale lockfile is an error (exit 2), not a warning
   --offline             use no network: the default of every command
+  --debug-stages        print the wall time and the node count of each stage to
+                        standard error
 
 Flags of lock (no other command uses the network):
   --allow-network       resolve requests not locked over the network
@@ -75,6 +86,11 @@ Flags of lock (no other command uses the network):
   --update              resolve every request again
   --token-env NAME      environment variable holding the GitLab token
                         (default GITLAB_TOKEN; never written anywhere)
+
+Flags of record-context (it reads the job's environment, and takes no other flag but -C):
+  --value NAME          record the value of a variable that is not predefined (repeatable);
+                        without it, only its name is recorded
+  --masked-value NAME   the same, marked masked: no command prints the value (repeatable)
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
             dump, trace, explain: stages 1-6; lock: every request
@@ -145,6 +161,7 @@ var commands = []command{
 	{"where-used", runWhereUsed},
 	{"lock", runLock},
 	{"diff", runDiff},
+	{"record-context", runRecordContext},
 	{"version", runVersion},
 }
 

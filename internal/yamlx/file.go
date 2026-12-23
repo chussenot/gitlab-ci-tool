@@ -4,6 +4,7 @@ package yamlx
 
 import (
 	"errors"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -43,9 +44,9 @@ func LoadUninterpolated(doc *source.Document, prof gitlabversion.Profile) (heade
 		last = p
 		return parse(p)
 	}
-	loaded, err := Load(data, prof.MaxYAMLSizeBytes, tracked)
+	loaded, err := Load(data, prof.MaxYAMLSizeBytes, doc.Binary, tracked)
 	if err != nil {
-		return nil, nil, loadFailure(err, loc, last)
+		return nil, nil, loadFailure(err, doc, loc, last)
 	}
 	for _, d := range loaded.Docs {
 		ds = append(ds, d.Lints()...)
@@ -68,7 +69,7 @@ func LoadUninterpolated(doc *source.Document, prof gitlabversion.Profile) (heade
 
 // loadFailure turns an error of Load into the diagnostics LoadUninterpolated
 // returns.
-func loadFailure(err error, loc *Locator, last *Piece) []diag.Diagnostic {
+func loadFailure(err error, doc *source.Document, loc *Locator, last *Piece) []diag.Diagnostic {
 	var fe *FormatError
 	var ce *ConstructError
 	switch {
@@ -90,7 +91,29 @@ func loadFailure(err error, loc *Locator, last *Piece) []diag.Diagnostic {
 	case errors.As(err, &ce):
 		return ce.Diagnostics
 	case errors.Is(err, ErrInvalidUTF8):
-		return []diag.Diagnostic{diag.New(diag.YAMLInvalidUTF8, prov.Path{}, nil)}
+		// No GitLab message, so no parity to keep. The name is in the message
+		// too: the "Not checked" list shows no position.
+		name := doc.Display
+		if name == "" {
+			name = "the file"
+		}
+		off := invalidUTF8Offset(loc.data)
+		sp := prov.PointSpan(loc.Pos(off))
+		return []diag.Diagnostic{diag.New(diag.YAMLInvalidUTF8, prov.Path{}, &sp).
+			WithMessagef("%s is not valid UTF-8: the first invalid sequence is at byte offset %d", name, off)}
 	}
 	return []diag.Diagnostic{diag.Internal(prov.StageLoaded, err)}
+}
+
+// invalidUTF8Offset returns the offset of the first byte of data that does not
+// start a valid UTF-8 sequence, or len(data).
+func invalidUTF8Offset(data []byte) int {
+	for i := 0; i < len(data); {
+		r, n := utf8.DecodeRune(data[i:])
+		if r == utf8.RuneError && n == 1 {
+			return i
+		}
+		i += n
+	}
+	return len(data)
 }

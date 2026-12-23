@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -118,7 +119,10 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 // headerFiles is Header::Mapper#process then the Verifier, with files that
 // are inputs_only!. A mapper error raises before any file is verified.
 func (p *processor) headerFiles(spec *tree.Node, lvl *level, captured *diag.List) []*file {
-	items := includeItems(spec, prov.KeyPath("spec", "include"))
+	inc, _ := spec.Get("include")
+	// The header entry's value (ComposableArray#value) is flat, unlike the
+	// top-level `include`, which is read as written.
+	items := includeItems(entry.Flatten(inc), prov.KeyPath("spec", "include"))
 	if len(items) == 0 {
 		return nil
 	}
@@ -179,16 +183,19 @@ func mapOrNil(n *tree.Node) *tree.Node {
 }
 
 // unknownHeaderKeys is validate_content_keys!: the keys of a header include
-// file other than :inputs, as Array#inspect prints them, "" when none.
+// file other than :inputs, as Array#inspect prints them, "" when unknown_keys.any? is false: there is none, or
+// each one is null or false.
 func unknownHeaderKeys(content *tree.Node, ruby34 bool) string {
 	var unknown []string
+	refused := false
 	for k := range content.Map().Keys() {
 		if name, ok := k.Sym(); ok && name == "inputs" {
 			continue
 		}
 		unknown = append(unknown, rubyInspect(k, ruby34))
+		refused = refused || truthy(k)
 	}
-	if len(unknown) == 0 {
+	if !refused {
 		return ""
 	}
 	return "[" + strings.Join(unknown, ", ") + "]"

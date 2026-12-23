@@ -160,7 +160,7 @@ func TestCodesSorted(t *testing.T) {
 	if len(infos) != len(registry) {
 		t.Fatalf("Codes() has %d entries, registry %d", len(infos), len(registry))
 	}
-	if infos[0].Code != YAMLSyntax || infos[len(infos)-1].Code != TOOLInternal {
+	if infos[0].Code != YAMLSyntax || infos[len(infos)-1].Code != TOOLInjections {
 		t.Errorf("Codes() order: first %s, last %s", infos[0].Code, infos[len(infos)-1].Code)
 	}
 }

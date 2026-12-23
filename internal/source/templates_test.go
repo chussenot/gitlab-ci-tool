@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestTemplateBundleCommit(t *testing.T) {
@@ -25,6 +26,9 @@ func TestTemplateBundleFiles(t *testing.T) {
 	_ = fs.WalkDir(templateFS, "templates", func(p string, d fs.DirEntry, _ error) error {
 		if !d.IsDir() && strings.HasSuffix(p, TemplateSuffix) {
 			n++
+			if b, err := templateFS.ReadFile(p); err != nil || !utf8.Valid(b) {
+				t.Errorf("%s is not valid UTF-8 (%v): the tool does not check such a file", p, err)
+			}
 		}
 		return nil
 	})

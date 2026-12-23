@@ -81,7 +81,7 @@ Removing all derivations from the tool's result SHALL give a value equal to the 
 - **THEN** each erased `merged` snapshot equals the tool's GitLab-view `merged`
 
 ### Requirement: Every leaf derivation ends at a position or an injection
-Every path through `inputs` from a final value SHALL end at a `parse` derivation with a valid position in a known document, or at an `inject` derivation. No derivation SHALL be empty or dangling.
+Every path through `inputs` from a final value SHALL end at a `parse` derivation with a valid position in a known document, at an `inject` derivation, or, for a value of a recorded injection, at a `policy-inject` derivation. No derivation SHALL be empty or dangling.
 
 #### Scenario: Completeness on every fixture
 - **WHEN** the completeness check runs on every compatibility case
@@ -161,3 +161,10 @@ Each value, key and collection of the `inputs` a context file gives SHALL have a
 #### Scenario: Context file with inputs
 - **WHEN** `ctx.json` gives `inputs` and `.gitlab-ci.yml` includes `ci/a.yml`
 - **THEN** the documents are, in order, `.gitlab-ci.yml` (`root`), `ctx.json` (`inline`) and `ci/a.yml` (`local`)
+
+### Requirement: Recorded injections add one operation
+Besides the operations of "Every value has exactly one derivation", a value of a recorded injection SHALL have the operation `policy-inject`, at stage `injected`, with no inputs and no position.
+
+#### Scenario: Injected scalar
+- **WHEN** an injection adds a value
+- **THEN** its derivation is a `policy-inject` naming the injection's kind and source

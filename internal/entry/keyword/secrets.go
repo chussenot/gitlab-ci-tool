@@ -38,7 +38,8 @@ func gcpPresent(n *entry.Node) bool {
 
 // Secret is one secret: exactly one provider, with an optional `file` and
 // `token`. Its errors come in the order the secrets-order-* fixtures show:
-// the secret's own, then vault, aws, file, azure, gcp. The `gitlab_secrets_manager`
+// the secret's own (secrets-gcp-token-blank-*: the type of `token` before its presence), then vault,
+// aws, file, azure, gcp. The `gitlab_secrets_manager`
 // provider cannot be recorded (the oracle lacks the model its entry needs), so
 // it is accepted as a key and reported as not checked.
 var Secret = &entry.Def{
@@ -47,8 +48,8 @@ var Secret = &entry.Def{
 	Validations: []entry.Validation{
 		entry.Validates("config", entry.AllowedKeys(append(append([]string(nil), secretProviders...), "file", "token")...)),
 		entry.Validates("config", entry.OnlyOneOfKeys(secretProviders...)),
-		entry.Validates("token", entry.Presence().WithMessage("is required with gcp secrets manager")).If(gcpPresent),
 		entry.Validates("token", entry.Type(entry.ClassString)).AllowNil(),
+		entry.Validates("token", entry.Presence().WithMessage("is required with gcp secrets manager")).If(gcpPresent),
 	},
 	Children: []entry.Child{
 		{Key: "vault", Def: VaultSecret},

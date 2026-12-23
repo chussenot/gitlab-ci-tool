@@ -9,7 +9,10 @@
 #                                  are walked for *.txtar), once per pinned Ruby
 #   oracle record --check <path>...  write nothing; exit 1, naming the case and the
 #                                  field, when a committed recording differs from
-#                                  what GitLab's code answers now (or is missing)
+#                                  what GitLab's code answers now (or is missing). Given the whole
+#                                  testdata/compat, also when job-env.json is stale
+#   oracle job-env <path>...       print, as JSON, the environment GitLab gives a job of each
+#                                  dry_run case's pipeline (OracleDryRun.job_environment)
 #
 # gitlab-pin.yaml `ruby` lists the Rubies of the pin, default first (ADR-0011). Under the
 # default, a case's answer is expected/gitlab-src@<tag>.json; under another, it is
@@ -24,12 +27,14 @@
 require 'optparse'
 require 'rbconfig'
 require 'yaml'
+# diff_fields (the recorded_at stamp is not compared: a re-record does not change it either).
+require_relative 'lib/diff'
 # json is required after Bundler has activated GitLab's locked version (lib/boot.rb).
 
 ROOT = File.expand_path('../..', __dir__)
 opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false, check: false, this_ruby: false }
 parser = OptionParser.new do |o|
-  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>...)"
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>... | job-env <path>...)"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
   o.on('--check', 'with record: compare, never write; fails on any difference') { opts[:check] = true }
   o.on('--allow-unpinned', 'Run against a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
@@ -37,7 +42,7 @@ parser = OptionParser.new do |o|
 end
 args = parser.parse(ARGV)
 command = args.shift
-abort(parser.banner) unless %w[run record].include?(command) && !args.empty?
+abort(parser.banner) unless %w[run record job-env].include?(command) && !args.empty?
 abort("#{parser.banner}\nrun takes exactly one archive") if command == 'run' && args.size != 1
 abort('set GITLAB_DIR or pass --gitlab DIR') unless opts[:gitlab]
 
@@ -112,18 +117,6 @@ def to_json(result)
   "#{JSON.pretty_generate(result, max_nesting: false)}\n"
 end
 
-# Field paths where two decoded results differ (the recorded_at stamp is not compared:
-# a re-record does not change it either).
-def diff_fields(old, new, path = '')
-  if old.is_a?(Hash) && new.is_a?(Hash)
-    (old.keys | new.keys).flat_map { |k| diff_fields(old[k], new[k], "#{path}/#{k}") }
-  elsif old.is_a?(Array) && new.is_a?(Array) && old.size == new.size
-    old.each_index.flat_map { |i| diff_fields(old[i], new[i], "#{path}/#{i}") }
-  else
-    old == new ? [] : [path.empty? ? '/' : path]
-  end
-end
-
 # The answer without the stamp, which names the Ruby and the time of recording.
 def answer(json)
   JSON.parse(json.dup.force_encoding('UTF-8'), max_nesting: false).except('stamp')
@@ -175,14 +168,43 @@ def check_archive(path)
   problems
 end
 
+def archives(args)
+  args.flat_map { |p| File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p] }
+end
+
+# What `job-env` prints for the archives.
+def job_env_json(paths)
+  envs = paths.to_h { |path| [path, OracleRunner.job_environment(Txtar.parse(File.binread(path)).files)] }.compact
+  common = envs.values.map(&:to_a).reduce(:&).to_h
+  # The cases by environment, without what all of them have.
+  by_env = envs.keys.group_by { |path| envs[path].reject { |k, _| common.key?(k) } }
+  to_json('common' => common, 'environments' => by_env.map { |env, cases| { 'cases' => cases, 'env' => env } })
+end
+
+# Whether the committed job-env.json of dir's repository is what `job-env testdata/compat`
+# prints now. Only for the whole corpus: `common` depends on every case.
+def job_env_current?(dir)
+  Dir.chdir(File.expand_path('../..', dir)) do
+    committed = 'internal/compat/testdata/job-env.json'
+    next true if File.file?(committed) && File.binread(committed) == job_env_json(archives(['testdata/compat'])).b
+
+    warn "DIFFERS   #{committed} is stale under Ruby #{RUBY_VERSION}; regenerate: " \
+         "tools/oracle/oracle job-env testdata/compat > #{committed}"
+    false
+  end
+rescue StandardError, NotImplementedError => e
+  warn "error     job-env: #{e.class}: #{e.message}"
+  false
+end
+
 case command
 when 'run'
   _, result = run_archive(args.first)
   $stdout.write(to_json(result))
+when 'job-env'
+  $stdout.write(job_env_json(archives(args)))
 when 'record'
-  paths = args.flat_map do |p|
-    File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p]
-  end
+  paths = archives(args)
   failed = 0
   if opts[:check]
     paths.each do |path|
@@ -194,7 +216,9 @@ when 'record'
       warn "error     #{path}: #{e.class}: #{e.message}"
     end
     warn "record --check (Ruby #{RUBY_VERSION}): #{paths.size - failed} of #{paths.size} recordings match"
-    exit(failed.zero? ? 0 : 1)
+    corpus = args.find { |a| File.directory?(a) && File.expand_path(a).end_with?('/testdata/compat') }
+    current = corpus.nil? || job_env_current?(corpus)
+    exit(failed.zero? && current ? 0 : 1)
   end
   name = OracleRunner.expected_name
   paths.each do |path|
@@ -216,7 +240,8 @@ when 'record'
     warn format('%-9s %-6s %5d ms  %s', status, result['valid'] ? 'valid' : 'invalid', ms, path)
   rescue StandardError, NotImplementedError => e
     failed += 1
-    warn "error     #{path}: #{e.class}: #{e.message}"
+    frame = OracleRunner.frame(e)
+    warn "error     #{path}#{" (#{frame})" if frame}: #{e.class}: #{e.message}"
   end
   exit(failed.zero? ? 0 : 1)
 end
