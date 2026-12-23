@@ -186,6 +186,9 @@ func Run(ctx context.Context, opts Options) *Result {
 	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{Lint: opts.Mode == include.ModeLint}}}
 	r.stages()
 	res := r.res
+	if opts.Mode == include.ModeLint {
+		res.Diags.CheckLintAnswer(prof.MaxWarnings)
+	}
 	res.Complete = !r.internal && !res.Diags.Incomplete() && res.Complete
 	res.ExitCode = res.Diags.ExitCode(res.Complete)
 	return res
