@@ -160,8 +160,8 @@ func writeJSONString(b *strings.Builder, s string) {
 	b.WriteByte('"')
 }
 
-// rubyBlank is ActiveSupport's blank?: nil, false, an empty or whitespace
-// String, an empty Array or Hash.
+// rubyBlank is blank?: nil, false, a blank String (rstr.Blank), an empty
+// Symbol, Array or Hash.
 func rubyBlank(n *tree.Node) bool {
 	if n == nil {
 		return true

@@ -567,7 +567,7 @@ func defaultInputNames(v *tree.Node) []string {
 	var out []string
 	for _, m := range blockRE.FindAllStringSubmatch(s, -1) {
 		data, _, _ := strings.Cut(m[1], "|")
-		parts := strings.SplitN(strings.TrimSpace(data), ".", 3)
+		parts := strings.SplitN(rubyStrip(data), ".", 3)
 		if len(parts) < 2 || parts[0] != "inputs" {
 			continue
 		}

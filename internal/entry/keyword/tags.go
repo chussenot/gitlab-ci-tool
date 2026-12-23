@@ -6,9 +6,9 @@ package keyword
 
 import (
 	"strings"
-	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -42,7 +42,7 @@ func parseTags(s string) []string {
 	var list []string
 	add := func(names ...string) {
 		for _, name := range names {
-			if strings.TrimFunc(name, unicode.IsSpace) == "" {
+			if rstr.Blank(name) {
 				continue
 			}
 			name = strings.Trim(name, "\x00\t\n\v\f\r ")

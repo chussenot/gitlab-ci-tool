@@ -4,6 +4,7 @@
 package vars
 
 import (
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -58,7 +59,7 @@ func JobOf(build *tree.Node) Job {
 		Instance: number(options, "instance"), Parallel: number(get(options, "parallel"), "total"),
 	}
 	// `attributes[:environment].present?`
-	if name := text(build, "environment"); !blank(name) {
+	if name := text(build, "environment"); !rstr.Blank(name) {
 		e := get(options, "environment")
 		j.Environment = &Environment{Name: name, Action: text(e, "action"), Tier: text(e, "deployment_tier"), URL: text(e, "url")}
 	}

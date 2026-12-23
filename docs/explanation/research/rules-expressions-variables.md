@@ -266,12 +266,12 @@ Values are Ruby `nil`, `String`, `true`/`false`, or `UntrustedRegexp`. Variable 
 | `a !~ b` | Mirror of `=~`. If `b` is nil the result is **true**. | `not_matches.rb:11-25` |
 | `a && b` | Ruby `&&`: returns `a` if `a` is nil or false, else `b`. `""` is truthy here. | `and.rb:11-13` |
 | `a \|\| b` | Ruby `\|\|`. | `or.rb:11-13` |
-| `!a` | `!a.present?`. Uses ActiveSupport blank semantics. | `not.rb:19-21` |
+| `!a` | `!a.present?`. See `present?` below. | `not.rb:19-21` |
 | Statement result | `truthful?` is `evaluate.present?`, and **any `ExpressionError` becomes false**. | `statement.rb:25-29` |
 | Validation | `valid?` evaluates with `{}` variables and rescues `ExpressionError`. | `statement.rb:31-36` |
 
-ActiveSupport `present?`:
-- `nil`, `false`, `""` and whitespace-only strings are blank. The whitespace test is `/\A[[:space:]]*\z/` (Unicode-aware).
+`present?`:
+- `nil`, `false`, `""` and strings of only ASCII white space (space, `\t\n\v\f\r`) and null bytes are blank: GitLab's Gemfile loads the gem `fast_blank` after Rails, so `String#blank?` is the gem's. A no-break space is present.
 - `UntrustedRegexp` is present, so `if: /a/` is true [harness].
 
 Consequences [harness]:
@@ -769,7 +769,7 @@ Go's `regexp/syntax` is an RE2 dialect, so most patterns behave identically. Req
 
 ### 6.3 Other porting hazards
 
-- **`present?`.** Blank means nil, false, `""`, or a string matching `\A[[:space:]]*\z`. Ruby `[[:space:]]` on a Unicode string matches Unicode White_Space characters; Go's `unicode.IsSpace` covers the Latin-1 and White_Space set and is close enough [UNCERTAIN on U+180E and U+200B edge cases]. `&&` and `||` must use Ruby truthiness (nil/false only), **not** `present?`.
+- **`present?`.** Blank means nil, false, `""`, or a string of only ASCII white space and null bytes (`rstr.Blank`); no Unicode space is blank, so `unicode.IsSpace` is wrong here. `&&` and `||` must use Ruby truthiness (nil/false only), **not** `present?`.
 - **Value model.** A sum type: Nil, Str, Bool, Regexp. `==` coerces only Bool↔Str. Regexp equality against a non-regexp crashes in Ruby; report it as an error.
 - **Parser.** Port the shunting-yard implementation literally, including:
   - acceptance of prefix/postfix RPN forms (`$A "a" ==`);

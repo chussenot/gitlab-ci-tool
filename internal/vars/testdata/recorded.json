@@ -56,6 +56,16 @@
       "key": "WS",
       "value": " ",
       "masked": true
+    },
+    {
+      "key": "NBSP",
+      "value": " ",
+      "masked": true
+    },
+    {
+      "key": "NUL",
+      "value": "\u0000",
+      "masked": true
     }
   ],
   "expand": [
@@ -710,6 +720,18 @@
     {
       "in": "  ",
       "out": "  "
+    },
+    {
+      "in": "a b",
+      "out": "axxb"
+    },
+    {
+      "in": " ",
+      "out": "xx"
+    },
+    {
+      "in": "a\u0000b",
+      "out": "a\u0000b"
     }
   ]
 }

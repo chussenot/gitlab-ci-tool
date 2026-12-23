@@ -51,7 +51,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (155 of 161 cases pass) | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (156 of 162 cases pass) | slice 1 |
 | `yaml.reference-tag` | `!reference` construction and validation | Partial (17 of 18 cases pass) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
@@ -60,7 +60,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
 | `header.spec` | `spec:` header validation | Partial (255 of 256 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (145 of 147 cases pass) | slice 4 |
-| `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
+| `inputs.defaults` | Defaults, rules-selected defaults | Partial (65 of 66 cases pass) | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Implemented | slice 4 |
 | `interp.limits` | Block count, node count, node size, interpolated size | Partial (7 of 8 cases pass) | slice 4 |
@@ -70,7 +70,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (106 of 107 cases pass) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (109 of 110 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
@@ -98,7 +98,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `extends.errors` | Unknown, circular, invalid base; extends on non-jobs | Implemented | slice 1 |
 | `reference` | `!reference` resolution, circular chains, not found | Implemented | slice 1 |
 | `reference.nested` | A referenced value that itself holds `!reference` | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 1 |
-| `reference.errors` | Missing, circular and malformed references | Partial (8 of 8 cases pass; needs a valid and an invalid case) | slice 1 |
+| `reference.errors` | Missing, circular and malformed references | Partial (10 of 10 cases pass; needs a valid and an invalid case) | slice 1 |
 | `reference.extends-order` | `!reference` resolved after `extends` | Partial (4 of 4 cases pass; needs a valid and an invalid case) | slice 1 |
 | `stages.edge` | `.pre` / `.post` | Implemented | slice 1 |
 
@@ -165,7 +165,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (224 of 242 cases pass; 16 of 242 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (232 of 250 cases pass; 16 of 250 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (70 of 74 cases pass; 4 of 74 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
@@ -196,7 +196,7 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-18 of 242 recorded pipelines are not compared.
+18 of 250 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|

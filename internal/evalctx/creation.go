@@ -8,8 +8,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // variableKey is the format Ci::PipelineVariableItem requires of a key.
@@ -44,7 +45,7 @@ func variablesError(keys []string) string {
 	for _, k := range keys { // `variables.each(&:validate!)`: the first invalid one raises
 		k = strings.Trim(k, rubySpace)
 		var why []string
-		if strings.TrimFunc(k, unicode.IsSpace) == "" {
+		if rstr.Blank(k) {
 			why = append(why, "Key can't be blank")
 		}
 		if utf8.RuneCountInString(k) > 255 {

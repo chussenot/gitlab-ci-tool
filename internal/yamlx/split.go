@@ -355,8 +355,8 @@ func (l *Locator) lineCol(off int) (line, col int) {
 // Doc is what the constructor reports for one parsed piece: the facts
 // MultiDocYaml and Yaml::Result read from Loader::Yaml.
 type Doc interface {
-	// Blank is ActiveSupport's blank? of the parsed value: true for nil,
-	// false, an empty or white-space-only string, an empty hash or array.
+	// Blank is blank? of the parsed value: true for nil, false, a string of
+	// only ASCII white space and null bytes, an empty hash or array.
 	Blank() bool
 	// Check is Loader::Yaml#load_raw!: nil, or a *FormatError for "The
 	// parsed YAML is too big" (checked first) or "Invalid configuration

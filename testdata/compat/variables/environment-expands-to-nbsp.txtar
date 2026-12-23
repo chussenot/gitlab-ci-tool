@@ -1,0 +1,218 @@
+An environment name that expands to a no-break space is present: the job has CI_ENVIRONMENT_NAME.
+area: variables
+features: [simulate, expr]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+variables: {E: "\u00a0"}
+set: {script: x, environment: $E, rules: [{if: $CI_ENVIRONMENT_NAME != null}]}
+unset: {script: x, environment: $E, rules: [{if: $CI_ENVIRONMENT_NAME == null}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "certificate_based_clusters": false,
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_variables_lazy_persisted_environment": false,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T17:44:20Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "E": " "
+    },
+    "set": {
+      "script": "x",
+      "environment": "$E",
+      "rules": [
+        {
+          "if": "$CI_ENVIRONMENT_NAME != null"
+        }
+      ]
+    },
+    "unset": {
+      "script": "x",
+      "environment": "$E",
+      "rules": [
+        {
+          "if": "$CI_ENVIRONMENT_NAME == null"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  E: \" \"\nset:\n  script: x\n  environment: \"$E\"\n  rules:\n  - if: \"$CI_ENVIRONMENT_NAME != null\"\nunset:\n  script: x\n  environment: \"$E\"\n  rules:\n  - if: \"$CI_ENVIRONMENT_NAME == null\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "set",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_ENVIRONMENT_NAME != null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "unset",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_ENVIRONMENT_NAME == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "set": {
+        "name": {
+          "$sym": "set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_ENVIRONMENT_NAME != null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "unset": {
+        "name": {
+          "$sym": "unset"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_ENVIRONMENT_NAME == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "set",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

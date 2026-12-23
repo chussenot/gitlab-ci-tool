@@ -173,7 +173,7 @@ entries:
       - path: lib/gitlab/config/loader/yaml.rb
         lines: 59-61
   - go: internal/yamlx/blank.go
-    note: Yaml#blank? (ActiveSupport Object#blank?)
+    note: Yaml#blank? (Object#blank?; String#blank? is the fast_blank gem's)
     upstream:
       - path: lib/gitlab/config/loader/yaml.rb
         lines: 63-65

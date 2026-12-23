@@ -16,10 +16,10 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Variable is one CI variable. A file variable's Value is the file's content.
@@ -212,7 +212,7 @@ const MaskedString = "[MASKED]"
 // variable, in collection order, replaced as MaskSecret.mask! does.
 func Mask(s string, c Collection) string {
 	for _, v := range c {
-		if !v.Masked || blank(s) || blank(v.Value) {
+		if !v.Masked || rstr.Blank(s) || rstr.Blank(v.Value) {
 			continue
 		}
 		mask := strings.Repeat("x", len(v.Value))
@@ -248,7 +248,7 @@ func (c Collection) Shown() Collection {
 func Scrub(s string, c Collection) string {
 	s = Mask(s, c)
 	for _, v := range c {
-		if !v.Masked || blank(s) || blank(v.Value) {
+		if !v.Masked || rstr.Blank(s) || rstr.Blank(v.Value) {
 			continue
 		}
 		mask := Mask(v.Value, Collection{v})
@@ -280,9 +280,4 @@ func escape(s, keep string, plus bool) string {
 		}
 	}
 	return b.String()
-}
-
-// blank is String#blank? for the masking guard (present?).
-func blank(s string) bool {
-	return strings.TrimFunc(s, unicode.IsSpace) == ""
 }

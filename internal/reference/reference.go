@@ -58,13 +58,12 @@ package reference
 import (
 	"fmt"
 	"strconv"
-	"strings"
-	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -318,7 +317,7 @@ func invalidShown(p *tree.Node) *tree.Node {
 	if !ok {
 		s = tree.KeyString(p)
 	}
-	if strings.TrimFunc(s, unicode.IsSpace) == "" { // String#blank?
+	if rstr.Blank(s) {
 		return empty
 	}
 	if p.Kind() == tree.KindBytes {

@@ -21,6 +21,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Builder is Variables::Builder for the pipeline a context describes.
@@ -141,7 +142,7 @@ func (b Builder) Job(j Job, yaml []Variable) Collection {
 				env = evalctx.Fact[string]{}
 			}
 		}
-		if name == "" && env != (evalctx.Fact[string]{}) { // `if environment.present?`
+		if rstr.Blank(name) && env != (evalctx.Fact[string]{}) { // `if environment.present?`
 			env = evalctx.None[string]()
 		}
 	}
