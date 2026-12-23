@@ -55,16 +55,19 @@ func imageableAttrs() map[string]func(n *entry.Node) *tree.Node {
 	}
 }
 
-// executorOpts is `config.slice(:docker, :kubernetes).compact.presence`.
+// executorOpts is `config.slice(:docker, :kubernetes).compact.presence`; slice
+// gives the keys in the order of its arguments.
 func executorOpts(n *entry.Node) *tree.Node {
 	cfg := n.Config()
 	if !assetIsMap(cfg) {
 		return nil
 	}
 	b := tree.NewMapBuilder(2)
-	for k, v := range cfg.Map().All() {
-		if s, ok := k.Sym(); ok && (s == "docker" || s == "kubernetes") && !assetNil(v) {
-			b.Set(k, v)
+	for _, name := range []string{"docker", "kubernetes"} {
+		for k, v := range cfg.Map().All() {
+			if s, ok := k.Sym(); ok && s == name && !assetNil(v) {
+				b.Set(k, v)
+			}
 		}
 	}
 	if b.Len() == 0 {
