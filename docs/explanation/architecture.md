@@ -517,10 +517,12 @@ Nothing is sent anywhere.
 
 ## 9. Public API
 
-None at first: all packages are under `internal/`. The likely consumers of a Go API are a
+None for 1.0: all packages are under `internal/`
+([ADR-0016](decisions/0016-no-public-go-api-for-1-0.md), which also says when to reopen the
+question). Other programs run the command and read its
+[JSON outputs](../reference/output-formats.md). The likely consumers of a Go API are a
 language server (positions and provenance make go-to-definition and hover exact), policy
-tools, and template catalogue tooling. The API is designed in Phase 5, once `tree`, `prov`
-and `diag` have been exercised by every stage.
+tools, and template catalogue tooling.
 
 ## 10. Upstream traceability
 
