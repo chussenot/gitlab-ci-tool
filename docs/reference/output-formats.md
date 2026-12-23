@@ -363,8 +363,8 @@ pipeline. `decision` is `null` when the job was not evaluated: `workflow:rules` 
 pipeline out, or is undecided. A created job also has `when` and `allow_failure`, and, when
 set, `start_in`, each `{"value", "position"}` with a `null` position for a value GitLab gives;
 `needs` when the job has the keyword, and `dropped_needs`, the optional needs of jobs that are
-not created (GitLab ignores them when the pipeline runs, but still keeps their records; `needs`
-leaves them out), each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
+not created (GitLab gives no error for them and still keeps their records; `needs` leaves
+them out), each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
 (`rules_parse_failure`) when GitLab creates it already failed.
 
 Only part of this is compared with GitLab. A recorded pipeline holds its outcome, its error,

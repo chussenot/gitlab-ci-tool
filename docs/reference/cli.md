@@ -137,8 +137,8 @@ the certain errors and gives no `GitLab:` message.
 
 A job that GitLab creates already failed, because its rule cannot be parsed and no other job
 of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
-a job that is not created is said to be dropped: GitLab ignores it when the pipeline runs,
-but still keeps the need's record.
+a job that is not created is said to be dropped: GitLab gives no error for it, and still
+keeps the need's record.
 
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,

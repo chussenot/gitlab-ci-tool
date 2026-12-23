@@ -74,13 +74,16 @@ All tasks and tools: `docs/reference/harness.md`.
 
 An offline, deterministic Go reimplementation of how GitLab parses, composes and
 validates `.gitlab-ci.yml`, keeping the provenance of every value. It never runs a
-pipeline. Slices 0-4 work: `cmd/gitlab-ci-tool` composes (stages 1-5: `spec:` inputs and
+pipeline. Slices 0-5 work: `cmd/gitlab-ci-tool` composes (stages 1-5: `spec:` inputs and
 interpolation, every include form, `include:rules`, external includes read from the
 lockfile `.gitlab-ci-tool.lock`), validates the entries (stage 6), expands `parallel`
 (stage 7), runs the logical checks (stage 8) and builds GitLab's `Result#builds`, compared
-at O3; it has `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `lock`, `diff`
+at O3; given a context file it says which pipeline GitLab would create (`simulate`:
+`workflow:rules`, job `rules`, `only`/`except`, variables, `needs`), compared at O4; it has
+`check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `lock`, `diff`, `simulate`
 and `version`; what it does not reproduce yet (some `include:rules` clauses, unlocked
-external includes) is reported as not checked (exit 2).
+external includes, a decision that needs a fact the context does not give) is reported as
+not checked or undecided (exit 2).
 
 - Design: `docs/explanation/architecture.md`, `docs/explanation/provenance.md`.
 - Decisions: `docs/explanation/decisions/` (an ADR is required for a change to the
