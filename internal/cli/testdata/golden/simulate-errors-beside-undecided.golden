@@ -12,7 +12,7 @@ created
   s1
     keep: when on_success, no rules, only or except
   s2
-    a: when on_success, needs gone, no rules, only or except
+    a: when on_success, needs gone (not created), no rules, only or except
 
 not created
   gone: rules[0] at needs-undecided.yml:2:38: when: never

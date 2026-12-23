@@ -12,8 +12,8 @@ created
   s1
     keep: when on_success, no rules, only or except
   s2
-    a: when on_success, needs gone, no rules, only or except
-    u: when on_success, needs gone, by rules[0] at needs-undecided.yml:5:50: if: $CI_COMMIT_MESSAGE =~ /deploy/ is true (CI_COMMIT_MESSAGE="deploy now" from --context deploy-now.json: variables)
+    a: when on_success, needs gone (not created), no rules, only or except
+    u: when on_success, needs gone (not created), by rules[0] at needs-undecided.yml:5:50: if: $CI_COMMIT_MESSAGE =~ /deploy/ is true (CI_COMMIT_MESSAGE="deploy now" from --context deploy-now.json: variables)
 
 not created
   gone: rules[0] at needs-undecided.yml:2:38: when: never

@@ -1,0 +1,8 @@
+a:
+  script: x
+  rules:
+    - when: never
+b:
+  script: x
+  rules:
+    - needs: [a]
