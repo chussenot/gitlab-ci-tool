@@ -254,11 +254,13 @@ func (r *run) stages() {
 			}
 			io.Variables = vars.Builder{Context: facts}.Include()
 			io.Facts = &facts
-			in, err := pipelineInputs(c.Inputs)
-			if err != nil {
-				panic(err) // evalctx.Parse accepted it as JSON: an internal error
+			if r.opts.Mode != include.ModeLint { // CI Lint takes none
+				in, err := pipelineInputs(c, res.Registry)
+				if err != nil {
+					panic(err) // evalctx.Parse accepted it as JSON: an internal error
+				}
+				io.Inputs = in
 			}
-			io.Inputs = in
 		}
 		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph

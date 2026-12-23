@@ -122,6 +122,11 @@ var goldenCases = []goldenCase{
 	{"check-invalid-variable-key-lint", "context-simulate", []string{"check", "--mode", "lint", "--context", "invalid-key.json", "-f", "payload.yml"}, 0},
 	{"check-repeated-variable-key", "context-simulate", []string{"check", "--context", "repeated-key.json", "-f", "payload.yml"}, 2},
 	{"includes-derived-and-files", "context-simulate", []string{"includes", "--context", "files.json", "-f", "shape.yml"}, 2},
+	{"explain-context-input", "context-inputs", []string{"explain", "build.image", "--context", "ctx.json"}, 0},
+	{"explain-context-input-item", "context-inputs", []string{"explain", "build.tags[1]", "--context", "ctx.json"}, 0},
+	{"where-used-context-input", "context-inputs", []string{"where-used", "ctx.json:5", "--context", "ctx.json"}, 0},
+	{"check-context-input-type", "context-inputs", []string{"check", "--context", "wrong-type.json"}, 1},
+	{"includes-context-input-dot", "context-inputs", []string{"includes", "--format", "dot", "--context", "ctx.json"}, 0},
 	{"context-missing-file", "include-rules", []string{"check", "--context", "nope.json"}, 3},
 
 	// explain

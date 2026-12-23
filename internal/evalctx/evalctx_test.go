@@ -70,10 +70,30 @@ func TestRoundTrip(t *testing.T) {
 	}
 	a, errA := Parse(in)
 	b, errB := Parse(out)
-	// Inputs keep their written bytes.
-	a.Inputs, b.Inputs = nil, nil
+	// Inputs keep their written bytes, and the file its own.
+	a.Inputs, b.Inputs, a.File, b.File, a.InputsAt, b.InputsAt = nil, nil, nil, nil, 0, 0
 	if errA != nil || errB != nil || !reflect.DeepEqual(a, b) {
 		t.Errorf("round trip: %v %v\n%+v\n%+v", errA, errB, a, b)
+	}
+}
+
+// TestInputsAt: InputsAt is where Inputs is written, whatever the case of the
+// field's name, and the last field of the name wins.
+func TestInputsAt(t *testing.T) {
+	for _, fields := range []string{
+		`"inputs":{"a":1}}`,
+		`"variables": [{"key": "inputs", "value": "{}"}], "existing_files": ["inputs"], "inputs" :   {"a": "é"} , "server_fqdn": "x"}`,
+		`"INPUTS": {"b": 2}, "inputs": {"a": 1}}`,
+		`"inputs": {"a": 1}, "Inputs": { "b": 2 } }`,
+	} {
+		data := []byte(head + fields)
+		c, err := Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := string(c.File[c.InputsAt:][:len(c.Inputs)]); got != string(c.Inputs) || got[0] != '{' {
+			t.Errorf("%s: %q at %d, inputs %q", fields, got, c.InputsAt, c.Inputs)
+		}
 	}
 }
 

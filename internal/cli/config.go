@@ -151,6 +151,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
 		}
 		inv.secrets.add(ectx)
+		ectx.Path = filepath.ToSlash(c.context)
 	}
 	ectx.Profile = prof
 	var (

@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: `.gitlab-ci.yml`: `tags` input: provided value is not an array
+
+Extended view
+-------------
+  wrong-type.json:5:13: error INP006: `tags` input: provided value is not an array
+
+The configuration is invalid.
+--- stderr ---
