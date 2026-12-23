@@ -16,10 +16,9 @@ each of them. Comparing two neighbouring stages shows exactly what the second on
 | `extended` | `extends` resolved: each job holds its bases' keys |
 | `referenced` | `!reference` tags replaced by their targets |
 | `merged` | `.pre` and `.post` added around `stages:`, then GitLab's in-place rewrites of `retry`, `allow_failure` and `artifacts:reports`: GitLab's `merged_yaml`, the default |
+| `injected` | The content of `--injections FILE` merged in ([recorded injections](../reference/cli.md#recorded-injections)); without the file, the same tree as before |
 | `composed` | The entry stage (stage 6): the typed configuration, with `default:` inherited and implicit defaults added |
 | `normalized` | Normalisation (stage 7): `stages` and the jobs, each `parallel` job replaced by its generated jobs (`test 1/2`), `needs` and `dependencies` rewritten to name them |
-
-The `injected` stage is not implemented: the command exits 3.
 
 ## Compare two stages
 

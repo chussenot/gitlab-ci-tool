@@ -2,6 +2,7 @@ package logic_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/inject"
 	"github.com/chussenot/gitlab-ci-tool/internal/logic"
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -41,6 +43,49 @@ func messages(ds []diag.Diagnostic) []string {
 		}
 	}
 	return out
+}
+
+// TestInjectedReservedStage: a reserved stage is not checked when an injection
+// gives it, and refused when the project does.
+func TestInjectedReservedStage(t *testing.T) {
+	const project = `{stages: [build], a: {stage: build, script: [x], needs: [{job: p, optional: true}]}, b: {stage: build, script: [x]}}`
+	for _, c := range []struct{ name, yaml, merge, content, want string }{
+		{"pre listed", project, "over", `{stages: [.pipeline-policy-pre, build], p: {stage: .pipeline-policy-pre, script: [x]}}`, "TOOL001 p"},
+		{"post unlisted", project, "over", `{p: {stage: .pipeline-policy-post, script: [x], needs: [b]}}`, "TOOL001 p"},
+		{"replaces the project's stage", project, "over", `{b: {stage: .pipeline-policy-pre}}`, "TOOL001 b"},
+		{"the project's own", `{stages: [.pipeline-policy-pre], b: {stage: .pipeline-policy-pre, script: [x]}}`, "under",
+			`{b: {stage: .pipeline-policy-post}}`, "LOG002 b"},
+		{"the project's own, unlisted", `{stages: [build], b: {stage: .pipeline-policy-pre, script: [x]}}`, "over", `{image: i}`, "LOG001 b"},
+		{"undefined need", project, "over", `{p: {stage: .pipeline-policy-pre, script: [x], needs: [ghost]}}`, "TOOL001 p|LOG003? p"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			file, err := json.Marshal(map[string]any{"schema": inject.Schema, "injections": []map[string]string{
+				{"kind": "execution_policy", "source": "s", "merge": c.merge, "content": c.content}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			injections, err := inject.Parse(file, gitlabversion.DefaultProfile())
+			if err != nil {
+				t.Fatal(err)
+			}
+			res := engine.Run(context.Background(), engine.Options{Resolver: source.MemFS{".gitlab-ci.yml": []byte(c.yaml)},
+				Profile: gitlabversion.DefaultProfile(), Injections: injections})
+			var got []string
+			for _, d := range res.Diags.All() {
+				if d.Code == diag.TOOLUnsupported || d.IsError() {
+					s := string(d.Code)
+					if !d.Certain {
+						s += "?"
+					}
+					name, _, _ := strings.Cut(d.Message, " job: ")
+					got = append(got, s+" "+name)
+				}
+			}
+			if g := strings.Join(got, "|"); g != c.want {
+				t.Errorf("got %q, want %q", g, c.want)
+			}
+		})
+	}
 }
 
 // TestScenarios are the scenarios of the logical-validation spec: every
