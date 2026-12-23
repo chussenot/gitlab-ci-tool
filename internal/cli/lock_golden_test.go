@@ -89,10 +89,20 @@ func bundledScan() string {
 	return string(out)
 }
 
+// listedScan is version v1.1.0 of components/listed, one file.
+func listedScan() string {
+	doc, _ := json.Marshal(map[string]any{"format_version": 1, "name": "scan", "version": "v1.1.0", "sha": shaComp,
+		"entry_path": "templates/scan.yml", "files": map[string]string{
+			"templates/scan.yml": "spec:\n  component: [name, version]\n---\nscan:\n  script: echo $[[ component.name ]] $[[ component.version ]]\n",
+		}})
+	out, _ := json.Marshal(map[string]string{"content": string(doc), "file_sha256": strings.TrimPrefix(lock.Digest(doc), "sha256:")})
+	return string(out)
+}
+
 func lockNet() *fakeNet {
 	return &fakeNet{
 		bundles:    map[string]string{"components/scan": "2.1.0"},
-		maintained: map[string]bool{"components/hidden": true},
+		maintained: map[string]bool{"components/hidden": true, "components/listed": true},
 		routes: map[string]string{
 			"GET https://example.com/ci.yml":                                                                                                    remoteBody,
 			"GET https://example.com/missing.yml":                                                                                               "404 not found",
@@ -112,20 +122,55 @@ func lockNet() *fakeNet {
 			"GET " + api + "/projects/components%2Fscan":                                                                                        `{"id":11,"path_with_namespace":"components/scan"}`,
 			"GET " + api + "/projects/11/repository/commits/" + shaComp:                                                                         `{"id":"` + shaComp + `"}`,
 			"GET " + api + "/projects/11/repository/files/shared.yml/raw?ref=" + shaComp:                                                        ".shared:\n  image: alpine\n",
-			"GET " + api + "/projects/components%2Fhidden":                                                                                      `{"id":12,"path_with_namespace":"components/hidden"}`,
-			"GET " + api + "/projects/group%2Fcomp":                                                                                             `{"id":8,"path_with_namespace":"group/comp"}`,
-			"GET " + api + "/projects/group%2Fplain":                                                                                            `{"id":10,"path_with_namespace":"group/plain"}`,
-			"GET " + api + "/projects/10/repository/commits/main":                                                                               `{"id":"` + shaV1 + `"}`,
-			"GET " + api + "/projects/10/repository/files/templates%2Fbuild.yml/raw?ref=" + shaV1:                                               "plain-build:\n  script: echo plain\n",
+			"GET " + api + "/projects/components%2Fhidden":                                                                                      `{"id":12,"path_with_namespace":"components/hidden","visibility":"public"}`,
+			"GET " + api + "/projects/components%2Flisted":                                                                                      `{"id":13,"path_with_namespace":"components/listed","visibility":"public"}`,
+			"GET " + api + "/ci/catalog/bundled_components?per_page=100": `[{"server_fqdn":"gitlab.com","full_path":"components/listed","semver":"v1.1.0","name":"scan","file_sha256":"00"},` +
+				`{"server_fqdn":"gitlab.com","full_path":"components/listed","semver":"2.0.0-rc.1","name":"scan","file_sha256":"00"}]`,
+			"GET " + api + "/ci/catalog/bundled_components/component?full_path=components%2Flisted&name=scan&semver=v1.1.0&server_fqdn=gitlab.com": listedScan(),
+			"GET " + api + "/projects/group%2Fcomp":                                               `{"id":8,"path_with_namespace":"group/comp"}`,
+			"GET " + api + "/projects/group%2Fplain":                                              `{"id":10,"path_with_namespace":"group/plain"}`,
+			"GET " + api + "/projects/10/repository/commits/main":                                 `{"id":"` + shaV1 + `"}`,
+			"GET " + api + "/projects/10/repository/files/templates%2Fbuild.yml/raw?ref=" + shaV1: "plain-build:\n  script: echo plain\n",
 			"GET " + api + "/projects/8/repository/files/templates%2Fbuild.yml/raw?ref=" + shaComp: "spec:\n  component: [name, version, reference]\n---\n" +
 				"comp-build:\n  script: echo $[[ component.name ]] $[[ component.version ]] $[[ component.reference ]]\n",
 		},
 		catalog: map[string]string{
 			"group/comp": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"1.2.3","commit":{"sha":"` + shaComp +
 				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
+			"components/listed": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"v1.1.0","commit":{"sha":"` + shaV1 +
+				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
 			"components/hidden": `{"data":{"ciCatalogResource":{"versions":{"nodes":[{"name":"1.0.0","commit":{"sha":"` + shaComp +
 				`"}}],"pageInfo":{"hasNextPage":false,"endCursor":""}}}}}`,
 		},
+	}
+}
+
+// roundTrip is a transport made of a function.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+// TestLockRefusedURL: a remote URL GitLab refuses before it connects is not
+// requested, even with --allow-network. In lint mode, check does not claim the
+// error of a URL on which GitLab crashes.
+func TestLockRefusedURL(t *testing.T) {
+	for url, lintExit := range map[string]int{
+		"ssh://example.com/x.yml": 1, "git://example.com/x.yml": 1, "ftp://example.com/x.yml": 1, "HTTPS://example.com/x.yml": 1,
+		"https:///x.yml": 1, "https://example.com:65536/x.yml": 1, "https://169.254.169.254/x.yml": 1,
+		"https:x.yml": 2, "ssh://example.com/a b.yml": 2,
+	} {
+		dir := writeCI(t, "include:\n  - remote: "+url+"\njob:\n  script: echo\n")
+		env := Env{Version: "test", Now: time.Now, Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+			t.Errorf("%s: requested %s", url, req.URL)
+			return nil, io.ErrUnexpectedEOF
+		})}
+		runEnv(t, dir, env, "lock", "--allow-network")
+		if got := runEnv(t, dir, env, "check"); got.code != 1 {
+			t.Errorf("%s: check exits %d, want 1\n%s", url, got.code, transcript(got))
+		}
+		if got := runEnv(t, dir, env, "check", "--format", "gitlab"); got.code != lintExit || strings.Contains(got.stdout, "Undefined error") {
+			t.Errorf("%s: check --format gitlab exits %d, want %d\n%s", url, got.code, lintExit, transcript(got))
+		}
 	}
 }
 
@@ -152,9 +197,11 @@ func TestLockGoldens(t *testing.T) {
 		// not resolved, whatever GitLab would answer (ADR-0013).
 		{"lock-component-branch", "include:\n  - component: gitlab.com/group/plain/build@main\n", []string{"--allow-network"}, "", nil},
 		{"lock-component-not-visible", "include:\n  - component: gitlab.com/group/hidden/build@1.0.0\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
-		// A component bundled with the instance (ADR-0013, step 3), and one the
-		// instance may bundle but does not say: not resolved.
+		// A component bundled with the instance (ADR-0013, step 3), one found in
+		// the REST bundle list, and one the instance may bundle but does not
+		// say: not resolved.
 		{"lock-component-bundled", "include:\n  - component: gitlab.com/components/scan/scan@2\n", []string{"--allow-network"}, "scan.script", nil},
+		{"lock-component-bundle-list", "include:\n  - component: gitlab.com/components/listed/scan@~latest\n", []string{"--allow-network"}, "scan.script", nil},
 		{"lock-component-bundle-unknown", "include:\n  - component: gitlab.com/components/hidden/scan@~latest\njob:\n  script: echo\n", []string{"--allow-network"}, "", nil},
 		{"lock-json", "include:\n  - remote: https://example.com/ci.yml\n  - remote: https://example.com/busy.yml\n",
 			[]string{"--allow-network", "--format", "json"}, "", []string{"lock", "--format", "json"}},

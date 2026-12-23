@@ -1,0 +1,19 @@
+exit: 1
+--- stdout ---
+pipeline: config_error
+  GitLab: 'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+GitLab creates no pipeline. What the rules decide:
+
+created
+  test
+    b: when on_success, needs a (not created), no rules, only or except
+
+not created
+  a: no rule of its rules matched: rules[0] if: $CI_COMMIT_TAG at needs-missing.yml:5:11 is false (CI_COMMIT_TAG is not set)
+  dropped: rules[0] at needs-missing.yml:15:7: when: never
+--- stderr ---
+needs-missing.yml:9:11: error RUL002: 'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+  needs-missing.yml:5:11: the job a is left out: no rule of its rules matched

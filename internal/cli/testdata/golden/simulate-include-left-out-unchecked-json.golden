@@ -1,0 +1,48 @@
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "undecided",
+      "message": null,
+      "errors": []
+    },
+    "workflow": null,
+    "stages": [],
+    "jobs": null
+  },
+  "diagnostics": [
+    {
+      "code": "KEY014",
+      "severity": "error",
+      "stage": "composed",
+      "message": "jobs config should contain at least one visible job",
+      "gitlab_message": "jobs config should contain at least one visible job",
+      "reported": true,
+      "certain": false,
+      "path": "",
+      "span": {"doc": "include-left-out-unchecked.yml", "start": {"line": 2, "col": 1, "offset": 100}, "end": {"line": 9, "col": 1, "offset": 219}},
+      "related": []
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "composed",
+      "message": "workflow:rules:rule if: CI expression construct =~ or !~ with a boolean right operand is not checked (unsupported feature expr): the analysis is incomplete from here",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "workflow.rules[0].if",
+      "span": {"doc": "include-left-out-unchecked.yml", "start": {"line": 8, "col": 11, "offset": 205}, "end": {"line": 8, "col": 24, "offset": 218}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

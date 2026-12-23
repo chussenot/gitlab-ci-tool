@@ -1,0 +1,318 @@
+One project include of two files, the project written in mixed case.
+area: include-forms
+features: [include.project]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - project: Group/Lib
+    ref: v1
+    file: [a.yml, b.yml]
+job:
+  script: echo
+-- external.yaml --
+projects:
+  group/lib:
+    default_branch: v1
+    refs:
+      v1: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        a.yml: |
+          a:
+            script: echo a
+        b.yml: |
+          b:
+            script: echo b
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "project-file group/lib@v1:a.yml",
+      "type": "project-file",
+      "request": {
+        "project": "group/lib",
+        "ref": "v1",
+        "file": "a.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "group/lib",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "a.yml"
+      },
+      "digest": "sha256:647183a187d39b2c242a2330c1e27b76b57a7a0a9d60bb94a5450300cd4a6b79",
+      "size": 20,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "key": "project-file group/lib@v1:b.yml",
+      "type": "project-file",
+      "request": {
+        "project": "group/lib",
+        "ref": "v1",
+        "file": "b.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "group/lib",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "b.yml"
+      },
+      "digest": "sha256:a70ce5be14764ef04bcdd7a9361561de39d31a9481ff8e5b540bb067818b34cf",
+      "size": 20,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/647183a187d39b2c242a2330c1e27b76b57a7a0a9d60bb94a5450300cd4a6b79 --
+a:
+  script: echo a
+-- .gitlab-ci-tool/store/sha256/a70ce5be14764ef04bcdd7a9361561de39d31a9481ff8e5b540bb067818b34cf --
+b:
+  script: echo b
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_cache_project_includes": false,
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:29:12Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "a": {
+      "script": "echo a"
+    },
+    "b": {
+      "script": "echo b"
+    },
+    "job": {
+      "script": "echo"
+    }
+  },
+  "merged_yaml": "---\na:\n  script: echo a\nb:\n  script: echo b\njob:\n  script: echo\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo a"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo b"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo a"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo b"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [
+    {
+      "type": {
+        "$sym": "project"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "a.yml",
+      "blob": "http://localhost/group/lib/-/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.yml",
+      "raw": "http://localhost/group/lib/-/raw/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.yml",
+      "extra": {
+        "project": "group/lib",
+        "ref": "v1"
+      }
+    },
+    {
+      "type": {
+        "$sym": "project"
+      },
+      "context_project": "gitlab-ci-tool/compat",
+      "context_sha": "0123456789abcdef0123456789abcdef01234567",
+      "location": "b.yml",
+      "blob": "http://localhost/group/lib/-/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b.yml",
+      "raw": "http://localhost/group/lib/-/raw/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b.yml",
+      "extra": {
+        "project": "group/lib",
+        "ref": "v1"
+      }
+    }
+  ]
+}

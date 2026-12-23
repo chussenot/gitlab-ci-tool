@@ -85,10 +85,11 @@ module OracleFake
       raise Unmodelled, "oracle: the merge base of #{from} and #{to} is not declared"
     end
 
-    # Repository#diff_stats: GitLab's own collection over what Gitaly's DiffStats answers.
+    # Repository#diff_stats: GitLab's own collection over what Gitaly's DiffStats answers. Its
+    # paths are the bytes of the message; find_changed_paths and ls_files make theirs UTF-8.
     def diff_stats(left, right)
       paths = left == right ? [] : @diffs.fetch(left)
-      Gitlab::Git::DiffStatsCollection.new(paths.map { |p| ChangedPath.new(p) })
+      Gitlab::Git::DiffStatsCollection.new(paths.map { |p| ChangedPath.new(p.b) })
     end
 
     def blobs_at(items, blob_size_limit: MAX_DATA_DISPLAY_SIZE)
@@ -259,9 +260,10 @@ module OracleFake
 
     def self.current = Thread.current[:oracle_world]
 
-    def initialize(files, entry, doc)
+    # project: that of a dry_run case, whose context.json says what changed.
+    def initialize(files, entry, doc, project: nil)
       doc ||= {}
-      check_keys('external.yaml', doc, KEYS)
+      check_keys('external.yaml', doc, project ? KEYS - %w[changes compare_to] : KEYS)
       @changes = doc['changes']&.then { |c| list_of_strings('changes', c) }
       refs = { DEFAULT_BRANCH => SHA }
       diffs = mapping('compare_to', doc['compare_to']).to_h do |ref, paths|
@@ -269,7 +271,7 @@ module OracleFake
 
         [refs[ref] = Digest::SHA1.hexdigest(ref), list_of_strings("compare_to: #{ref}", paths)]
       end
-      @project = Project.new(
+      @project = project || Project.new(
         Repository.new({ SHA => files }, refs: refs, default_branch: DEFAULT_BRANCH,
           full_path: PROJECT_PATH, changes: @changes, diffs: diffs),
         entry: entry
@@ -353,11 +355,15 @@ module OracleFake
   end
 
   # The LazyResponse of Gitlab::HTTP.get(url, async: true, ...) (gems/gitlab-http): the
-  # response the case declares for the URL. shortcut: what the gem decides around the
-  # request is not modelled (UrlBlocker's refusal of local or unresolvable hosts,
+  # response the case declares for the URL. shortcut: what the gem decides from the DNS
+  # answer on is not modelled (UrlBlocker's refusal of local or unresolvable hosts,
   # redirects, the max_bytes limit): a declared URL stands for a host that resolves to a
   # public address, and a redirect or a body over max_bytes cannot be recorded.
   class RemoteRequest
+    # The ArgumentError of an https URL with no path to request (`https:x.yml`), named so
+    # that the runner tells it from an ArgumentError of the oracle's own.
+    RequestError = Class.new(ArgumentError)
+
     def initialize(url, options)
       @url = url
       @max_bytes = options.fetch(:max_bytes, 0)
@@ -367,10 +373,24 @@ module OracleFake
     def wait = self
     def complete? = true
 
-    # HTTParty parses the URL inside the promise, before any connection, and LazyResponse
-    # raises here what it raised: a URI::InvalidURIError nothing above rescues.
+    # NewConnectionAdapter#connection up to the DNS lookup: UrlBlocker's own checks of the
+    # URL, in validate_url_with_proxy!'s order, then out of HTTParty before any connection.
+    CONNECTION_ADAPTER = lambda do |uri, _options|
+      blocker = Gitlab::HTTP_V2::UrlBlocker
+      url = blocker.send(:parse_url, uri)
+      blocker.send(:validate_uri, uri: url, schemes: %w[http https], ports: [], enforce_sanitization: false,
+        enforce_user: false, ascii_only: false)
+      blocker.send(:validate_cloud_metadata_hostname!, url)
+      throw :connect
+    rescue Gitlab::HTTP_V2::UrlBlocker::BlockedUrlError => e
+      raise Gitlab::HTTP::BlockedUrlError, "URL is blocked: #{e.message}"
+    end
+
+    # HTTParty reads the URL inside the promise, before any connection, and LazyResponse
+    # raises here what it raised: a URL it cannot parse, a scheme it does not support, no
+    # path to request (`https:x.yml`), a URL the blocker refuses.
     def value
-      URI.parse(@url)
+      reach_connection
       response = World.current.remote(@url)
       raise Unmodelled, "oracle: a redirect from #{@url} is not modelled" if (300..399).cover?(response.code)
       if @max_bytes.positive? && response.body.bytesize > @max_bytes
@@ -378,6 +398,14 @@ module OracleFake
       end
 
       response
+    end
+
+    private
+
+    def reach_connection
+      catch(:connect) { HTTParty::Request.new(Net::HTTP::Get, @url, connection_adapter: CONNECTION_ADAPTER).perform }
+    rescue ArgumentError => e
+      raise RequestError, e.message
     end
   end
 

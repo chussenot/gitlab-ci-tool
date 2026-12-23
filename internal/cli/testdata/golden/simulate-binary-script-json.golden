@@ -1,0 +1,65 @@
+exit: 2
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "undecided",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [],
+    "jobs": [
+      {
+        "name": "j",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "binary-script.yml",
+          "line": 2,
+          "col": 3,
+          "offset": 5,
+          "end_line": 3,
+          "end_col": 1,
+          "end_offset": 29
+        },
+        "created": null,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        }
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "simulate",
+      "message": "the `script` of the job j holds a string that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it creates the job: the pipeline is not simulated",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "j.script",
+      "span": {"doc": "binary-script.yml", "start": {"line": 2, "col": 11, "offset": 13}, "end": {"line": 2, "col": 26, "offset": 28}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

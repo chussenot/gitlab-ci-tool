@@ -2,6 +2,8 @@ package engine_test
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,6 +11,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -279,6 +282,183 @@ func TestEntryAndLogicStages(t *testing.T) {
 				if c.name == "include error first" && d.Code.Mnemonic() == "KEY" {
 					t.Errorf("KEY diagnostic after an include error: %v", d)
 				}
+			}
+		})
+	}
+}
+
+// TestCrash: where GitLab crashes, in any stage, pipeline creation has its
+// catch-all error alone, whatever was found before; the CI Lint has no result,
+// so nothing is certain there.
+func TestCrash(t *testing.T) {
+	const bin = `!!binary "w6k="`
+	for name, src := range map[string]string{
+		"header unknown key":            "spec: {" + bin + ": 1, é: 1}\n---\nj: {script: x}\n",
+		"spec:include URL":              "spec: {include: ['https://example.com/a b.yml']}\n---\nj: {script: x}\n",
+		"binary include URL":            "include: [!!binary aHR0cHM6Ly94L8OpLnltbA==]\nj: {script: x}\n",
+		"array input":                   "spec: {inputs: {x: {type: array, default: [" + bin + ", é], options: [a]}}}\n---\nj: {script: x}\n",
+		"include:rules":                 "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
+		"extends":                       "j: {script: x, extends: [" + bin + ", é]}\n",
+		"entry error before":            "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
+		"unknown key, not UTF-8":        "j: {script: x, !!binary \"/w==\": 1}\n",
+		"binary job and key":            "? " + bin + "\n: {script: x, " + bin + ": 1}\n",
+		"job inputs":                    "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
+		"stage 7, matrix":               "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
+		"input error, location":         "include: [{local: é.yml, inputs: {x: " + bin + "}}]\nj: {script: x}\n",
+		"input errors":                  "include: [{local: b.yml, inputs: {x: " + bin + ", y: é}}]\nj: {script: x}\n",
+		"number options":                "include: [{local: n.yml, inputs: {" + bin + ": é}}]\nj: {script: x}\n",
+		"header errors":                 "spec: {inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}}\n---\nj: {script: x}\n",
+		"duplicate inputs":              "spec: {include: [d.yml, d.yml]}\n---\nj: {script: x}\n",
+		"spec:include error":            "include: h.yml\nj: {script: x}\n",
+		"subkey, not UTF-8":             "include: [{foo: !!binary \"/w==\"}]\nj: {script: x}\n",
+		"array key":                     "j: {script: x, secrets: {? [" + bin + ", é] : {vault: 1}}}\n",
+		"release, a string":             "j: {script: x, release: v1}\n",
+		"release, a symbol ref":         "j:\n  script: x\n  release:\n    tag_name: v\n    description: d\n    ref: :main\n",
+		"release, a symbol released_at": "j:\n  script: x\n  release:\n    tag_name: v\n    description: d\n    released_at: :2020-01-01\n",
+		"release, entry error before":   "a: {script: x, when: bogus}\nb: {script: x, release: v1}\n",
+		"stage 7, two errors": "? " + bin + "\n: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n" +
+			"é2: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n",
+		"stage 8, after warning": "a: {script: x, rules: [{when: always}], needs: []}\né: {script: x, needs: [" + bin + "]}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte(src), "a.yml": []byte("k: {script: x}\n"),
+				"é.yml":  []byte("spec: {inputs: {x: {options: [a]}}}\n---\nk: {script: x}\n"),
+				"b.yml":  []byte("spec: {inputs: {x: {options: [a]}, y: {options: [a]}}}\n---\nk: {script: x}\n"),
+				"n.yml":  []byte("spec: {inputs: {" + bin + ": {type: number, options: [1]}}}\n---\nk: {script: x}\n"),
+				"d.yml":  []byte("inputs: {" + bin + ": , é: }\n"),
+				"h.yml":  []byte("spec: {include: [é2.yml]}\n---\nk: {script: x}\n"),
+				"é2.yml": []byte("inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}\n"),
+			}
+			r := run(t, fs, engine.Options{})
+			if view := r.Diags.GitLabView(); len(view) != 1 || view[0].GitLab != "Undefined error (00000000000000000000000000)" || !strings.Contains(view[0].Message, "GitLab itself crashes here") {
+				t.Errorf("GitLab view %v of %v", view, r.Diags.All())
+			}
+			if !r.Failed() || r.Merged() != nil || !r.Complete || r.ExitCode != diag.ExitInvalid {
+				t.Errorf("failed=%v merged=%v complete=%v exit=%d", r.Failed(), r.Merged(), r.Complete, r.ExitCode)
+			}
+			r = run(t, fs, engine.Options{Mode: include.ModeLint})
+			if r.Complete || r.ExitCode != diag.ExitIncomplete || strings.Contains(strings.Join(gitlabErrors(r), ""), "Undefined error") {
+				t.Errorf("lint: complete=%v exit=%d %v", r.Complete, r.ExitCode, r.Diags.All())
+			}
+		})
+	}
+}
+
+// TestNearCrash: the points beside the crashes of binary strings and of
+// `release` that GitLab does not crash on, or where the tool cannot tell.
+func TestNearCrash(t *testing.T) {
+	facts := evalctx.New()
+	facts.Variables = []evalctx.Variable{{Name: "V", Value: "é"}, {Name: "W", Value: "$V"}}
+	const release = "j:\n  script: x\n  release: "
+	exists := func(clause string) string {
+		return "include: [{local: a.yml, rules: [{exists: " + clause + "}]}]\nj: {script: x}\n"
+	}
+	for name, c := range map[string]struct {
+		src  string
+		exit int
+	}{
+		"exists, a value of its own":   {exists("[!!binary w6kkVg==]"), diag.ExitInvalid},    // é$V
+		"exists, through a variable":   {exists("[!!binary w6kkVw==]"), diag.ExitIncomplete}, // é$W
+		"exists, no variable":          {exists("[!!binary w6k=]"), diag.ExitIncomplete},
+		"exists, project first":        {exists("{project: p, paths: [!!binary w6kkVg==]}"), diag.ExitIncomplete},
+		"array input, one binary item": {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitInvalid},
+		"release, a symbol SHA":        {release + "\n    tag_name: v\n    description: d\n    ref: :abcdef1\n", diag.ExitValid},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src), "a.yml": []byte("k: {script: x}\n")}, engine.Options{Context: &facts})
+			if r.ExitCode != c.exit {
+				t.Errorf("exit %d, want %d: %v", r.ExitCode, c.exit, r.Diags.All())
+			}
+		})
+	}
+}
+
+// TestMaskedBinaryLocation: GitLab masks the variables in the location of each
+// message about an included file, which raises for a masked non-ASCII value and
+// a non-ASCII !!binary location. The answers are recorded
+// (yaml/binary-include-masked-*, binary-include-raw-*, include-masked-value-*);
+// this adds the lint mode, which no case with a masked variable has.
+func TestMaskedBinaryLocation(t *testing.T) {
+	const crash = "Undefined error (00000000000000000000000000)"
+	for name, c := range map[string]struct{ include, value, masked, plain string }{
+		"local":            {"local: !!binary w6kueW1s", "secreté1", crash, "Local file `é.yml` does not exist!"},
+		"extension":        {"local: !!binary w6kudHh0", "secreté1", crash, "Included file `é.txt` does not have YAML extension!"},
+		"template":         {"template: !!binary w6kuZ2l0bGFiLWNpLnltbA==", "secreté1", crash, "Included file `é.gitlab-ci.yml` is empty or does not exist!"},
+		"template, suffix": {"template: !!binary w6kueW1s", "secreté1", crash, "Template file `é.yml` is not a valid location!"},
+		"remote, address":  {"remote: !!binary w6kueW1s", "secreté1", crash, "Remote file `é.yml` does not have a valid address!"},
+		"artifact":         {"artifact: !!binary w6kueW1s, job: j", "secreté1", "Including configs from artifacts is only allowed when triggering child pipelines", "Including configs from artifacts is only allowed when triggering child pipelines"},
+		"ASCII value":      {"local: !!binary w6kueW1s", "secret01", "Local file `é.yml` does not exist!", "Local file `é.yml` does not exist!"},
+		"UTF-8 location":   {"local: é2.yml", "secreté1", "Local file `é2.yml` does not exist!", "Local file `é2.yml` does not exist!"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte("include: [{" + c.include + "}]\nj: {script: x}\n")}
+			for _, masked := range []bool{true, false} {
+				facts := evalctx.New()
+				facts.Variables = []evalctx.Variable{{Name: "V", Value: c.value, Masked: masked}}
+				want := c.plain
+				if masked {
+					want = c.masked
+				}
+				r := run(t, fs, engine.Options{Context: &facts})
+				if got := gitlabErrors(r); !slices.Equal(got, []string{want}) || r.ExitCode != diag.ExitInvalid {
+					t.Errorf("masked=%v: exit=%d %q, want %q", masked, r.ExitCode, got, want)
+				}
+				r = run(t, fs, engine.Options{Context: &facts, Mode: include.ModeLint})
+				if (r.ExitCode == diag.ExitIncomplete) != (want == crash) {
+					t.Errorf("masked=%v: lint exit=%d %v", masked, r.ExitCode, r.Diags.All())
+				}
+				if s := fmt.Sprint(r.Diags.All()); strings.Contains(s, c.value) {
+					t.Errorf("the value is in %s", s)
+				}
+			}
+		})
+	}
+}
+
+// TestMessageNotUTF8: GitLab does not crash on these messages, but the CI Lint
+// cannot write them as JSON. No case can record them: tier 1 writes JSON too.
+// Observed on GitLab 19.7.0-ee: HTTP 500, except for a warning after the 25th.
+func TestMessageNotUTF8(t *testing.T) {
+	const bin = `!!binary "//5B"`
+	warn := func(n int) string {
+		var sb strings.Builder
+		for i := range n {
+			fmt.Fprintf(&sb, "j%d: {script: x, rules: [{when: always}]}\n", i)
+		}
+		return sb.String() + "? " + bin + "\n: {script: x, rules: [{when: always}]}\n"
+	}
+	for name, tc := range map[string]struct {
+		src      string
+		pipeline []string // nil for a valid configuration
+		lintExit int
+	}{
+		"not a job": {bin + ": 5\njob: {script: echo}\n",
+			[]string{"jobs \xff\xfea config should implement the script:, run:, or trigger: keyword"}, diag.ExitIncomplete},
+		"input rule's default": {"spec: {inputs: {a: , x: {rules: [{if: '$[[ inputs.a ]] == \"a\"', options: [b], default: " + bin + "}]}}}\n---\njob: {script: echo}\n",
+			[]string{"`.gitlab-ci.yml`: `x` input: default '\xff\xfea' must be one of the options"}, diag.ExitIncomplete},
+		"extends": {"j: {script: x, extends: " + bin + "}\n", []string{"j: unknown keys in `extends` (\xff\xfeA)"}, diag.ExitIncomplete},
+		"stage 8, after a warning": {"j: {script: x, rules: [{when: always}], needs: [" + bin + "]}\n",
+			[]string{"j job: undefined need: \xff\xfeA"}, diag.ExitIncomplete},
+		"25th warning": {warn(24), nil, diag.ExitIncomplete},
+		"26th warning": {warn(25), nil, diag.ExitValid},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte(tc.src)}
+			r := run(t, fs, engine.Options{})
+			if got := gitlabErrors(r); !slices.Equal(got, tc.pipeline) || !r.Complete || (r.ExitCode == diag.ExitInvalid) != (tc.pipeline != nil) {
+				t.Errorf("pipeline: exit=%d complete=%v %q", r.ExitCode, r.Complete, got)
+			}
+			failed := r.Failed()
+			r = run(t, fs, engine.Options{Mode: include.ModeLint})
+			if r.ExitCode != tc.lintExit || r.Failed() != failed {
+				t.Errorf("lint: exit=%d failed=%v %v", r.ExitCode, r.Failed(), r.Diags.All())
+			}
+			if tc.lintExit != diag.ExitIncomplete {
+				return
+			}
+			all := r.Diags.All()
+			if last := all[len(all)-1]; r.Complete || len(r.Diags.GitLabView()) != 0 || last.Code != diag.TOOLUnsupported || !strings.Contains(last.Message, "HTTP 500") {
+				t.Errorf("lint: complete=%v view=%v last=%v", r.Complete, r.Diags.GitLabView(), last)
 			}
 		})
 	}

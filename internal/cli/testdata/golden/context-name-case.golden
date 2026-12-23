@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context name-case.json: field "pipeline.Source": unknown name: every field name is in lower case
+Run 'gitlab-ci-tool help' for the usage.

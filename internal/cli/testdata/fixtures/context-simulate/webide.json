@@ -1,0 +1,7 @@
+{
+ "schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {
+  "source": "webide",
+  "branch": "main"
+ }
+}

@@ -1,0 +1,224 @@
+Workflow rules see no variable named CI_JOB* or CI_BUILD*, a user's own included; job rules see them.
+area: workflow-rules
+features: [simulate, workflow.rules]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "variables": [{"key": "CI_JOB_FOO", "value": "pipeline", "origin": "pipeline"},
+               {"key": "CI_BUILD_FOO", "value": "project", "origin": "project"}]}
+-- .gitlab-ci.yml --
+variables: {CI_JOB_X: y, CI_BUILD_X: y, CI_JOBS: y, MY_CI_JOB_X: y}
+workflow:
+  rules:
+    - {if: $CI_JOB_X || $CI_BUILD_X || $CI_JOBS || $CI_JOB_FOO || $CI_BUILD_FOO, when: never}
+    - {if: $MY_CI_JOB_X}
+yaml: {script: x, rules: [{if: $CI_JOB_X && $CI_BUILD_X && $CI_JOBS}]}
+given: {script: x, rules: [{if: $CI_JOB_FOO == "pipeline" && $CI_BUILD_FOO == "project"}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_enforce_pipeline_variables_total_size_limit": true,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:50Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "CI_JOB_X": "y",
+      "CI_BUILD_X": "y",
+      "CI_JOBS": "y",
+      "MY_CI_JOB_X": "y"
+    },
+    "workflow": {
+      "rules": [
+        {
+          "if": "$CI_JOB_X || $CI_BUILD_X || $CI_JOBS || $CI_JOB_FOO || $CI_BUILD_FOO",
+          "when": "never"
+        },
+        {
+          "if": "$MY_CI_JOB_X"
+        }
+      ]
+    },
+    "yaml": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_JOB_X && $CI_BUILD_X && $CI_JOBS"
+        }
+      ]
+    },
+    "given": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_JOB_FOO == \"pipeline\" && $CI_BUILD_FOO == \"project\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  CI_JOB_X: \"y\"\n  CI_BUILD_X: \"y\"\n  CI_JOBS: \"y\"\n  MY_CI_JOB_X: \"y\"\nworkflow:\n  rules:\n  - if: \"$CI_JOB_X || $CI_BUILD_X || $CI_JOBS || $CI_JOB_FOO || $CI_BUILD_FOO\"\n    when: never\n  - if: \"$MY_CI_JOB_X\"\nyaml:\n  script: x\n  rules:\n  - if: \"$CI_JOB_X && $CI_BUILD_X && $CI_JOBS\"\ngiven:\n  script: x\n  rules:\n  - if: $CI_JOB_FOO == \"pipeline\" && $CI_BUILD_FOO == \"project\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "yaml",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_JOB_X && $CI_BUILD_X && $CI_JOBS"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "given",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_JOB_FOO == \"pipeline\" && $CI_BUILD_FOO == \"project\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "yaml": {
+        "name": {
+          "$sym": "yaml"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_JOB_X && $CI_BUILD_X && $CI_JOBS"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "given": {
+        "name": {
+          "$sym": "given"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_JOB_FOO == \"pipeline\" && $CI_BUILD_FOO == \"project\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "yaml",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "given",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

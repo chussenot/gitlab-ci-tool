@@ -1,0 +1,7 @@
+exit: 0
+--- stdout ---
+pipeline: filtered_by_rules
+  GitLab: The resulting pipeline would have been empty. Review the rules configuration.
+context:  main.json: push, branch main
+--- stderr ---
+include-left-out.yml:1:1: info KEY014: what `check` reports, not an error of this pipeline: jobs config should contain at least one visible job

@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0009: Separate deterministic configuration processing from context-dependent pipeline simulation
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner; amended 2026-12-22)
 - Date: 2026-12-17
 
 ## Context
@@ -46,3 +46,76 @@ included or excluded", which belongs to pipeline *creation*.
 - "What would a merge-request pipeline on branch X contain?" is answered precisely from a
   context the user controls, or that the tool records from a real pipeline.
 - The evaluation context schema is a public, versioned contract.
+
+## Amendment 2026-12-22: what the context file holds, and what a missing fact means (accepted, owner)
+
+Slice 4 closed with two cases it could not decide, both about `changes:compare_to`, and the
+[implementation plan](../implementation-plan.md) said that deciding them needed "a set of
+refs in the evaluation model, which is a data-model change and an ADR". The slice 5 design
+(`openspec/changes/add-pipeline-simulation/design.md`, D2, D3 and D5) decides them without a
+set of refs, and says that no ADR is needed because the schema keeps its version. The
+implementation (bead `gct-0uw`) landed on the pull request branch ahead of this decision.
+This amendment wrote down what it had decided, and the owner accepted it on 2026-12-22 (bead
+`gct-8ny`), before the format is released. The format itself is in the
+[CLI reference](../../reference/cli.md#context-file).
+
+Decision:
+
+- **The schema stays `gitlab-ci-tool/context/v1`.** Every addition is optional, and a file
+  written for slice 4 keeps its meaning: without a `pipeline`, a variable nothing sets is
+  unset, as before.
+- **New fields.** `pipeline` (its source, exactly one of a branch, a tag or a merge request,
+  and whether the ref is protected), `diffs`, `existing_files`, the project's
+  `default_branch` and `kubernetes_active`, and per variable its `origin`, `protected` and
+  `environment_scope`.
+- **The context does not model the repository's refs.** `diffs` maps a ref, as `compare_to`
+  names it after expansion, to the files changed since the merge base with it, or to `null`
+  when the ref does not resolve. GitLab asks only those two questions of a ref.
+- **A fact is given, known to be absent, or not known.** Reading a fact that is not known
+  leaves the include (and, with `simulate`, the job) undecided: a diagnostic names the fact
+  and the exit code is 2. The tool never fills in a value. With a `pipeline`, a predefined
+  variable is not known until the file gives it; the few the tool derives are listed in the
+  reference.
+- **Between entries of one variable, the origin decides**, in the order GitLab builds its
+  configuration variables: predefined, instance, group, project, pipeline, schedule. The
+  file's order decides only between entries of one origin.
+
+### Alternatives considered
+
+1. **A schema `v2`.** Rejected: no existing file changes meaning, and the versioning rule
+   keeps `v1` for additions.
+2. **A list of refs with their commits, and a diff per pair**, the set of refs the plan
+   foresaw. Rejected: more for the user to write, for the same two answers.
+3. **Reading the local Git repository.** Rejected by
+   [ADR-0005](0005-explicit-external-resolution.md): the result would depend on the state of
+   a clone, not on files the user gives.
+
+### Consequences
+
+- The two slice 4 limits are compared with GitLab's recordings and pass.
+- A released context format is a public contract: a field can be added later, not changed.
+- Until `simulate` exists, only include locations, `include:rules` and `expand_vars` read
+  these facts.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **What `--context` does.** [Decision](#decision) gives `explain --context push-main.yaml` as a way to
+  invoke layer 2. `--context` is an input of every configuration command, and the file is JSON
+  ([Context file](../../reference/cli.md#context-file)). It supplies facts to layer 1, for include
+  locations, `include:rules` and `expand_vars`, and starts no simulation.
+
+Not built:
+
+- The `simulate` command of the [Decision](#decision): it answers that it is not implemented and
+  exits 3. It is part of slice 5 of the [implementation plan](../implementation-plan.md).
+- Recording a context from a real pipeline ([Consequences](#consequences)): the user writes the file.
+  Planned after slice 5 as a change of its own (owner, 2026-12-23; decision `gct-n9i`, bead
+  `gct-vsc.2`): first a job the user adds to a pipeline, which writes the context file from what
+  the job can see, with no network access in the tool and no token. A command that reads a
+  pipeline through the API would need the network, which only `lock --allow-network` uses
+  ([ADR-0005](0005-explicit-external-resolution.md)), and is a decision of its own.

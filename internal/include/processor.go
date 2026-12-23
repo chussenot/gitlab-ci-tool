@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -34,8 +35,13 @@ type processor struct {
 	// edgeOfDoc maps every included document to the edge that loaded it.
 	edgeOfDoc map[prov.DocID]int
 	// aborted is set when GitLab stops the whole tree at once (the include
-	// limit): nothing more is fetched, merged or reported.
+	// limit, the fetch time limit, a crash): nothing more is fetched, merged
+	// or reported.
 	aborted bool
+	// refused counts the remote URLs GitLab's HTTP client refused for their
+	// scheme; timedOut is the error once their waits pass the fetch limit.
+	refused  int
+	timedOut *diag.Diagnostic
 	// failed: a GitLab-view error was recorded. incomplete: an unsupported
 	// or unreadable point was recorded.
 	failed, incomplete bool
@@ -45,9 +51,15 @@ type processor struct {
 	reported map[string]bool
 	// counted is the expandset's size: the edges but the skipped ones.
 	counted int
+	// loadUnknown is a variable of unknown value expand_vars read in the
+	// file being loaded, "" for none.
+	loadUnknown string
 	// unset lists, once each in first-read order, the variables read but
 	// not set.
 	unset []string
+	// lockItems are the entries of each lockfile text read for its positions,
+	// by the text's first byte (lockEntries).
+	lockItems map[*byte][]*tree.Node
 }
 
 // level is the Context of one include list: the file whose include: is being
@@ -84,7 +96,7 @@ type level struct {
 	project, sha string
 	// component is the component data of a component file and its local
 	// includes (Context#component_data), nil elsewhere.
-	component *tree.Node
+	component func() *tree.Node
 	// vars are the context's variables: the run's at the top and in local,
 	// project and component files, none in a template or remote file (whose
 	// expand_context_attrs pass none to mutate).
@@ -158,11 +170,24 @@ func (p *processor) entryDiag(code diag.Code, l *location, lvl *level) diag.Diag
 }
 
 // fileDiag is a diagnostic about file f of the list at lvl, with GitLab's
-// message gitlab and the include chain in the extended view.
+// message gitlab and the include chain in the extended view. A message about a
+// non-ASCII !!binary location is binary too, and GitLab raises on it when a
+// masked variable has a non-ASCII value (MaskSecret.mask!): it is then the
+// crash, and d is left to the extended view.
 func (p *processor) fileDiag(code diag.Code, f *file, lvl *level, gitlab, msg string) diag.Diagnostic {
+	location := tree.TextOf(f.loc.get(f.kind.String()), false)
+	if strings.Contains(gitlab, f.shown) && slices.ContainsFunc(lvl.vars, func(v vars.Variable) bool {
+		return v.Masked && !rubyBlankString(v.Value) && joinRaises(location, v)
+	}) {
+		if !p.aborted {
+			p.fileCrash(diag.YAMLBinaryJoin, f, lvl, "Encoding::CompatibilityError", "GitLab masks the non-ASCII value of a variable in a non-ASCII !!binary include location")
+		}
+		gitlab = ""
+	}
 	d := diag.New(code, f.loc.path, spanPtr(f.loc.span)).WithRelated(chainRelated(lvl.chain)...)
 	if gitlab != "" {
 		d = d.WithGitLab(gitlab)
+		d.GitLabBinary = tree.TextIn(gitlab, location.IsBinary()).IsBinary()
 	}
 	return d.WithMessage(msg + chainSuffix(lvl.chain, f.shown))
 }
@@ -218,6 +243,9 @@ func (p *processor) expand(values *tree.Node, lvl *level) *tree.Node {
 	locs = p.filter(locs, lvl)
 	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs, lvl)
+	if p.aborted {
+		return nil
+	}
 	files := p.match(locs, lvl)
 	if len(files) == 0 {
 		// Nothing resolved to a file (an unmatched wildcard, a project include
@@ -282,6 +310,9 @@ func (p *processor) verify(files []*file, lvl *level) {
 			}
 		}
 		p.validateLocation(f, lvl)
+		if p.aborted {
+			return
+		}
 	}
 
 	// Pass 2 (context and content preloading): reading a template checks its
@@ -289,7 +320,7 @@ func (p *processor) verify(files []*file, lvl *level) {
 	for _, f := range files {
 		if f.valid() && f.kind == source.KindTemplate {
 			if _, _, err := source.FindTemplate(strings.TrimSuffix(f.location, source.TemplateSuffix)); err != nil {
-				p.templateRaised(f, lvl, err)
+				p.fileCrash(diag.INCTemplatePath, f, lvl, "its path check raises", fmt.Sprintf("%s: %v%s", f.shown, err, chainSuffix(lvl.chain, f.shown)))
 				return
 			}
 		}
@@ -493,9 +524,26 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if !p.opts.Profile.FeatureFlag("ci_spec_include_own_context") {
 			hdrLvl = lvl
 		}
-		args := p.args(f.loc.get("inputs"), hdrLvl, lvl.vars)
+		args := p.args(f.loc.get("inputs"), hdrLvl, lvl)
 		args.Component = child.component
+		if f.kind == source.KindComponent {
+			args.ComponentAddress = f.shown
+		}
+		outer := p.loadUnknown
+		p.loadUnknown = ""
 		node, ds = al.LoadArgs(doc, args)
+		if p.aborted { // the time limit passed in its spec:include
+			return 0, false
+		}
+		unknown := p.loadUnknown
+		p.loadUnknown = outer
+		if unknown != "" {
+			// expand_vars read it: the content and its errors rest on a
+			// guess, so none is reported.
+			f.status = EdgeUnsupported
+			p.missingFact(f.loc.path, spanPtr(f.loc.span), lvl, unknown, "", "expand_vars reads in "+f.shown+": it was not merged")
+			return 0, false
+		}
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}
@@ -505,9 +553,25 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 			p.add(d)
 			continue
 		}
+		if d.Code.Info().Crash != "" {
+			p.aborted = true
+			p.add(d.WithRelated(chainRelated(lvl.chain)...))
+			return 0, false
+		}
 		loadFailed = true
-		if d.GitLab != "" {
-			// File::Base#load_and_validate_expanded_hash!: "`location`: error".
+		if d.GitLab != "" && d.Code != diag.INCComponentSpecInclude {
+			// File::Base#load_and_validate_expanded_hash!: "`location`: error";
+			// File::Component's own check runs before it and has no prefix.
+			if _, ok := tree.Join([]tree.RubyString{tree.Text(f.shown), tree.TextIn(d.GitLab, d.GitLabBinary)}, ""); !ok {
+				what := fmt.Sprintf("the error of %s joins this location and a non-ASCII !!binary string", f.shown)
+				if !d.Certain {
+					f.status = EdgeUnsupported
+					p.unsupported(diag.YAMLBinaryJoin.Info().Crash, f.loc, what)
+					return 0, false
+				}
+				p.fileCrash(diag.YAMLBinaryJoin, f, lvl, "Encoding::CompatibilityError", what)
+				return 0, false
+			}
 			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.shown, d.GitLab))
 		}
 		d = d.WithRelated(chainRelated(lvl.chain)...)
@@ -551,10 +615,16 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 }
 
 // args is what a file is loaded with: the include's inputs, its
-// spec:include, resolved in lvl, and its yaml_context's variables vs.
-func (p *processor) args(inputs *tree.Node, lvl *level, vs vars.Collection) interp.Args {
+// spec:include, resolved in lvl, and its yaml_context's variables, from's.
+func (p *processor) args(inputs *tree.Node, lvl, from *level) interp.Args {
 	return interp.Args{Inputs: inputs, Header: func(spec *tree.Node) interp.HeaderResult { return p.headerInclude(spec, lvl) },
-		Variables: vs, Unset: p.noteUnset}
+		Variables: from.vars, Unset: func(name string) {
+			if p.undetermined(from, name) {
+				p.loadUnknown = name
+				return
+			}
+			p.noteUnset(name)
+		}}
 }
 
 // fetchLocal is validate_context!, validate_content_presence! and the read of
@@ -564,6 +634,14 @@ func (p *processor) fetchLocal(f *file, lvl *level) (*source.Fetched, bool) {
 		f.errs = append(f.errs, p.fileDiag(diag.INCNoProject, f, lvl,
 			fmt.Sprintf("Local file `%s` does not have project!", f.shown),
 			fmt.Sprintf("%s is included from a template or remote file, which has no project to read it from", f.shown)))
+		return nil, false
+	}
+	if tree.TextOf(f.loc.get("local"), false).IsBinary() {
+		// File::Local looks the blob up under its binary path, and the blobs
+		// read are keyed by their UTF-8 one.
+		f.errs = append(f.errs, p.fileDiag(diag.SRCNotFound, f, lvl,
+			fmt.Sprintf("Local file `%s` does not exist!", f.shown),
+			fmt.Sprintf("%s: a non-ASCII !!binary location never names a file", f.shown)))
 		return nil, false
 	}
 	if lvl.project != "" {
@@ -629,23 +707,19 @@ func errorClass(err error) string {
 	return "could not be read"
 }
 
-// correlationID stands for the request's correlation id (Labkit) in
-// GitLab's catch-all error, different on every real request: the oracle's
-// fixed one.
-const correlationID = "00000000000000000000000000"
-
-// templateRaised is the exception a template name's path check raises in
-// pass 2: Chain::Config::Process turns it into its catch-all error, the
-// pipeline's only one; the CI Lint, which rescues nothing, has no result.
-func (p *processor) templateRaised(f *file, lvl *level, err error) {
+// crash records that GitLab raises rubyError, which nothing rescues, on the
+// include entry l, and stops the whole tree.
+func (p *processor) crash(code diag.Code, l *location, lvl *level, rubyError, what string) {
 	p.aborted = true
+	p.add(diag.Crash(code, prov.StageIncluded, l.path, spanPtr(l.span), rubyError, what).WithRelated(chainRelated(lvl.chain)...))
+}
+
+// fileCrash is crash on the file f.
+func (p *processor) fileCrash(code diag.Code, f *file, lvl *level, rubyError, what string) {
 	if p.opts.Mode == ModeLint {
 		f.status = EdgeUnsupported
-		p.unsupported("include.template", f.loc, fmt.Sprintf("%s: %v: GitLab raises, and the CI Lint returns no result", f.shown, err))
-		return
 	}
-	p.add(p.fileDiag(diag.INCTemplatePath, f, lvl, "Undefined error ("+correlationID+")",
-		fmt.Sprintf("%s: %v: GitLab raises, and pipeline creation fails with its catch-all error", f.shown, err)))
+	p.crash(code, f.loc, lvl, rubyError, what)
 }
 
 // fetchTemplate reads an include:template file from the vendored bundle

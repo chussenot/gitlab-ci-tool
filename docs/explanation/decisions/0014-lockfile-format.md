@@ -164,3 +164,13 @@ gave one key) cannot occur.
 Local includes still resolve (the tool must read the file); what it prints about them is
 derived from the location expanded with the masked values in their `MaskSecret` form, never
 from the real path.
+
+**Entries written before a variable was masked (2026-12-22, owner decision, gct-j67).** An
+entry that holds a value since marked `masked` matches no request, and `lock` drops it, with
+its store object, whatever else keeps the run from writing: an incomplete run, an unresolved
+request, a configuration error. `lock --locked` is the one exception. It keeps its promise
+not to write: it names each such entry in a `SRC010` error, the value masked, and exits 2, so
+the value stays on disk until `lock` runs without `--locked`. The alternative, letting
+`--locked` make that one deletion, was not taken: `--locked` is what a CI job runs, and a job
+that rewrites the lockfile it is there to verify is worse than one that fails with an
+instruction.

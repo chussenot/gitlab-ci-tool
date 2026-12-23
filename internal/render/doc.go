@@ -38,8 +38,9 @@
 // These are not approximated; they return an error wrapping
 // ErrUnrepresentable or are listed here as unverified:
 //
-//   - A tree that still holds !reference or $[[ ]] values, a Seq or Map key
-//     holding a !reference, and strings or symbols that are not valid UTF-8,
+//   - A tree that still holds !reference or $[[ ]] values (MergedJSON writes
+//     both, for include metadata), a Seq or Map key holding a !reference, and
+//     strings or symbols that are not valid UTF-8,
 //     have no merged_yaml (StageYAML renders them). Other keys are
 //     stringified as deep_stringify_keys does with to_s: a Seq or Map key in
 //     Ruby 3.4's inspect form ({"x" => 1}), a !reference key as
@@ -54,5 +55,4 @@
 //     stages. It reuses the scalar rules above and libyaml's flow-collection
 //     emitter, and is checked by reading its output back with the libyaml
 //     parser, not against Ruby.
-//   - The CI Lint JSON (`check --format gitlab`) is not implemented.
 package render

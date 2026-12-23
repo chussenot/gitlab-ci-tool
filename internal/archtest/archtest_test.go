@@ -91,7 +91,7 @@ func TestLayerTableMatchesArchitecture(t *testing.T) {
 		"cli": 5, "explain": 4, "render": 4, "simulate": 4, "engine": 3,
 		"include": 2, "extends": 2, "reference": 2, "edgestages": 2, "inject": 2, "entry/keyword": 2, "normalize": 2, "logic": 2, "interp": 2,
 		"source": 1, "rules": 1, "entry": 1, "expr": 1, "vars": 1, "yamlx": 1,
-		"prov": 0, "tree": 0, "diag": 0, "evalctx": 0, "gitlabversion": 0, "rubycompat/fnmatch": 0, "yamlx/libyaml": 0,
+		"prov": 0, "tree": 0, "diag": 0, "evalctx": 0, "gitlabversion": 0, "rubycompat/fnmatch": 0, "yamlx/libyaml": 0, "sanitize": 0,
 	}
 	for pkg, l := range want {
 		if got, ok := layerOf(pkg); !ok || got != l {

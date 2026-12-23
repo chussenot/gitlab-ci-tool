@@ -1,0 +1,8 @@
+include:
+  - local: message.yml
+    rules:
+      - if: $CI_COMMIT_TAG
+        exists: [Dockerfile]
+  - local: $CI_COMMIT_TITLE.yml
+job:
+  script: echo

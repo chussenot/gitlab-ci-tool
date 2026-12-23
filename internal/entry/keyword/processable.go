@@ -27,7 +27,7 @@ func variablesValueWithData(variables *entry.Node) *tree.Node {
 	for _, c := range variables.Children() {
 		k := c.Key()
 		if k.Kind() != tree.KindStr {
-			k = tree.NewStr(tree.KeyString(k), variables.Normalized(k))
+			k = tree.ToStr(k, variables.Normalized(k))
 		}
 		var data *tree.Node
 		switch c.Def() {

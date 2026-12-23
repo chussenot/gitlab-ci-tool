@@ -2,9 +2,10 @@
 
 # Infrastructure stand-ins for what GitLab gets from Rails, the database, Redis, Gitaly
 # and its logging stack. Nothing here replaces CI configuration code: every class under
-# lib/gitlab/ci and lib/gitlab/config runs as shipped. Where a stub carries data
-# (settings defaults, enum values, model constants), the data is read from the
-# checkout's own source at boot, never copied by hand.
+# lib/gitlab/ci and lib/gitlab/config runs as shipped, but for the wait between two attempts
+# at a remote file, which moves the clock below instead (OracleRunner::RemoteWait). Where a
+# stub carries data (settings defaults, enum values, model constants), the data is read from
+# the checkout's own source at boot, never copied by hand.
 #
 # The full list, with the reason for each, is in docs/how-to/record-compatibility-fixtures.md.
 
@@ -14,7 +15,7 @@ require 'yaml'
 module OracleStubs
   # Everything a recording depends on that is not in the case's files: reset per case.
   class State
-    attr_accessor :settings_overrides, :flag_overrides, :settings_read, :flags_read, :exceptions
+    attr_accessor :settings_overrides, :flag_overrides, :settings_read, :flags_read, :exceptions, :waited
 
     def initialize
       reset!
@@ -26,6 +27,7 @@ module OracleStubs
       @settings_read = {}
       @flags_read = {}
       @exceptions = []
+      @waited = 0.0 # seconds GitLab asked to sleep, which the monotonic clock has moved by instead
     end
   end
 
@@ -57,7 +59,6 @@ module OracleStubs
     define_routing
     define_models
     define_ee_services
-    define_gettext
     define_instance_identity
     define_external_sources
     require File.join(gitlab_dir, 'app/validators/json_schema_validator.rb')
@@ -176,15 +177,21 @@ module OracleStubs
     end
     Gitlab.const_set(:AppLogger, null_logger)
     Gitlab.const_set(:AppJsonLogger, null_logger)
+    # A log field name gitlab-labkit defines, read while a no-op log line is built.
+    Object.const_set(:Labkit, Module.new) unless defined?(::Labkit)
+    ::Labkit.const_set(:Fields, Module.new { const_set(:CLASS_NAME, 'class_name') }) unless defined?(::Labkit::Fields)
 
     # Prometheus metrics (lib/gitlab/metrics.rb needs gitlab-labkit): no-ops, except the
-    # monotonic clock the pipeline logger and include deadlines read.
+    # monotonic clock the pipeline logger and include deadlines read, which is ahead by the
+    # waits the recorder did not make.
     null_metric = Object.new
     def null_metric.method_missing(*) = self
     def null_metric.respond_to_missing?(*) = true
     Gitlab.const_set(:Metrics, Module.new do
       const_set(:System, Module.new do
-        define_singleton_method(:monotonic_time) { Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_second) }
+        define_singleton_method(:monotonic_time) do
+          Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_second) + OracleStubs::STATE.waited
+        end
         define_singleton_method(:real_time) { Process.clock_gettime(Process::CLOCK_REALTIME, :float_second) }
       end)
       define_singleton_method(:method_missing) { |*| null_metric }
@@ -269,7 +276,8 @@ module OracleStubs
     Ci::BuildNeed.const_set(:MAX_JOB_NAME_LENGTH, model_constant('app/models/ci/build_need.rb', 'MAX_JOB_NAME_LENGTH'))
     # Variables::Collection::Item.fabricate tests an Item against these two classes before
     # it answers for itself. No record of either exists here: the concern is GitLab's own,
-    # the virtual model (which needs GlobalID and plan limits) is only a name.
+    # the virtual model (which needs GlobalID and plan limits) is only a name, until
+    # OracleDryRun.install_variables loads it.
     require File.join(@gitlab_dir, 'app/models/concerns/ci/has_variable.rb')
     ci.const_set(:PipelineVariableItem, Class.new)
     project = Object.const_defined?(:Project, false) ? Project : Object.const_set(:Project, Class.new)
@@ -298,24 +306,6 @@ module OracleStubs
       service = mod.const_set(klass.split('::').last, Class.new)
       service.const_set(const, git_constant(file, const))
     end
-  end
-
-  # gettext: GitLab's spec/fast_spec_helper.rb also makes `_` return its key.
-  # Entry validators run inside Gitlab::Config::Entry::Validator, a SimpleDelegator
-  # (a BasicObject), which does not see Object's methods: it gets them too, as in
-  # production where FastGettext's helpers reach it.
-  module Gettext
-    private
-
-    def _(str) = str
-    def s_(str) = str.split('|', 2).last
-    def n_(singular, plural, count) = count == 1 ? singular : plural
-    def N_(str) = str
-  end
-
-  def define_gettext
-    Object.include(Gettext)
-    Gitlab::Config::Entry::Validator.include(Gettext)
   end
 
   # --- A self-managed instance with default configuration -----------------------
@@ -353,9 +343,11 @@ module OracleStubs
     Project.define_singleton_method(:find_by_full_path) { |path, **| world.call.find_project(path) }
 
     # Ability.allowed? (DeclarativePolicy over memberships and visibility): the answer the
-    # case declares for the pipeline's user, `download_code` only.
+    # case declares for `download_code`; the pipeline's user may set variables and read merge
+    # requests, as they may push.
     Object.const_set(:Ability, Module.new do
       define_singleton_method(:allowed?) do |_user, ability, subject|
+        next true if %i[set_pipeline_variables read_merge_request].include?(ability)
         unless ability == :download_code && subject.is_a?(OracleFake::Project)
           raise NotImplementedError, "oracle: ability #{ability} on #{subject.class} is not modelled"
         end
@@ -364,9 +356,17 @@ module OracleStubs
       end
     end)
 
-    # Gitlab::HTTP (lib/gitlab/http.rb over the gitlab-http gem): the remote server.
+    # Gitlab::HTTP (lib/gitlab/http.rb over the gitlab-http gem): the remote server. HTTParty
+    # and the gem's UrlBlocker are the real ones (OracleFake::RemoteRequest runs them), the
+    # blocker configured for the instance url as config/initializers/7_gitlab_http.rb does.
+    %w[httparty net/http ipaddress].each { |lib| require lib }
+    require File.join(@gitlab_dir, 'gems/gitlab-http/lib/gitlab/http_v2/configuration.rb')
+    require File.join(@gitlab_dir, 'gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb')
+    http_config = Gitlab::HTTP_V2::Configuration.new
+    http_config.allowed_internal_uris = [URI(INSTANCE_URL)]
+    Gitlab::HTTP_V2.define_singleton_method(:configuration) { http_config }
     Gitlab.const_set(:HTTP, Module.new do
-      const_set(:Error, Class.new(StandardError))
+      const_set(:Error, HTTParty::Error)
       const_set(:BlockedUrlError, Class.new(StandardError))
       const_set(:ResponseSizeTooLarge, Class.new(StandardError))
       const_set(:HTTP_TIMEOUT_ERRORS, [].freeze)

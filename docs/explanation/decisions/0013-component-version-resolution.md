@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0013: Resolve component versions as GitLab's code does at the pin, and lock the result
 
-- Status: accepted (2026-12-18, owner: option A)
+- Status: accepted (2026-12-18, owner: option A; amended 2026-12-22)
 - Date: 2026-12-18
 - Bead: gct-3i4 (slice 4). The owner decides; this record carries the evidence and a
   recommendation.
@@ -110,7 +110,7 @@ matches. (Described, not quoted: the page is CC BY-SA and excluded from this rep
 |---|---|---|---|
 | Full semver `1.2.3`, published catalog release tagged `1.2.3` | Catalog version → release SHA; `version` = `1.2.3` | Tag; `version` set | Agree |
 | `1.2.3` when the tag is `v1.2.3` | Exact tag match fails at 4.1 and 4.2; git ref `1.2.3` does not exist → `content not found` | Silent | Gap |
-| Partial `1` / `1.2`, catalog, a match exists | Highest non-prerelease published version of that major[.minor], `v`-prefixed tags included; tie `v1.2.0`/`1.2.0` unordered | Latest matching published version, no prereleases | Agree, except the unordered tie |
+| Partial `1` / `1.2`, catalog, a match exists | Highest non-prerelease published version of that major[.minor], `v`-prefixed tags included; tie `v1.2.0`/`1.2.0` unordered, for `~latest` too | Latest matching published version, no prereleases | Agree, except the unordered tie, which `lock` refuses |
 | Partial, catalog, **no** published match | Falls through to a release tagged `1`, then a git ref `1` (a branch named `1` is used silently); else `content not found` | Selects published versions only | **Differ** |
 | Partial, non-catalog | Release or ref literally named `1`/`1.2` if one exists; else the partial-version error | Only works for catalog components | **Differ** |
 | `~latest`, catalog | Highest non-prerelease published version; none → `content not found` | Same, and the troubleshooting note | Agree |
@@ -203,7 +203,8 @@ resource stores its bundle whatever the flag
 `verificationLevel` is `GITLAB_MAINTAINED`, unless the flag is known to be on, only an exact
 version the API serves is a hit, and anything else that could name a bundled version is not
 resolved. Other resources are never bundled, so a default self-managed instance is
-unaffected.
+unaffected. *Corrected the same day (gct-84x):* a resource that was GitLab-maintained keeps
+its bundles, see [below](#bundle-and-catalog-on-the-publishing-instance-2026-12-22-gct-84x).
 
 The probes are kept offline as recorded-shape tests of the `gitlab` source
 (`internal/source/online/online_test.go`) and the `lock-component-*` goldens of
@@ -221,6 +222,100 @@ The probes as first planned:
 | A release on tag `r`, then the tag deleted and recreated elsewhere; `@r` | Release row SHA wins |
 | Catalog project; publish `1.0.0`, `1.1.0`, `2.0.0-rc.1`, `v1.2.0`; `@1`, `@~latest`, `@3` with a branch `3` | Partial/latest selection, prerelease exclusion, `v` handling, fall-through |
 | Rename the project; old path | Redirect followed |
+
+### Bundle and catalog on the publishing instance (2026-12-22, gct-84x)
+
+*Experiment; `lock` is unchanged. The owner decided on it on 2026-12-22: see the [amendment](#amendment-2026-12-22-floating-versions-from-the-bundle-list-and-one-accepted-limit-accepted-owner).*
+
+Question: on the instance that publishes a GitLab-maintained resource, can `lock` resolve
+`~latest` and partial versions through the catalog when `ci_catalog_bundled_components` is
+off? **No, not through the catalog alone**: the two tables select different versions in the
+states below, and GitLab uses the bundle.
+
+Method: the tier-2 instance (19.7.0-ee, `e550935b139`, server FQDN `localhost`). Each
+resource had a twin with the same releases, never GitLab-maintained, which shows the
+catalog's answer. `verification_level` was set on the catalog resource from the Rails
+runner; releases were published, deleted and republished through the API. Answers are
+`POST /projects/:id/ci/lint`; the template names its own version, echoes `component.sha`,
+`version` and `reference`, and has an `include: local`. The flags were off unless stated.
+
+| State of the GitLab-maintained resource | Request | GitLab's answer (bundle first) | Catalog's answer (twin) | Basis |
+|---|---|---|---|---|
+| Every version published while maintained: `1.0.0`, `v1.1.0`, `2.0.0-rc.1`, `v1.2.0`, `1.2.1`, `3.0.0` | `~latest`, `1`, `1.0`, `1.1`, `1.2`, `3` | `3.0.0`, `1.2.1`, `1.0.0`, `v1.1.0`, `1.2.1`, `3.0.0` | The same versions, content and nested include | Observed |
+| Same | `2` (only a prerelease), `9` | `content not found` | Same | Observed |
+| Same | `1.1.0`, `1.2.0`, `v1.0.0`, `v2.0.0-rc.1` (the tag differs by its `v`) | The bundled version | `content not found` | Observed: **differ** |
+| `1.0.0`, `2.0.0` published before it was maintained, nothing since | `~latest`, `1`, `2` | The catalog's: there is no bundle | Same | Observed |
+| Then `1.1.0`, `v1.2.0`, `1.3.0-rc.1` published while maintained | `~latest` | `v1.2.0` | `2.0.0` | Observed: **differ** |
+| Same | `1`, `1.0`, `2` | `v1.2.0`; `1.0.0` and `2.0.0` by falling back to the catalog | Same | Observed |
+| Same, after the backfill's service ran on each version | `~latest` | `2.0.0` | `2.0.0` | Observed: agree again |
+| Release `3.0.0` deleted | `~latest`, `3` | `3.0.0`: the bundle stays | `1.2.1`; `content not found` | Observed: **differ** |
+| Tag `v1.2.0` deleted (its release goes too) | `v1.2.0` | The bundled version | `content not found` | Observed: **differ** |
+| `3.0.0` republished on another commit | `~latest`, `3.0.0` | The new commit: the bundle is overwritten | Same | Observed |
+| `v4.0.0` then `4.0.0` published | `~latest`, `4`, `v4.0.0` | `4.0.0`: one bundle per semver, the last published | `v4.0.0` for all three | Observed: **differ** |
+| `5.0.0` then `v5.0.0` published | `~latest`, `5`, `5.0.0` | `v5.0.0` | `5.0.0` for all three; the order of a tie is not defined | Observed: **differ** |
+
+No twin was needed for these: the catalog's answer was read from GraphQL.
+
+| State | Request | GitLab's answer | Basis |
+|---|---|---|---|
+| Level set back to unverified, then `2.0.0` published | `~latest` | `1.1.0`, the last bundled; the catalog's latest is `2.0.0` | Observed: **differ** |
+| Removed from the catalog | `~latest`, `1.0.0` | The bundled versions, not the non-catalog error | Observed: **differ** |
+| Project renamed, then `1.2.0` published | `~latest` by the old path | `1.1.0`: old bundles stay under the old path. The new path gives `1.2.0` | Observed: **differ** |
+| Project deleted | `~latest` | The bundled version | Observed (deletion scheduled, not yet final) |
+| Project made private | `~latest` | The bundled version. A new release is refused: `Catalog resource is not public` | Observed |
+| Both flags on | A subset of the first table | Unchanged: the flags do not affect resolution | Observed |
+
+What each API shows:
+
+| API | Flag off | Flag on | Basis |
+|---|---|---|---|
+| GraphQL `ciCatalogBundledResource` | Null for every path | Every bundle, those of the renamed, private, removed, deleted and unverified projects included. `latestVersionName` can be a prerelease, so it is not `~latest` | Observed |
+| `GET /ci/catalog/bundled_components/component` | One exact version, `v` ignored; 404 for `~latest` and partials | Not probed; it reads no flag | Observed; read from code |
+| `GET /ci/catalog/bundled_components` | **Lists every bundled component with its version and digest, without a token** | The same | Observed |
+| Both REST calls, for a project now renamed, private, removed, deleted or unverified | 404, or absent from the list, although GitLab still resolves the bundle | List: the same | Observed |
+
+Read from code, not observed: the REST calls also omit a component row with no digest, which
+include resolution would still use (`list_service.rb`, `fetch_service.rb` in
+`app/services/ci/catalog/bundled_resources/`; `lib/gitlab/ci/catalog/bundle/reader.rb`). The
+backfill task fills in missing digests and bundles
+(`lib/tasks/ci/backfill_catalog_bundles_task.rb`); nothing in the API says whether an
+operator ran it. No code path found at the pin removes a bundle when a release, a resource
+or a project goes away.
+
+**A wrong lock today.** The note above says other resources are never bundled. That is false
+for one that was GitLab-maintained and no longer is. Against the instance above, flag off,
+`lock` recorded `2.0.0` (step `catalog`) for `~latest` of the unverified resource, where
+GitLab used `1.1.0`. For the resource removed from the catalog it recorded the `~latest`
+error, where GitLab used the bundle. No API answer reveals either state while the flag is
+off.
+
+**Recommendation to the owner.** Do not resolve through the catalog. Keep the refusal, or
+replace it by reading the bundle list, which needs no flag:
+
+1. Only if the resource is `GITLAB_MAINTAINED`, its project is public, and the address is the
+   project's current path: otherwise the list omits bundles that GitLab uses.
+2. Read `GET /ci/catalog/bundled_components` to the last page, and select the highest
+   version that matches, without prereleases: B. Select C the same way from the catalog.
+3. If B exists and is equal to or higher than C by semver, record **the bundle's** content
+   and SHA, never the catalog's: they differ for a `v` tie or a deleted release.
+4. If C is higher than B, or there is no B, keep exit 2. Either C predates the maintained
+   level (GitLab uses B) or its bundle has no digest (GitLab uses C); `lock` cannot tell.
+
+Residual risk of that rule: a version whose release was deleted, whose bundle has no digest
+and which is higher than B would be missed. The list has no filter by path, so its cost grows with the
+instance (at most 100 rows a page). The wrong lock above is separate and stays either way.
+
+Observed on gitlab.com on 2026-12-22, without a token: `GET /ci/catalog/bundled_components`
+answers 200, paged by cursor, with 91 rows on its only page, for three resources and seven
+versions (`components/opentofu` 5.1.1 to 5.3.0, `components/ai-catalog` 0.0.33 and 0.0.34,
+`components/secret-detection` 2.4.1). For each of the three, the highest bundled version is
+the catalog's latest, read from GraphQL the same day, so the rule above would lock their
+`~latest`. `components/sast`, also `GITLAB_MAINTAINED`, has no row (catalog latest `3.5.0`):
+step 4 keeps it not resolved until it publishes again. The `ci_catalog_bundled_components`
+flag is off there (`oracle-tier3`, run 51066496507).
+
+Not tested: whether the backfill ran on gitlab.com, rows without a digest, a Cells instance
+that syncs its bundles, and the final removal of a deleted project.
 
 ## Decision drivers
 
@@ -319,3 +414,71 @@ The `gitlab` source implements the three-step lookup and records the step that m
 research/includes.md §6.2 and §11 point here. The tier-2 probes were run on 2026-12-18 and
 are recorded under "What was observed"; they are kept as recorded-shape tests rather than
 compatibility cases, which cannot express them.
+
+## Amendment 2026-12-22: floating versions from the bundle list, and one accepted limit (accepted, owner)
+
+Two owner decisions on what the experiment of 2026-12-22 found (beads `gct-3vr`, `gct-6k6`).
+
+**1. `lock` resolves a floating version of a GitLab-maintained component from the public
+bundle list.** The rule is the four steps recommended above. It applies only to a
+`GITLAB_MAINTAINED` resource whose project is public, addressed by the project's current
+path. B is the highest version in `GET /ci/catalog/bundled_components` that matches the
+request, prereleases excluded, and C the catalog's, selected the same way. When B exists and
+is equal to or higher than C, `lock` records the bundle's content and SHA. Otherwise the
+component stays not resolved (exit 2), and resolution through the catalog alone stays
+refused. For these components this replaces the refusal that applied whenever the instance
+did not say what it bundles. The residual risk is accepted: a version whose release was
+deleted, whose bundle has no digest and which is higher than B, is missed. Built in bead
+`gct-dzo`, with the observed states of the tables above as recorded-shape tests
+(`internal/source/online/bundle_test.go`). `lock` reads the list once per run and at most
+300 pages of 100, the number of list requests GitLab answers a minute from one address at the
+pin (`lib/gitlab/application_rate_limiter/labkit_adapter/supported_rate_limits.rb`); a longer
+list resolves nothing.
+
+The rule was then run against the tier-2 instance, in the states the experiment left
+(2026-12-22, read-only: `lock --allow-network` through a relay that let only GET requests
+and GraphQL queries pass, and CI Lint for GitLab's answer). On the GitLab-maintained
+resources `lock` recorded a bundle for 16 requests, each time with the version, commit and
+content GitLab used. It refused 15 (exit 2): GitLab refuses 3 of them (`content not found`)
+and resolves 12, which are the cases the rule leaves out (the old path of a renamed project,
+a private project, a project scheduled for deletion, a version with no listed bundle). No
+request was locked to something GitLab does not use. Three states could not be asked
+without changing the instance, and rest on the recorded-shape tests alone: a catalog version
+higher than the bundled one, a resource with no bundle at all, and a list longer than one
+page.
+
+**2. A resource that was GitLab-maintained and no longer is, is a documented limit.** It
+keeps its bundles when it is set back to unverified, removed from the catalog, renamed, made
+private or deleted, GitLab still reads them, and no API shows them while
+`ci_catalog_bundled_components` is off. `lock` takes a resource that is not GitLab-maintained
+as never bundled, so for such a resource it records what the catalog says and exits 0, which
+can be another version than GitLab uses (the wrong lock described above). The state cannot
+be detected, and the alternative, refusing every floating component version on an instance
+whose flag is off, would make `lock` unusable for them on gitlab.com. The owner accepts the
+wrong result as a limit; the [CLI reference](../../reference/cli.md#lock) states the
+assumption.
+
+The run of 2026-12-22 against the tier-2 instance showed what the limit looks like in the
+two states the instance holds:
+
+| State | Request | `lock` and `check` | GitLab |
+|---|---|---|---|
+| Set back to unverified, bundle `1.1.0`, catalog `1.1.0` and `2.0.0` | `~latest` | Locked at `2.0.0`, the catalog's; valid | Reads the bundle, `1.1.0` |
+| Same | `1`, `2`, `1.1.0`, `2.0.0` | The same version and commit as GitLab | |
+| Removed from the catalog, bundle `1.1.0` | `~latest`, `1` | Locked as GitLab's error for a project that is not a catalog resource; `check` reports the configuration invalid | Reads the bundle, `1.1.0` |
+| Same | `1.1.0` | The same commit and content, with an empty `component.version` | `component.version` is `1.1.0` |
+
+The last row is a face of the limit the experiment had not shown: even an exact version
+differs, in the value `$[[ component.version ]]` reads.
+
+**Found by the same run, outside both decisions.** A resource that never was
+GitLab-maintained had published the same version with and without a `v` (`5.0.0` and
+`v5.0.0`, `4.0.0` and `v4.0.0`). For `~latest` and for `4`, `lock` and GitLab chose
+differently. The catalog's order of such a tie has no tie-break (see "What the code does"),
+so `lock`, which took the first version the catalog lists, could record a version GitLab does
+not use. Since bead `gct-66d`, `lock` refuses the tie: when the highest match of `~latest` or
+a partial version is published in both spellings, on one commit or two, the component is not
+resolved (exit 2) and the message names both. A tie below the highest match does not matter,
+and an exact version has none, since GitLab looks it up by its tag. Nor has a bundle, stored
+once per semantic version: for a GitLab-maintained resource whose listed bundle is equal to
+such a tie or higher, `lock` still records the bundle.

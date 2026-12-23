@@ -34,6 +34,11 @@ const (
 	// YAMLInvalidUTF8: the content is not valid UTF-8.
 	YAMLInvalidUTF8 Code = "YAML010"
 
+	// YAMLBinaryJoin: GitLab joins a non-ASCII !!binary string and other
+	// non-ASCII text in one string, or lowercases a message whose !!binary
+	// string is not valid UTF-8, and crashes. Any stage may emit it.
+	YAMLBinaryJoin Code = "YAML011"
+
 	// SRCNotFound: no file at the location.
 	SRCNotFound Code = "SRC001"
 	// SRCEscapesRoot: the location leads outside the repository root.
@@ -117,6 +122,19 @@ const (
 	// INCTemplatePath: a template name fails GitLab's path check, which
 	// raises past the configuration code.
 	INCTemplatePath Code = "INC022"
+	// INCRemoteScheme: GitLab's HTTP client does not support the scheme of a
+	// remote include's URL.
+	INCRemoteScheme Code = "INC023"
+	// INCRemoteBlocked: GitLab's URL blocker refuses a remote include's URL.
+	INCRemoteBlocked Code = "INC024"
+	// INCComponentSpecInclude: a component file's header has spec:include.
+	INCComponentSpecInclude Code = "INC025"
+	// INCRulesParse: a clause of include:rules raises GitLab's ParseError.
+	INCRulesParse Code = "INC026"
+	// INCRemoteURI: GitLab's HTTP client crashes on a remote include's URL.
+	INCRemoteURI Code = "INC027"
+	// INCTimeout: GitLab passes its time limit on fetching the configuration.
+	INCTimeout Code = "INC028"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -231,6 +249,8 @@ const (
 	KEYWarning Code = "KEY016"
 	// KEYInheritConflict: a key is set both at the top level and in default:.
 	KEYInheritConflict Code = "KEY017"
+	// KEYReleaseCrash: GitLab crashes on the value of a `release`.
+	KEYReleaseCrash Code = "KEY018"
 
 	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
 	NRMMatrixVariable Code = "NRM001"
@@ -268,6 +288,28 @@ const (
 	// LOGIdentityUnavailable: a job sets `identity: google_cloud`, which a
 	// self-managed instance does not support.
 	LOGIdentityUnavailable Code = "LOG016"
+
+	// RULParse: a rule of a job raises Clause::ParseError.
+	RULParse Code = "RUL001"
+	// RULNeedMissing: a created job needs a job that is not created.
+	RULNeedMissing Code = "RUL002"
+	// RULNeedUnparsed: a created job needs a job whose rules raised.
+	RULNeedUnparsed Code = "RUL003"
+	// RULTooManyNeeds: a created job has more needs than ci_needs_size_limit.
+	RULTooManyNeeds Code = "RUL004"
+	// RULVariableExpansion: the variables of a created job refer to each other
+	// in a circle, or expand to more than 10 MiB.
+	RULVariableExpansion Code = "RUL005"
+	// RULNullByte: an attribute of a created job holds a NUL byte.
+	RULNullByte Code = "RUL006"
+	// RULMissingFact: a decision reads a fact the context does not give. The
+	// include stage may emit it too.
+	RULMissingFact Code = "RUL007"
+	// RULWorkflowParse: a rule of `workflow:rules` raises Clause::ParseError,
+	// which GitLab swallows.
+	RULWorkflowParse Code = "RUL008"
+	// RULVariablesRefused: GitLab refuses the pipeline variables of the context.
+	RULVariablesRefused Code = "RUL009"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -348,6 +390,14 @@ var registry = []Info{
 		Upstream:    "lib/gitlab/config/loader/multi_doc_yaml.rb",
 		Incomplete:  true,
 	},
+	{
+		Code: YAMLBinaryJoin, Name: "YAMLBinaryJoin", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "GitLab crashes on a non-ASCII `!!binary` string in a text it builds",
+		Description: "This is a crash of GitLab, not a validation. A non-ASCII `!!binary` string and other non-ASCII text meet in one string that GitLab builds, such as an error message naming both, the errors about inputs joined in one message, the name of an included file before its error, or a job name of `parallel:matrix`, and Ruby raises `Encoding::CompatibilityError`; or an error message holds a `!!binary` string that is not valid UTF-8, and Ruby raises `ArgumentError` when GitLab lowercases it, or `JSON::GeneratorError` when GitLab writes an `include` entry as JSON. Nothing in the configuration code rescues them: pipeline creation fails with this one error, whatever else the configuration holds. Any stage may emit it. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `yaml.tags`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "yaml.tags",
+	},
 
 	// SRC: fetching a document, in the include stage. The include stage sets
 	// the GitLab message, which depends on the include type and location.
@@ -412,7 +462,7 @@ var registry = []Info{
 	{
 		Code: SRCLockStaleRefused, Name: "SRCLockStaleRefused", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Stale lockfile refused",
-		Description: "With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete.",
+		Description: "With `--locked`, a stale lockfile (see SRC009) is an error: no stale entry is used and the result is incomplete. `lock --locked`, which then writes nothing, also names under this code each entry it leaves on disk that no request can match because of a masked value.",
 		Incomplete:  true,
 	},
 	{
@@ -429,7 +479,7 @@ var registry = []Info{
 	{
 		Code: SRCFetch, Name: "SRCFetch", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "External request not resolved",
-		Description: "`lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a project tree or version list over 2,000 pages, a redirect to another host, a private address without `--allow-private-network`, a GitLab server that is not on a local address with `--insecure-http`, or a token the server refused. Such failures are never locked; the request stays unresolved.",
+		Description: "`lock --allow-network` could not resolve a request: a timeout, a connection error, an HTTP 5xx, a body larger than `max_yaml_size_bytes`, a project tree or version list over 2,000 pages, a bundle list over 300, a redirect to another host, a private address without `--allow-private-network`, a GitLab server that is not on a local address with `--insecure-http`, or a token the server refused. Such failures are never locked; the request stays unresolved.",
 		Incomplete:  true,
 	},
 
@@ -530,7 +580,7 @@ var registry = []Info{
 	{
 		Code: INCRemoteAddress, Name: "INCRemoteAddress", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Remote include is not a valid URL",
-		Description: "The location of a `remote:` include is not an `http` or `https` URL that GitLab's URL sanitizer accepts.",
+		Description: "The location of a `remote:` include is not a URL that GitLab's URL sanitizer accepts: one with the scheme `http`, `https`, `ssh` or `git`, in lower case. The last two then fail with `INC023`.",
 		GitLab:      "Remote file `<location>` does not have a valid address!",
 		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:58",
 	},
@@ -579,9 +629,53 @@ var registry = []Info{
 	{
 		Code: INCTemplatePath, Name: "INCTemplatePath", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Template name fails the path check",
-		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, which the tool writes as 26 zeros. In `lint` mode the CI Lint returns no result at all, so the include is reported as not checked (`TOOL001`, `include.template`).",
+		Description: "A `template:` name that, URL-decoded, climbs out of the template directory, holds a newline, was encoded twice or is not valid UTF-8 makes GitLab's path check raise, and nothing in the configuration code rescues it: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.template`).",
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "include.template",
+	},
+	{
+		Code: INCRemoteScheme, Name: "INCRemoteScheme", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include over ssh or git",
+		Description: "GitLab's address check accepts the schemes `ssh` and `git`, but its HTTP client requests `http` and `https` URLs only. It refuses the URL three times, without a connection.",
+		GitLab:      "Remote file `<location>` could not be fetched after 3 attempts because of HTTP error!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:162",
+	},
+	{
+		Code: INCRemoteBlocked, Name: "INCRemoteBlocked", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Remote include URL is blocked",
+		Description: "GitLab refuses the URL before it looks the host up: `Port is invalid` (over 65535), `Hostname or IP address invalid` (an empty host, or one that does not start with a letter or a digit), or `Requests to cloud metadata endpoints are not allowed` (`metadata.google.internal`, `169.254.169.254` and the like). What GitLab blocks after the lookup or by an instance setting, such as `localhost`, is not reported.",
+		GitLab:      "Remote file could not be fetched because URL is blocked: <reason>!",
+		Upstream:    "lib/gitlab/ci/config/external/file/remote.rb:166",
+	},
+	{
+		Code: INCComponentSpecInclude, Name: "INCComponentSpecInclude", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Component uses `spec:include`",
+		Description: "The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`.",
+		GitLab:      "Component `<address>` cannot use `spec:include`. This keyword is not supported in components",
+		Upstream:    "lib/gitlab/ci/config/external/file/component.rb:85",
+	},
+	{
+		Code: INCRulesParse, Name: "INCRulesParse", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "`include:rules` cannot be evaluated",
+		Description: "A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`, or a `regexp`, once its variables are expanded, is longer than 255 characters, repeats an item more than 1000 times or calls a group with `\\g`.",
+		GitLab:      "include:rules:changes:compare_to is not a valid ref",
+		Upstream:    "lib/gitlab/ci/config/external/rules.rb",
+	},
+	{
+		Code: INCRemoteURI, Name: "INCRemoteURI", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on the URL of a remote include",
+		Description: "This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "include.remote",
+	},
+	{
+		Code: INCTimeout, Name: "INCTimeout", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Fetching the configuration takes too long",
+		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
+		GitLab:      "Request timed out when fetching configuration files.",
+		Upstream:    "lib/gitlab/ci/config/external/context.rb:129",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
@@ -685,7 +779,7 @@ var registry = []Info{
 	{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
-		Description: "An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+		Description: "An include location, an `include:rules` expression or glob, the `expand_vars` interpolation function or, in `simulate`, a rule read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once for the includes and once for the simulation; the result is the one for the context given, and stays complete.",
 	},
 	{
 		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,
@@ -931,6 +1025,14 @@ var registry = []Info{
 		GitLab:      "<key> is defined in top-level and `default:` entry",
 		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
 	},
+	{
+		Code: KEYReleaseCrash, Name: "KEYReleaseCrash", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "GitLab crashes on the value of a `release`",
+		Description: "This is a crash of GitLab, not a validation. A `release` is not a hash, or its `ref` or `released_at` is not a string (a symbol such as `:main` included, save a `ref` that looks like a commit SHA or starts with `refs/heads/` or `refs/remotes/`), and Ruby raises a `TypeError` or a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.release`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "keyword.release",
+	},
 
 	// NRM: stage 7, normalisation. GitLab joins its errors into one.
 	{
@@ -1051,6 +1153,71 @@ var registry = []Info{
 		Title:       "Identity needs Google Cloud support",
 		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
 		GitLab:      "<job> job: The google_cloud_support feature is not available",
+	},
+
+	// RUL: pipeline creation. GitLab joins the errors of every job, in stage
+	// order, with a newline into the pipeline's one error: the GitLab view holds
+	// it on the first diagnostic, the extended view each job's own message.
+	{
+		Code: RULParse, Name: "RULParse", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Rule that cannot be evaluated",
+		Description: "A clause of a job's rule fails while it is evaluated: `compare_to` names a ref that does not resolve, or a `regexp` is too long once its variables are expanded. GitLab refuses the pipeline when another job of the stage is created. When none is, it creates the job already failed (`rules_parse_failure`), which is not an error.",
+		GitLab:      "Failed to parse rule for <job>: <message>",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:275",
+	},
+	{
+		Code: RULNeedMissing, Name: "RULNeedMissing", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Needed job not in the pipeline",
+		Description: "A created job needs a job that its `rules`, `only` or `except` leave out, and the need is not `optional`. GitLab reads the job's own `needs`, not those of the rule that matched. The related site is what left the other job out.",
+		GitLab:      "'<job>' job needs '<name>' job, but '<name>' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:185",
+	},
+	{
+		Code: RULNeedUnparsed, Name: "RULNeedUnparsed", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Needed job whose rules cannot be evaluated",
+		Description: "A created job needs a job GitLab keeps only as failed, because its rules could not be evaluated and no other job of its stage is created.",
+		GitLab:      "'<job>' job needs '<name>' job, but the rules for '<name>' could not be evaluated: <message>",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:201",
+	},
+	{
+		Code: RULTooManyNeeds, Name: "RULTooManyNeeds", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Too many needs",
+		Description: "A created job's own `needs` lists more jobs than the instance's `ci_needs_size_limit`, 50 by default. Whether the needed jobs are created is then not checked.",
+		GitLab:      "<job>: one job can only need 50 others, but you have listed <n>. See needs keyword documentation for more details",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:173",
+	},
+	{
+		Code: RULVariableExpansion, Name: "RULVariableExpansion", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Variables that cannot be expanded",
+		Description: "The variables of a created job refer to each other in a circle, or expand to more than 10 MiB. Every source counts, the predefined variables and the project's too, but not the `variables` of the rule that matched.",
+		GitLab:      "<job>: circular variable reference detected: [<names>]",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:215",
+	},
+	{
+		Code: RULNullByte, Name: "RULNullByte", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Null byte in a job",
+		Description: "A value or a key of a created job holds a null byte, which GitLab's database cannot store: usually a double-quoted YAML string with `\\0`.",
+		GitLab:      `<job>: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`,
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:222",
+	},
+	{
+		Code: RULMissingFact, Name: "RULMissingFact", Severity: SeverityWarning, Stage: prov.StageSimulate,
+		Title:       "Fact the context does not give",
+		Description: "A rule, or an include, reads something GitLab knows and the `--context` file does not give: a predefined variable, the changed paths, the diff against a ref. The message names the field to add. What reads it is undecided, neither kept nor dropped, and the result is incomplete. It is not `TOOL001`: the tool can decide once the fact is given.",
+		Incomplete:  true,
+	},
+	{
+		Code: RULWorkflowParse, Name: "RULWorkflowParse", Severity: SeverityWarning, Stage: prov.StageSimulate,
+		Title:       "Workflow rule that cannot be evaluated",
+		Description: "A clause of `workflow:rules` fails while it is evaluated. GitLab does not say so: it filters the pipeline with the message it gives when no rule matches.",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb",
+	},
+	{
+		Code: RULVariablesRefused, Name: "RULVariablesRefused", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Pipeline variables GitLab refuses",
+		Description: "Two pipeline variables of the `--context` file have the same key, or a key is blank, too long or holds another character than letters, digits and `_` (GitLab then says `Failed to build pipeline variables: Validation failed: <reasons>`). GitLab creates no pipeline, whatever the configuration, which it does not read: no other diagnostic is in the GitLab view. Only `simulate` and `explain --why-not` report it; in `pipeline` mode the other commands say with `TOOL001` that the pipeline is not created.",
+		GitLab:      "Duplicate variable name: <key>",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/build/associations.rb",
 	},
 
 	// TOOL: the tool itself.

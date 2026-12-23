@@ -391,7 +391,8 @@ func TestErrors(t *testing.T) {
 			`!reference [".a", "k"] could not be found`},
 		{"ancestor", m("job", m("script", ref("job"))), diag.REFCircular, `!reference ["job"] is part of a circular chain`},
 		{"reference in payload", m("job", ref(ref("a"))), diag.TOOLUnsupported, ""},
-		{"non-ASCII binary segment", m("job", ref(tree.NewBytes([]byte{0xc3, 0xa9}, meta()))), diag.TOOLUnsupported, ""},
+		{"non-ASCII binary segment", m("job", ref(tree.NewBytes([]byte{0xc3, 0xa9}, meta())), "é", 1), diag.REFNotFound,
+			`!reference ["\xC3\xA9"] could not be found`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, ds, msgs := run(t, c.in)

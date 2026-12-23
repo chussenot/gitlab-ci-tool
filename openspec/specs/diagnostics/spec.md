@@ -17,7 +17,7 @@ Each diagnostic SHALL carry a code, a severity (`error`, `warning`, `info`), the
 - **THEN** the diagnostic has an `EXT` code, severity `error`, GitLab's message ``job: unknown keys in `extends` (.missing)``, the span of `.missing`, and is in the GitLab view
 
 ### Requirement: Codes are stable stage mnemonics with three digits
-A code SHALL be a mnemonic (`YAML`, `SRC`, `INC`, `EXT`, `REF`, `LINT`, `TOOL` in this slice) followed by three digits. A code SHALL never be reused or renumbered; a retired code SHALL stay reserved. The reference page of codes SHALL be generated from the registry.
+A code SHALL be a mnemonic (`YAML`, `SRC`, `INP`, `INC`, `EXT`, `REF`, `KEY`, `NRM`, `LOG`, `LINT`, `TOOL`) followed by three digits. A code SHALL never be reused or renumbered; a retired code SHALL stay reserved. The reference page of codes SHALL be generated from the registry.
 
 #### Scenario: Duplicate code added
 - **WHEN** a change registers a code already in the registry
@@ -33,6 +33,43 @@ The GitLab view SHALL hold exactly the diagnostics GitLab would report, with Git
 #### Scenario: Include error then extends error
 - **WHEN** an include is missing and a job extends an unknown base
 - **THEN** the GitLab view holds only the include error, and the extends error is in the extended view
+
+### Requirement: A crash of GitLab is its only error
+Where GitLab raises a Ruby error that nothing rescues, the GitLab view in `pipeline` mode SHALL hold the catch-all error alone, `Undefined error (<correlation id>)` with 26 zeros as the id, and the extended view SHALL say that GitLab crashes and name the Ruby error. In `lint` mode, and where the crash is not certain, it SHALL be a `TOOL001` diagnostic. In `lint` mode, where the CI Lint returns no result, a certain crash SHALL leave the GitLab view empty.
+
+#### Scenario: Tags of two encodings
+- **WHEN** a job has `tags: [!!binary "w6k=", é]` and another job has an invalid `when`
+- **THEN** the GitLab view holds the catch-all error alone, the extended view names `Encoding::CompatibilityError`, and `check` exits 1; with `--mode lint` it exits 2 (fixture `keywords/binary-tags-raise`)
+
+#### Scenario: Lint mode, an error beside a crash
+- **WHEN** an include of `b.yml`, which does not exist, is beside one on whose inputs GitLab crashes, and `check --mode lint` runs
+- **THEN** the GitLab view holds no message, the extended view holds both, and `check` exits 2
+
+#### Scenario: Array input of two encodings
+- **WHEN** an array input with `options: [a]` is given `[!!binary "w6k=", ü]`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `inputs/binary-array-options-raises`)
+
+#### Scenario: Error of an included file named in another encoding
+- **WHEN** `é.yml` has an input with `options: [a]` and an include gives it `!!binary "w6k="`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `yaml/binary-input-utf8-location-raises`)
+
+#### Scenario: Input errors of two encodings
+- **WHEN** two inputs with `options: [a]` are given `!!binary "w6k="` and `é`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `inputs/binary-and-utf8-errors-raise`)
+
+### Requirement: A message the CI Lint cannot write leaves its view empty
+In `lint` mode, when an error of the GitLab view or one of its first 25 warnings is not valid UTF-8, the GitLab view SHALL be empty and a `TOOL001` diagnostic SHALL say that the CI Lint answers HTTP 500, because its answer is JSON. In `pipeline` mode the message SHALL be reported with its bytes as they are.
+
+#### Scenario: Need that is not UTF-8
+- **WHEN** a job has `needs: [!!binary "//5B"]`
+- **THEN** `check --mode lint` exits 2 with nothing in the GitLab view, and `--mode pipeline` exits 1 with the undefined need
+
+### Requirement: Jobs the CI Lint cannot write are not checked
+When a job of `check --format gitlab` holds a `!!binary` string that is not valid UTF-8, the command SHALL exit 2 with a `TOOL001` diagnostic and no `jobs`, and in `lint` mode an empty GitLab view. The other formats of `check` SHALL not change.
+
+#### Scenario: Script that is not UTF-8
+- **WHEN** a job has `script: !!binary "//5B"`
+- **THEN** `check --format gitlab` exits 2 and lists the job under `not_checked`, and `check` exits 0
 
 ### Requirement: The extended view adds what GitLab hides
 The extended view SHALL hold every diagnostic, including those found after GitLab would have stopped, with the tool's message, original case, sequence indexes, source positions, the include chain and related definitions, de-duplicated.
@@ -59,20 +96,20 @@ A diagnostic SHALL be marked not certain when, in GitLab's processing order, an 
 - **WHEN** a YAML syntax error in the entry precedes any unsupported feature
 - **THEN** the error is certain
 
-### Requirement: Unsupported features produce TOOL diagnostics and an incomplete result
-When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnostic naming the feature and its position, mark the result incomplete, and never approximate the feature's effect. An internal error SHALL also be a `TOOL` diagnostic.
-
-#### Scenario: Header with inputs
-- **WHEN** an included file has a `spec:` header
-- **THEN** a `TOOL` diagnostic names interpolation and inputs as not implemented and the result is incomplete
-
-#### Scenario: Internal error
-- **WHEN** the tool meets a case GitLab answers with a server error, such as a panic in a stage
-- **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete
-
 ### Requirement: A missing source makes the result incomplete
 A local file that cannot be read for a reason other than its absence (permission, escaping path) SHALL produce a `SRC` diagnostic and make the result incomplete; an absent file SHALL produce GitLab's include error.
 
 #### Scenario: Unreadable file
 - **WHEN** an included file exists but cannot be read
 - **THEN** a `SRC` diagnostic is reported and the result is incomplete
+
+### Requirement: Features outside the tool's scope produce TOOL diagnostics
+When the tool meets a feature outside its scope, it SHALL emit a `TOOL` diagnostic naming the feature and its position, mark the result incomplete, and never approximate the feature's effect. An internal error SHALL also be a `TOOL` diagnostic. A source the tool cannot read, an external include missing from the lockfile among them, SHALL be a `SRC` diagnostic instead.
+
+#### Scenario: Expression construct not implemented
+- **WHEN** an `include:rules:if` uses an expression construct `internal/expr` does not implement
+- **THEN** a `TOOL` diagnostic names the construct and its position, and the result is incomplete
+
+#### Scenario: Internal error
+- **WHEN** the tool meets a case GitLab answers with a server error, such as a panic in a stage
+- **THEN** a `TOOL` internal-error diagnostic is reported and the result is incomplete

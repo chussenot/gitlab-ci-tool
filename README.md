@@ -17,19 +17,21 @@ differential tests against GitLab's own code, and keep the full derivation of ev
 
 ## Status
 
-**Phase 0 (research and design) is complete, and slice 4 works: composition with
-provenance, every include form, `spec:` inputs, and validation of every keyword.** The tool
+**Phase 0 (research and design) is complete, and slice 5 works: composition with
+provenance, every include form, `spec:` inputs, validation of every keyword, and pipeline
+simulation.** The tool
 composes a configuration (local, template and external includes, `include:rules`,
 `spec:inputs`, `extends`, `!reference`, `.pre`/`.post`), validates the
 keywords, expands `parallel`, runs the logical checks, builds the jobs GitLab would create,
-and explains where each value comes from. It says a
+explains where each value comes from, and says which jobs a pipeline would have in a given
+context. It says a
 configuration is valid only when it checked everything; what it does not check yet, it
 reports. What exists:
 
 - a study of GitLab's configuration engine, read from source and checked by running GitLab's
   own code ([Phase 0 study](docs/explanation/research/index.md));
 - the architecture, provenance model, testing strategy and decisions;
-- the first four slices of the implementation plan
+- the first five slices of the implementation plan
   ([implementation plan](docs/explanation/implementation-plan.md));
 - two reproducible experiments under [`tools/`](tools/);
 - the harness: pinned toolchain, CI, documentation site, releases, and the agent workflow
@@ -81,8 +83,8 @@ derivation of a whole job (`trace --job build`) and what a source line reaches
 
 `diff` compares two configurations, or two git revisions, value by value. External
 includes (`project`, `remote`, `component`) are pinned in a committed lockfile, so every
-command but `lock` runs offline. Still to come: `simulate`, which jobs a pipeline would
-create. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
+command but `lock` runs offline. `simulate` says which jobs a pipeline would
+have in a given context, and which rule decided. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
 
 ## How it works
 
@@ -107,7 +109,7 @@ The documentation is in [`docs/`](docs/index.md), sorted on the four
 | [How-to guides](docs/how-to/index.md) | [Find where a value comes from](docs/how-to/find-where-a-value-comes-from.md), [Set up a development environment](docs/how-to/development.md), [Cut a release](docs/how-to/release.md) |
 | [Reference](docs/reference/index.md) | [Command line](docs/reference/cli.md), [GitLab compatibility](docs/reference/gitlab-compatibility.md), [Development harness](docs/reference/harness.md) |
 | [Explanation](docs/explanation/index.md) | [Architecture](docs/explanation/architecture.md), [Provenance model](docs/explanation/provenance.md), [Decisions](docs/explanation/decisions/index.md), [Phase 0 study](docs/explanation/research/index.md), [Agent workflow](docs/explanation/agent-workflow.md) |
-| [Tutorials](docs/tutorials/index.md) | [See where every value of a job comes from](docs/tutorials/first-provenance.md) |
+| [Tutorials](docs/tutorials/index.md) | [See where every value of a job comes from](docs/tutorials/first-provenance.md), [See which jobs a pipeline would have](docs/tutorials/first-simulation.md) |
 
 ## Contributing
 

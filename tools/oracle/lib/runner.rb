@@ -3,12 +3,13 @@
 require 'json'
 require 'time'
 require 'yaml'
+require_relative 'dry_run'
 
 # Runs one compatibility case through GitLab's real YamlProcessor and returns the
 # oracle result of docs/reference/fixture-format.md.
 module OracleRunner
   ORACLE_ID = 'gitlab-src'
-  MODES = %w[lint pipeline].freeze
+  MODES = %w[lint pipeline dry_run].freeze
   CASE_KEYS = %w[entry mode settings feature_flags variables].freeze
   CASE_FILE = 'case.yaml'
   # What lies outside the repository (OracleFake::World): not a repository file.
@@ -16,11 +17,37 @@ module OracleRunner
 
   CaseError = Class.new(StandardError)
 
+  # The ArgumentError of String#downcase on invalid UTF-8, and no other ArgumentError.
+  INVALID_TEXT = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
+  end
+
+  # An error of these classes GitLab's own code raises in one of these files, under the
+  # checkout: that file is the first one of GitLab in the backtrace.
+  def self.raised_in(files, *classes)
+    root = "#{ENV.fetch('GITLAB_DIR')}/"
+    Module.new do
+      define_singleton_method(:===) do |error|
+        frame = error.backtrace&.find { |line| line.start_with?(root) } if classes.any? { |c| c === error }
+        !frame.nil? && files.include?(frame.delete_prefix(root)[/\A[^:]+/])
+      end
+    end
+  end
+
   # Exceptions GitLab's own code lets escape YamlProcessor, which pipeline creation turns
   # into "Undefined error (<correlation id>)". Only these: anything else escaping is an
   # oracle gap and must fail the case. The template finder's check of `template:`
-  # raises the first; the HTTP client's URI.parse of an include:remote URL the second.
-  ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError].freeze
+  # raises the first; the HTTP client the next two, on an include:remote URL that URI.parse
+  # refuses or that has no path to request; joining a non-ASCII `!!binary` String and other
+  # non-ASCII text the next; then lowering a validation message that holds a `!!binary`
+  # String which is not valid UTF-8, or writing it as JSON in the message about an include
+  # entry; and the last, a `release` that is not a hash, or whose `ref` or `released_at` is
+  # not a String. A gap of the recorder raises the classes of these last two just as well:
+  # each is accepted only from the files where GitLab raises it.
+  ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
+    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
+    raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
+    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError)].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 
@@ -35,6 +62,17 @@ module OracleRunner
     end
   end
 
+  # The wait between two attempts at a remote file (File::Remote#fetch_with_error_handling,
+  # 1 then 2 seconds): the clock GitLab's fetch deadline reads moves by it, and the recording
+  # does not wait. Ten refused URLs pass the 30 second limit as they do on a server.
+  module RemoteWait
+    private
+
+    def sleep(seconds)
+      OracleStubs::STATE.waited += seconds
+    end
+  end
+
   class << self
     attr_accessor :syntax_errors, :pin
 
@@ -42,6 +80,8 @@ module OracleRunner
       @pin = pin
       @syntax_errors = []
       Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
+      Gitlab::Ci::Config::External::File::Remote.prepend(RemoteWait)
+      OracleDryRun.install!
     end
 
     # The recording of the default Ruby (the first of gitlab-pin.yaml `ruby`).
@@ -60,10 +100,13 @@ module OracleRunner
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
       kase = read_case(files)
-      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
+      repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE, OracleContext::FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
       world = begin
-        OracleFake::World.new(repo, kase['entry'], read_external(files))
+        project = dry_run_project(kase, files.to_h[OracleContext::FILE], repo)
+        OracleFake::World.new(repo, kase['entry'], read_external(files), project: project)
+      rescue OracleContext::Refused => e
+        raise CaseError, "#{OracleContext::FILE}: #{e.message}"
       rescue OracleFake::World::Invalid => e
         raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
       end
@@ -74,9 +117,11 @@ module OracleRunner
       Thread.current[:oracle_world] = world
       BatchLoader::Executor.clear_current
 
-      project = world.project
-      result = kase['mode'] == 'lint' ? lint(project, repo, kase) : pipeline(project, world)
-      build(result)
+      case kase['mode']
+      when 'lint' then build(lint(world.project, repo, kase))
+      when 'pipeline' then build(pipeline(world.project, world))
+      else dry_run(world.project)
+      end
     ensure
       Thread.current[:oracle_case_variables] = nil
       Thread.current[:oracle_world] = nil
@@ -89,6 +134,16 @@ module OracleRunner
       YAML.safe_load(raw)
     rescue Psych::Exception => e
       raise CaseError, "#{EXTERNAL_FILE}: #{e.message}"
+    end
+
+    # The project in the state context.json says; nil in the other modes, which have no such file.
+    def dry_run_project(kase, raw, repo)
+      dry_run = kase['mode'] == 'dry_run'
+      raise CaseError, "#{OracleContext::FILE}: mode dry_run needs it, and no other mode reads it" if dry_run == raw.nil?
+      return unless dry_run
+      raise CaseError, "case.yaml: variables: in mode dry_run, #{OracleContext::FILE} gives them" unless kase['variables'].empty?
+
+      OracleDryRun.project(OracleContext.new(raw, instance: OracleDryRun::INSTANCE, files: repo.keys), repo, kase['entry'])
     end
 
     def read_case(files)
@@ -142,6 +197,16 @@ module OracleRunner
       # Chain::Config::Process rescues what escapes YamlProcessor, reports it to Sentry and
       # fails the pipeline with this one error.
       Gitlab::Ci::YamlProcessor::Result.new(errors: ["Undefined error (#{CORRELATION_ID})"])
+    end
+
+    # Pipeline creation up to the jobs (OracleDryRun): the fields of mode pipeline, and `pipeline`.
+    def dry_run(project)
+      result, answer = OracleDryRun.run(project)
+      # Chain::Config::Process reports these and fails the pipeline, as #pipeline does here.
+      OracleStubs::STATE.exceptions.reject! { |e| ESCAPING_ERRORS.any? { |c| c === e } }
+      build(result || Gitlab::Ci::YamlProcessor::Result.new(errors: answer['errors'])).merge('pipeline' => answer)
+    rescue OracleContext::Refused => e
+      raise CaseError, "#{OracleContext::FILE}: #{e.message}"
     end
 
     def build(result)

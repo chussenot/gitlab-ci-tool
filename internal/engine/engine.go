@@ -21,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
+	"github.com/chussenot/gitlab-ci-tool/internal/sanitize"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -84,6 +85,9 @@ type Result struct {
 	Registry *source.Registry
 	// Graph is the include graph; nil when Stop is StageLoaded.
 	Graph *include.Graph
+	// IncludesFiltered is Config#any_includes_fully_filtered_by_rules?
+	// (include.Result.FullyFilteredByRules).
+	IncludesFiltered bool
 	// Diags holds every diagnostic in GitLab's evaluation order, with the
 	// GitLab-view and certainty marks applied.
 	Diags *diag.List
@@ -122,7 +126,8 @@ func (r *Result) Snapshot(s prov.Stage) (*tree.Node, bool) {
 }
 
 // Failed reports that GitLab's Config raised: a stage 1–5 error is in the
-// GitLab view (Diags.Fatal), or the entry stage raised (an InheritError). The
+// GitLab view (Diags.Fatal), the entry stage raised (an InheritError), or
+// GitLab crashed in any stage (diag.Info.Crash). The
 // configuration then has that one error and no merged value, stages, jobs or
 // include metadata.
 func (r *Result) Failed() bool {
@@ -130,7 +135,7 @@ func (r *Result) Failed() bool {
 		return true
 	}
 	d, ok := r.Diags.Fatal()
-	return ok && d.Stage <= prov.StageMerged
+	return ok && (d.Stage <= prov.StageMerged || d.Code.Info().Crash != "")
 }
 
 // Merged returns GitLab's merged configuration (Config#to_hash, the source of
@@ -182,12 +187,39 @@ func Run(ctx context.Context, opts Options) *Result {
 	if opts.Entry == "" {
 		opts.Entry = include.DefaultEntry
 	}
-	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{}}}
+	r := &run{ctx: ctx, opts: opts, prof: prof, res: &Result{Registry: &source.Registry{}, Diags: &diag.List{Lint: opts.Mode == include.ModeLint}}}
 	r.stages()
 	res := r.res
+	if c := opts.Context; c != nil && opts.Mode != include.ModeLint && c.VariablesError != "" {
+		// Not an error of the configuration, which GitLab does not read then.
+		res.Diags.Add(diag.Unsupported("simulate", max(res.Last, prov.StageLoaded), prov.Path{}, nil).
+			WithMessage(refusedVariables(c)))
+	}
+	if opts.Mode == include.ModeLint {
+		res.Diags.CheckLintAnswer(prof.MaxWarnings)
+	}
 	res.Complete = !r.internal && !res.Diags.Incomplete() && res.Complete
 	res.ExitCode = res.Diags.ExitCode(res.Complete)
 	return res
+}
+
+// refusedVariables quotes c.VariablesError as GitLab shows it on the pipeline,
+// or says that the text quoted is not that one.
+func refusedVariables(c *evalctx.Context) string {
+	const msg = "GitLab creates no pipeline with the variables of this context, whatever the configuration"
+	var secrets vars.Collection
+	for _, v := range c.Variables {
+		if v.Masked {
+			secrets = append(secrets, vars.Variable{Key: v.Name, Value: v.Value, Masked: true})
+		}
+	}
+	// Scrubbed first, as simulate does: the sanitizer changes what a value may hold.
+	text := vars.Scrub(c.VariablesError, secrets)
+	if _, ok := sanitize.Sanitize(c.VariablesError); !ok {
+		return msg + ". GitLab shows its error sanitized, which the tool does not reproduce; before that it is: " + text
+	}
+	shown, _ := sanitize.Sanitize(text)
+	return msg + ": " + shown
 }
 
 // stopAfter reports whether the run ends after stage s.
@@ -225,7 +257,14 @@ func (r *run) stages() {
 	// Stages 1 and 2: the include stage loads every document itself.
 	var root *tree.Node
 	loaded := map[prov.DocID]*tree.Node{}
+	var ctxFile *source.Document // the context file, when it gives inputs
 	loader := include.ArgsLoaderFunc(func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+		if ctxFile != nil { // doc is the root: its includes come after
+			if id := res.Registry.Register(*ctxFile).ID; id != contextDoc {
+				panic(fmt.Sprintf("engine: the context file is document %d, its inputs are positioned in %d", id, contextDoc))
+			}
+			ctxFile = nil
+		}
 		n, ds := interp.Load(doc, args, r.prof)
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
@@ -239,18 +278,23 @@ func (r *run) stages() {
 			External: r.opts.External,
 		}
 		if c := r.opts.Context; c != nil {
-			for _, v := range c.Variables {
-				io.Variables = append(io.Variables, vars.Variable{Key: v.Name, Value: v.Value, Masked: v.Masked, File: v.File})
+			facts := *c
+			if r.opts.Mode == include.ModeLint {
+				facts = c.WithoutPipeline()
 			}
-			io.ChangedPaths = c.ChangedPaths
-			in, err := pipelineInputs(c.Inputs)
-			if err != nil {
-				panic(err) // evalctx.Parse accepted it as JSON: an internal error
+			io.Variables = vars.Builder{Context: facts}.Include()
+			io.Facts = &facts
+			if r.opts.Mode != include.ModeLint { // CI Lint takes none
+				in, file, err := pipelineInputs(c)
+				if err != nil {
+					panic(err) // evalctx.Parse accepted it as JSON: an internal error
+				}
+				io.Inputs, ctxFile = in, file
 			}
-			io.Inputs = in
 		}
 		inc := include.Process(r.ctx, io)
 		res.Graph = inc.Graph
+		res.IncludesFiltered = inc.FullyFilteredByRules
 		res.Complete = inc.Complete
 		root = inc.Root
 	}) {
@@ -310,11 +354,14 @@ func (r *run) stages() {
 	if !r.guard(prov.StageComposed, func() {
 		er = entry.Run(keyword.Root, root, entry.Options{Profile: r.prof})
 		res.Entry = er
-		// Errors, warnings, then TOOL: List.Add marks what follows a TOOL
+		// The crash, errors, warnings, then TOOL: List.Add marks what follows a TOOL
 		// uncertain, and the entry result has marked its own.
 		res.Diags.AddAll(er.Diagnostics()...)
 		res.gitlabMerged = keyword.InPlace(root, er)
 	}) {
+		return
+	}
+	if er.Crash != nil {
 		return
 	}
 	comp := keyword.Composed(er)
@@ -346,14 +393,25 @@ func (r *run) stages() {
 	if !r.guard(prov.StageNormalized, func() { nr = normalize.Run(jobs, r.prof) }) {
 		return
 	}
+	msg, ok := nr.Message()
+	at := nr.Raised
+	if at == nil && !ok {
+		at = nr.Errors[0].At
+	}
+	if at != nil {
+		sp := at.Span()
+		res.Diags.Add(diag.Crash(diag.YAMLBinaryJoin, prov.StageNormalized, jobsEntry.Path(), &sp, "Encoding::CompatibilityError",
+			"a job name or need of parallel:matrix, or the error about one, joins a non-ASCII !!binary string and other non-ASCII text"))
+		return
+	}
 	res.Normalized = nr
-	if msg := nr.Message(); msg != "" {
+	if len(nr.Errors) > 0 {
 		seen := map[[2]string]bool{}
 		for _, e := range nr.Errors {
 			sp := e.At.Span()
 			// The jobs of one expansion share the expression: one diagnostic
 			// per message and place.
-			id := [2]string{e.Message, sp.String()}
+			id := [2]string{e.Message.String(), sp.String()}
 			if seen[id] {
 				continue
 			}
@@ -364,7 +422,7 @@ func (r *run) stages() {
 			if len(seen) == 1 {
 				gl = msg
 			}
-			res.Diags.Add(diag.New(diag.NRMMatrixVariable, jobsEntry.Path().Key(e.Job).Key("needs"), &sp).WithMessage(e.Message).WithGitLab(gl))
+			res.Diags.Add(diag.New(diag.NRMMatrixVariable, jobsEntry.Path().Key(e.Job).Key("needs"), &sp).WithMessage(e.Message.String()).WithGitLab(gl.String()))
 		}
 		return
 	}

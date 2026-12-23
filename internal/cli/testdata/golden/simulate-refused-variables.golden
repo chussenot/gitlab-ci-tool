@@ -1,0 +1,7 @@
+exit: 1
+--- stdout ---
+pipeline: config_error
+  GitLab: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.
+context:  refused.json: push, branch main
+--- stderr ---
+-: error RUL009: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.

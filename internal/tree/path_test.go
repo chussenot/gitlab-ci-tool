@@ -1,7 +1,6 @@
 package tree
 
 import (
-	"math"
 	"math/big"
 	"reflect"
 	"strings"
@@ -120,37 +119,6 @@ func TestKeyString(t *testing.T) {
 	} {
 		if got := KeyStringRuby(n, true); got != want {
 			t.Errorf("KeyStringRuby(%v, true) = %q, want %q", n, got, want)
-		}
-	}
-}
-
-func TestRubyFloat(t *testing.T) {
-	cases := map[float64]string{
-		1:                    "1.0",
-		1.5:                  "1.5",
-		1.1:                  "1.1",
-		100:                  "100.0",
-		0.5:                  "0.5",
-		0.0001:               "0.0001",
-		0.00001:              "1.0e-05",
-		1.5e-5:               "1.5e-05",
-		1e15:                 "1.0e+15", // Ruby 3.4.13: p 1e15
-		1e14:                 "100000000000000.0",
-		999999999999999.9:    "999999999999999.9",
-		1234567890123456:     "1.234567890123456e+15",
-		1e16:                 "1.0e+16",
-		1.25e20:              "1.25e+20",
-		-2.5:                 "-2.5",
-		math.Inf(1):          "Infinity",
-		math.Inf(-1):         "-Infinity",
-		math.NaN():           "NaN",
-		math.Copysign(0, -1): "-0.0",
-		0:                    "0.0",
-		123456789.123:        "123456789.123",
-	}
-	for f, want := range cases {
-		if got := rubyFloat(f); got != want {
-			t.Errorf("rubyFloat(%v) = %q, want %q", f, got, want)
 		}
 	}
 }

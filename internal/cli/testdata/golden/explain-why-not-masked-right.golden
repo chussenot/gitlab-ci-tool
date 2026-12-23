@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+b is created: when on_success
+  decided by rules[2]
+  the rule is at masked.yml:11:7
+  rules[0] if: "other" == $TOKEN at masked.yml:9:11 is false
+    "other" == "[MASKED]" is false
+    TOKEN="[MASKED]" from --context masked.json: project
+  rules[1] if: $COPY =~ /^nothing/ at masked.yml:10:11 is false
+    "[MASKED]xxxx" =~ /^nothing/ is false
+    COPY="[MASKED]xxxx" from --context masked.json: pipeline
+  rules[2] changes: src/* at masked.yml:11:16 is true (matches src/[MASKED]xxxx.go)
+--- stderr ---

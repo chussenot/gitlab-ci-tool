@@ -68,6 +68,10 @@ _.file = ".env"
 MKDOCS_MATERIAL = "mkdocs-material==9.8.3"
 # No cgo: a static binary that runs on any Linux, and the build CI releases.
 CGO_ENABLED = "0"
+# No directory in the build cache key, so git worktrees share entries instead of
+# keeping one copy each (a full disk, bead gct-gh8). Appended to the caller's
+# GOFLAGS; test failures and panics name files by module path.
+GOFLAGS = "{{ env.GOFLAGS | default(value='') | replace(from='-trimpath', to='') | trim }} -trimpath"
 
 [tasks.build]
 description = "Build the gitlab-ci-tool binary into dist/"
@@ -104,19 +108,30 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
-run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/ and the commit-msg hook, at warning severity, then the self-tests of scripts/trim.sh and of the hook"
+run = [
+  "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup .beads/hooks/commit-msg",
+  "scripts/trim_test.sh",
+  "scripts/commit-msg_test.sh",
+]
 
 [tasks."oracle-tier2-test"]
-description = "Unit tests of the tier-2 comparison (fake API responses; Ruby standard library; not in `check`: Ruby is not a pinned tool)"
-run = "ruby tools/oracle/test/tier2_test.rb"
+description = "The oracle's Ruby unit tests: the tier-2 comparison, the case archive, the spec miner and the context of a dry_run case (no GitLab checkout; Ruby 3.3 or later with its bundled gems; not in `check`: Ruby is not a pinned tool)"
+run = [
+  "ruby tools/oracle/test/tier2_test.rb",
+  "ruby tools/oracle/test/txtar_test.rb",
+  "ruby tools/oracle/test/minispec_test.rb",
+  "ruby tools/oracle/test/context_test.rb",
+]
 
 [tasks."oracle-check"]
-description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and run `record --check` on testdata/compat in each (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
+description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and, in each, check the versions of the libraries it loads (tools/oracle/test/bundle_test.rb) and the Ruby errors it takes for a crash of GitLab (runner_test.rb), and run `record --check` on testdata/compat (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
 run = """
 set -eu
 for v in $(sed -n 's/^ruby: *"\\(.*\\)"$/\\1/p' gitlab-pin.yaml); do
   docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION="$v" -t "gitlab-ci-tool-oracle:ruby-$v" .
+  docker run --rm -v "$PWD:/work" --entrypoint ruby "gitlab-ci-tool-oracle:ruby-$v" tools/oracle/test/bundle_test.rb
+  docker run --rm -v "$PWD:/work" --entrypoint ruby "gitlab-ci-tool-oracle:ruby-$v" tools/oracle/test/runner_test.rb
   docker run --rm -v "$PWD:/work" "gitlab-ci-tool-oracle:ruby-$v" record --check testdata/compat
 done
 """
@@ -140,6 +155,11 @@ run = "scripts/pr-artifact.sh"
 description = "Check docs/upstream-map.yaml; with GITLAB_DIR set to a checkout at the pin, also the upstream files and the entry-class inventory"
 run = 'if [ -d "${GITLAB_DIR:-}" ]; then go run ./tools/upstream check --gitlab "$GITLAB_DIR"; else go run ./tools/upstream check; fi'
 
+[tasks."openspec-check"]
+description = "Validate every OpenSpec spec and open change, strictly (an over-long requirement fails)"
+env = { OPENSPEC_TELEMETRY = "0" }
+run = "openspec validate --all --strict"
+
 [tasks."check-docs"]
 description = "Fail on documentation drift: missing front matter, a page outside the four Diátaxis sections, nav and files disagreeing"
 run = "scripts/check-docs.sh"
@@ -151,6 +171,10 @@ run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs build"
 [tasks."docs-serve"]
 description = "Serve the documentation site locally with live reload"
 run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs serve"
+
+[tasks.trim]
+description = "Print what would free disk (old Go build cache entries, finished git worktrees); mise run trim -- --apply does it"
+run = "scripts/trim.sh"
 
 [tasks."commits-check"]
 description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
@@ -190,6 +214,7 @@ run = [
   "mise run compat-matrix-check",
   "mise run diag-docs-check",
   "mise run upstream-check",
+  "mise run openspec-check",
   "mise run build",
   "mise run check-docs",
   "mise run docs-build",

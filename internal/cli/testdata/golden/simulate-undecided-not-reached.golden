@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at not-reached.yml:4:7: if: $CI_COMMIT_BRANCH is true (CI_COMMIT_BRANCH="main" from --context main.json: pipeline.branch)
+--- stderr ---

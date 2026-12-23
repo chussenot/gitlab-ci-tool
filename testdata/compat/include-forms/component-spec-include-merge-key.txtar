@@ -1,0 +1,116 @@
+A component whose spec gets include from a merge key is refused.
+area: include-forms
+features: [include.component, header.spec, spec.include]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - component: localhost/my-group/components/build@main
+job:
+  script: echo
+-- external.yaml --
+projects:
+  my-group/components:
+    refs:
+      main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: |
+          base: &base
+            include:
+              - local: inputs.yml
+          spec:
+            <<: *base
+          ---
+          build:
+            script: echo
+        inputs.yml: |
+          inputs:
+            x:
+              default: a
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "component localhost/my-group/components/build@main",
+      "type": "component",
+      "request": {
+        "address": "localhost/my-group/components/build@main"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/components",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "",
+        "reference": "main",
+        "step": "ref"
+      },
+      "digest": "sha256:904a23b6ff3d1a65802f8bd4e92f9ea74fc6b1d074ba0d72bb3d26d920be95a6",
+      "size": 91,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/904a23b6ff3d1a65802f8bd4e92f9ea74fc6b1d074ba0d72bb3d26d920be95a6 --
+base: &base
+  include:
+    - local: inputs.yml
+spec:
+  <<: *base
+---
+build:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_cache_component_includes": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:49:28Z"
+  },
+  "valid": false,
+  "errors": [
+    "Component `localhost/my-group/components/build@main` cannot use `spec:include`. This keyword is not supported in components"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

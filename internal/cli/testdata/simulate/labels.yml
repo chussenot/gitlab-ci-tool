@@ -1,0 +1,9 @@
+labelled:
+  script: x
+  rules:
+    - if: $CI_MERGE_REQUEST_LABELS =~ /bug/
+
+other:
+  script: x
+  rules:
+    - if: $CI_MERGE_REQUEST_IID

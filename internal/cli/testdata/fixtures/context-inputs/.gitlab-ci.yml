@@ -1,0 +1,13 @@
+spec:
+  inputs:
+    image:
+    tags:
+      type: array
+    retries:
+      type: number
+---
+build:
+  image: $[[ inputs.image ]]
+  tags: $[[ inputs.tags ]]
+  retry: $[[ inputs.retries ]]
+  script: make $[[ inputs.image ]]

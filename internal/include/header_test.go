@@ -3,9 +3,11 @@ package include_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
@@ -39,6 +41,36 @@ func pipelineInputs(t *testing.T, text string) runOpt {
 		t.Fatal(ds)
 	}
 	return func(o *include.Options) { o.Inputs = n }
+}
+
+// TestUndecidedInIncludedFile: expand_vars of an included file and the
+// location of its spec:include read a variable a branch pipeline sets and
+// the context does not give: nothing of the file is merged or reported as
+// GitLab's error.
+func TestUndecidedInIncludedFile(t *testing.T) {
+	ctx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts := func(o *include.Options) { o.Facts = &ctx }
+	for name, files := range map[string]map[string]string{
+		"expand_vars": {
+			"a.yml": "spec:\n  inputs:\n    m:\n      default: $CI_COMMIT_MESSAGE\n---\na:\n  script: echo $[[ inputs.m | expand_vars ]]\n",
+		},
+		"spec:include": {
+			"a.yml": "spec:\n  include:\n    - local: $CI_COMMIT_MESSAGE.yml\n---\na:\n  script: echo\n",
+		},
+	} {
+		files[".gitlab-ci.yml"] = "include: a.yml\njob:\n  script: echo\n"
+		res := runInterp(t, files, facts)
+		text := dumpDiags(res.Diags)
+		if res.Complete || res.Failed || !strings.Contains(text, "CI_COMMIT_MESSAGE") {
+			t.Errorf("%s: complete %v, failed %v\n%s", name, res.Complete, res.Failed, text)
+		}
+		if _, merged := res.Root.Get("a"); merged {
+			t.Errorf("%s: the undecided file was merged", name)
+		}
+	}
 }
 
 // TestPipelineInputsOnWrapper: context inputs reach the entry's header in

@@ -1,0 +1,239 @@
+A rule that cannot be evaluated ends the evaluation, whatever the rule after it.
+area: simulate
+features: [simulate, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "diffs": {"nope": null}}
+-- .gitlab-ci.yml --
+stages: [a, b]
+a: {stage: a, script: x, rules: [{if: $NOPE}, {changes: {paths: [a], compare_to: nope}}, {when: always}]}
+b: {stage: b, script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:42Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "jobs:a may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "a": {
+      "stage": "a",
+      "script": "x",
+      "rules": [
+        {
+          "if": "$NOPE"
+        },
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        },
+        {
+          "when": "always"
+        }
+      ]
+    },
+    "b": {
+      "stage": "b",
+      "script": "x"
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- a\n- b\n- \".post\"\na:\n  stage: a\n  script: x\n  rules:\n  - if: \"$NOPE\"\n  - changes:\n      paths:\n      - a\n      compare_to: nope\n  - when: always\nb:\n  stage: b\n  script: x\n",
+  "stages": [
+    ".pre",
+    "a",
+    "b",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$NOPE"
+        },
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        },
+        {
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "if": "$NOPE"
+          },
+          {
+            "changes": {
+              "paths": [
+                "a"
+              ],
+              "compare_to": "nope"
+            }
+          },
+          {
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "b",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "a",
+        "when": "on_success",
+        "allow_failure": true,
+        "failure_reason": "rules_parse_failure",
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "b",
+        "stage": "b",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

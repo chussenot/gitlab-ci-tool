@@ -1,0 +1,223 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "config_error",
+      "message": null,
+      "errors": [
+        "'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+      ]
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "s1",
+      "s2"
+    ],
+    "jobs": [
+      {
+        "name": "gone",
+        "stage": "s1",
+        "position": {
+          "doc": 0,
+          "file": "needs-undecided.yml",
+          "line": 2,
+          "col": 7,
+          "offset": 23,
+          "end_line": 2,
+          "end_col": 53,
+          "end_offset": 69
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "needs-undecided.yml",
+            "line": 2,
+            "col": 38,
+            "offset": 54,
+            "end_line": 2,
+            "end_col": 51,
+            "end_offset": 67
+          },
+          "default": false,
+          "clauses": []
+        }
+      },
+      {
+        "name": "keep",
+        "stage": "s1",
+        "position": {
+          "doc": 0,
+          "file": "needs-undecided.yml",
+          "line": 3,
+          "col": 7,
+          "offset": 76,
+          "end_line": 3,
+          "end_col": 29,
+          "end_offset": 98
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        }
+      },
+      {
+        "name": "a",
+        "stage": "s2",
+        "position": {
+          "doc": 0,
+          "file": "needs-undecided.yml",
+          "line": 4,
+          "col": 4,
+          "offset": 102,
+          "end_line": 4,
+          "end_col": 41,
+          "end_offset": 139
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "gone",
+            "artifacts": true,
+            "optional": false,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "needs-undecided.yml",
+              "line": 4,
+              "col": 35,
+              "offset": 133,
+              "end_line": 4,
+              "end_col": 39,
+              "end_offset": 137
+            }
+          }
+        ]
+      },
+      {
+        "name": "u",
+        "stage": "s2",
+        "position": {
+          "doc": 0,
+          "file": "needs-undecided.yml",
+          "line": 5,
+          "col": 4,
+          "offset": 143,
+          "end_line": 5,
+          "end_col": 90,
+          "end_offset": 229
+        },
+        "created": null,
+        "decision": {
+          "outcome": "undecided",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_MESSAGE =~ /deploy/",
+              "result": "undecided",
+              "reason": "CI_COMMIT_MESSAGE is not given",
+              "variables": [
+                {
+                  "name": "CI_COMMIT_MESSAGE",
+                  "state": "unknown",
+                  "value": null,
+                  "source": "predefined",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "needs-undecided.yml",
+                "line": 5,
+                "col": 55,
+                "offset": 194,
+                "end_line": 5,
+                "end_col": 87,
+                "end_offset": 226
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "RUL002",
+      "severity": "error",
+      "stage": "simulate",
+      "message": "'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "gitlab_message": null,
+      "reported": true,
+      "certain": true,
+      "path": "a.needs[0]",
+      "span": {"doc": "needs-undecided.yml", "start": {"line": 4, "col": 35, "offset": 133}, "end": {"line": 4, "col": 39, "offset": 137}},
+      "related": [
+        {"label": "the job gone is left out: rules[0]", "path": "gone", "span": {"doc": "needs-undecided.yml", "start": {"line": 2, "col": 38, "offset": 54}, "end": {"line": 2, "col": 51, "offset": 67}}}
+      ]
+    },
+    {
+      "code": "RUL007",
+      "severity": "warning",
+      "stage": "simulate",
+      "message": "the context does not give CI_COMMIT_MESSAGE, read by rules[0] of the job u: undecided; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "u",
+      "span": {"doc": "needs-undecided.yml", "start": {"line": 5, "col": 55, "offset": 194}, "end": {"line": 5, "col": 87, "offset": 226}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

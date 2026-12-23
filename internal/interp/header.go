@@ -21,7 +21,6 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
-	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -196,8 +195,8 @@ var headerInputRule = &entry.Def{
 			}
 			ruby34 := v.Node().Profile().RubyAtLeast("3.4")
 			for _, d := range inputs.ArrayMinus(defaults, options.ItemSlice()) {
-				s, _ := inspect.ToS(d, ruby34)
-				v.Add("base", fmt.Sprintf("default '%s' must be one of the options", s))
+				s := tree.TextOf(d, ruby34)
+				v.AddBase(s.WithText(fmt.Sprintf("default '%s' must be one of the options", s)))
 			}
 		}),
 	},
@@ -219,8 +218,8 @@ var headerComponent = &entry.Def{
 var ruleErrorRE = regexp.MustCompile(`(?:header:spec:inputs:)?([A-Za-z0-9_]+):rules:rule (?:base |config )?(.+)`)
 
 // rewriteRuleError is Rules#errors' gsub on one message.
-func rewriteRuleError(msg string) string {
-	return ruleErrorRE.ReplaceAllString(msg, "`${1}` input: ${2}")
+func rewriteRuleError(msg tree.RubyString) tree.RubyString {
+	return msg.WithText(ruleErrorRE.ReplaceAllString(msg.String(), "`${1}` input: ${2}"))
 }
 
 // rulesPath matches the path of a Rules node or below it: spec.inputs.<x>.rules.
@@ -248,8 +247,12 @@ type header struct {
 func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 	res := entry.Run(headerRoot, doc, entry.Options{Profile: prof, Key: "header"})
 	var h header
+	if res.Crash != nil {
+		h.tools = []diag.Diagnostic{res.Crash.WithStage(prov.StageLoaded)}
+		return h
+	}
 	for _, d := range res.Errors {
-		text := d.GitLab
+		text := tree.TextIn(d.GitLab, d.GitLabBinary)
 		if underRules(d.Path) {
 			text = rewriteRuleError(text)
 		}

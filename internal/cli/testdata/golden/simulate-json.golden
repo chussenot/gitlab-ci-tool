@@ -1,0 +1,452 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "created",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": 1,
+      "position": {
+        "doc": 0,
+        "file": "branch.yml",
+        "line": 5,
+        "col": 7,
+        "offset": 68,
+        "end_line": 7,
+        "end_col": 1,
+        "end_offset": 82
+      },
+      "default": false,
+      "clauses": [
+        {
+          "rule": 0,
+          "kind": "if",
+          "expression": "$CI_COMMIT_TAG",
+          "result": "false",
+          "reason": null,
+          "variables": [
+            {
+              "name": "CI_COMMIT_TAG",
+              "state": "undefined",
+              "value": null,
+              "source": null,
+              "position": null,
+              "shadowed": []
+            }
+          ],
+          "comparisons": [],
+          "files": [],
+          "position": {
+            "doc": 0,
+            "file": "branch.yml",
+            "line": 3,
+            "col": 11,
+            "offset": 29,
+            "end_line": 3,
+            "end_col": 25,
+            "end_offset": 43
+          }
+        }
+      ]
+    },
+    "stages": [
+      "build",
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "build",
+        "stage": "build",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 8,
+          "col": 3,
+          "offset": 91,
+          "end_line": 11,
+          "end_col": 1,
+          "end_offset": 120
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        }
+      },
+      {
+        "name": "lint",
+        "stage": "build",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 17,
+          "col": 3,
+          "offset": 215,
+          "end_line": 22,
+          "end_col": 1,
+          "end_offset": 283
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_TAG",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_TAG",
+                  "state": "undefined",
+                  "value": null,
+                  "source": null,
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "branch.yml",
+                "line": 20,
+                "col": 11,
+                "offset": 267,
+                "end_line": 20,
+                "end_col": 25,
+                "end_offset": 281
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "test 1/2",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 12,
+          "col": 3,
+          "offset": 128,
+          "end_line": 16,
+          "end_col": 1,
+          "end_offset": 207
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "build",
+            "artifacts": true,
+            "optional": false,
+            "created": true,
+            "position": {
+              "doc": 0,
+              "file": "branch.yml",
+              "line": 13,
+              "col": 11,
+              "offset": 156,
+              "end_line": 13,
+              "end_col": 16,
+              "end_offset": 161
+            }
+          }
+        ],
+        "dropped_needs": [
+          {
+            "job": "lint",
+            "artifacts": true,
+            "optional": true,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "branch.yml",
+              "line": 13,
+              "col": 24,
+              "offset": 169,
+              "end_line": 13,
+              "end_col": 28,
+              "end_offset": 173
+            }
+          }
+        ]
+      },
+      {
+        "name": "test 2/2",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 12,
+          "col": 3,
+          "offset": 128,
+          "end_line": 16,
+          "end_col": 1,
+          "end_offset": 207
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "build",
+            "artifacts": true,
+            "optional": false,
+            "created": true,
+            "position": {
+              "doc": 0,
+              "file": "branch.yml",
+              "line": 13,
+              "col": 11,
+              "offset": 156,
+              "end_line": 13,
+              "end_col": 16,
+              "end_offset": 161
+            }
+          }
+        ],
+        "dropped_needs": [
+          {
+            "job": "lint",
+            "artifacts": true,
+            "optional": true,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "branch.yml",
+              "line": 13,
+              "col": 24,
+              "offset": 169,
+              "end_line": 13,
+              "end_col": 28,
+              "end_offset": 173
+            }
+          }
+        ]
+      },
+      {
+        "name": "deploy",
+        "stage": "deploy",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 23,
+          "col": 3,
+          "offset": 293,
+          "end_line": 30,
+          "end_col": 1,
+          "end_offset": 427
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_TAG",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_TAG",
+                  "state": "undefined",
+                  "value": null,
+                  "source": null,
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "branch.yml",
+                "line": 26,
+                "col": 11,
+                "offset": 348,
+                "end_line": 26,
+                "end_col": 25,
+                "end_offset": 362
+              }
+            },
+            {
+              "rule": 1,
+              "kind": "if",
+              "expression": "$CI_COMMIT_BRANCH == \"production\"",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_BRANCH",
+                  "state": "defined",
+                  "value": "main",
+                  "source": "--context main.json: pipeline.branch",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [
+                {
+                  "left": {
+                    "kind": "string",
+                    "value": "main",
+                    "variable": "CI_COMMIT_BRANCH"
+                  },
+                  "op": "==",
+                  "right": {
+                    "kind": "string",
+                    "value": "production",
+                    "variable": null
+                  },
+                  "offset": 18,
+                  "as_text": false,
+                  "result": false
+                }
+              ],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "branch.yml",
+                "line": 27,
+                "col": 11,
+                "offset": 373,
+                "end_line": 27,
+                "end_col": 44,
+                "end_offset": 406
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "release",
+        "stage": "deploy",
+        "position": {
+          "doc": 0,
+          "file": "branch.yml",
+          "line": 31,
+          "col": 3,
+          "offset": 438,
+          "end_line": 34,
+          "end_col": 1,
+          "end_offset": 490
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "only",
+              "expression": "refs: tags",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "pipeline.tag",
+                  "state": "undefined",
+                  "value": null,
+                  "source": "--context main.json",
+                  "position": null,
+                  "shadowed": []
+                },
+                {
+                  "name": "pipeline.branch",
+                  "state": "defined",
+                  "value": "main",
+                  "source": "--context main.json",
+                  "position": null,
+                  "shadowed": []
+                },
+                {
+                  "name": "pipeline.source",
+                  "state": "defined",
+                  "value": "push",
+                  "source": "--context main.json",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "branch.yml",
+                "line": 33,
+                "col": 9,
+                "offset": 483,
+                "end_line": 33,
+                "end_col": 15,
+                "end_offset": 489
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

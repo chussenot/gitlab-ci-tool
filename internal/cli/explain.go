@@ -67,13 +67,22 @@ func finalTree(inv *invocation, s *session, command string) (*tree.Node, int, bo
 }
 
 func runExplain(inv *invocation) (int, error) {
-	q, err := parseQuery(inv, "explain", 1, nil)
+	var whyNot *string
+	q, err := parseQuery(inv, "explain", 0, func(fs *flag.FlagSet) { whyNot = fs.String("why-not", "", "job to look for in the pipeline") })
 	if err != nil {
 		return 0, err
 	}
 	if q.help {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
+	}
+	switch {
+	case *whyNot != "" && len(q.pos) > 0:
+		return 0, usagef("explain", "--why-not takes no PATH: got %q (-f gives the entry file)", q.pos[0])
+	case *whyNot != "":
+		return runWhyNot(inv, q, *whyNot)
+	case len(q.pos) == 0:
+		return 0, usagef("explain", "missing argument")
 	}
 	s, err := q.c.run(inv, q.pos[1:], prov.StageComposed)
 	if err != nil {

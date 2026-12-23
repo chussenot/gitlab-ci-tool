@@ -376,3 +376,24 @@ func TestKindString(t *testing.T) {
 		t.Fatal("kind predicates")
 	}
 }
+
+// TestBinarySymbol: as recorded in testdata/compat/yaml/binary-key-*.
+func TestBinarySymbol(t *testing.T) {
+	bin := ToSym(NewBytes([]byte("é"), syn()), syn())
+	text := NewSym("é", syn())
+	if Equal(bin, text) || KeyOf(bin) == KeyOf(text) || !Equal(bin, ToSym(bin, syn())) {
+		t.Error("the binary Symbol and the UTF-8 one are not told apart")
+	}
+	if ascii := ToSym(NewBytes([]byte("a"), syn()), syn()); !Equal(ascii, NewSym("a", syn())) {
+		t.Error("an ASCII binary String gives another Symbol")
+	}
+	if _, ok := mapOf(bin, num(1)).Map().Get("é"); ok {
+		t.Error("the binary key is found by its text")
+	}
+	n := mapOf(bin, num(1), text, num(2))
+	for ruby34, want := range map[bool]string{false: `{:"\xC3\xA9"=>1, :é=>2}`, true: `{"\xC3\xA9": 1, é: 2}`} {
+		if got, _ := Inspect(n, ruby34); got != want {
+			t.Errorf("Inspect = %s, want %s", got, want)
+		}
+	}
+}

@@ -39,7 +39,9 @@ import (
 // a string, and the tagged objects {"$sym": "x"}, {"$float": "inf"|"-inf"|"nan"},
 // {"$bytes": "<base64>"} and {"$bigint": "<digits>"}. Map keys are NOT
 // stringified (a key keeps its type, so {"$sym": "image"} and "image" differ)
-// and entries stay in map order. An alias is followed: the node is the value
+// and entries stay in map order. A non-ASCII !!binary key is {"$bytes":
+// "<base64>"}, its Symbol {"$sym": "$bytes:<base64>"}: the UTF-8 text would
+// be another key's. An alias is followed: the node is the value
 // it points to, and its "$prov" is the alias's own derivation, whose inputs
 // lead to the anchored value.
 //

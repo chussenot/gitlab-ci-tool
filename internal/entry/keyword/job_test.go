@@ -15,6 +15,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -201,37 +202,15 @@ func toValue(n *tree.Node) compat.Value {
 	if n == nil {
 		return compat.Value{}
 	}
-	switch n.Kind() {
-	case tree.KindNull:
-		return compat.Value{}
-	case tree.KindBool:
-		b, _ := n.Bool()
-		return compat.NewBool(b)
-	case tree.KindInt:
-		if n.IsBig() {
-			return compat.NewBigInt(tree.KeyString(n))
-		}
-		return compat.NewNumber(tree.KeyString(n))
-	case tree.KindFloat:
-		return compat.NewNumber(tree.KeyString(n))
-	case tree.KindSym:
-		s, _ := n.Sym()
-		return compat.NewSym(s)
-	case tree.KindSeq:
-		items := []compat.Value{}
-		for _, it := range n.Items() {
-			items = append(items, toValue(it))
-		}
-		return compat.NewArray(items...)
-	case tree.KindMap:
-		var ms []compat.Member
-		for k, v := range n.Map().All() {
-			ms = append(ms, compat.Member{Key: tree.KeyString(k), Value: toValue(v)})
-		}
-		return compat.NewObject(ms...)
+	b, err := render.MergedJSON(n, gitlabversion.DefaultProfile())
+	if err != nil {
+		return compat.NewString(err.Error())
 	}
-	s, _ := n.Text()
-	return compat.NewString(s)
+	v, err := compat.ParseValue(b)
+	if err != nil {
+		return compat.NewString(err.Error())
+	}
+	return v
 }
 
 var errStages = errors.New("stages 1-5 failed")

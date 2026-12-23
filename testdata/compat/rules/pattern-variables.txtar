@@ -1,0 +1,858 @@
+The variables of a pattern, of a regexp and of compare_to are expanded with the variables their values refer to, except the raw ones.
+area: rules
+features: [simulate, rules.changes, rules.exists, rules.regexp]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["src/a.yml"],
+ "diffs": {"develop": ["docs/a.md"]}}
+-- .gitlab-ci.yml --
+variables:
+  DIR: src
+  NESTED: $DIR/${NOT_SET}a
+  RAW: {value: $DIR, expand: false}
+  BRANCH: develop
+  REF: $BRANCH
+changes: {script: x, rules: [{changes: ["${NESTED}.yml"]}]}
+changes-raw: {script: x, rules: [{changes: ["$RAW/a.yml"]}]}
+changes-not-set: {script: x, rules: [{changes: ["$NOT_SET/a.yml", "${NOT_SET}src/a.yml"]}]}
+changes-regexp: {script: x, rules: [{changes: {regexp: '^$NESTED\.yml$'}}]}
+changes-regexp-raw: {script: x, rules: [{changes: {regexp: '^$RAW/'}}]}
+compare-to: {script: x, rules: [{changes: {paths: ["docs/*"], compare_to: $REF}}]}
+compare-to-regexp: {script: x, rules: [{changes: {regexp: '^$DIR/', compare_to: $REF}}]}
+exists: {script: x, rules: [{exists: ["${NESTED}.yml"]}]}
+exists-raw: {script: x, rules: [{exists: ["$RAW/a.yml"]}]}
+exists-regexp: {script: x, rules: [{exists: {regexp: '^${DIR}/[a-c]\.ya?ml$'}}]}
+job-variable: {script: x, variables: {DIR: docs}, rules: [{changes: ["${NESTED}.*"], when: manual}, {exists: ["${NESTED}.md"], when: always}]}
+-- src/a.yml --
+a: 1
+-- docs/a.md --
+# A
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:39Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "DIR": "src",
+      "NESTED": "$DIR/${NOT_SET}a",
+      "RAW": {
+        "value": "$DIR",
+        "expand": false
+      },
+      "BRANCH": "develop",
+      "REF": "$BRANCH"
+    },
+    "changes": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": [
+            "${NESTED}.yml"
+          ]
+        }
+      ]
+    },
+    "changes-raw": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": [
+            "$RAW/a.yml"
+          ]
+        }
+      ]
+    },
+    "changes-not-set": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": [
+            "$NOT_SET/a.yml",
+            "${NOT_SET}src/a.yml"
+          ]
+        }
+      ]
+    },
+    "changes-regexp": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$NESTED\\.yml$"
+          }
+        }
+      ]
+    },
+    "changes-regexp-raw": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$RAW/"
+          }
+        }
+      ]
+    },
+    "compare-to": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/*"
+            ],
+            "compare_to": "$REF"
+          }
+        }
+      ]
+    },
+    "compare-to-regexp": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$DIR/",
+            "compare_to": "$REF"
+          }
+        }
+      ]
+    },
+    "exists": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "${NESTED}.yml"
+          ]
+        }
+      ]
+    },
+    "exists-raw": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": [
+            "$RAW/a.yml"
+          ]
+        }
+      ]
+    },
+    "exists-regexp": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^${DIR}/[a-c]\\.ya?ml$"
+          }
+        }
+      ]
+    },
+    "job-variable": {
+      "script": "x",
+      "variables": {
+        "DIR": "docs"
+      },
+      "rules": [
+        {
+          "changes": [
+            "${NESTED}.*"
+          ],
+          "when": "manual"
+        },
+        {
+          "exists": [
+            "${NESTED}.md"
+          ],
+          "when": "always"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  DIR: src\n  NESTED: \"$DIR/${NOT_SET}a\"\n  RAW:\n    value: \"$DIR\"\n    expand: false\n  BRANCH: develop\n  REF: \"$BRANCH\"\nchanges:\n  script: x\n  rules:\n  - changes:\n    - \"${NESTED}.yml\"\nchanges-raw:\n  script: x\n  rules:\n  - changes:\n    - \"$RAW/a.yml\"\nchanges-not-set:\n  script: x\n  rules:\n  - changes:\n    - \"$NOT_SET/a.yml\"\n    - \"${NOT_SET}src/a.yml\"\nchanges-regexp:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^$NESTED\\\\.yml$\"\nchanges-regexp-raw:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^$RAW/\"\ncompare-to:\n  script: x\n  rules:\n  - changes:\n      paths:\n      - docs/*\n      compare_to: \"$REF\"\ncompare-to-regexp:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^$DIR/\"\n      compare_to: \"$REF\"\nexists:\n  script: x\n  rules:\n  - exists:\n    - \"${NESTED}.yml\"\nexists-raw:\n  script: x\n  rules:\n  - exists:\n    - \"$RAW/a.yml\"\nexists-regexp:\n  script: x\n  rules:\n  - exists:\n      regexp: \"^${DIR}/[a-c]\\\\.ya?ml$\"\njob-variable:\n  script: x\n  variables:\n    DIR: docs\n  rules:\n  - changes:\n    - \"${NESTED}.*\"\n    when: manual\n  - exists:\n    - \"${NESTED}.md\"\n    when: always\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "${NESTED}.yml"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes-raw",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "$RAW/a.yml"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes-not-set",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "$NOT_SET/a.yml",
+              "${NOT_SET}src/a.yml"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes-regexp",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$NESTED\\.yml$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes-regexp-raw",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$RAW/"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "compare-to",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "docs/*"
+            ],
+            "compare_to": "$REF"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "compare-to-regexp",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^$DIR/",
+            "compare_to": "$REF"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "exists",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "${NESTED}.yml"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "exists-raw",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "$RAW/a.yml"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "exists-regexp",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^${DIR}/[a-c]\\.ya?ml$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job-variable",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": "DIR",
+          "value": "docs"
+        }
+      ],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "${NESTED}.*"
+            ]
+          },
+          "when": "manual"
+        },
+        {
+          "exists": {
+            "paths": [
+              "${NESTED}.md"
+            ]
+          },
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "changes": {
+        "name": {
+          "$sym": "changes"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "${NESTED}.yml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes-raw": {
+        "name": {
+          "$sym": "changes-raw"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "$RAW/a.yml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes-not-set": {
+        "name": {
+          "$sym": "changes-not-set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "$NOT_SET/a.yml",
+                "${NOT_SET}src/a.yml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes-regexp": {
+        "name": {
+          "$sym": "changes-regexp"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^$NESTED\\.yml$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes-regexp-raw": {
+        "name": {
+          "$sym": "changes-regexp-raw"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^$RAW/"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "compare-to": {
+        "name": {
+          "$sym": "compare-to"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "docs/*"
+              ],
+              "compare_to": "$REF"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "compare-to-regexp": {
+        "name": {
+          "$sym": "compare-to-regexp"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^$DIR/",
+              "compare_to": "$REF"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "exists": {
+        "name": {
+          "$sym": "exists"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "${NESTED}.yml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "exists-raw": {
+        "name": {
+          "$sym": "exists-raw"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "$RAW/a.yml"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "exists-regexp": {
+        "name": {
+          "$sym": "exists-regexp"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "regexp": "^${DIR}/[a-c]\\.ya?ml$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job-variable": {
+        "name": {
+          "$sym": "job-variable"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "${NESTED}.*"
+              ]
+            },
+            "when": "manual"
+          },
+          {
+            "exists": {
+              "paths": [
+                "${NESTED}.md"
+              ]
+            },
+            "when": "always"
+          }
+        ],
+        "job_variables": {
+          "DIR": {
+            "value": "docs"
+          }
+        },
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "changes",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "changes-regexp",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "compare-to",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "exists",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "exists-regexp",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "job-variable",
+        "stage": "test",
+        "when": "always",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

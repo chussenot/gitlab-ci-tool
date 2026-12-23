@@ -7,8 +7,11 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -61,9 +64,7 @@ func tamper(t *testing.T, s prov.Stage, path string, fn func(*tree.Node) *tree.N
 	t.Helper()
 	res := sample.run()
 	for _, v := range invariants.Check(res) {
-		if _, known := knownGaps[v.Invariant]; !known {
-			t.Fatalf("the sample itself breaks an invariant: %v", v)
-		}
+		t.Fatalf("the sample itself breaks an invariant: %v", v)
 	}
 	for i, sn := range res.Snapshots {
 		if sn.Stage == s {
@@ -219,6 +220,29 @@ func TestTwoRoutesClean(t *testing.T) {
 	}
 }
 
+// TestRefusedVariablesClean: the diagnostic the engine adds for a context whose
+// variables GitLab refuses belongs to a stage the run reached, wherever it ended.
+func TestRefusedVariablesClean(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"},
+		"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]}`))
+	if err != nil || ectx.VariablesError == "" {
+		t.Fatal(ectx.VariablesError, err)
+	}
+	for _, src := range []string{"a: {script: x}", "a: {script: 1, stage: nope}", "a: {extends: b}", "a: [", ""} {
+		in := input{files: map[string]string{".gitlab-ci.yml": src}, opts: engine.Options{Context: &ectx}}
+		res := in.run()
+		if vs := invariants.Check(res); len(vs) != 0 || !res.Diags.Incomplete() {
+			t.Errorf("%q: %v\n%v", src, vs, res.Diags.All())
+		}
+		// GitLab does not read the configuration: its errors are not in the view.
+		simulate.Run(res, simulate.Options{Context: ectx})
+		view := res.Diags.GitLabView()
+		if vs := invariants.Check(res); len(vs) != 0 || res.ExitCode != diag.ExitInvalid || len(view) != 1 || view[0].Code != diag.RULVariablesRefused || !view[0].Certain {
+			t.Errorf("%q simulated: %v, exit %d\n%v", src, vs, res.ExitCode, res.Diags.All())
+		}
+	}
+}
+
 // TestOutputsShowProvenance: the bytes the determinism test compares carry
 // the provenance, so a derivation that changed between runs would show.
 func TestOutputsShowProvenance(t *testing.T) {
@@ -281,5 +305,25 @@ func TestCaughtStrip(t *testing.T) {
 	s := invariants.Strip(m)
 	if vs := invariants.Check(&engine.Result{Snapshots: []engine.Snapshot{{Stage: prov.StageMerged, Root: s}}, Registry: sample.run().Registry, Diags: &diag.List{}}); len(vs) == 0 {
 		t.Fatal("a stripped tree passes the provenance invariants")
+	}
+}
+
+// After the CI Lint's HTTP 500 the engine has still stopped (Diags.Fatal), with
+// nothing in the GitLab view.
+func TestLintHTTP500Clean(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"crash": {
+			".gitlab-ci.yml": "include: [{local: b.yml}, {local: é.yml, inputs: {x: !!binary \"w6k=\"}}]\n",
+			"é.yml":          "spec: {inputs: {x: {options: [a]}}}\n---\njob: {script: x}\n",
+		},
+		"answer not JSON, stopped": {".gitlab-ci.yml": "include: [{local: !!binary \"/y55bWw=\"}]\n"},
+		"answer not JSON, warning": {".gitlab-ci.yml": "? !!binary \"/w==\"\n: {script: x, rules: [{when: always}]}\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := input{files: files, opts: engine.Options{Mode: include.ModeLint}}
+			res := in.run()
+			t.Log(res.Diags.All(), res.Diags.GitLabView())
+			report(t, invariants.Check(res))
+		})
 	}
 }

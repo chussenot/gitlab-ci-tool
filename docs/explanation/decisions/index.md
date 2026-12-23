@@ -26,3 +26,4 @@ and the consequences. The format and when an ADR is required are set by
 | [0012](0012-json-schema-validated-keys.md) | Check JSON-schema-validated keys with a small json_schemer port over the pinned schemas |
 | [0013](0013-component-version-resolution.md) | Resolve component versions as GitLab's code does at the pin, and lock the result |
 | [0014](0014-lockfile-format.md) | The lockfile pins resolutions by request, in versioned JSON, with a content-addressed store |
+| [0015](0015-decision-records-can-be-undecided.md) | A decision record can be undecided, gives its reasons, and names shadowed variables |

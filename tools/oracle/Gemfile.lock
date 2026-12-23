@@ -39,21 +39,35 @@ GEM
     benchmark (0.5.0)
     bigdecimal (3.3.1)
     builder (3.3.0)
+    cgi (0.5.1)
     citrus (3.0.2)
     concurrent-ruby (1.3.8)
     connection_pool (2.5.5)
     crass (1.0.8)
+    csv (3.3.0)
+    date (3.5.1)
     drb (2.2.3)
     erb (6.0.4)
     erubi (1.13.1)
+    fast_gettext (4.4.0)
+      prime
+      racc
+    forwardable (1.3.3)
+    gettext_i18n_rails (1.13.0)
+      fast_gettext (>= 0.9.0)
     gitlab-chronic (0.10.6)
       numerizer (~> 0.2)
     gitlab_chronic_duration (0.13.0)
       numerizer (~> 0.2)
     hana (1.3.7)
+    httparty (0.24.3)
+      csv
+      mini_mime (>= 1.0.0)
+      multi_xml (>= 0.5.2)
     i18n (1.14.8)
       concurrent-ruby (~> 1.0)
     io-console (0.8.2)
+    ipaddress (0.8.3)
     irb (1.18.0)
       pp (>= 0.6.0)
       prism (>= 1.3.0)
@@ -69,8 +83,12 @@ GEM
     loofah (2.25.3)
       crass (~> 1.0.2)
       nokogiri (>= 1.19.5)
+    mini_mime (1.1.5)
     mini_portile2 (2.8.9)
     minitest (5.27.0)
+    multi_xml (0.6.0)
+    net-http (0.6.0)
+      uri
     nokogiri (1.19.7)
       mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
@@ -93,10 +111,14 @@ GEM
     numerizer (0.2.0)
     oj (3.17.8)
       bigdecimal (>= 3.0)
+    openssl (3.3.3)
     ostruct (0.6.3)
     pp (0.6.3)
       prettyprint
     prettyprint (0.2.0)
+    prime (0.1.3)
+      forwardable
+      singleton
     prism (1.9.0)
     public_suffix (6.0.1)
     racc (1.8.1)
@@ -149,9 +171,13 @@ GEM
       io-console (~> 0.5)
     request_store (1.7.0)
       rack (>= 1.4)
+    resolv (0.7.1)
     securerandom (0.4.1)
     simpleidn (0.2.3)
+    singleton (0.3.0)
+    strscan (3.1.8)
     thor (1.5.0)
+    timeout (0.6.1)
     toml-rb (4.2.2)
       citrus (~> 3.0, > 3.0)
       racc (~> 1.7)
@@ -163,6 +189,7 @@ GEM
     webrick (1.9.2)
     yajl-ruby (1.4.3)
     zeitwerk (2.6.18)
+    zlib (3.2.3)
 
 PLATFORMS
   aarch64-linux-gnu
@@ -186,31 +213,44 @@ DEPENDENCIES
   benchmark (= 0.5.0)
   bigdecimal (= 3.3.1)
   builder (= 3.3.0)
+  cgi (= 0.5.1)
   citrus (= 3.0.2)
   concurrent-ruby (= 1.3.8)
   connection_pool (= 2.5.5)
   crass (= 1.0.8)
+  csv (= 3.3.0)
+  date (= 3.5.1)
   drb (= 2.2.3)
   erb (= 6.0.4)
   erubi (= 1.13.1)
+  fast_gettext (= 4.4.0)
+  forwardable (= 1.3.3)
+  gettext_i18n_rails (= 1.13.0)
   gitlab-chronic (= 0.10.6)
   gitlab_chronic_duration (= 0.13.0)
   hana (= 1.3.7)
+  httparty (= 0.24.3)
   i18n (= 1.14.8)
   io-console (= 0.8.2)
+  ipaddress (= 0.8.3)
   irb (= 1.18.0)
   json (= 2.21.2)
   json_schemer (= 2.4.0)
   logger (= 1.7.0)
   loofah (= 2.25.3)
+  mini_mime (= 1.1.5)
   mini_portile2 (= 2.8.9)
   minitest (= 5.27.0)
+  multi_xml (= 0.6.0)
+  net-http (= 0.6.0)
   nokogiri (= 1.19.7)
   numerizer (= 0.2.0)
   oj (= 3.17.8)
+  openssl (= 3.3.3)
   ostruct (= 0.6.3)
   pp (= 0.6.3)
   prettyprint (= 0.2.0)
+  prime (= 0.1.3)
   prism (= 1.9.0)
   public_suffix (= 6.0.1)
   racc (= 1.8.1)
@@ -228,9 +268,13 @@ DEPENDENCIES
   regexp_parser (= 2.12.0)
   reline (= 0.6.3)
   request_store (= 1.7.0)
+  resolv (= 0.7.1)
   securerandom (= 0.4.1)
   simpleidn (= 0.2.3)
+  singleton (= 0.3.0)
+  strscan (= 3.1.8)
   thor (= 1.5.0)
+  timeout (= 0.6.1)
   toml-rb (= 4.2.2)
   tsort (= 0.2.0)
   tzinfo (= 2.0.6)
@@ -239,6 +283,7 @@ DEPENDENCIES
   webrick (= 1.9.2)
   yajl-ruby (= 1.4.3)
   zeitwerk (= 2.6.18)
+  zlib (= 3.2.3)
 
 CHECKSUMS
   actionpack (8.0.5.2) sha256=5b96a0a841192954151047b4f6e8d992d56f767922e53b9e2c94449a26aebd61
@@ -252,25 +297,36 @@ CHECKSUMS
   bigdecimal (3.3.1) sha256=eaa01e228be54c4f9f53bf3cc34fe3d5e845c31963e7fcc5bedb05a4e7d52218
   builder (3.3.0) sha256=497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f
   bundler (4.0.19) sha256=b48056e4c77fb3853cc47775b5447ede44aaa4f53c32f168014ab4fe86587d47
+  cgi (0.5.1) sha256=e93fcafc69b8a934fe1e6146121fa35430efa8b4a4047c4893764067036f18e9
   citrus (3.0.2) sha256=4ec2412fc389ad186735f4baee1460f7900a8e130ffe3f216b30d4f9c684f650
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   connection_pool (2.5.5) sha256=e54ff92855753df1fd7c59fa04a398833355f27dd14c074f8c83a05f72a716ad
   crass (1.0.8) sha256=7a0145c7a2c59f8e7923b3a69ce819c444823a00a5127d805298fea13be24efe
+  csv (3.3.0) sha256=0bbd1defdc31134abefed027a639b3723c2753862150f4c3ee61cab71b20d67d
+  date (3.5.1) sha256=750d06384d7b9c15d562c76291407d89e368dda4d4fff957eb94962d325a0dc0
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
   erb (6.0.4) sha256=38e3803694be357fe2bfe312487c74beaf9fb4e5beb3e22498952fe1645b95d9
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
+  fast_gettext (4.4.0) sha256=517e2b8a8e59889568d1ab3d445c9e569c444837535faa6fcf1b9a76be60553a
+  forwardable (1.3.3) sha256=f17df4bd6afa6f46a003217023fe5716ef88ce261f5c4cf0edbdeed6470cafac
+  gettext_i18n_rails (1.13.0) sha256=d4a4739d928b6ce52a2d694d33a831dcb06c7c8e197b3172fc73dfaa20ac8ee6
   gitlab-chronic (0.10.6) sha256=a244d11a1396d2aac6ae9b2f326adf1605ec1ad20c29f06e8b672047d415a9ac
   gitlab_chronic_duration (0.13.0) sha256=59f1b4f4c909d109937fe6b5b45bbcc1078ba26fd733969ca5bccc80444b13f3
   hana (1.3.7) sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
+  httparty (0.24.3) sha256=5c95cf29ca70d5bfd834e56140ddfca6e94166c3b870cde9c25d157cdb5a00d2
   i18n (1.14.8) sha256=285778639134865c5e0f6269e0b818256017e8cde89993fdfcbfb64d088824a5
   io-console (0.8.2) sha256=d6e3ae7a7cc7574f4b8893b4fca2162e57a825b223a177b7afa236c5ef9814cc
+  ipaddress (0.8.3) sha256=85640c4f9194c26937afc8c78e3074a8e7c97d5d1210358d1440f01034d006f5
   irb (1.18.0) sha256=de9454a0703a54704b9811a5ef31a60c86949fbf4013fcf244fabc7c775248e3
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
   json_schemer (2.4.0) sha256=56cb6117bb5748d925b33ad3f415b513d41d25d0bbf57fe63c0a78ff05597c24
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
+  mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   mini_portile2 (2.8.9) sha256=0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289
   minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
+  multi_xml (0.6.0) sha256=d24393cf958adb226db884b976b007914a89c53ad88718e25679d7008823ad52
+  net-http (0.6.0) sha256=9621b20c137898af9d890556848c93603716cab516dc2c89b01a38b894e259fb
   nokogiri (1.19.7) sha256=abe94507c54cb18f872777b16bdca4aad32b1abdc4c52fe843f1c80fbdf992b8
   nokogiri (1.19.7-aarch64-linux-gnu) sha256=8f5e15d299602456406e1f03a9f3456cceb33a0722811e818d2ee2214eb4c84a
   nokogiri (1.19.7-aarch64-linux-musl) sha256=efe0c3602e6e54521bc21c681930ce5568e2d11203de17400710b2b3ca2e4cb4
@@ -282,9 +338,11 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
   numerizer (0.2.0) sha256=e58076d5ee5370417b7e52d9cb25836d62acd1b8d9a194c308707986c1705d7b
   oj (3.17.8) sha256=6a2d9b93ef289cba6abf8c33173c72920d8dac2799bd89f73c3539947a730306
+  openssl (3.3.3) sha256=d46902138f2987c13122fab826030a11c2bb9b8a16394215cbfc5062c5e2d335
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   pp (0.6.3) sha256=2951d514450b93ccfeb1df7d021cae0da16e0a7f95ee1e2273719669d0ab9df6
   prettyprint (0.2.0) sha256=2bc9e15581a94742064a3cc8b0fb9d45aae3d03a1baa6ef80922627a0766f193
+  prime (0.1.3) sha256=baf031c50d6ce923594913befc8ac86a3251bffb9d6a5e8b03687962054e53e3
   prism (1.9.0) sha256=7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85
   public_suffix (6.0.1) sha256=61d44e1cab5cbbbe5b31068481cf16976dd0dc1b6b07bd95617ef8c5e3e00c6f
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
@@ -310,9 +368,13 @@ CHECKSUMS
   regexp_parser (2.12.0) sha256=35a916a1d63190ab5c9009457136ae5f3c0c7512d60291d0d1378ba18ce08ebb
   reline (0.6.3) sha256=1198b04973565b36ec0f11542ab3f5cfeeec34823f4e54cebde90968092b1835
   request_store (1.7.0) sha256=e1b75d5346a315f452242a68c937ef8e48b215b9453a77a6c0acdca2934c88cb
+  resolv (0.7.1) sha256=27d9d5972a61d6401f4e26c84136f1cab6c3ca1938bba7119415df3e926894b8
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   simpleidn (0.2.3) sha256=08ce96f03fa1605286be22651ba0fc9c0b2d6272c9b27a260bc88be05b0d2c29
+  singleton (0.3.0) sha256=83ea1bca5f4aa34d00305ab842a7862ea5a8a11c73d362cb52379d94e9615778
+  strscan (3.1.8) sha256=aae2db611a225559f21ffbb71765c9a4e60fd262534a9ea84f4f11c7f32f679e
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
+  timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   toml-rb (4.2.2) sha256=b41cf36117bafab84c72017697ab49fe49a065e2bcfa6dffb704389fb7b0a60a
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b
@@ -321,6 +383,7 @@ CHECKSUMS
   webrick (1.9.2) sha256=beb4a15fc474defed24a3bda4ffd88a490d517c9e4e6118c3edce59e45864131
   yajl-ruby (1.4.3) sha256=8c974d9c11ae07b0a3b6d26efea8407269b02e4138118fbe3ef0d2ec9724d1d2
   zeitwerk (2.6.18) sha256=bd2d213996ff7b3b364cd342a585fbee9797dbc1c0c6d868dc4150cc75739781
+  zlib (3.2.3) sha256=5bd316698b32f31a64ab910a8b6c282442ca1626a81bbd6a1674e8522e319c20
 
 BUNDLED WITH
   4.0.19

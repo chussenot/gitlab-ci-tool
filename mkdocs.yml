@@ -68,6 +68,7 @@ nav:
   - Tutorials:
       - tutorials/index.md
       - See where every value of a job comes from: tutorials/first-provenance.md
+      - See which jobs a pipeline would have: tutorials/first-simulation.md
   - How-to guides:
       - how-to/index.md
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
@@ -113,6 +114,7 @@ nav:
           - explanation/decisions/0012-json-schema-validated-keys.md
           - explanation/decisions/0013-component-version-resolution.md
           - explanation/decisions/0014-lockfile-format.md
+          - explanation/decisions/0015-decision-records-can-be-undecided.md
       - Phase 0 study:
           - explanation/research/index.md
           - Source map: explanation/research/source-map.md

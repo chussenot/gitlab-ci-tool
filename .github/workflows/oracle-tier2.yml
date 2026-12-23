@@ -1,5 +1,6 @@
 # Tier-2 oracle (ADR-0008, gct-5na): the corpus through the CI Lint API of the pinned GitLab
-# EE container, compared with the tier-1 recordings. Slow (the container boots in minutes), so
+# EE container, and the recorded pipeline creation cases (`mode: dry_run`, gct-b43.1) through its
+# pipeline creation service, compared with the tier-1 recordings. Slow (the container boots in minutes), so
 # it is scheduled and manual; a pull request runs it only when the script or this file
 # changes. It also proves the pinned image pulls on a hosted runner (the old probe).
 name: oracle-tier2
@@ -11,7 +12,9 @@ on:
   pull_request:
     paths:
       - tools/oracle/tier2
-      - tools/oracle/lib/tier2.rb
+      - tools/oracle/lib/tier2*.rb
+      - tools/oracle/lib/context.rb
+      - tools/oracle/lib/encode.rb
       - tools/oracle/test/tier2_test.rb
       - .github/workflows/oracle-tier2.yml
 
@@ -27,9 +30,13 @@ jobs:
       - name: Self-test of the comparison
         run: ruby tools/oracle/test/tier2_test.rb
       - name: Start the pinned GitLab EE
+        id: up
         run: tools/oracle/tier2 up --out "$RUNNER_TEMP/tier2-out" --state "$RUNNER_TEMP/tier2-state"
       - name: Compare the corpus with tier 1
         run: tools/oracle/tier2 compare --out "$RUNNER_TEMP/tier2-out" --state "$RUNNER_TEMP/tier2-state"
+      - name: Compare the pipeline creation cases with GitLab's service
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }} # also when the corpus differs
+        run: tools/oracle/tier2 calibrate --out "$RUNNER_TEMP/tier2-out" --state "$RUNNER_TEMP/tier2-state"
       - name: Collect the container log
         if: always()
         run: |

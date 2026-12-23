@@ -8,9 +8,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 )
@@ -67,11 +69,23 @@ func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
 // value pairs).
 func writeMaskedContext(t *testing.T, dir string, vs ...string) {
 	t.Helper()
+	writeMaskedFacts(t, dir, false, map[string]any{}, vs...)
+}
+
+// writeMaskedFacts is writeMaskedContext with other fields of the file, the
+// variables raw when raw is set.
+func writeMaskedFacts(t *testing.T, dir string, raw bool, fields map[string]any, vs ...string) {
+	t.Helper()
 	var list []map[string]any
 	for i := 0; i+1 < len(vs); i += 2 {
-		list = append(list, map[string]any{"key": vs[i], "value": vs[i+1], "masked": true})
+		entry := map[string]any{"key": vs[i], "value": vs[i+1], "masked": true}
+		if raw {
+			entry["raw"] = true
+		}
+		list = append(list, entry)
 	}
-	ctx, err := json.Marshal(map[string]any{"schema": "gitlab-ci-tool/context/v1", "variables": list})
+	fields["schema"], fields["variables"] = "gitlab-ci-tool/context/v1", list
+	ctx, err := json.Marshal(fields)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,14 +155,21 @@ func TestMaskedValueNeverPrinted(t *testing.T) {
 	t.Setenv("GITLAB_TOKEN", "")
 	secrets := []struct {
 		name, value string
-		maskable    bool // GitLab's Ci::Maskable::REGEX accepts it
+		maskable    bool // GitLab's Ci::Maskable accepts it
+		raw         bool
 	}{
-		{"mixed-case", "S3cr3tV4lue99", true},
-		{"base64", "Ab+/Cd9/ZZtop==", true},
-		{"punctuation", "us3r@host:p.a~ss_w-rd", true},
-		{"non-ascii", "pässwörd-Ünïcode", false},
-		{"percent", "pct%41Secret99", false},
-		{"short", "Q7", false},
+		{"mixed-case", "S3cr3tV4lue99", true, false},
+		{"base64", "Ab+/Cd9/ZZtop==", true, false},
+		{"punctuation", "us3r:host@p.a~ss_w-rd", true, false},
+		{"non-ascii", "pässwörd-Ünïcode", false, false},
+		{"percent", "pct%41Secret99", false, false},
+		{"short", "Q7", false, false},
+		{"raw-non-ascii", "pässwörd-Ünïcode", true, true},
+		{"raw-percent", "pct%41Secret99", true, true},
+		{"raw-reference", "é$SECRETNAME", true, true},
+		{"raw-quotes", rawQuotes, true, true},
+		{"raw-short", "sécret1", false, true},
+		{"raw-space", "sécret 99", false, true},
 	}
 	positions := []struct {
 		name, include string
@@ -168,16 +189,23 @@ func TestMaskedValueNeverPrinted(t *testing.T) {
 			t.Run(sc.name+"/"+pos.name, func(t *testing.T) {
 				dir := writeCI(t, "include:\n"+pos.include+"job:\n  script: echo\n")
 				writeFiles(t, dir, map[string]string{"found/" + sc.value + ".yml": "inc:\n  script: echo inc\n"})
-				writeMaskedContext(t, dir, "TOKEN", sc.value)
+				writeMaskedFacts(t, dir, sc.raw, map[string]any{}, "TOKEN", sc.value)
 				rec := &recorder{}
 				runs := everyCommand(t, dir, rec)
-				noLeak(t, dir, runs, rec, sc.value)
+				noLeak(t, dir, runs, rec, sc.value, "SECRETNAME")
 				for cmd, got := range runs {
 					if !sc.maskable && (got.code != ExitUsage || !strings.Contains(got.stderr, "cannot be masked")) {
 						t.Errorf("%s: a value GitLab cannot mask: want a usage error, got:\n%s", cmd, transcript(got))
 					}
 				}
 				if !sc.maskable {
+					return
+				}
+				if strings.HasPrefix(pos.name, "remote-") && len(sc.value) != utf8.RuneCountInString(sc.value) {
+					// GitLab raises on a URL that is not ASCII (INC027).
+					if got := runs["check"]; got.code != 1 || !strings.Contains(got.stdout, "INC027") || len(rec.urls) != 0 {
+						t.Errorf("check: want INC027 and no request, got %q:\n%s", rec.urls, transcript(got))
+					}
 					return
 				}
 				if pos.external {
@@ -197,6 +225,53 @@ func TestMaskedValueNeverPrinted(t *testing.T) {
 				if pos.name == "local-found" {
 					if got := runs["trace --job inc"]; got.code != 0 {
 						t.Errorf("the local include did not resolve:\n%s", transcript(got))
+					}
+				}
+			})
+		}
+	}
+}
+
+// rawQuotes holds what the outputs escape: JSON, YAML, HTML, %q and inspect.
+const rawQuotes = `é"q<S&d'V\k😀`
+
+// TestMaskedRawValueWritten: a raw masked value the configuration holds too, as
+// the text of a script, a rule, a stage, a job's name and an include, is in no
+// output, text or JSON, whatever the output escapes in it, and JSON stays JSON.
+func TestMaskedRawValueWritten(t *testing.T) {
+	for _, value := range []string{"pässwörd-Ünïcode", "secreté1", rawQuotes, "\u00a0\u3000abéde\ufeff", "é\x01\x7fSecret", "\\\"Sécret\"\\", "éab\u2028qzvx\u2029z"} {
+		quoted, err := json.Marshal(value) // YAML reads it as JSON does
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := string(quoted[1 : len(quoted)-1])
+		for name, ci := range map[string]string{
+			"job":     "job:\n  script: \"echo " + q + "\"\n  rules:\n  - if: $TOKEN == \"x\" || $CI_COMMIT_BRANCH =~ $TOKEN\n  - changes: [\"" + q + "/*\", $TOKEN]\n  - exists: [\"" + q + "/*\"]\n  - when: always\n",
+			"stage":   "job:\n  script: echo\n  stage: \"" + q + "\"\n",
+			"extends": "job:\n  script: echo\n  extends: \"" + q + "\"\n",
+			"key":     "\"" + q + "\": 5\njob:\n  script: echo\n",
+			"local":   "include: [{local: \"" + q + ".yml\"}]\njob:\n  script: echo\n",
+			"project": "include: [{project: \"g/" + q + "\", file: a.yml}]\njob:\n  script: echo\n",
+			// GitLab raises when it masks the value in the message about this location.
+			"binary": "include: [{local: !!binary w6kueW1s}]\njob:\n  script: echo\n",
+		} {
+			t.Run(name+"/"+value, func(t *testing.T) {
+				dir := writeCI(t, ci)
+				writeMaskedFacts(t, dir, true, map[string]any{"pipeline": map[string]any{"source": "push", "branch": "main"}, "changed_paths": []string{"a"}}, "TOKEN", value)
+				rec := &recorder{}
+				runs := everyCommand(t, dir, rec, []string{"simulate"}, []string{"simulate", "--format", "json"}, []string{"explain", "--why-not", "job"},
+					[]string{"explain", "job.script", "--format", "json"}, []string{"explain", "job.rules"}, []string{"dump"},
+					[]string{"dump", "--provenance", "--format", "json"}, []string{"where-used", ".gitlab-ci.yml"})
+				noLeak(t, dir, runs, rec, quotedForms(value)...)
+				if strings.Contains(value, "\u2028") { // YAML indents after the break
+					noLeak(t, dir, runs, rec, "qzvx")
+				}
+				for cmd, got := range runs {
+					if (cmd == "check" || strings.HasPrefix(cmd, "simulate")) && got.code == ExitUsage {
+						t.Errorf("%s: a usage error:\n%s", cmd, transcript(got))
+					}
+					if strings.HasSuffix(cmd, "json") && !json.Valid([]byte(got.stdout)) {
+						t.Errorf("%s: not JSON:\n%s", cmd, got.stdout)
 					}
 				}
 			})
@@ -247,6 +322,10 @@ func TestMaskedProvenance(t *testing.T) {
 			ci: "include:\n  - local: ci/$TOKEN/a.yml\n", files: map[string]string{"ci/seCretA": "not a directory\n"},
 			want: want{check: 1, contains: []string{"Local file `ci/[MASKED]xxxxxxx/a.yml` does not exist!"},
 				absent: []string{"is not a directory"}}},
+		// UrlSanitizer drops what precedes the last @: the value leaves a bad port.
+		{name: "5-remote-bad-port", vars: []string{"TOKEN", "us3r@host:p.a~ss_w-rd"},
+			ci:   "include:\n  - remote: https://example.com/$TOKEN/ci.yml\n",
+			want: want{check: 1, contains: []string{"Remote file `https://example.com/[MASKED]xxxxxxxxxxxxx/ci.yml` does not have a valid address!"}}},
 		{name: "5-remote-authority", vars: []string{"TOKEN", "secret-host.invalid"},
 			ci:   "include:\n  - remote: https://$TOKEN/ci.yml\n",
 			want: want{check: 2, contains: []string{"uses the masked variable TOKEN"}, absent: []string{"no such host"}}},
@@ -522,5 +601,95 @@ func TestLockDropsPinHoldingNewMaskedValue(t *testing.T) {
 			t.Errorf("want %q:\n%s", want, transcript(got))
 		}
 		noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+	}
+}
+
+// TestLockMaskedValueWhenNotWriting: the two other runs that write no new
+// lockfile. A certain configuration error still drops an entry that holds a
+// value masked since, with its store object, and keeps the others; --locked
+// on a stale lockfile writes nothing, and names each such entry in an error.
+func TestLockMaskedValueWhenNotWriting(t *testing.T) {
+	t.Setenv("GITLAB_TOKEN", "")
+	const good = "include:\n  - remote: https://example.com/ci.yml\n  - template: Jobs/Build.gitlab-ci.yml\njob:\n  script: echo\n"
+	const left = "template [MASKED]xx.gitlab-ci.yml: no request can match this entry"
+	for _, format := range []string{"text", "json"} {
+		locked := func(t *testing.T) string {
+			dir := writeCI(t, good)
+			writeMaskedContext(t, dir, "NS", "acme-group")
+			if got := runEnv(t, dir, Env{Version: "test", Transport: lockNet()}, "lock", "--allow-network", "--context", "ctx.json"); got.code != 0 {
+				t.Fatalf("lock:\n%s", transcript(got))
+			}
+			return dir
+		}
+		for name, ci := range map[string]string{
+			"syntax error":  "job: [\n",
+			"include error": "include: ci.txt\njob:\n  script: echo\n",
+		} {
+			t.Run(name+"/"+format, func(t *testing.T) {
+				dir := locked(t)
+				writeFiles(t, dir, map[string]string{".gitlab-ci.yml": ci})
+				before := readFile(t, filepath.Join(dir, lock.FileName))
+				if got := runIn(t, dir, "lock", "--context", "ctx.json", "--format", format); got.code != 1 || readFile(t, filepath.Join(dir, lock.FileName)) != before {
+					t.Errorf("nothing masked: want exit 1 and the lockfile untouched:\n%s", transcript(got))
+				}
+				writeMaskedContext(t, dir, "NS", "Jobs/Build")
+				got := runIn(t, dir, "lock", "--context", "ctx.json", "--format", format)
+				f, err := lock.Read(dir)
+				if got.code != 1 || err != nil || len(f.Entries) != 1 || f.Entries[0].Key != "remote https://example.com/ci.yml" {
+					t.Errorf("want exit 1 and the remote pin only: %+v, %v\n%s", f, err, transcript(got))
+				} else if objs := storeObjects(t, dir); len(objs) != 1 || "sha256:"+objs[0] != f.Entries[0].Digest {
+					t.Errorf("store: %v", objs)
+				}
+				want := "dropped an entry no request can match: template [MASKED]"
+				if format == "json" {
+					want = "\"dropped\": [\n      \"template [MASKED]"
+				}
+				if !strings.Contains(got.stdout, want) {
+					t.Errorf("want %q:\n%s", want, transcript(got))
+				}
+				noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+			})
+		}
+		t.Run("locked/"+format, func(t *testing.T) {
+			dir := locked(t)
+			before, objs := readFile(t, filepath.Join(dir, lock.FileName)), storeObjects(t, dir)
+			writeMaskedContext(t, dir, "NS", "Jobs/Build", "NEW", "other-value") // a new variable: stale
+			got := runIn(t, dir, "lock", "--locked", "--context", "ctx.json", "--format", format)
+			out := got.stdout + got.stderr
+			if got.code != 2 || !strings.Contains(out, "SRC010") || !strings.Contains(out, left) || strings.Contains(out, "https://example.com/ci.yml: no request") {
+				t.Errorf("want exit 2 and an SRC010 for the template entry only:\n%s", transcript(got))
+			}
+			if readFile(t, filepath.Join(dir, lock.FileName)) != before || !slices.Equal(storeObjects(t, dir), objs) {
+				t.Error("lock --locked wrote on a stale lockfile")
+			}
+			if l := leaks("Jobs/Build", out); l != nil {
+				t.Errorf("output holds %q:\n%s", l, transcript(got))
+			}
+			// The command the error names removes the value.
+			got = runIn(t, dir, "lock", "--context", "ctx.json", "--format", format)
+			noLeak(t, dir, map[string]result{"lock": got}, nil, "Jobs/Build")
+		})
+	}
+}
+
+// TestMaskedValueInInput: an input whose value or key is a masked value written
+// with JSON escapes shows it in no output, the lexeme included.
+func TestMaskedValueInInput(t *testing.T) {
+	const secret = "Ab+/Cd9/ZZtop=="
+	dir := writeCI(t, "spec:\n  inputs:\n    s:\n    a: {type: array}\n---\njob:\n  script: $[[ inputs.s ]]\n  rules: $[[ inputs.a ]]\n")
+	writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1",
+ "inputs": {"s": "Ab+\/Cd9\/ZZtop==", "a": [{"variables": {"Ab+\/Cd9\/ZZtop==": "\u0041b+/Cd9/ZZtop=="}}, {"when": "always"}]},
+ "variables": [{"key": "TOKEN", "value": "` + secret + `", "masked": true}]}`})
+	runs := everyCommand(t, dir, nil, []string{"explain", "job.script", "--format", "json"}, []string{"explain", "job.rules", "--format", "json"},
+		[]string{"dump", "--stage", "merged", "--provenance", "--format", "json"}, []string{"where-used", "ctx.json"})
+	for cmd, got := range runs {
+		for _, form := range []string{secret, "ZZtop==", `Cd9\/`, `u0041b`} {
+			if strings.Contains(got.stdout+got.stderr, form) {
+				t.Errorf("%s: output holds %q:\n%s", cmd, form, transcript(got))
+			}
+		}
+	}
+	if got := runs["explain job.script"]; got.code != 0 || !strings.Contains(got.stdout, "written at  ctx.json:2:18") {
+		t.Errorf("explain job.script:\n%s", transcript(got))
 	}
 }

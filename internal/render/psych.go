@@ -9,12 +9,13 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 // stringKey is Object#to_s for a hash key, which is what deep_stringify_keys
-// applies to every key. binary is true for a binary String key, which stays
-// binary.
+// applies to every key. binary is true for a binary String key, or its Symbol,
+// which stays binary.
 func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) {
 	k = k.Resolve()
 	switch k.Kind() {
@@ -26,7 +27,7 @@ func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) 
 		return string(b), true, nil
 	case tree.KindSym:
 		s, _ := k.Sym()
-		return s, false, nil
+		return s, k.IsBinary(), nil
 	case tree.KindNull:
 		return "", false, nil
 	case tree.KindBool:
@@ -36,7 +37,7 @@ func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) 
 		return intString(k), false, nil
 	case tree.KindFloat:
 		f, _ := k.Float()
-		return rubyFloat(f), false, nil
+		return rstr.Float(f), false, nil
 	case tree.KindRef:
 		// Object#to_s of GitLab's Reference object, address normalised.
 		return tree.ReferenceToS, false, nil
@@ -47,7 +48,7 @@ func stringKey(k *tree.Node, ruby34 bool) (text string, binary bool, err error) 
 			return s, false, nil
 		}
 	}
-	return "", false, fmt.Errorf("%w: a %s used as a hash key", errUnrepresentable, k.Kind())
+	return "", false, fmt.Errorf("%w: a %s holding a !reference used as a hash key", errUnrepresentable, k.Kind())
 }
 
 func intString(n *tree.Node) string {
@@ -100,7 +101,7 @@ func lowerValue(n *tree.Node, ruby34 bool) (*node, error) {
 		case f < 0 && f*2 == f:
 			return plainScalar("-.inf"), nil
 		}
-		return plainScalar(rubyFloat(f)), nil
+		return plainScalar(rstr.Float(f)), nil
 	case tree.KindSym:
 		s, _ := n.Sym()
 		if s == "" {

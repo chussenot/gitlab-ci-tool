@@ -1,0 +1,7 @@
+a:
+  script: x
+  rules:
+    - exists: {paths: [a.yml], project: group/lib}
+
+b:
+  script: x

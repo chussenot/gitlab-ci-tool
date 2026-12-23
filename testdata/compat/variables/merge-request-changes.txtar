@@ -1,0 +1,432 @@
+A merge request with changes has both.
+area: variables
+features: [simulate, rules.job, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "merge_request_event", "merge_request": {"iid": 1, "source_branch": "feature", "target_branch": "main"}},
+ "changed_paths": ["a"]}
+-- .gitlab-ci.yml --
+id: {script: x, rules: [{if: $CI_MERGE_REQUEST_DIFF_ID}]}
+no-id: {script: x, rules: [{if: $CI_MERGE_REQUEST_DIFF_ID == null}]}
+base: {script: x, rules: [{if: $CI_MERGE_REQUEST_DIFF_BASE_SHA}]}
+no-base: {script: x, rules: [{if: $CI_MERGE_REQUEST_DIFF_BASE_SHA == null}]}
+iid: {script: x, rules: [{if: $CI_MERGE_REQUEST_IID == "1"}]}
+changes: {script: x, rules: [{changes: ["**/*"]}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:44Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "id": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_ID"
+        }
+      ]
+    },
+    "no-id": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_ID == null"
+        }
+      ]
+    },
+    "base": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+        }
+      ]
+    },
+    "no-base": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA == null"
+        }
+      ]
+    },
+    "iid": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_IID == \"1\""
+        }
+      ]
+    },
+    "changes": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": [
+            "**/*"
+          ]
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nid:\n  script: x\n  rules:\n  - if: \"$CI_MERGE_REQUEST_DIFF_ID\"\nno-id:\n  script: x\n  rules:\n  - if: \"$CI_MERGE_REQUEST_DIFF_ID == null\"\nbase:\n  script: x\n  rules:\n  - if: \"$CI_MERGE_REQUEST_DIFF_BASE_SHA\"\nno-base:\n  script: x\n  rules:\n  - if: \"$CI_MERGE_REQUEST_DIFF_BASE_SHA == null\"\niid:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_IID == \"1\"\nchanges:\n  script: x\n  rules:\n  - changes:\n    - \"**/*\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "id",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_ID"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "no-id",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_ID == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "base",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "no-base",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "iid",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_IID == \"1\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "**/*"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "id": {
+        "name": {
+          "$sym": "id"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_DIFF_ID"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "no-id": {
+        "name": {
+          "$sym": "no-id"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_DIFF_ID == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "base": {
+        "name": {
+          "$sym": "base"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "no-base": {
+        "name": {
+          "$sym": "no-base"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_DIFF_BASE_SHA == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "iid": {
+        "name": {
+          "$sym": "iid"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_IID == \"1\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes": {
+        "name": {
+          "$sym": "changes"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "**/*"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "id",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "base",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "iid",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "changes",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: --context webide.json: field "pipeline.source": pipelines of source "webide" are not simulated: GitLab builds a Web IDE pipeline from its own terminal configuration, not from .gitlab-ci.yml
+Run 'gitlab-ci-tool help' for the usage.

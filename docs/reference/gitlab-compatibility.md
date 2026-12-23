@@ -22,7 +22,7 @@ A feature is in one of five states:
 | State | Meaning |
 |---|---|
 | **Implemented** | Every compatibility fixture for the feature passes against recorded GitLab results; the feature has at least one valid and one invalid case; there is no known difference. |
-| **Partial** | Some fixtures pass, or known differences exist. The differences are listed. |
+| **Partial** | Some fixtures pass, or known differences exist (they are listed), or the feature holds something no recording can show (the reason is given). |
 | **Composition matches, validation pending** | Every case's compared fields (`merged`, `includes`, `yaml_error`) match the recorded GitLab results, but the recordings hold fields that need keyword validation (`valid`, `errors`, `warnings`, `stages`, `jobs`), which the tool does not compare yet. Nothing compared differs; the feature is not complete. |
 | **Not implemented** | The tool emits a `TOOL` diagnostic when it meets the feature and reports the analysis as incomplete (exit code 2). It never guesses. |
 | **Out of scope** | Not reproducible offline, or not configuration processing (see the end of this page). |
@@ -51,37 +51,37 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.merge-keys` | Psych `<<` semantics | Implemented | slice 1 |
 | `yaml.duplicate-keys` | Last value, first position | Implemented | slice 1 |
 | `yaml.typed-keys` | Non-string keys, symbolisation, `a:` / `:a:` collision | Implemented | slice 1 |
-| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Implemented | slice 1 |
-| `yaml.reference-tag` | `!reference` construction and validation | Implemented | slice 1 |
+| `yaml.tags` | Explicit tags, restricted classes (`Tried to load unspecified class`) | Partial (155 of 161 cases pass) | slice 1 |
+| `yaml.reference-tag` | `!reference` construction and validation | Partial (17 of 18 cases pass) | slice 1 |
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (189 of 190 cases pass) | slice 4 |
-| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Implemented | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (233 of 234 cases pass) | slice 4 |
+| `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (132 of 134 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
 | `interp.functions` | `expand_vars`, `truncate`, `posix_escape`, … | Implemented | slice 4 |
-| `interp.limits` | Block count, node count, node size, interpolated size | Partial (6 of 7 cases pass) | slice 4 |
+| `interp.limits` | Block count, node count, node size, interpolated size | Partial (7 of 8 cases pass) | slice 4 |
 | `spec.include` | Header-level includes for inputs | Implemented | slice 4 |
 
 ### Includes (stage 2)
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Implemented | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (97 of 98 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (45 of 47 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (70 of 77 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
-| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Partial (12 of 13 cases pass) | slice 4 |
+| `include.remote` | `remote:`, `integrity:`, `cache:` through the lockfile | Implemented | slice 4 |
 | `include.component` | Components, version resolution through the lockfile | Implemented | slice 4 |
 | `include.artifact` | `artifact:` + `job:` (child pipelines) | Implemented | slice 4 (recorded artifact only) |
 
@@ -108,7 +108,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
-| `entry.regexp` | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | Partial (11 of 16 cases pass; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `entry.regexp` | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | Partial (11 of 16 cases pass; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 3 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Implemented | slice 2 |
 | `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
@@ -135,10 +135,10 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Implemented | slice 2 |
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Implemented | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Implemented | slice 2 |
-| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (63 of 64 cases pass; 1 of 64 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (65 of 66 cases pass; 1 of 66 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 2 |
 | `keyword.release` | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | Implemented | slice 3 |
 | `keyword.pages` | `pages:` job keyword and `publish:` | Implemented | slice 3 |
-| `keyword.coverage` | `coverage:` regular expression | Partial (17 of 21 cases pass; 4 of 21 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.coverage` | `coverage:` regular expression | Partial (18 of 22 cases pass; 4 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 3 |
 | `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented | slice 3 |
 | `keyword.id-tokens` | `id_tokens:` | Implemented | slice 3 |
 | `keyword.inputs` | Job `inputs:` | Implemented | slice 3 (structure), slice 4 (typing) |
@@ -165,13 +165,19 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (224 of 242 cases pass; 16 of 242 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (7 of 9 cases pass) | slice 5 |
-| `rules.exists` | `exists`, three glob classes, fail-open cases | Not implemented | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Not implemented | slice 5 (subset) |
-| `workflow.rules` | `workflow:rules` | Not implemented | slice 5 |
-| `only-except` | `only` / `except` policies | Not implemented | slice 5 |
-| `variables.precedence` | Variable sources, precedence, expansion order | Not implemented | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (69 of 73 cases pass; 4 of 73 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (14 of 16 cases pass; 2 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (17 of 22 cases pass; 3 of 22 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
+| `workflow.rules` | `workflow:rules` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
+| `only-except` | `only` / `except` policies | Partial (22 of 22 cases pass; needs a valid and an invalid case) | slice 5 |
+| `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
+| `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
+| `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
+| `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
+| `simulate.merged-results` | Merged results pipelines | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
 
 ### Real-world corpus
 
@@ -180,6 +186,40 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Implemented | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
+
+## Recorded pipelines not compared
+
+For these recorded pipelines `simulate` leaves something undecided, so the pipeline is not
+compared with GitLab's. Either the context of the case leaves out a fact a decision reads
+(several cases do so on purpose; giving the fact lets the tool decide), or the tool does not
+reproduce the behaviour yet.
+
+<!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
+
+18 of 242 recorded pipelines are not compared.
+
+| Case | Kind | Reason |
+|---|---|---|
+| `rules/compare-to-non-ascii-path.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `rules/regexp-look-ahead.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `rules/regexp-zero-bound.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `variables/merge-request-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
+| `variables/merge-request-no-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
+| `variables/predefined-merge-request.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_LABELS` |
+| `variables/predefined-names-api.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
+| `variables/predefined-names-merge-request.txtar` | the context leaves the fact out | the context does not give 69 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 67 more) |
+| `variables/predefined-names-pipeline.txtar` | the context leaves the fact out | the context does not give 52 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 50 more) |
+| `variables/predefined-names-push-branch.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-push-tag.txtar` | the context leaves the fact out | the context does not give 52 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 50 more) |
+| `variables/predefined-names-schedule.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-trigger.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-web.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
+| `variables/trigger-payload-job-token.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
+| `variables/trigger-payload.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
+| `workflow-rules/trigger.txtar` | the context leaves the fact out | the context does not give `CI_TRIGGER_SHORT_TOKEN` |
+| `workflow-rules/user-not-given.txtar` | the context leaves the fact out | the context does not give `GITLAB_USER_LOGIN` |
+
+<!-- END GENERATED: pipelines-not-compared -->
 
 ## Behaviours that must be reproduced
 
@@ -218,11 +258,22 @@ These differences are deliberate. Each will have an entry in
 |---|---|---|
 | `The parsed YAML is too big` | Depends on Ruby's `ObjectSpace.memsize_of`, which varies by Ruby version and object layout | Approximated; results near the limit are marked uncertain |
 | Invalid UTF-8 content | GitLab raises an uncaught `ArgumentError` (a 500) | Internal-error diagnostic |
+| A message that holds a `!!binary` string that is not valid UTF-8, on which GitLab does not crash (`needs: [!!binary "//5B"]`, for example) | The CI Lint cannot write its answer as JSON and answers HTTP 500, unless the message is a warning after the 25th, which it leaves out. With `dry_run`, which simulates pipeline creation, it answers with the message and shows each invalid byte as the character of that number (`\xFF` as `ÿ`) | `lint` mode: not checked (`TOOL001`, exit 2). `pipeline` mode: the message, with the bytes as they are. No recorded case covers it, because recordings are JSON too: `TestMessageNotUTF8` in `internal/engine` holds what GitLab 19.7.0-ee answered |
+| `release` that is not a hash, or whose `released_at` or `ref` is not a string (a symbol included) | GitLab crashes: Ruby raises a `TypeError` or a `NoMethodError` that nothing rescues. Seen on GitLab 19.7.0-ee: the CI Lint answers HTTP 500, and with `dry_run`, which simulates pipeline creation, the catch-all error alone | `pipeline` mode: the catch-all error (`KEY018`). `lint` mode: not checked (`TOOL001`, exit 2) |
+| Non-ASCII `!!binary` path in `include:rules:exists` | GitLab crashes when the path names a variable with a non-ASCII value, or when a `**/*.<ext>` or `<dir>/` path is compared with a non-ASCII file name | `pipeline` mode: the catch-all error (`YAML011`) when the variable's own value is not ASCII. Not checked (`TOOL001`, exit 2) for the comparison, for a value that is not ASCII only through another variable, for a `regexp`, and for any path in `lint` mode |
+| Non-ASCII `!!binary` item in an array input | GitLab crashes when one message joins it with other non-ASCII text, such as another item that is not an option or the input's name; otherwise it is an ordinary value | As GitLab: in `pipeline` mode the catch-all error (`YAML011`) for the crash. Not checked (`TOOL001`, exit 2) when the crash is met in `lint` mode, or when an interpolation block inserts the item itself in a larger string |
+| Non-ASCII `!!binary` location of an include, with a masked variable whose value is not ASCII | GitLab masks the variables in the location of each message about the file, and crashes there. Only a raw variable can be masked with such a value | `pipeline` mode: the catch-all error (`YAML011`). `lint` mode: not checked (`TOOL001`, exit 2). A [context file](cli.md#context-file) refuses such a value, and so does the recorder, so no recorded case covers it: `TestMaskedBinaryLocation` in `internal/engine` holds what GitLab's code answered |
+| `include` entry with no known subkey that holds a `!!binary` string that is not valid UTF-8 | GitLab writes the entry as JSON in its message and crashes (`JSON::GeneratorError`) | `pipeline` mode: the catch-all error (`YAML011`). `lint` mode: not checked (`TOOL001`, exit 2) |
+| A valid configuration with a job whose name, script or other key of `jobs` is a `!!binary` string that is not valid UTF-8 | The CI Lint with `include_jobs=true` cannot write its answer as JSON and answers HTTP 500 | `check --format gitlab`: not checked (`TOOL001`, exit 2), no `jobs`; in `lint` mode no message either. The other formats do not print the jobs and report it valid. No recorded case covers it: `TestLintJobsNotUTF8` in `internal/cli` |
+| A valid configuration whose pipeline has a job that holds a `!!binary` string that is not valid UTF-8 (`script: !!binary "//5B"`, for example), in any keyword but its name, its `stage` and its `needs` in the same pipeline | GitLab writes the definition of each job it creates as JSON and raises: the CI Lint with `dry_run` answers HTTP 500, after the errors of the jobs and before it sees that a pipeline is empty. It does the same for a `workflow:name` beside such a global variable, and, before the errors of the jobs, where non-ASCII `!!binary` text meets other non-ASCII text in a tag, a variable or `cache:key:files`. A few invalid strings (an overlong form, a surrogate, a code point above U+10FFFF) do not make it crash. What a real pipeline shows was not observed | `simulate`: not checked (`TOOL001`, exit 2), the job undecided, for every string that is not valid UTF-8. With the job left out by its rules, GitLab's answer. `check` reports the configuration valid, as the CI Lint without `dry_run` does. No recorded case covers it: `TestCrashOnInvalidUTF8` and `TestInvalidUTF8` in `internal/simulate` hold what GitLab 19.7.0-ee answered |
+| A valid configuration whose pipeline has a text that is not valid UTF-8 (a `!!binary` string) and that GitLab saves in a column of its own: the name of a job, its `stage`, the name of a job it `needs` in the same pipeline (a dropped optional need included), or the `workflow:name` once its variables are expanded | The CI Lint with `dry_run` accepts it, but it does not save the pipeline. The database of GitLab 19.7.0-ee is in UTF-8 and refuses each of these in a query (`invalid multibyte character`), and the step that saves the pipeline does not rescue that error. This rests on the database's refusal: no saved pipeline was observed | `simulate`: not checked (`TOOL001`, exit 2), and the job undecided when the text is one of a job. With the job left out by its rules, GitLab's answer. No recorded case covers it: `TestNameNotUTF8` in `internal/simulate` |
 | `<<: !reference [...]` | GitLab raises an uncaught `NoMethodError` (a 500) | Internal-error diagnostic |
 | Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |
 | `changes:regexp`, `exists:regexp` | GitLab uses Onigmo (Ruby regexps); Go has RE2 only | Patterns outside the common subset produce a `TOOL` diagnostic |
-| Regular expression timeouts | GitLab stops a Ruby regular expression after 40 s (`Regexp.timeout`), or a `changes:regexp` / `exists:regexp` match after 0.05 s; the outcome depends on the server's speed | Never times out: Go's RE2 semantics run in linear time, so the tool gives the answer GitLab would give without the limit. `changes:regexp` and `exists:regexp` are not evaluated (`TOOL001`) |
+| `changes:regexp` with `compare_to` | GitLab matches the bytes of the paths Gitaly returns, not their characters: `^.t./` does not match `été/a`, and a pattern that is not ASCII raises a Ruby error. Read in the code and run on Ruby, not on a GitLab instance | When a compared path is not ASCII, the clause produces a `TOOL` diagnostic |
+| An expression (`rules:if`, `only:variables`) whose 100th token is `true` or `false` directly followed by a non-ASCII letter, as in `trueé` | Both refuse the expression, for another reason: GitLab stops on the unknown lexeme, because `\b` of a Ruby regular expression knows non-ASCII letters, the tool on the limit of 99 tokens | None visible: the message is GitLab's, `invalid expression syntax`. Only the reason kept inside `internal/expr` differs |
+| Regular expression timeouts | GitLab stops a Ruby regular expression after 40 s (`Regexp.timeout`), or a `changes:regexp` / `exists:regexp` match after 0.05 s; the outcome depends on the server's speed | Never times out: Go's RE2 semantics run in linear time, so the tool gives the answer GitLab would give without the limit. A `changes:regexp` or `exists:regexp` whose work could come near its limit is not evaluated (`TOOL001`) |
 
 ## Out of scope
 

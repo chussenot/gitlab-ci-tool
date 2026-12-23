@@ -59,7 +59,10 @@ holds a masked value in any form
 ([ADR-0014](../explanation/decisions/0014-lockfile-format.md), amendment of 2026-12-18). An
 entry that holds a value since marked `masked`, or that an earlier build wrote with `[MASKED]`
 in its key, matches no request: `lock` drops it, with its store object, even when the run is
-incomplete or a request stays unresolved.
+incomplete, a request stays unresolved or the configuration has an error. The one exception is
+`lock --locked` on a stale lockfile, which never writes: it names each such entry in a `SRC010`
+error, exits 2, and the value stays on disk until `lock` runs without `--locked`. Marking a
+variable `masked` changes `context_digest`, so it makes the lockfile stale.
 
 A failure is recorded only when GitLab would report it with certainty, the same way on every
 attempt. Timeouts, connection errors, HTTP 408, 425, 429 and 5xx, refused fetches, a list longer than `lock` reads, and a

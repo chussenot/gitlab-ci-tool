@@ -1,0 +1,140 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "config_error",
+      "message": null,
+      "errors": [
+        "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+      ]
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "gone",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "markup.yml",
+          "line": 1,
+          "col": 7,
+          "offset": 6,
+          "end_line": 1,
+          "end_col": 42,
+          "end_offset": 41
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "markup.yml",
+            "line": 1,
+            "col": 27,
+            "offset": 26,
+            "end_line": 1,
+            "end_col": 40,
+            "end_offset": 39
+          },
+          "default": false,
+          "clauses": []
+        }
+      },
+      {
+        "name": "a<s>c",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "markup.yml",
+          "line": 2,
+          "col": 10,
+          "offset": 51,
+          "end_line": 2,
+          "end_col": 36,
+          "end_offset": 77
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "gone",
+            "artifacts": true,
+            "optional": false,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "markup.yml",
+              "line": 2,
+              "col": 30,
+              "offset": 71,
+              "end_line": 2,
+              "end_col": 34,
+              "end_offset": 75
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "RUL002",
+      "severity": "error",
+      "stage": "simulate",
+      "message": "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "gitlab_message": null,
+      "reported": true,
+      "certain": true,
+      "path": "a<s>c.needs[0]",
+      "span": {"doc": "markup.yml", "start": {"line": 2, "col": 30, "offset": 71}, "end": {"line": 2, "col": 34, "offset": 75}},
+      "related": [
+        {"label": "the job gone is left out: rules[0]", "path": "gone", "span": {"doc": "markup.yml", "start": {"line": 1, "col": 27, "offset": 26}, "end": {"line": 1, "col": 40, "offset": 39}}}
+      ]
+    },
+    {
+      "code": "TOOL001",
+      "severity": "warning",
+      "stage": "simulate",
+      "message": "GitLab removes what looks like HTML from the pipeline's error: its text is not reproduced",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    }
+  ]
+}
+--- stderr ---

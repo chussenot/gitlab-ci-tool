@@ -62,7 +62,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ```bash
 mise install          # the pinned toolchain, from mise.lock
-mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, compat-matrix-check, diag-docs-check, upstream-check, build, check-docs, docs-build
+mise run check        # every CI gate, serially: fmt-check, lint, lint-scripts, test, compat-matrix-check, diag-docs-check, upstream-check, openspec-check, build, check-docs, docs-build
 mise run test         # go test -race ./...
 mise run build        # dist/gitlab-ci-tool, stamped with git describe
 ```
@@ -74,13 +74,16 @@ All tasks and tools: `docs/reference/harness.md`.
 
 An offline, deterministic Go reimplementation of how GitLab parses, composes and
 validates `.gitlab-ci.yml`, keeping the provenance of every value. It never runs a
-pipeline. Slices 0-4 work: `cmd/gitlab-ci-tool` composes (stages 1-5: `spec:` inputs and
+pipeline. Slices 0-5 work: `cmd/gitlab-ci-tool` composes (stages 1-5: `spec:` inputs and
 interpolation, every include form, `include:rules`, external includes read from the
 lockfile `.gitlab-ci-tool.lock`), validates the entries (stage 6), expands `parallel`
 (stage 7), runs the logical checks (stage 8) and builds GitLab's `Result#builds`, compared
-at O3; it has `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `lock`, `diff`
+at O3; given a context file it says which pipeline GitLab would create (`simulate`:
+`workflow:rules`, job `rules`, `only`/`except`, variables, `needs`), compared at O4; it has
+`check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `lock`, `diff`, `simulate`
 and `version`; what it does not reproduce yet (some `include:rules` clauses, unlocked
-external includes) is reported as not checked (exit 2).
+external includes, a decision that needs a fact the context does not give) is reported as
+not checked or undecided (exit 2).
 
 - Design: `docs/explanation/architecture.md`, `docs/explanation/provenance.md`.
 - Decisions: `docs/explanation/decisions/` (an ADR is required for a change to the
@@ -95,7 +98,9 @@ external includes) is reported as not checked (exit 2).
   rule for `tasks.md` versus beads is in `docs/explanation/agent-workflow.md`.
 - **Conventional commits**, always: `feat(scope): ...`, `fix: ...`, `docs: ...`,
   `build: ...`, `ci: ...`. CI rejects a pull request containing a commit Cocogitto
-  cannot parse; the changelog and version are derived from them.
+  cannot parse; the changelog and version are derived from them. A `commit-msg` hook
+  refuses such a message. A revert is `revert: <subject>`, never git's default
+  `Revert "..."` (`git revert --no-commit`, then commit).
 - **Documentation** lives in `docs/`, in one of the four Diátaxis sections, every page
   with `title`/`description`/`audience` front matter and listed in `mkdocs.yml` nav.
   After a user-visible change, use the `docs-curator` agent.
@@ -103,6 +108,9 @@ external includes) is reported as not checked (exit 2).
   commits both.
 - **Commit `.beads/issues.jsonl`** with the work it describes: it is how issues reach
   the next clone and cloud session.
+- **Facts every clone needs go in `docs/`**, not `bd remember`, whose memories stay
+  in one clone (`docs/explanation/agent-workflow.md`; cloud session limits in
+  `docs/reference/harness.md`).
 
 <!-- pact:begin hash:ee214b4e -->
 ## pact coordination protocol

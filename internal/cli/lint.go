@@ -4,9 +4,13 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -77,10 +81,13 @@ func lintJobs(s *session) ([]lintJob, error) {
 		if n == nil || n.Kind() == tree.KindNull {
 			return json.RawMessage(nilAs)
 		}
-		// shortcut: a Symbol value would print as {"$sym":…} where to_json prints a String; none reaches these keys in the corpus (TestLintEqualsRecordings), convert here if one does.
-		b, e := render.MergedJSON(n, s.prof)
+		b := []byte("null")
+		n, e := apiValue(n)
+		if e == nil {
+			b, e = render.MergedJSON(n, s.prof)
+		}
 		if e != nil && err == nil {
-			err = failf("cannot render jobs: %v", e)
+			err = e
 		}
 		return b
 	}
@@ -104,9 +111,74 @@ func lintJobs(s *session) ([]lintJob, error) {
 	return jobs, err
 }
 
-// lintAnswer builds the CI Lint answer of a check run that exits code.
-func lintAnswer(s *session, code int) ([]byte, error) {
-	r := lintResult{Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
+var errNotUTF8 = fmt.Errorf("%w: a !!binary string that is not valid UTF-8 has no JSON form", render.ErrUnrepresentable)
+
+// apiValue is n as the API's to_json prints it: Symbols, binary Strings and
+// Hash keys are strings, and a !reference is its instance variables. A binary
+// String that is not valid UTF-8 is an error, as in GitLab.
+func apiValue(n *tree.Node) (*tree.Node, error) {
+	n = n.Resolve()
+	m := tree.Meta{Deriv: n.Derivation()}
+	switch n.Kind() {
+	case tree.KindSym, tree.KindBytes:
+		s, _ := n.Text()
+		if !utf8.ValidString(s) {
+			return nil, errNotUTF8
+		}
+		return tree.NewStr(s, m), nil
+	case tree.KindRef:
+		return apiValue(tree.ReferenceObject(n))
+	case tree.KindSeq:
+		items := n.ItemSlice()
+		for i, it := range items {
+			var err error
+			if items[i], err = apiValue(it); err != nil {
+				return nil, err
+			}
+		}
+		return tree.NewSeq(items, m), nil
+	case tree.KindMap:
+		b := tree.NewMapBuilder(n.Len())
+		for k, v := range n.Map().All() {
+			key, err := k, error(nil)
+			if k.Kind() == tree.KindSym || k.Kind() == tree.KindBytes {
+				key, err = apiValue(k)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if v, err = apiValue(v); err != nil {
+				return nil, err
+			}
+			b.Set(key, v)
+		}
+		return b.Node(m), nil
+	}
+	return n, nil
+}
+
+// lintAnswer builds the CI Lint answer of a check run that exits code, and
+// returns the exit code: an answer holding a value the tool cannot render is
+// incomplete.
+func lintAnswer(s *session, code int) ([]byte, int, error) {
+	mergedYAML, includes, err := lintConfig(s)
+	if code, err = s.unrenderable(prov.StageMerged, err, code); err != nil {
+		return nil, 0, failf("cannot render the merged configuration: %v", err)
+	}
+	// The jobs come before the messages: a job that JSON cannot hold ends the
+	// answer, messages included (in lint mode).
+	var jobs []lintJob
+	if code == diag.ExitValid && s.res.Builds != nil {
+		jobs, err = lintJobs(s)
+		switch {
+		case errors.Is(err, errNotUTF8):
+			s.res.Diags.AnswerNotJSON("a job", s.res.Last, prov.Path{}, nil)
+			code, jobs = diag.ExitIncomplete, nil
+		case err != nil:
+			return nil, 0, failf("cannot render jobs: %v", err)
+		}
+	}
+	r := lintResult{MergedYAML: mergedYAML, Includes: includes, Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
 	for _, d := range s.res.Diags.GitLabView() {
 		switch {
 		case d.IsError() && !d.Certain:
@@ -117,36 +189,9 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 			r.Warnings = append(r.Warnings, d.GitLab)
 		}
 	}
-	// GitLab has no merged configuration nor include metadata once Config raised.
-	if merged := s.res.Merged(); merged != nil {
-		y, err := render.MergedYAML(merged, s.prof)
-		if err != nil {
-			return nil, failf("cannot render merged_yaml: %v", err)
-		}
-		r.MergedYAML = &y
-		incs := []lintInclude{}
-		for _, in := range s.res.Graph.Includes() {
-			extra := []byte("{}")
-			if in.Extra != nil {
-				if extra, err = render.MergedJSON(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}), s.prof); err != nil {
-					return nil, failf("cannot render the include metadata: %v", err)
-				}
-			}
-			typ := in.Type
-			if typ == "project" { // the REST API keeps calling it file
-				typ = "file"
-			}
-			incs = append(incs, lintInclude{Type: typ, Location: in.Location, Extra: extra})
-		}
-		r.Includes = &incs
-	}
 	// GitLab prints [] for an invalid result; on exit 2 its jobs are unknown.
 	switch {
-	case code == diag.ExitValid && s.res.Builds != nil:
-		jobs, err := lintJobs(s)
-		if err != nil {
-			return nil, err
-		}
+	case jobs != nil:
 		r.Jobs = &jobs
 	case code == diag.ExitInvalid:
 		r.Jobs = &[]lintJob{}
@@ -156,5 +201,42 @@ func lintAnswer(s *session, code int) ([]byte, error) {
 		nc := notChecked(s)
 		r.NotChecked = &nc
 	}
-	return json.Marshal(r)
+	b, err := json.Marshal(r)
+	return b, code, err
+}
+
+// lintConfig is merged_yaml and includes, both nil when GitLab has none: it
+// has no merged configuration nor include metadata once Config raised. On an
+// error it returns what could be rendered.
+func lintConfig(s *session) (*string, *[]lintInclude, error) {
+	merged := s.res.Merged()
+	if merged == nil {
+		return nil, nil, nil
+	}
+	var yaml *string
+	y, errs := render.MergedYAML(merged, s.prof)
+	if errs == nil {
+		yaml = &y
+	}
+	incs := []lintInclude{}
+	for _, in := range s.res.Graph.Includes() {
+		extra := []byte("{}")
+		if in.Extra != nil {
+			var b []byte
+			n, err := apiValue(tree.NewMap(in.Extra, tree.Meta{Deriv: merged.Derivation()}))
+			if err == nil {
+				b, err = render.MergedJSON(n, s.prof)
+			}
+			if err != nil {
+				errs, b = errors.Join(errs, err), []byte("null")
+			}
+			extra = b
+		}
+		typ := in.Type
+		if typ == "project" { // the REST API keeps calling it file
+			typ = "file"
+		}
+		incs = append(incs, lintInclude{Type: typ, Location: in.Location, Extra: extra})
+	}
+	return yaml, &incs, errs
 }

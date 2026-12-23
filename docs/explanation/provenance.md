@@ -58,7 +58,7 @@ A `Document` is one fetched configuration source.
 | Field | Meaning |
 |---|---|
 | `ID` | Dense integer, stable within one run, assigned in include-resolution order. |
-| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content), `injected` (recorded server-side injection, see §6). |
+| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content, the `--context` file when it gives pipeline inputs, and the lockfile when a component reads its `component` context), `injected` (recorded server-side injection, see §6). |
 | `Location` | The location **as GitLab names it** in `includes` metadata (e.g. `templates/base.yml`, `https://…`, `Auto-DevOps.gitlab-ci.yml`). Used for parity output. |
 | `Display` | Human-friendly path relative to the working directory. |
 | `Project`, `Ref`, `SHA` | Context project/ref/sha the document was resolved against (drives nested relative includes). |
@@ -133,7 +133,7 @@ write the value, so `Derivation.Origins` does not follow it.
 | Op | Stage (`prov.Stage` name) | Produced when | Inputs | Shadowed | Detail |
 |---|---|---|---|---|---|
 | `parse` | loaded | A value is read from a document | – | – | lexeme, style (plain/quoted/block), resolved YAML tag |
-| `coerce` | loaded | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse | – | original lexeme, rule applied |
+| `coerce` | loaded | A plain scalar is resolved by YAML 1.1 rules to a non-string (`on` → `true`, `1.10` → `1.1`, `010` → `8`) | parse (a key converted twice, `!!binary` then to a Symbol, is one step) | – | original lexeme, rule applied |
 | `alias` | loaded | `*anchor` is expanded | anchor value | – | anchor name, alias position |
 | `yaml-merge` | loaded | A `<<:` merge key contributes keys | merged map(s) | keys overridden by the explicit map | merge order |
 | `duplicate-key` | loaded | A mapping repeats a key (Psych keeps the last) | last value | earlier values | – |
@@ -150,6 +150,21 @@ write the value, so `Derivation.Origins` does not follow it.
 | `normalize` | composed, normalized | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
 | `matrix-expand` | normalized | A `parallel` job is cloned per instance | original job, matrix row | – | instance, total, generated name |
 | `policy-inject` | injected | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | recorded fixture id |
+
+A pipeline input given by the `--context` file is a fact the user wrote, not a value GitLab
+synthesises: it is a `parse`, positioned in that file, and so is each value inside an array or
+an object. The root document keeps ID 0; the context file is 1, before the included documents. The
+lexeme of a JSON string written with escapes is not recorded (it is empty, with style `none`):
+a masked value spelled with escapes would not be recognised, and masked, in an output.
+
+A value of a component's context (`$[[ component.name ]]`, `sha`, `version`, `reference`) is read
+from the component's [lock entry](../reference/lockfile.md#entry-types): it is a `parse` too,
+positioned in the lockfile, which is then a document of the run, registered when the first
+component whose header has `spec:component` is loaded. The empty `version` of an entry is GitLab's nil. An
+entry that is in no file yet (one `lock` has just resolved, while it runs), or whose values the
+file writes under names in another case, is positioned in the entry as `lock` writes it: a
+document of its own, named `lock entry "<key>" as lock writes it`, so that no position claims a
+line of the file on disk.
 
 `flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class
@@ -193,9 +208,10 @@ produce values, it produces decisions. Each evaluation emits a `Decision`:
 ```go
 type Decision struct {
     Subject  Path          // workflow, jobs.build, include[2]
-    Outcome  string        // included / excluded / when:manual …
+    Outcome  string        // included / excluded / when:manual … / undecided / failed
+    Default  bool          // nothing was written to decide: no rules, or the default only
     Matched  *int          // index of the matching rule, nil when none matched
-    Clauses  []ClauseTrace // per-clause result: if (with variable values read), changes (files matched), exists (files matched)
+    Clauses  []ClauseTrace // per-clause result: if (variable values read, comparisons made), changes (files matched), exists (files matched)
     Context  ContextRef    // which evaluation context values were read, and where they came from
     Pos      Pos           // position of the matching rule
 }
@@ -205,6 +221,18 @@ type Decision struct {
 "why was this job excluded?" is answerable as "rule 2 (`.gitlab-ci.yml:41`) matched:
 `$CI_PIPELINE_SOURCE == "merge_request_event"` was false because `CI_PIPELINE_SOURCE=push`
 (from `--context push.json`)".
+
+A decision is `undecided` when a clause reads a fact the context does not give, and `failed`
+when GitLab raises an error while it evaluates the rules; in both, no rule matched and the
+last clause traced is the cause. For `workflow:rules` GitLab drops the error and filters the
+pipeline, so that decision is `excluded`, and its last clause still gives the error. So a clause's result is `true`, `false` or `undecided`, and
+a variable read is `defined`, `undefined` or `unknown` (one GitLab sets and the context does
+not give). Neither is a boolean: "not known" cannot be read as "no". A clause gives a reason
+when its result does not follow from the variables and files it lists (no diff, an empty
+diff, the comparison limit), and a variable read lists the definitions it shadowed, highest
+precedence first. The trace of an `if` also lists each comparison it evaluated, with both
+operands and the result, so that `$A == "x" && $B == "y"` says which half was false
+([ADR-0015](decisions/0015-decision-records-can-be-undecided.md)).
 
 ## 6. Values GitLab adds that are not in the repository
 

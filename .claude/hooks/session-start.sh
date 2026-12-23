@@ -30,6 +30,8 @@
 #   7. The Docker daemon, when the image ships one: the tier-2 oracle (a pinned
 #      GitLab container) needs it, and nothing starts it in a cloud container.
 #      Never fatal: a session without Docker still does everything else.
+#   8. The disk: trim the Go build cache entries unused for 120 minutes, which
+#      running builds do not need, and report the free space (scripts/trim.sh).
 set -euo pipefail
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
@@ -154,9 +156,13 @@ else
   fi
 fi
 log "docker: $docker"
+
+# 8. The disk. Never fatal.
+disk="$(scripts/trim.sh --apply --cache-only 2>&1 | tr '\n' ' ')" || disk="trim failed: $disk"
+log "disk: $disk"
 log "done"
 
-context="[session-start] mise and every tool mise.toml pins (go, golangci-lint, bd, pact, recount, openspec, cog, shellcheck, uv) are on PATH through mise's shims; the beads database is bootstrapped from .beads/issues.jsonl; the ponytail plugin is installed. network: $network docker: $docker
+context="[session-start] mise and every tool mise.toml pins (go, golangci-lint, bd, pact, recount, openspec, cog, shellcheck, uv) are on PATH through mise's shims; the beads database is bootstrapped from .beads/issues.jsonl; the ponytail plugin is installed. network: $network docker: $docker disk: $disk
 
 $prime"
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":%s}}\n' \

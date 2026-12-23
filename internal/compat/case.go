@@ -18,7 +18,7 @@ type Case struct {
 	Source      string
 
 	Entry        string // the root configuration file, default .gitlab-ci.yml
-	Mode         string // "lint" or "pipeline" (default)
+	Mode         string // "lint", "pipeline" (default) or ModeDryRun
 	Settings     map[string]string
 	FeatureFlags map[string]string
 	Variables    map[string]string
@@ -28,6 +28,10 @@ type Case struct {
 	// (remote responses, other projects, the push's changed paths): the oracle's
 	// input, not a repository file; empty without one.
 	External string
+	// ContextFile is the archive's context.json, in mode dry_run only: the
+	// `--context` file of the pipeline the case asks about. Not a repository
+	// file.
+	ContextFile string
 	// Lock holds the archive's lockfile and store objects (IsLockMember):
 	// what the tool sees of External, generated from it by GenerateLock and
 	// read back through lock.Reader by the replay. Not repository files.
@@ -163,6 +167,8 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 			}
 		case f.Name == "external.yaml":
 			c.External = f.Data
+		case f.Name == "context.json":
+			c.ContextFile = f.Data
 		case IsLockMember(f.Name):
 			c.Lock = append(c.Lock, f)
 		case f.Name == pin.ExpectedName():
@@ -184,18 +190,31 @@ func ParseCase(archive string, pin Pin) (*Case, error) {
 	if _, ok := c.File(c.Entry); !ok {
 		return nil, fmt.Errorf("the entry file %q is not in the archive", c.Entry)
 	}
+	if err := c.checkDryRun(); err != nil {
+		return nil, err
+	}
+	parse := func(name string, data []byte, ruby string) (*Expected, error) {
+		e, err := parseExpected(data, pin, ruby)
+		if err == nil && (c.Mode == ModeDryRun) != e.Recorded.Has(FieldPipeline) {
+			err = errors.New("a recording holds a pipeline in mode dry_run, and only then")
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return e, nil
+	}
 	if expectedData != nil {
-		if c.Expected, err = parseExpected(expectedData, pin, defaultRuby(pin)); err != nil {
-			return nil, fmt.Errorf("%s: %w", pin.ExpectedName(), err)
+		if c.Expected, err = parse(pin.ExpectedName(), expectedData, defaultRuby(pin)); err != nil {
+			return nil, err
 		}
 	}
 	for ruby, data := range variants {
 		if c.Expected == nil {
 			return nil, fmt.Errorf("%s without %s", pin.VariantName(ruby), pin.ExpectedName())
 		}
-		v, err := parseExpected(data, pin, ruby)
+		v, err := parse(pin.VariantName(ruby), data, ruby)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", pin.VariantName(ruby), err)
+			return nil, err
 		}
 		if c.Variants == nil {
 			c.Variants = map[string]*Expected{}
@@ -293,8 +312,8 @@ func (c *Case) parseCaseYAML(text string) error {
 			}
 			c.Entry = e.val.scalar
 		case "mode":
-			if e.val.kind != nodeScalar || (e.val.scalar != "lint" && e.val.scalar != "pipeline") {
-				return fmt.Errorf("mode must be lint or pipeline, got %q", e.val.scalar)
+			if e.val.kind != nodeScalar || (e.val.scalar != "lint" && e.val.scalar != "pipeline" && e.val.scalar != ModeDryRun) {
+				return fmt.Errorf("mode must be lint, pipeline or dry_run, got %q", e.val.scalar)
 			}
 			c.Mode = e.val.scalar
 		case "settings", "feature_flags", "variables":

@@ -1,0 +1,9 @@
+exit: 0
+--- stdout ---
+pipeline: filtered_by_workflow_rules
+  GitLab: The pipeline did not run. Review the workflow:rules configuration for the pipeline.
+context:  main.json: push, branch main
+workflow: excluded, by workflow:rules[0] at workflow-filtered.yml:3:7: if: $CI_COMMIT_BRANCH == "main" is true (CI_COMMIT_BRANCH="main" from --context main.json: pipeline.branch); when: never
+
+no job was evaluated: deploy
+--- stderr ---

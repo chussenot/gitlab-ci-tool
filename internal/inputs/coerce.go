@@ -28,21 +28,26 @@ var errUnsure = errors.New("inputs: JSON coercion not reproduced")
 const maxCertainDigits = 15
 
 // coerceJSON is BaseInput#coerced_value for a non-nil value: Gitlab::Json.parse
-// of value.to_s, or the value itself when that is not JSON. For a value that
+// of value.to_s, or the value itself when that is not JSON. A binary String
+// that is JSON is decided when it is ASCII only. For a value that
 // is not a String the result is the value itself: its to_s is Ruby's inspect,
 // which parses back to an equal value or not at all, except for decimals Oj
 // would load as BigDecimal and binary Strings (errUnsure).
 func coerceJSON(v *tree.Node) (*tree.Node, error) {
-	if v.Kind() != tree.KindStr {
+	if v.Kind() != tree.KindStr && v.Kind() != tree.KindBytes {
 		if unsureInspect(v) {
 			return nil, errUnsure
 		}
 		return v, nil
 	}
-	s, _ := v.Str()
+	text := tree.TextOf(v, false) // the bytes of a binary String too
+	s := text.String()
 	out, err := ojLoad(s, tree.Meta{Span: v.Span(), Deriv: v.Derivation()})
 	if errors.Is(err, errNotJSON) {
 		return v, nil // rescue JSON::ParserError
+	}
+	if text.IsBinary() {
+		return nil, errUnsure // non-ASCII bytes that parse: not recorded
 	}
 	return out, err
 }

@@ -3,8 +3,8 @@
 ## Context
 
 See proposal.md for the motivation. The design is already fixed in
-[architecture.md](../../../docs/explanation/architecture.md) (stages, packages, layers, data
-model, diagnostics, CLI) and [provenance.md](../../../docs/explanation/provenance.md); this
+[architecture.md](../../../../docs/explanation/architecture.md) (stages, packages, layers, data
+model, diagnostics, CLI) and [provenance.md](../../../../docs/explanation/provenance.md); this
 page records only the decisions this slice adds or the places where it narrows them. The
 measuring instrument is the change `add-compat-harness`: a requirement here counts as met
 when its compatibility cases pass against tier-1 recordings at 19.7.0-ee.

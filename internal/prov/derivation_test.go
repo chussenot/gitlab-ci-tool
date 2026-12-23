@@ -197,9 +197,28 @@ func TestDecision(t *testing.T) {
 	}
 	two := 2
 	d.Matched = &two
-	d.Clauses = []ClauseTrace{{Rule: 2, Kind: ClauseIf, Expr: `$CI_PIPELINE_SOURCE == "push"`, Result: true,
-		Vars: []VarRead{{Name: "CI_PIPELINE_SOURCE", Value: "push", Defined: true, Source: "--context push.json"}}}}
+	d.Clauses = []ClauseTrace{{Rule: 2, Kind: ClauseIf, Expr: `$CI_PIPELINE_SOURCE == "push"`, Result: ResultTrue,
+		Vars: []VarRead{{Name: "CI_PIPELINE_SOURCE", Value: "push", State: VarDefined, Source: "--context push.json"}}}}
 	if i, ok := d.MatchedRule(); !ok || i != 2 {
 		t.Error("match")
+	}
+}
+
+// A result or a state nobody set is "not known", never "no" (ADR-0015).
+func TestDecisionZeroValuesAreNotKnown(t *testing.T) {
+	var c ClauseTrace
+	var v VarRead
+	if c.Result != ResultUndecided || c.Result.String() != "undecided" {
+		t.Errorf("zero clause result = %v, want undecided", c.Result)
+	}
+	if v.State != VarUnknown || v.State.String() != "unknown" {
+		t.Errorf("zero variable state = %v, want unknown", v.State)
+	}
+	if ResultOf(true) != ResultTrue || ResultOf(false) != ResultFalse {
+		t.Error("ResultOf")
+	}
+	if ResultFalse.String() != "false" || ResultTrue.String() != "true" ||
+		VarUndefined.String() != "undefined" || VarDefined.String() != "defined" {
+		t.Error("String")
 	}
 }

@@ -1,7 +1,9 @@
 // Upstream: lib/gitlab/ci/config/external/file/base.rb:93-99
 // Upstream: lib/gitlab/ci/config/external/file/project.rb
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
+// Upstream: lib/gitlab/ci/config/external/file/remote.rb:160-166
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
+// Upstream: lib/gitlab/ci/config/external/context.rb:128-130
 // Upstream: lib/gitlab/patch/uri.rb:7-11
 // Upstream: lib/gitlab/ci/config/external/file/component.rb
 // Upstream: lib/gitlab/ci/components/instance_path.rb:12-14
@@ -17,7 +19,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
+	"sync"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -25,6 +27,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
+	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // validateLocation is File::<Type>#validate_location!, the Verifier's first
@@ -33,6 +36,11 @@ import (
 // URL after it. local: and project: locations are Strings already
 // (remove_leading_slashes calls to_s).
 func (p *processor) validateLocation(f *file, lvl *level) {
+	if feature, msg := p.unreproducible(f); msg != "" {
+		f.status = EdgeUnsupported
+		p.unsupported(feature, f.loc, msg)
+		return
+	}
 	_, isString := rubyString(f.loc.get(f.kind.String()))
 	if f.kind == source.KindLocal || f.kind == source.KindProject {
 		isString = true
@@ -60,11 +68,37 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 		f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
 			fmt.Sprintf("Template file `%s` is not a valid location!", f.shown),
 			fmt.Sprintf("%s does not end in %s", f.shown, source.TemplateSuffix)))
-	case f.kind == source.KindRemote && (!isString || !validURL(f.location)):
+	case f.kind == source.KindRemote && (!isString || !validURL(tree.TextOf(f.loc.get("remote"), false))):
 		f.errs = append(f.errs, p.fileDiag(diag.INCRemoteAddress, f, lvl,
 			fmt.Sprintf("Remote file `%s` does not have a valid address!", f.shown),
-			fmt.Sprintf("%s is not an http or https URL", f.shown)))
+			fmt.Sprintf("%s is not a valid http or https URL", f.shown)))
 	}
+}
+
+// unreproducible says why GitLab's answer for the location of f cannot be
+// told, "" when it can.
+func (p *processor) unreproducible(f *file) (feature, msg string) {
+	feature = "include." + f.kind.String()
+	keys := []string{f.kind.String()}
+	if f.kind == source.KindProject {
+		keys = append(keys, "file", "ref")
+	}
+	for _, key := range keys {
+		v := f.loc.get(key)
+		if v == nil {
+			continue
+		}
+		if _, ok := tree.Inspect(v, p.opts.Profile.RubyAtLeast("3.4")); !ok && v.Kind() != tree.KindRef {
+			return feature, fmt.Sprintf("a list or a hash holding a !reference in `include:%s`: GitLab refuses it with a message that holds a Ruby object address", key)
+		}
+		switch f.kind {
+		case source.KindProject, source.KindComponent:
+			if tree.TextOf(v, false).IsBinary() {
+				return feature, fmt.Sprintf("the `include:%s` %s is a non-ASCII !!binary string, which GitLab compares and sends as binary", key, f.shown)
+			}
+		}
+	}
+	return "", ""
 }
 
 // childLevel is the context f's own includes run in (expand_context_attrs):
@@ -81,7 +115,8 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 		child.noProject, child.project, child.sha, child.component = false, fetched.Project, fetched.SHA, nil
 	case source.KindComponent:
 		child.noProject, child.project, child.sha = false, fetched.Project, fetched.SHA
-		child.component = componentData(p.graph.Edges[f.edge].Lock)
+		e := p.graph.Edges[f.edge].Lock
+		child.component = sync.OnceValue(func() *tree.Node { return p.componentData(e) })
 	}
 	return child
 }
@@ -283,8 +318,26 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
-// maxURLLength is the longest URL Gitlab::Patch::Uri lets URI.parse read.
-const maxURLLength = 15_000
+// refusalsToTimeout is the number of refused URLs at which GitLab has passed
+// its limit on fetching (Config::TIMEOUT_SECONDS, 30): each one sleeps 1 and
+// then 2 seconds between its three attempts, one include after the other, and
+// the deadline is checked before every attempt, so the third attempt of the
+// tenth raises. Recorded: testdata/compat/include-forms/remote-url-ssh-{nine,ten}.
+//
+// shortcut: the limit is 90 seconds for a project with the ops flag
+// ci_config_fetch_timeout_override (off by default), and an instance may set
+// another; read it from the profile if the tool ever takes either.
+const refusalsToTimeout = 10
+
+// timeOut is Context::TimeoutError: it stops the whole tree, and its message
+// replaces the errors the files have collected.
+func (p *processor) timeOut(f *file, lvl *level) {
+	const msg = "Request timed out when fetching configuration files."
+	d := p.fileDiag(diag.INCTimeout, f, lvl, msg,
+		fmt.Sprintf("GitLab waits 3 seconds on each of %d refused remote URLs, past its 30 second limit at %s", p.refused, f.shown))
+	p.aborted, p.timedOut = true, &d
+	p.add(d)
+}
 
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
@@ -294,10 +347,30 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.add(diag.New(diag.LINTRemoteCache, f.loc.path, spanPtr(f.loc.span)).WithStage(prov.StageIncluded).
 			WithMessagef("%s: cache: has no effect offline: the locked body is read; gitlab-ci-tool lock --update fetches it again", f.shown))
 	}
-	if utf8.RuneCountInString(f.location) > maxURLLength {
-		f.status = EdgeUnsupported
-		p.unsupported("include.remote", f.loc, fmt.Sprintf("a remote URL of more than %d characters is not checked: GitLab raises \"URI is too long\", and pipeline creation fails with its catch-all error", maxURLLength))
+	refuse := func(code diag.Code, gitlab string) (*source.Fetched, bool) {
+		f.errs = append(f.errs, p.fileDiag(code, f, lvl, gitlab, gitlab))
 		return nil, false
+	}
+	switch u := readRemoteURL(f.location); {
+	case u.raises != "":
+		// The URL is not shown: it may hold a masked value literally (literalRefused).
+		what := fmt.Sprintf("a remote URL of more than %d characters, or that is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray %% or bracket, ...)", maxURLLength)
+		if u.raises == noRequestPath {
+			what = "a remote URL with no slash after its scheme"
+		}
+		p.fileCrash(diag.INCRemoteURI, f, lvl, u.raises, what)
+		return nil, false
+	case u.scheme:
+		// Counted while GitLab still runs: a nested list that failed has stopped it.
+		if !p.failed {
+			if p.refused++; p.refused == refusalsToTimeout {
+				p.timeOut(f, lvl)
+				return nil, false
+			}
+		}
+		return refuse(diag.INCRemoteScheme, fmt.Sprintf("Remote file `%s` could not be fetched after 3 attempts because of HTTP error!", f.shown))
+	case u.blocked != "":
+		return refuse(diag.INCRemoteBlocked, "Remote file could not be fetched because URL is blocked: "+u.blocked+"!")
 	}
 	e, b, ok := p.lockGet(f, lvl, lock.Remote(f.location))
 	if !ok {
@@ -395,17 +468,71 @@ func (p *processor) badOutcome(f *file, e *lock.Entry) (*source.Fetched, bool) {
 
 // componentData is the component data of a locked component
 // (File::Component#component_attrs, sliced to Header::Component's values):
-// name, sha, version (nil without a catalog version) and reference.
-func componentData(e *lock.Entry) *tree.Node {
-	meta := tree.Meta{Deriv: prov.Inject(prov.StageIncluded, prov.InjectDetail{
-		Reason: "component data of lock entry " + e.Key, Upstream: "lib/gitlab/ci/config/external/file/component.rb:154-162"})}
-	b := tree.NewMapBuilder(4)
-	for _, k := range []string{"name", "sha", "version", "reference"} {
-		v := tree.NewStr(e.Resolved[k], meta)
-		if k == "version" && e.Resolved[k] == "" {
-			v = tree.NewNull(meta)
+// name, sha, version (nil without a catalog version) and reference. Each value
+// is a parse of the lockfile it is read from. An entry lock has just resolved
+// is in no file yet: its values are positioned in a lockfile that holds it
+// alone, written as lock writes one. So are the values of an entry the file
+// does not write under their names. That text is not the file on disk, and its
+// document is named after the entry, so that no position claims a line there.
+func (p *processor) componentData(e *lock.Entry) *tree.Node {
+	if e.File != nil {
+		if n := p.componentIn(e.File, lock.FileName, e); n != nil {
+			return n
 		}
-		b.Set(tree.NewSym(k, meta), v)
 	}
-	return tree.NewMap(b.Freeze(), meta)
+	return p.componentIn((&lock.File{Entries: []*lock.Entry{e}}).Marshal(), fmt.Sprintf("lock entry %q as lock writes it", e.Key), e)
+}
+
+// componentIn is e's component data as the lockfile text writes it; nil when
+// a value is not found there (encoding/json, which read the entry, also takes
+// a field name in another case).
+func (p *processor) componentIn(text []byte, name string, e *lock.Entry) *tree.Node {
+	for _, it := range p.lockEntries(text, name) {
+		if it.Kind() != tree.KindMap {
+			continue
+		}
+		key, _ := it.Map().Get("key")
+		resolved, _ := it.Map().Get("resolved")
+		if key == nil || resolved == nil || resolved.Kind() != tree.KindMap {
+			continue
+		}
+		if s, _ := key.Text(); s != e.Key {
+			continue
+		}
+		b := tree.NewMapBuilder(4)
+		for k, v := range resolved.Map().All() {
+			name, _ := k.Sym()
+			if !slices.Contains([]string{"name", "sha", "version", "reference"}, name) {
+				continue
+			}
+			if name == "version" && e.Resolved[name] == "" {
+				v = tree.NewNull(tree.Meta{Span: v.Span(), Deriv: v.Derivation()})
+			}
+			b.Set(k, v)
+		}
+		if m := b.Freeze(); m.Len() == 4 {
+			return tree.NewMap(m, tree.Meta{Span: resolved.Span(), Deriv: resolved.Derivation()})
+		}
+	}
+	return nil
+}
+
+// lockEntries reads the entries of the lockfile text, a document of the run
+// from then on. The entries of one file share their text, which is read once.
+func (p *processor) lockEntries(text []byte, name string) []*tree.Node {
+	if es, ok := p.lockItems[&text[0]]; ok {
+		return es
+	}
+	doc := p.opts.Registry.Register(source.Document{Kind: source.KindInline, Location: name, Display: name, Bytes: text})
+	var items []*tree.Node
+	if root, err := yamlx.JSON(text, 0, yamlx.NewLocator(doc.ID, text)); err == nil {
+		if es, _ := root.Map().Get("entries"); es != nil {
+			items = es.ItemSlice()
+		}
+	}
+	if p.lockItems == nil {
+		p.lockItems = map[*byte][]*tree.Node{}
+	}
+	p.lockItems[&text[0]] = items
+	return items
 }

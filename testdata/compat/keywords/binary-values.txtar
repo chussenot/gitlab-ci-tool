@@ -1,0 +1,366 @@
+Every string of a job, of its variables and of the default section as a !!binary string.
+area: keywords
+features: [yaml.tags, default.inheritance]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+variables:
+  A: !!binary "w6k="
+default:
+  tags: [!!binary "w6k="]
+  id_tokens:
+    T:
+      aud: !!binary "w6k="
+job:
+  script: echo
+  image:
+    name: !!binary "w6k="
+    entrypoint: [!!binary "w6k="]
+  services:
+    - name: !!binary "w6k="
+      alias: !!binary "w6k="
+  before_script: [[!!binary "w6k="]]
+  variables:
+    !!binary "w6k=": !!binary "w6k="
+  artifacts:
+    name: !!binary "w6k="
+    paths: [!!binary "w6k="]
+    reports:
+      junit: !!binary "w6k="
+  release:
+    tag_name: !!binary "w6k="
+    description: !!binary "w6k="
+  resource_group: !!binary "w6k="
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T18:50:29Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "A": {
+        "$bytes": "w6k="
+      }
+    },
+    "default": {
+      "tags": [
+        {
+          "$bytes": "w6k="
+        }
+      ],
+      "id_tokens": {
+        "T": {
+          "aud": {
+            "$bytes": "w6k="
+          }
+        }
+      }
+    },
+    "job": {
+      "script": "echo",
+      "image": {
+        "name": {
+          "$bytes": "w6k="
+        },
+        "entrypoint": [
+          {
+            "$bytes": "w6k="
+          }
+        ]
+      },
+      "services": [
+        {
+          "name": {
+            "$bytes": "w6k="
+          },
+          "alias": {
+            "$bytes": "w6k="
+          }
+        }
+      ],
+      "before_script": [
+        [
+          {
+            "$bytes": "w6k="
+          }
+        ]
+      ],
+      "variables": {
+        "$bytes:w6k=": {
+          "$bytes": "w6k="
+        }
+      },
+      "artifacts": {
+        "name": {
+          "$bytes": "w6k="
+        },
+        "paths": [
+          {
+            "$bytes": "w6k="
+          }
+        ],
+        "reports": {
+          "junit": [
+            {
+              "$bytes": "w6k="
+            }
+          ]
+        }
+      },
+      "release": {
+        "tag_name": {
+          "$bytes": "w6k="
+        },
+        "description": {
+          "$bytes": "w6k="
+        }
+      },
+      "resource_group": {
+        "$bytes": "w6k="
+      }
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  A: !binary |-\n    w6k=\ndefault:\n  tags:\n  - !binary |-\n    w6k=\n  id_tokens:\n    T:\n      aud: !binary |-\n        w6k=\njob:\n  script: echo\n  image:\n    name: !binary |-\n      w6k=\n    entrypoint:\n    - !binary |-\n      w6k=\n  services:\n  - name: !binary |-\n      w6k=\n    alias: !binary |-\n      w6k=\n  before_script:\n  - - !binary |-\n      w6k=\n  variables:\n    !binary \"w6k=\": !binary |-\n      w6k=\n  artifacts:\n    name: !binary |-\n      w6k=\n    paths:\n    - !binary |-\n      w6k=\n    reports:\n      junit:\n      - !binary |-\n        w6k=\n  release:\n    tag_name: !binary |-\n      w6k=\n    description: !binary |-\n      w6k=\n  resource_group: !binary |-\n    w6k=\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "tag_list": [
+        {
+          "$bytes": "w6k="
+        }
+      ],
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [
+        {
+          "key": {
+            "$bytes": "w6k="
+          },
+          "value": {
+            "$bytes": "w6k="
+          }
+        }
+      ],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "resource_group_key": {
+        "$bytes": "w6k="
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "id_tokens": {
+        "T": {
+          "aud": {
+            "$bytes": "w6k="
+          }
+        }
+      },
+      "options": {
+        "image": {
+          "name": {
+            "$bytes": "w6k="
+          },
+          "entrypoint": [
+            {
+              "$bytes": "w6k="
+            }
+          ]
+        },
+        "services": [
+          {
+            "name": {
+              "$bytes": "w6k="
+            },
+            "alias": {
+              "$bytes": "w6k="
+            }
+          }
+        ],
+        "artifacts": {
+          "name": {
+            "$bytes": "w6k="
+          },
+          "paths": [
+            {
+              "$bytes": "w6k="
+            }
+          ],
+          "reports": {
+            "junit": [
+              {
+                "$bytes": "w6k="
+              }
+            ]
+          }
+        },
+        "before_script": [
+          {
+            "$bytes": "w6k="
+          }
+        ],
+        "script": [
+          "echo"
+        ],
+        "resource_group_key": {
+          "$bytes": "w6k="
+        },
+        "release": {
+          "tag_name": {
+            "$bytes": "w6k="
+          },
+          "description": {
+            "$bytes": "w6k="
+          }
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {
+          "$bytes:w6k=": {
+            "value": {
+              "$bytes": "w6k="
+            }
+          }
+        },
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "resource_group": {
+          "$bytes": "w6k="
+        },
+        "before_script": [
+          {
+            "$bytes": "w6k="
+          }
+        ],
+        "script": [
+          "echo"
+        ],
+        "image": {
+          "name": {
+            "$bytes": "w6k="
+          },
+          "entrypoint": [
+            {
+              "$bytes": "w6k="
+            }
+          ]
+        },
+        "services": [
+          {
+            "name": {
+              "$bytes": "w6k="
+            },
+            "alias": {
+              "$bytes": "w6k="
+            }
+          }
+        ],
+        "tags": [
+          {
+            "$bytes": "w6k="
+          }
+        ],
+        "artifacts": {
+          "name": {
+            "$bytes": "w6k="
+          },
+          "paths": [
+            {
+              "$bytes": "w6k="
+            }
+          ],
+          "reports": {
+            "junit": [
+              {
+                "$bytes": "w6k="
+              }
+            ]
+          }
+        },
+        "release": {
+          "tag_name": {
+            "$bytes": "w6k="
+          },
+          "description": {
+            "$bytes": "w6k="
+          }
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        },
+        "id_tokens": {
+          "T": {
+            "aud": {
+              "$bytes": "w6k="
+            }
+          }
+        }
+      }
+    }
+  },
+  "includes": []
+}

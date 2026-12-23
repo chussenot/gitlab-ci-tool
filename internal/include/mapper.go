@@ -14,10 +14,12 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
@@ -43,6 +45,10 @@ type location struct {
 	orig []param
 	// refs are the variable references the expansions met, in order.
 	refs []vars.Ref
+	// undecided is the first variable the location reads whose value the
+	// context does not determine, "" for none: the include is then neither
+	// kept nor dropped.
+	undecided string
 }
 
 // written is the location of a file of kind as written, before variable
@@ -243,9 +249,8 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 		if s, ok := rubyString(l.node); ok {
 			l.raw = &s
 			value, shown := p.expandString(l, l.node, nil, lvl)
-			e, _ := rubyString(value)
 			name := "local"
-			if validURL(e) {
+			if validURL(tree.TextOf(value, false)) {
 				name = "remote"
 			}
 			l.params = []param{{name: name, sym: true, value: value, shown: shown}}
@@ -302,7 +307,13 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 			if shown != nil && !slices.Contains(safe, r) {
 				continue
 			}
-			p.noteUnset(r.Name)
+			if p.undetermined(lvl, r.Name) {
+				if l.undecided == "" {
+					l.undecided = r.Name
+				}
+			} else {
+				p.noteUnset(r.Name)
+			}
 		}
 		l.refs = append(l.refs, r)
 		if v, ok := lvl.vars.Get(r.Name); ok && v.Masked {
@@ -320,12 +331,69 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	}
 	// shortcut: the expanded location keeps the written value's derivation
 	// (prov has no variable-expansion op); it reaches only include metadata.
-	return tree.NewStr(e, tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
+	text := tree.TextOf(n, false)
+	if text.IsBinary() && !p.aborted {
+		for _, r := range refs {
+			v, _ := lvl.vars.Get(r.Name)
+			if joinRaises(text, v) {
+				p.crash(diag.YAMLBinaryJoin, l, lvl, "Encoding::CompatibilityError", "an include location joins a non-ASCII !!binary string and the non-ASCII value of a variable")
+				break
+			}
+		}
+	}
+	return text.WithText(e).Str(tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
+}
+
+// joinRaises reports that Ruby raises on a String that holds text and the value
+// of v: one is a non-ASCII !!binary string, the other non-ASCII text.
+func joinRaises(text tree.RubyString, v vars.Variable) bool {
+	_, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, "")
+	return v.Need == "" && !ok
+}
+
+// existsRaises reports that GitLab raises on the clause that ended d, the
+// decision of the composed include:rules list: an `exists` one of whose paths
+// is a non-ASCII !!binary string naming a variable with a non-ASCII value.
+// GitLab expands them all before it compares one.
+// shortcut: three crashes stay not checked. The same in a `regexp`: the entry
+// stage does not say whether Ruby compiles a !!binary one. A value that is not
+// ASCII only through a variable it names: one the context does not know could
+// close a circular reference, on which GitLab expands nothing. And the
+// comparison of a !!binary `**/*.<ext>` or `<dir>/` with a non-ASCII path:
+// which of the paths come before that one is for internal/rules to say.
+func existsRaises(list *tree.Node, d prov.Decision, c vars.Collection) bool {
+	if len(d.Clauses) == 0 || d.Clauses[len(d.Clauses)-1].Kind != prov.ClauseExists {
+		return false
+	}
+	clause, _ := list.ItemSlice()[d.Clauses[len(d.Clauses)-1].Rule].Get("exists")
+	if project, ok := clause.Get("project"); ok && project.Kind() != tree.KindNull {
+		return false // it is looked up first
+	}
+	paths, _ := clause.Get("paths")
+	return slices.ContainsFunc(arrayWrap(paths), func(n *tree.Node) bool {
+		text := tree.TextOf(n, false)
+		_, refs := vars.ExpandExisting(text.String(), nil)
+		return slices.ContainsFunc(refs, func(r vars.Ref) bool {
+			v, _ := c.Get(r.Name)
+			return joinRaises(text, v)
+		})
+	})
+}
+
+// undetermined reports whether GitLab would set name, which the context does
+// not determine, in the context of lvl. A template or remote file's context
+// has no variables at all, so none of them is unknown there.
+func (p *processor) undetermined(lvl *level, name string) bool {
+	if lvl.noProject && lvl.vars == nil {
+		return false
+	}
+	_, state := p.opts.Facts.Variable(name).Get()
+	return state == evalctx.Unknown
 }
 
 // noteUnset records a variable read but not set, once.
 func (p *processor) noteUnset(name string) {
-	if !slices.Contains(p.unset, name) {
+	if !p.opts.Facts.NullForCertain(name) && !slices.Contains(p.unset, name) {
 		p.unset = append(p.unset, name)
 	}
 }
@@ -344,6 +412,11 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 			continue
 		}
 		res := entry.Run(keyword.IncludeRules, r, entry.Options{Profile: p.opts.Profile, Path: l.path.Key("rules")})
+		if res.Crash != nil {
+			p.aborted = true
+			p.add(res.Crash.WithStage(prov.StageIncluded).WithRelated(chainRelated(lvl.chain)...))
+			return nil
+		}
 		if len(res.Errors) > 0 {
 			d := res.Errors[0]
 			p.add(d.WithStage(prov.StageIncluded).WithGitLab("include:" + d.GitLab).
@@ -355,33 +428,67 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		if len(res.Errors) > 0 || len(res.Tools) > 0 {
 			continue
 		}
-		rctx := rules.Context{Variables: lvl.vars, ChangedPaths: p.opts.ChangedPaths, Unset: p.noteUnset}
+		rctx := rules.Context{Facts: *p.opts.Facts, Variables: lvl.vars, Unset: p.noteUnset}
+		rctx.Undetermined = func(name string) bool { return p.undetermined(lvl, name) }
 		switch {
 		case lvl.project != "":
 			rctx.Files = func() ([]string, error) { return p.treeFiles(lvl) }
+		case !lvl.noProject && p.opts.Facts.ExistingFiles != nil:
+			rctx.Files = func() ([]string, error) { return slices.Sorted(slices.Values(p.opts.Facts.ExistingFiles)), nil }
 		case !lvl.noProject:
 			rctx.Files = p.listFiles
 		}
-		idx, when, err := rules.Match(res.Value().ItemSlice(), rctx)
+		// CI Lint evaluates compare_to too, at the commit it reads.
+		decided := rules.Include(l.path, res.Value(), rctx)
 		var u *rules.UnsupportedError
+		var undecided *rules.UndecidedError
+		var invalid *rules.ParseError
 		switch {
-		case errors.As(err, &u):
+		case errors.As(decided.Err, &undecided):
+			p.undecided(l, lvl, undecided.Fact, undecided.Need, spanPtr(undecided.At.Span()))
+			continue
+		case errors.As(decided.Err, &invalid):
+			// External::Rules#evaluate: InvalidIncludeRulesError.
+			p.add(diag.New(diag.INCRulesParse, l.path.Key("rules"), spanPtr(invalid.At.Span())).
+				WithStage(prov.StageIncluded).WithGitLab("include:" + invalid.Message).
+				WithMessage("include:" + invalid.Message).WithRelated(chainRelated(lvl.chain)...))
+			continue
+		case errors.As(decided.Err, &u) && existsRaises(res.Value(), decided.Decision, lvl.vars):
+			p.crash(diag.YAMLBinaryJoin, l, lvl, "Encoding::CompatibilityError", "a path of include:rules:exists joins a non-ASCII !!binary string and the non-ASCII value of a variable")
+			return nil
+		case errors.As(decided.Err, &u):
 			d := diag.Unsupported(u.Feature, prov.StageIncluded, l.path, spanPtr(u.At.Span())).
 				WithMessage(u.What + " is not evaluated: the include is neither kept nor dropped")
 			p.add(d)
 			continue
-		case err != nil:
-			panic(err) // rules returns only *UnsupportedError
-		case rules.Pass(idx, when):
+		case decided.Decision.Outcome == prov.OutcomeIncluded:
 			out = append(out, l)
 		default:
-			p.skipEdge(l, idx, lvl)
+			idx, _ := decided.Decision.MatchedRule()
+			p.leftEdge(l, idx, lvl, EdgeSkipped)
 		}
 	}
 	if len(out) == 0 && len(locs) > 0 {
 		p.filtered = true
 	}
 	return out
+}
+
+// undecided reports an include left neither kept nor dropped because the
+// context does not give fact: a diagnostic and an unsupported edge.
+func (p *processor) undecided(l *location, lvl *level, fact, need string, span *prov.Span) {
+	p.missingFact(l.path, span, lvl, fact, need, "this include reads: it is neither kept nor dropped")
+	p.leftEdge(l, -1, lvl, EdgeUnsupported)
+}
+
+// missingFact reports what reads a fact the context does not give.
+func (p *processor) missingFact(path prov.Path, span *prov.Span, lvl *level, fact, need, reader string) {
+	if need == "" {
+		_, need = p.opts.Facts.Derived(fact)
+	}
+	lack, give := evalctx.Missing(fact, need)
+	p.add(diag.New(diag.RULMissingFact, path, span).WithStage(prov.StageIncluded).WithRelated(chainRelated(lvl.chain)...).
+		WithMessagef("%s, which %s; %s", lack, reader, give))
 }
 
 // listFiles lists the repository's files, sorted, for rules:exists.
@@ -399,9 +506,9 @@ func (p *processor) listFiles() ([]string, error) {
 	return files, nil
 }
 
-// skipEdge records a location include:rules dropped: rules[idx] decided, or
-// no rule matched (idx -1).
-func (p *processor) skipEdge(l *location, idx int, lvl *level) {
+// leftEdge records a location include:rules dropped (EdgeSkipped: rules[idx]
+// decided, or no rule matched, idx -1) or could not decide (EdgeUnsupported).
+func (p *processor) leftEdge(l *location, idx int, lvl *level, status EdgeStatus) {
 	ruby34 := p.opts.Profile.RubyAtLeast("3.4")
 	kind := source.KindLocal
 	for _, sk := range fileSubkeys {
@@ -412,7 +519,10 @@ func (p *processor) skipEdge(l *location, idx int, lvl *level) {
 	}
 	e := Edge{Parent: lvl.doc, Entry: l.span, Path: l.path, Index: -1, Kind: kind,
 		Location: vars.Mask(fileLocation(l.view(), kind, ruby34), lvl.vars), real: fileLocation(l, kind, ruby34),
-		Variables: l.refs, Status: EdgeSkipped}
+		Variables: l.refs, Status: status}
+	if l.undecided != "" { // its expansion holds a guess: show it as written
+		e.Location = l.written(kind, lvl)
+	}
 	if idx >= 0 {
 		e.Rule = fmt.Sprintf("rules[%d]", idx)
 	}
@@ -429,6 +539,8 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 	var out []*location
 	for _, l := range locs {
 		switch {
+		case l.undecided != "": // dropped by expandVariables, not expanded
+			out = append(out, l)
 		case truthy(l.get("project")):
 			for _, f := range arrayWrap(l.get("file")) {
 				out = append(out, l.with("file", f, nil))
@@ -437,6 +549,10 @@ func (p *processor) expandLocations(locs []*location, lvl *level) []*location {
 			s, ok := rubyString(l.get("local"))
 			if !ok || !strings.Contains(s, "*") {
 				out = append(out, l)
+				continue
+			}
+			if tree.TextOf(l.get("local"), false).IsBinary() {
+				p.unsupported("include.local.wildcard", l, "a wildcard in a non-ASCII !!binary string is not expanded")
 				continue
 			}
 			out = append(out, p.expandWildcard(l, removeLeadingSlashesString(s), lvl)...)
@@ -512,6 +628,7 @@ func arrayWrap(n *tree.Node) []*tree.Node {
 // Arrays are expanded; Hashes (inputs) and the Hashes of Arrays (rules) are
 // not.
 func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
+	out := locs[:0:0]
 	for _, l := range locs {
 		l.orig = l.params
 		params := make([]param, len(l.params))
@@ -548,8 +665,13 @@ func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
 			params[i] = pr
 		}
 		l.params = params
+		if l.undecided != "" {
+			p.undecided(l, lvl, l.undecided, "", spanPtr(l.span))
+			continue
+		}
+		out = append(out, l)
 	}
-	return locs
+	return out
 }
 
 func isRubyString(n *tree.Node) bool { _, ok := rubyString(n); return ok }
@@ -633,6 +755,10 @@ func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey,
 			f.shown = vars.Mask(fileLocation(l.view(), f.kind, ruby34), lvl.vars)
 			files = append(files, f)
 		case 0:
+			if !utf8.ValidString(l.json()) {
+				p.crash(diag.YAMLBinaryJoin, l, lvl, "JSON::GeneratorError", "the error about an include entry with no location shows it as JSON, and it holds a !!binary string that is not valid UTF-8")
+				return nil
+			}
 			loc := vars.Mask(l.view().json(), lvl.vars)
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
 				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", loc, includeType, validSubkeys).

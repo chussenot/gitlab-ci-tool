@@ -1,0 +1,4 @@
+a:
+  script: x
+  rules:
+    - changes: {paths: [src/*], compare_to: main}

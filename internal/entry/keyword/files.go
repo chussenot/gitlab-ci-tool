@@ -35,7 +35,7 @@ var Files = &entry.Def{
 		changed := false
 		for i, it := range items {
 			if s, ok := it.Text(); ok && assetIsString(it) && strings.HasPrefix(s, "/") {
-				items[i] = tree.NewStr(strings.TrimLeft(s, "/"), n.Normalized(it))
+				items[i] = tree.TextOf(it, false).WithText(strings.TrimLeft(s, "/")).Str(n.Normalized(it))
 				changed = true
 			}
 		}

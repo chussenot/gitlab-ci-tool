@@ -1,0 +1,65 @@
+The tenth refused URL is in the spec:include of an included file: the waits of an include list and of a header add up, and the timeout raised in the header is GitLab's answer.
+area: include-forms
+features: [include.remote, include.local, header.spec, spec.include]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - remote: ssh://example.com/1.yml
+  - remote: ssh://example.com/2.yml
+  - remote: ssh://example.com/3.yml
+  - remote: ssh://example.com/4.yml
+  - remote: ssh://example.com/5.yml
+  - local: a.yml
+job:
+  script: echo
+-- a.yml --
+spec:
+  include:
+    - remote: git://example.com/6.yml
+    - remote: git://example.com/7.yml
+    - remote: git://example.com/8.yml
+    - remote: git://example.com/9.yml
+    - remote: git://example.com/10.yml
+---
+a:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T10:35:45Z"
+  },
+  "valid": false,
+  "errors": [
+    "Request timed out when fetching configuration files."
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

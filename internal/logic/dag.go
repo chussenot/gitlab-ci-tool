@@ -6,20 +6,20 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
-	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/inspect"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 // checkCircularDependencies is check_circular_dependencies and
 // Dag.check_circular_dependencies!: Ruby's TSort over the job needs (not rule
 // needs), jobs in configuration order. TSort raises at the first cycle.
 func (c *checker) checkCircularDependencies() {
-	nodes := map[string][]string{}
-	var order []string
+	nodes := map[tree.RubyString][]tree.RubyString{}
+	var order []tree.RubyString
 	for _, j := range c.jobs {
-		name := rubyToS(get(j.value, "name"))
-		var needs []string
+		name := c.text(get(j.value, "name"))
+		var needs []tree.RubyString
 		for _, n := range items(get(get(j.value, "needs"), "job")) {
-			needs = append(needs, rubyToS(get(n, "name")))
+			needs = append(needs, c.text(get(n, "name")))
 		}
 		if _, seen := nodes[name]; !seen {
 			order = append(order, name)
@@ -41,13 +41,13 @@ func (c *checker) checkCircularDependencies() {
 }
 
 // tsort is TSort.tsort_each with Dag's tsort_each_child: it returns the
-// TSort::Cyclic message of the first cycle, and the job it is about, or "".
-func tsort(order []string, nodes map[string][]string) (msg, at string) {
+// TSort::Cyclic message of the first cycle, and the job it is about, or "" and the zero name.
+func tsort(order []tree.RubyString, nodes map[tree.RubyString][]tree.RubyString) (msg string, at tree.RubyString) {
 	const done = -1
-	ids := map[string]int{} // id_map; done stands for Ruby's nil
-	var stack []string
-	var visit func(node string) int
-	visit = func(node string) int {
+	ids := map[tree.RubyString]int{} // id_map; done stands for Ruby's nil
+	var stack []tree.RubyString
+	var visit func(node tree.RubyString) int
+	visit = func(node tree.RubyString) int {
 		nodeID := len(ids)
 		minID := nodeID
 		ids[node] = nodeID
@@ -56,7 +56,7 @@ func tsort(order []string, nodes map[string][]string) (msg, at string) {
 		if children, ok := nodes[node]; ok {
 			for _, ch := range children {
 				if ch == node {
-					msg, at = "self-dependency: "+node, node
+					msg, at = "self-dependency: "+node.String(), node
 					return minID
 				}
 			}
@@ -75,7 +75,7 @@ func tsort(order []string, nodes map[string][]string) (msg, at string) {
 			}
 		}
 		if nodeID == minID {
-			comp := append([]string(nil), stack[base:]...)
+			comp := append([]tree.RubyString(nil), stack[base:]...)
 			stack = stack[:base]
 			for _, n := range comp {
 				ids[n] = done
@@ -83,7 +83,7 @@ func tsort(order []string, nodes map[string][]string) (msg, at string) {
 			if len(comp) > 1 {
 				q := make([]string, len(comp))
 				for i, n := range comp {
-					q[i] = inspect.String(n)
+					q[i] = n.Inspect()
 				}
 				msg, at = "topological sort failed: ["+strings.Join(q, ", ")+"]", comp[0]
 			}
@@ -98,5 +98,5 @@ func tsort(order []string, nodes map[string][]string) (msg, at string) {
 			}
 		}
 	}
-	return "", ""
+	return "", at
 }

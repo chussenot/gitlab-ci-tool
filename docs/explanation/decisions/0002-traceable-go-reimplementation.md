@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0002: Reimplement GitLab's semantics in Go, stage by stage, with an explicit upstream map
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
@@ -84,3 +84,25 @@ future upstream change expensive to follow.
 - Some behaviours that depend on Ruby runtime internals cannot be bit-exact. For example,
   the per-level total-size limit is measured with `ObjectSpace.memsize_of`. Each such case
   is listed in [gitlab-compatibility.md](../../reference/gitlab-compatibility.md) as a known difference.
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **One pin, not a commit per entry.** [Decision](#decision), point 2, has the upstream map name
+  the commit each Go file was last reconciled against. `docs/upstream-map.yaml` holds no commit:
+  every entry refers to the one commit in `gitlab-pin.yaml`
+  ([Upstream map](../../reference/harness.md#upstream-map)).
+- **EE entry classes are not ported.** [Decision](#decision), point 1, has one Go definition per
+  Ruby entry class. No definition is taken from `ee/`: the EE keywords the tool supports are
+  written from oracle recordings, and `tools/upstream/unsupported-entries.txt` lists each EE entry
+  class with its state.
+
+Not built:
+
+- The CI job of [Decision](#decision), point 2, that compares the mapped files with upstream
+  `master`. CI checks the map against the pinned commit only; `tools/upstream diff` lists the
+  mapped files that changed between two commits, and is run by hand.

@@ -23,7 +23,8 @@ const (
 	// merged.
 	EdgeFailed
 	// EdgeUnsupported: the include was not followed: the tool does not
-	// resolve it (a TOOL001 diagnostic), or its content is not available
+	// resolve it or the context does not say whether include:rules keeps it
+	// or where it is (a TOOL001 diagnostic), or its content is not available
 	// offline (a SRC diagnostic: not locked, a store object missing or
 	// altered).
 	EdgeUnsupported
@@ -71,7 +72,8 @@ type Edge struct {
 	// or "include" for a single entry).
 	Path prov.Path
 	// Index is the include's position in the parent's resolved include list:
-	// its merge order among its siblings; -1 for a skipped edge.
+	// its merge order among its siblings; -1 for a skipped edge and for one the
+	// context leaves undecided.
 	Index int
 	// Kind is the include type (source.KindLocal, KindProject, …).
 	Kind source.Kind

@@ -1,20 +1,23 @@
 // Upstream: lib/gitlab/ci/config/external/rules.rb
+// Upstream: lib/gitlab/ci/build/rules.rb
 // Upstream: lib/gitlab/ci/build/rules/rule.rb
-// Upstream: lib/gitlab/ci/build/rules/rule/clause/if.rb
-// Upstream: lib/gitlab/ci/build/rules/rule/clause/changes.rb
-// Upstream: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+// Upstream: lib/gitlab/ci/pipeline/seed/build.rb
+// Upstream: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
 
-// Package rules evaluates `include:rules` as External::Rules does: the first
-// rule whose clauses (`if`, `changes`, `exists`) all hold decides, through its
-// `when`, whether an include is kept. It takes the rules as composed by the
-// entry Entry::Include::Rules (internal/entry/keyword), already validated.
+// Package rules decides what a pipeline has: an include by its
+// `include:rules` (Include), the pipeline by `workflow:rules` (Workflow) and a
+// job by its `rules`, or its `only` and `except` (Job). It takes the values the
+// entry stage composed, already validated, and the variables of internal/vars.
 //
-// What it does not reproduce is an *UnsupportedError, never a guess: an
-// expression construct internal/expr does not port, `changes:compare_to`,
-// `regexp:` (Onigmo patterns), `exists:project`, a glob that reads a variable
-// whose value refers to other variables (GitLab sorts and expands those
-// first), a repository it cannot list, and a NUL byte or invalid UTF-8 in a
-// glob or a path.
+// Every evaluation is a prov.Decision (ADR-0015), whose trace holds each
+// clause evaluated, in GitLab's order, up to the one that decided. The first
+// clause that reads a fact the context does not give ends it undecided
+// (*UndecidedError), an error GitLab raises ends it failed (*ParseError; the
+// pipeline is then excluded, as GitLab filters it), and what the tool does not reproduce ends it undecided too (*UnsupportedError),
+// never with a guess: an expression construct internal/expr does not port, a
+// regular expression outside internal/rubycompat/onigmo, `exists:project`, a
+// repository it cannot list, and a NUL byte or invalid UTF-8 in a glob or a
+// path.
 //
 // It is layer L1.
 package rules
@@ -23,31 +26,56 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
-	"github.com/chussenot/gitlab-ci-tool/internal/expr"
-	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/fnmatch"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
-// maxComparisons is CHANGES_MAX_PATTERN_COMPARISONS and the exists clause's
-// MAX_PATTERN_COMPARISONS: past it, the clause holds without comparing.
-const maxComparisons = 50_000
-
-// Context is what include rules read: External::Context's variables, project
-// files and its pipeline's changed paths.
+// Context is what rules read.
 type Context struct {
-	// Variables are the raw variables (variables_hash).
+	// Facts gives the changed paths, the diffs against other refs, the
+	// pipeline and the project.
+	Facts evalctx.Context
+	// Label names the context in the decisions, as vars.Builder.Label does.
+	Label string
+	// Variables are the raw variables (variables_hash) of what is decided:
+	// vars.Builder's Include, Workflow or Job.
 	Variables vars.Collection
-	// Files lists the files of the context's project at its SHA
-	// (ls_files); nil when the context has no project.
+	// Files lists the files of the context's project at its SHA, sorted
+	// (ls_files); nil when the context has no project. It is called once per
+	// `exists` evaluated.
 	Files func() ([]string, error)
-	// ChangedPaths are the pipeline's changed paths; nil when GitLab has no
-	// diff information.
-	ChangedPaths []string
+	// Undetermined, when set, reports a variable not in Variables whose value
+	// is unknown rather than null.
+	Undetermined func(name string) bool
 	// Unset, when set, is called for each variable read but not set.
 	Unset func(name string)
+}
+
+// Result is one evaluation.
+type Result struct {
+	Decision prov.Decision
+	// Rule is the rule that matched, nil when none did.
+	Rule *tree.Node
+	// Variables are the `variables` of the rule that matched, to merge
+	// (vars.Merge) over the job's, or for workflow:rules over the root's.
+	Variables []vars.Variable
+	// Err is why the decision is undecided or failed: an *UndecidedError, an
+	// *UnsupportedError or a *ParseError. It is also the *ParseError GitLab
+	// swallows when it filters a pipeline for it; nil otherwise.
+	Err error
+}
+
+// JobResult is the evaluation of a job.
+type JobResult struct {
+	Result
+	// Attributes are the job's build attributes with what the rule that
+	// matched sets: when, allow_failure, options:start_in, interruptible, and
+	// needs_attributes with its scheduling_type. nil unless the job is in the
+	// pipeline.
+	Attributes *tree.Node
 }
 
 // UnsupportedError is a clause the tool does not evaluate.
@@ -62,263 +90,291 @@ type UnsupportedError struct {
 
 func (e *UnsupportedError) Error() string { return e.What + " is not evaluated" }
 
-// Match is External::Rules#evaluate on the composed rules: the index of the
-// first rule whose clauses all hold and that rule's `when` ("" when it has
-// none), or -1 when no rule matches. The rules are the entry's value, so
-// changes and exists are already maps with paths.
-func Match(rules []*tree.Node, ctx Context) (int, string, error) {
-	for i, r := range rules {
-		ok, err := matches(r, ctx)
-		if err != nil {
-			return 0, "", err
-		}
-		if ok {
-			var when string
-			if w := get(r, "when"); w != nil {
-				when, _ = w.Text()
-			}
-			return i, when, nil
-		}
-	}
-	return -1, "", nil
+// UndecidedError is a clause reading a fact the context does not give: the
+// decision is neither a match nor a miss.
+type UndecidedError struct {
+	// Fact names it: a variable, or a field of the context (changed_paths,
+	// diffs["ref"], project.default_branch, project.full_path,
+	// project.kubernetes_active).
+	Fact string
+	// Need is, for a variable another field of the context would give, that
+	// field (vars.Variable.Need).
+	Need string
+	At   *tree.Node
 }
 
-// Pass is Rules::Result#pass? for Match's answer.
-func Pass(index int, when string) bool { return index >= 0 && when != "never" }
+func (e *UndecidedError) Error() string {
+	if e.Need != "" {
+		return e.Fact + " is not known: the context does not give " + e.Need
+	}
+	return e.Fact + " is not given"
+}
 
-// matches is Rule#matches?: every clause holds, in the rule's key order.
-func matches(rule *tree.Node, ctx Context) (bool, error) {
+// ParseError is Clause::ParseError: GitLab's error for the rule.
+type ParseError struct {
+	Message string
+	At      *tree.Node
+}
+
+func (e *ParseError) Error() string { return e.Message }
+
+// Include is External::Rules#evaluate on the composed `include:rules` of the
+// include at subject: OutcomeIncluded when the first rule that matches has not
+// `when: never`, OutcomeExcluded otherwise.
+func Include(subject prov.Path, rules *tree.Node, ctx Context) Result {
+	e := evaluation{ctx: ctx, include: true}
+	e.d.Subject = subject
+	return e.rules(rules, "", "include:rules:variables", func(string) string { return prov.OutcomeIncluded })
+}
+
+// Workflow is the evaluation of the composed `workflow`: OutcomeIncluded when
+// the pipeline goes on, OutcomeExcluded when GitLab filters it. A clause that
+// raises Clause::ParseError filters it too, whatever the rules after it: no rule
+// matched, Err is the *ParseError and the last clause, undecided because it gave
+// no result, has its message as the reason. GitLab does not show that error.
+func Workflow(workflow *tree.Node, ctx Context) Result {
+	e := evaluation{ctx: ctx}
+	e.d.Subject = prov.KeyPath("workflow")
+	list := get(workflow, "rules")
+	if list == nil {
+		e.d.Default = true
+		return e.end(prov.OutcomeIncluded)
+	}
+	r := e.rules(list, "always", "workflow:rules:variables", func(string) string { return prov.OutcomeIncluded })
+	if r.Decision.Outcome == prov.OutcomeFailed {
+		// Rules#evaluate gives `when: never` with the errors, and only
+		// Seed::Build reads them.
+		r.Decision.Outcome = prov.OutcomeExcluded
+	}
+	return r
+}
+
+// Job is Seed::Build#included? on the build attributes of a job
+// (engine.Result.Builds): "when:<value>" when it is in the pipeline,
+// OutcomeExcluded when it is not. The variables of the context are the job's
+// before its rules (vars.Builder.Job).
+func Job(build *tree.Node, ctx Context) JobResult {
+	e := evaluation{ctx: ctx}
+	e.d.Subject = prov.KeyPath(textOf(get(build, "name")))
+	when := textOf(get(build, "when"))
+	list := get(build, "rules")
+	only, except := get(build, "only"), get(build, "except")
+	var r Result
+	switch {
+	case list != nil:
+		r = e.rules(list, when, "rules:variables", func(when string) string { return "when:" + when })
+	case only != nil || except != nil:
+		r = e.policies(only, except, "when:"+when)
+	default:
+		e.d.Default = true
+		r = e.end("when:" + when)
+	}
+	out := JobResult{Result: r}
+	if r.Err == nil && r.Decision.Outcome != prov.OutcomeExcluded {
+		out.Attributes = attributes(build, r.Rule)
+	}
+	return out
+}
+
+// evaluation is one decision under way.
+type evaluation struct {
+	ctx Context
+	// include: the clauses of include:rules have their own feature id.
+	include bool
+	d       prov.Decision
+	// expanded is variables_hash_expanded, once something needed it.
+	expanded vars.Collection
+}
+
+// end is the result of a decision that was reached.
+func (e *evaluation) end(outcome string) Result {
+	e.d.Outcome = outcome
+	e.d.Context.Label = e.ctx.Label
+	return Result{Decision: e.d}
+}
+
+// fail is the result of a decision err ended.
+func (e *evaluation) fail(err error) Result {
+	outcome := prov.OutcomeUndecided
+	var parse *ParseError
+	if errors.As(err, &parse) {
+		outcome = prov.OutcomeFailed
+	}
+	r := e.end(outcome)
+	r.Err = err
+	return r
+}
+
+// rules is Rules#evaluate: the first rule whose clauses all hold, tried in the
+// order of its keys, gives `when`.
+func (e *evaluation) rules(list *tree.Node, defaultWhen, source string, outcome func(when string) string) Result {
+	for i, rule := range list.ItemSlice() {
+		ok, err := e.matches(i, rule)
+		if err != nil {
+			return e.fail(err)
+		}
+		if !ok {
+			continue
+		}
+		when := defaultWhen
+		if w := get(rule, "when"); w != nil {
+			when = textOf(w)
+		}
+		e.d.Matched, e.d.Pos = &i, rule.Span()
+		o := prov.OutcomeExcluded
+		if when != "never" {
+			o = outcome(when)
+		}
+		r := e.end(o)
+		r.Rule, r.Variables = rule, vars.FromYAML(get(rule, "variables"), source)
+		return r
+	}
+	return e.end(prov.OutcomeExcluded)
+}
+
+func (e *evaluation) matches(i int, rule *tree.Node) (bool, error) {
 	if rule.Kind() != tree.KindMap {
 		return false, nil
 	}
 	for k, v := range rule.Map().All() {
-		var ok bool
-		var err error
+		c := prov.ClauseTrace{Rule: i, Pos: v.Span()}
+		var eval func(*trace) (bool, error)
 		switch tree.KeyString(k) {
 		case "if":
-			ok, err = ifClause(v, ctx)
+			c.Kind, c.Expr = prov.ClauseIf, textOf(v)
+			eval = func(t *trace) (bool, error) { return t.expression(v) }
 		case "changes":
-			ok, err = changesClause(v, ctx)
+			c.Kind, c.Expr = prov.ClauseChanges, patterns(v)
+			eval = func(t *trace) (bool, error) { return t.changes(v) }
 		case "exists":
-			ok, err = existsClause(v, ctx)
-		default: // when: an attribute
+			c.Kind, c.Expr = prov.ClauseExists, patterns(v)
+			eval = func(t *trace) (bool, error) { return t.exists(v) }
+		default: // an attribute
 			continue
 		}
-		if err != nil || !ok {
+		if ok, err := e.clause(c, eval); err != nil || !ok {
 			return false, err
 		}
 	}
 	return true, nil
 }
 
-// lookup is variables_hash for an expression, reporting unset variables.
-func (ctx Context) lookup(name string) (string, bool) {
-	v, ok := ctx.Variables.Lookup(name)
-	if !ok && ctx.Unset != nil {
-		ctx.Unset(name)
+// clause evaluates one clause and records it.
+func (e *evaluation) clause(c prov.ClauseTrace, eval func(*trace) (bool, error)) (bool, error) {
+	t := trace{ClauseTrace: c, e: e}
+	ok, err := eval(&t)
+	if err != nil {
+		t.Reason = err.Error()
+	} else {
+		t.Result = prov.ResultOf(ok)
 	}
-	return v, ok
-}
-
-// ifClause is Clause::If.
-func ifClause(v *tree.Node, ctx Context) (bool, error) {
-	src, _ := v.Text()
-	ok, err := expr.Truthful(src, expr.Env{Variables: ctx.lookup})
-	var u *expr.UnsupportedError
-	if errors.As(err, &u) {
-		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("the expression construct %s (offset %d)", u.Construct, u.Offset), At: v}
-	}
+	slices.Sort(t.Files)
+	e.d.Clauses = append(e.d.Clauses, t.ClauseTrace)
+	e.contextReads(t.Vars)
 	return ok, err
 }
 
-// stringsOf returns the String items of an Array (Kernel#Array of a String is
-// itself).
-func stringsOf(n *tree.Node) []string {
-	if n == nil {
-		return nil
-	}
-	var out []string
-	items := []*tree.Node{n}
-	if n.Kind() == tree.KindSeq {
-		items = n.ItemSlice()
-	}
-	for _, it := range items {
-		if s, ok := it.Text(); ok && it.Kind() != tree.KindNull {
-			out = append(out, s)
+// contextReads adds what the context gave, or did not, to the decision's
+// ContextRef: everything the configuration does not define.
+func (e *evaluation) contextReads(reads []prov.VarRead) {
+	for _, r := range reads {
+		if r.Origin == nil && !hasRead(e.d.Context.Read, r.Name) {
+			e.d.Context.Read = append(e.d.Context.Read, r)
 		}
 	}
-	return out
 }
 
+func hasRead(reads []prov.VarRead, name string) bool {
+	return slices.ContainsFunc(reads, func(r prov.VarRead) bool { return r.Name == name })
+}
+
+// attributes is Seed::Build#attributes for what Rules::Result sets: a rule's
+// values are the rule's own nodes, so each keeps the place it was written at.
+func attributes(build, rule *tree.Node) *tree.Node {
+	if rule == nil {
+		return build
+	}
+	b := build.Map().Builder()
+	set := func(b *tree.MapBuilder, key string, v *tree.Node) {
+		if v != nil {
+			b.Set(tree.NewSym(key, tree.Meta{Deriv: v.Derivation()}), v)
+		}
+	}
+	set(b, "when", get(rule, "when"))
+	set(b, "allow_failure", get(rule, "allow_failure"))
+	set(b, "interruptible", get(rule, "interruptible"))
+	if needs := get(get(rule, "needs"), "job"); needs != nil {
+		set(b, "needs_attributes", needs)
+		if needs.Len() > 0 {
+			set(b, "scheduling_type", tree.NewSym("dag", tree.Meta{Deriv: prov.New(prov.Spec{
+				Op: prov.OpNormalize, Stage: prov.StageNormalized, Inputs: []*prov.Derivation{needs.Derivation()},
+				Detail: prov.NormalizeDetail{Entry: "Build::Rules::Result"},
+			})}))
+		}
+	}
+	if options := get(build, "options"); options != nil {
+		o := options.Map().Builder()
+		set(o, "start_in", get(rule, "start_in"))
+		if get(rule, "allow_failure") != nil {
+			// allow_failure_criteria_attributes: the rule's allow_failure wins
+			// over the job's exit codes.
+			o.Delete(tree.NewSym("allow_failure_criteria", tree.Meta{Deriv: options.Derivation()}))
+		}
+		set(b, "options", options.WithMap(o.Freeze()))
+	}
+	return build.WithMap(b.Freeze())
+}
+
+// feature is the feature id of a TOOL diagnostic for a construct of clause.
+func (e *evaluation) feature(clause string) string {
+	if e.include {
+		return "include.rules"
+	}
+	return clause
+}
+
+// get is hash[key] where n is a Hash; nil for a null value.
 func get(n *tree.Node, key string) *tree.Node {
-	v, ok := n.Get(key)
-	if !ok || v.Kind() == tree.KindNull {
+	if n == nil || n.Kind() != tree.KindMap {
 		return nil
 	}
-	return v
+	if v, ok := n.Get(key); ok && v.Kind() != tree.KindNull {
+		return v
+	}
+	return nil
 }
 
-// expandGlob is expand_value_nested: ExpandVariables.expand_existing over
-// variables_hash_expanded. Without a variable whose value refers to others,
-// the sorted and expanded collection holds the raw values.
-// It also returns the display of the result, expanded with the masked values
-// in their MaskSecret form.
-func (ctx Context) expandGlob(glob string, at *tree.Node) (out, shown string, err error) {
-	out, refs := vars.ExpandExisting(glob, ctx.Variables)
-	shown, _ = vars.ExpandExisting(glob, ctx.Variables.Shown())
-	for _, r := range refs {
-		if !r.Set {
-			if ctx.Unset != nil {
-				ctx.Unset(r.Name)
-			}
-			continue
-		}
-		v, _ := ctx.Variables.Get(r.Name)
-		if _, nested := vars.ExpandExisting(v.Value, nil); len(nested) > 0 {
-			return "", "", &UnsupportedError{Feature: "include.rules", What: "a glob reading $" + r.Name + ", whose value refers to other variables", At: at}
+func textOf(n *tree.Node) string { return tree.TextOf(n, false).String() }
+
+// binary is an *UnsupportedError for a value that is, or holds, a non-ASCII
+// !!binary String: GitLab compares it with UTF-8 text, never equal to it, and
+// raises on some of the comparisons.
+func (e *evaluation) binary(v *tree.Node, feature string) error {
+	for _, it := range items(v) {
+		if tree.TextOf(it, false).IsBinary() {
+			return &UnsupportedError{Feature: e.feature(feature), What: "a clause holding a non-ASCII !!binary string", At: it}
 		}
 	}
-	return out, shown, nil
+	return nil
 }
 
-// changesClause is Clause::Changes.
-func changesClause(v *tree.Node, ctx Context) (bool, error) {
-	if _, ok := v.Get("compare_to"); ok {
-		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:compare_to", At: v}
+// items is Kernel#Array for a String, an Array or nil.
+func items(v *tree.Node) []*tree.Node {
+	switch {
+	case v == nil || v.Kind() == tree.KindNull:
+		return nil
+	case v.Kind() == tree.KindSeq:
+		return v.ItemSlice()
 	}
-	if ctx.ChangedPaths == nil {
-		return true, nil
-	}
-	if len(ctx.ChangedPaths) == 0 {
-		return false, nil
-	}
-	if _, ok := v.Get("regexp"); ok {
-		return false, &UnsupportedError{Feature: "rules.changes", What: "rules:changes:regexp", At: v}
-	}
-	var globs []string
-	shown := map[string]string{}
-	for _, g := range uniq(stringsOf(get(v, "paths"))) {
-		e, display, err := ctx.expandGlob(g, v)
-		if err != nil {
-			return false, err
-		}
-		globs = append(globs, e)
-		shown[e] = display
-	}
-	globs = uniq(globs)
-	if len(globs) == 0 {
-		return false, nil
-	}
-	if len(ctx.ChangedPaths)*len(globs) > maxComparisons {
-		return true, nil
-	}
-	for _, p := range ctx.ChangedPaths {
-		for _, g := range globs {
-			if ok, err := ctx.match(g, shown[g], p, v); ok || err != nil {
-				return ok, err
-			}
-		}
-	}
-	return false, nil
+	return []*tree.Node{v}
 }
 
-// match is File.fnmatch?. Its message names the glob by shown; Mask covers a
-// masked value written literally in the glob or the path.
-func (ctx Context) match(glob, shown, path string, at *tree.Node) (bool, error) {
-	ok, err := fnmatch.Match(glob, path)
-	if err != nil {
-		return false, &UnsupportedError{Feature: "include.rules", What: fmt.Sprintf("File.fnmatch?(%q, %q): %v", vars.Mask(shown, ctx.Variables), vars.Mask(path, ctx.Variables), err), At: at}
-	}
-	return ok, nil
-}
-
-func uniq(s []string) []string {
+func stringsOf(v *tree.Node) []string {
 	var out []string
-	for _, x := range s {
-		if !slices.Contains(out, x) {
-			out = append(out, x)
-		}
+	for _, it := range items(v) {
+		out = append(out, textOf(it))
 	}
 	return out
 }
 
-// existsClause is Clause::Exists.
-func existsClause(v *tree.Node, ctx Context) (bool, error) {
-	if _, ok := v.Get("regexp"); ok {
-		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:regexp", At: v}
-	}
-	globs := stringsOf(get(v, "paths"))
-	if len(globs) == 0 {
-		return false, nil
-	}
-	if get(v, "project") != nil {
-		return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists:project (another project's tree)", At: v}
-	}
-	shown := map[string]string{}
-	topLevelOnly := true
-	for i, g := range globs {
-		e, display, err := ctx.expandGlob(g, v)
-		if err != nil {
-			return false, err
-		}
-		globs[i] = e
-		shown[e] = display
-		topLevelOnly = topLevelOnly && !strings.Contains(e, "/") && !strings.Contains(e, "**")
-	}
-	var paths []string
-	if ctx.Files != nil {
-		all, err := ctx.Files()
-		if err != nil {
-			return false, &UnsupportedError{Feature: "include.rules", What: "rules:exists: the repository's files could not be listed: " + err.Error(), At: v}
-		}
-		for _, p := range all {
-			// top_level_worktree_paths: the blobs of the root tree.
-			if !topLevelOnly || !strings.Contains(p, "/") {
-				paths = append(paths, p)
-			}
-		}
-	}
-	var pattern []string
-	for _, g := range globs {
-		switch {
-		case exactGlob(g):
-			for _, p := range paths {
-				if p == g || strings.HasSuffix(g, "/") && strings.HasPrefix(p, g) {
-					return true, nil
-				}
-			}
-		case extensionGlob(g):
-			ext := strings.TrimPrefix(g, "**/*")
-			for _, p := range paths {
-				if strings.HasSuffix(p, ext) {
-					return true, nil
-				}
-			}
-		default:
-			pattern = append(pattern, g)
-		}
-	}
-	if len(paths) == 0 || len(pattern) == 0 {
-		return false, nil
-	}
-	if len(paths)*len(pattern) > maxComparisons {
-		return true, nil
-	}
-	for _, g := range pattern {
-		for _, p := range paths {
-			if ok, err := ctx.match(g, shown[g], p, v); ok || err != nil {
-				return ok, err
-			}
-		}
-	}
-	return false, nil
-}
-
-// exactGlob is exact_glob?: no fnmatch metacharacter.
-func exactGlob(g string) bool { return !strings.ContainsAny(g, "*?[{") }
-
-// extensionGlob is extension_glob?: `**/*.ext` or `.ext`.
-func extensionGlob(g string) bool {
-	w := strings.TrimPrefix(g, "**/*")
-	return strings.HasPrefix(w, ".") && !strings.Contains(w, "/") && exactGlob(w)
-}
+func quoted(s string) string { return fmt.Sprintf("%q", s) }

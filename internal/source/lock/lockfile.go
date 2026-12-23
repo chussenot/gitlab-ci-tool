@@ -177,6 +177,9 @@ type Entry struct {
 	Assumptions []string
 	// ResolvedAt is the RFC 3339 UTC time of the resolution; never compared.
 	ResolvedAt string
+	// File is the text of the lockfile the entry was read from, nil for an
+	// entry that is not written yet; never compared.
+	File []byte
 }
 
 // GitLab identifies the pinned GitLab profile entries were resolved for.
@@ -337,6 +340,7 @@ func Parse(data []byte) (*File, error) {
 			return nil, fmt.Errorf("entries[%d]: the key %q is repeated", i, e.Key)
 		}
 		seen[e.Key] = true
+		e.File = data
 		f.Entries = append(f.Entries, e)
 	}
 	slices.SortFunc(f.Entries, func(a, b *Entry) int { return strings.Compare(a.Key, b.Key) })
@@ -632,8 +636,8 @@ func ContextDigest(data []byte) (string, error) {
 }
 
 // dropMaskedValues deletes, from each item of the context's variables, the
-// value of a masked one. Keys match as encoding/json matches the context's
-// fields (case-insensitively); an item with any masked key set to true
+// value of a masked one. Keys match whatever their case, though the context
+// reader refuses one not in lower case; an item with any masked key set to true
 // loses every value key.
 func dropMaskedValues(v any) {
 	top, _ := v.(map[string]any)

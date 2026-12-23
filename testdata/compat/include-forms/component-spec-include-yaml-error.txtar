@@ -1,0 +1,115 @@
+A component whose header has spec:include and does not load as YAML gives the YAML error.
+area: include-forms
+features: [include.component, header.spec]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - component: localhost/my-group/components/build@main
+job:
+  script: echo
+-- external.yaml --
+projects:
+  my-group/components:
+    refs:
+      main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        templates/build.yml: |
+          spec:
+            include:
+              - local: inputs.yml
+            bad: [
+          ---
+          build:
+            script: echo
+-- .gitlab-ci-tool.lock --
+{
+  "lockfile_version": 1,
+  "tool": "gitlab-ci-tool compat-fixtures",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "1970-01-01T00:00:00Z",
+  "entries": [
+    {
+      "key": "component localhost/my-group/components/build@main",
+      "type": "component",
+      "request": {
+        "address": "localhost/my-group/components/build@main"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "my-group/components",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "templates/build.yml",
+        "name": "build",
+        "version": "",
+        "reference": "main",
+        "step": "ref"
+      },
+      "digest": "sha256:b9892cf82c6cbfcb702f5fa1396535cfb96cd7c43851c17888347cb61105f57f",
+      "size": 76,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "1970-01-01T00:00:00Z"
+    }
+  ]
+}
+-- .gitlab-ci-tool/store/sha256/b9892cf82c6cbfcb702f5fa1396535cfb96cd7c43851c17888347cb61105f57f --
+spec:
+  include:
+    - local: inputs.yml
+  bad: [
+---
+build:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_cache_component_includes": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T17:49:28Z"
+  },
+  "valid": false,
+  "errors": [
+    "`localhost/my-group/components/build@main`: (<unknown>): did not find expected node content while parsing a flow node at line 5 column 1"
+  ],
+  "warnings": [],
+  "yaml_error": {
+    "line": 5,
+    "column": 1,
+    "problem": "did not find expected node content",
+    "context": "while parsing a flow node"
+  },
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

@@ -273,7 +273,11 @@ type fakeGitLab struct {
 	// first; maintained answers hiddenBundle's query.
 	bundleVersions []string
 	maintained     string
-	tokens         []string
+	// bundleList are the rows of the REST bundle list, two a page; without
+	// it the instance does not serve the list.
+	bundleList []string
+	listReads  int
+	tokens     []string
 }
 
 func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -306,6 +310,10 @@ func (f *fakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Fprint(w, f.graphql(body.Variables))
+		return
+	}
+	if r.URL.Path == bundleListPath && f.bundleList != nil {
+		f.bundleListPage(w, r)
 		return
 	}
 	key := r.Method + " " + r.URL.EscapedPath()
@@ -588,6 +596,55 @@ func TestComponent(t *testing.T) {
 	// non-catalog message.
 	if res := resolve(t, s, lock.Component("gitlab.example/group/lib/build@3")); res.Failure == nil || res.Failure.Message != msgNotFound {
 		t.Errorf("@3 of a catalog resource: %+v", res)
+	}
+}
+
+// TestCatalogTie: X and vX, both published, are one semver, and GitLab's order
+// between them is not defined, so ~latest and a partial version that reach
+// the tie are not resolved. The versions are those of the 2026-12-22 run
+// (gct84x-probe/c-clean), in the order GraphQL gave.
+func TestCatalogTie(t *testing.T) {
+	routes := map[string]string{"GET /api/v4/projects/group%2Flib": project7}
+	for i := range 10 {
+		routes[fmt.Sprintf("GET /api/v4/projects/7/repository/files/templates%%2Fbuild.yml/raw?ref=%040d", i)] = "build: {script: x}\n"
+	}
+	f, s := newFake(t, routes)
+	observed := catalog("v5.0.0", "5.0.0", "4.0.0", "v4.0.0", "3.0.0", "2.0.0-rc.1", "1.2.1", "v1.1.0", "1.0.0")
+	sameCommit := func(vars map[string]any) string {
+		return strings.Replace(observed(vars), fmt.Sprintf("%040d", 2), fmt.Sprintf("%040d", 1), 1)
+	}
+	for _, tc := range []struct {
+		name    string
+		graphql func(map[string]any) string
+		ref     string
+		want    string // the version locked, or the two of the tie
+	}{
+		{"observed", observed, "~latest", "v5.0.0|5.0.0"},
+		{"observed", observed, "4", "4.0.0|v4.0.0"},
+		{"two tags on one commit", sameCommit, "~latest", "v5.0.0|5.0.0"},
+		{"the tie is not the highest match", observed, "3", "3.0.0"},
+		{"the tie is not the highest version", catalog("4.0.0", "v4.0.0", "4.0.1"), "~latest", "4.0.1"},
+		{"a prerelease is no tie", catalog("1.0.0", "v1.0.0-rc.1"), "~latest", "1.0.0"},
+		{"one version listed twice", func(vars map[string]any) string {
+			return strings.Replace(catalog("1.0.0", "1.0.0")(vars), fmt.Sprintf("%040d", 2), fmt.Sprintf("%040d", 1), 1)
+		}, "1", "1.0.0"},
+		{"build metadata only", catalog("1.0.0", "1.0.0"), "1", "1.0.0|1.0.0"},
+		{"exact", observed, "5.0.0", "5.0.0"},
+		{"exact", observed, "v5.0.0", "v5.0.0"},
+		{"exact", observed, "v4.0.0", "v4.0.0"},
+	} {
+		f.graphql = tc.graphql
+		res, err := s.Resolve(context.Background(), lock.Component(fqdn+"/group/lib/build@"+tc.ref))
+		if first, second, tie := strings.Cut(tc.want, "|"); tie {
+			if err == nil || !strings.Contains(err.Error(), "has "+first+" (commit ") || !strings.Contains(err.Error(), " and "+second+" (commit ") ||
+				!strings.Contains(err.Error(), "for "+tc.ref+" is not defined") {
+				t.Errorf("%s @%s: %+v, %v; want an error naming %s and %s", tc.name, tc.ref, res, err, first, second)
+			}
+			continue
+		}
+		if err != nil || res.Resolved["version"] != tc.want || res.Resolved["step"] != "catalog" {
+			t.Errorf("%s @%s: %+v, %v; want %s", tc.name, tc.ref, res, err, tc.want)
+		}
 	}
 }
 

@@ -1,0 +1,12 @@
+exit: 1
+--- stdout ---
+GitLab view
+-----------
+  error: include:rules:changes:compare_to is not a valid ref
+
+Extended view
+-------------
+  compare.yml:5:11: error INC026: include:rules:changes:compare_to is not a valid ref
+
+The configuration is invalid.
+--- stderr ---

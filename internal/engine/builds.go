@@ -106,8 +106,7 @@ func buildAttributes(stages, job *tree.Node) *tree.Node {
 	h.set("stage", stage)
 	h.set("tag_list", get(job, "tags"))
 	if n := get(job, "name"); n != nil {
-		s, _ := n.Text()
-		h.set("name", tree.NewStr(s, derived(n)))
+		h.set("name", tree.ToStr(n, derived(n)))
 	}
 	h.set("allow_failure", get(job, "ignore"))
 	if w := get(job, "when"); truthy(w) {
@@ -185,9 +184,8 @@ func transformToArray(job, vars *tree.Node) *tree.Node {
 	var items []*tree.Node
 	if vars != nil && vars.Kind() == tree.KindMap {
 		for k, data := range vars.Map().All() {
-			name, _ := k.Text()
 			v := newHash(derived(data))
-			v.b.Set(tree.NewSym("key", v.meta), tree.NewStr(name, derived(k)))
+			v.b.Set(tree.NewSym("key", v.meta), tree.ToStr(k, derived(k)))
 			if data.Kind() == tree.KindMap {
 				for dk, dv := range data.Map().All() {
 					if s, ok := dk.Sym(); !ok || s != "key" {

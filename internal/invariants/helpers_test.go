@@ -37,9 +37,8 @@ func (in input) run() *engine.Result {
 	return engine.Run(context.Background(), opts)
 }
 
-// caseInputs loads every compatibility case the engine can run: those
-// without variables or feature flags, with settings the profile knows.
-func caseInputs(t testing.TB) []input {
+// loadCases loads every compatibility case under testdata/compat.
+func loadCases(t testing.TB) []*compat.Case {
 	t.Helper()
 	o, err := compat.DefaultOptions()
 	if err != nil {
@@ -64,19 +63,30 @@ func caseInputs(t testing.TB) []input {
 		t.Fatal(err)
 	}
 	sort.Strings(files)
-	var out []input
+	var out []*compat.Case
 	for _, f := range files {
 		c, err := compat.LoadCase(o.Root, f, pin)
 		if err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
-		in, ok := caseInput(c)
-		if ok {
-			out = append(out, in)
-		}
+		out = append(out, c)
 	}
 	if len(out) < 100 {
-		t.Fatalf("only %d runnable cases under %s", len(out), o.Root)
+		t.Fatalf("only %d cases under %s", len(out), o.Root)
+	}
+	return out
+}
+
+// caseInputs are the cases the determinism, erasure and removal tests run:
+// those without variables or feature flags, with settings the profile knows,
+// and without their context or lockfile.
+func caseInputs(t testing.TB) []input {
+	t.Helper()
+	var out []input
+	for _, c := range loadCases(t) {
+		if in, ok := caseInput(c); ok {
+			out = append(out, in)
+		}
 	}
 	return out
 }

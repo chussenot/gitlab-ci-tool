@@ -9,7 +9,7 @@ made of local files, and explain every value in it. It crosses every layer (I/O 
 parser, composition, provenance, diagnostics, CLI, oracle), so data-model mistakes show up
 while they are cheap, and it delivers the project's differentiator, cross-file provenance,
 before the long tail of keyword validation
-([implementation-plan.md §3](../../../docs/explanation/implementation-plan.md#3-slice-1-local-composition-with-provenance-end-to-end)).
+([implementation-plan.md §3](../../../../docs/explanation/implementation-plan.md#3-slice-1-local-composition-with-provenance-end-to-end)).
 
 The scope is exactly implementation-plan.md §3.1. Anything outside it produces a `TOOL`
 diagnostic and an incomplete result; it is never approximated.

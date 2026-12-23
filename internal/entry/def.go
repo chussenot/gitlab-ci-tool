@@ -5,6 +5,7 @@
 package entry
 
 import (
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -202,8 +203,10 @@ type Check struct {
 	allowNil   bool
 	allowBlank bool
 	message    string
-	skip       string // feature id of a check the tool does not implement
-	what       string // what the skipped check checks, for the TOOL message
+	skip       string    // feature id of a check the tool does not implement
+	what       string    // what the skipped check checks, for the TOOL message
+	crash      string    // the Ruby error GitLab raises here (Crash), "" for none
+	code       diag.Code // the code of the crash
 }
 
 // AllowNil is the validator option `allow_nil: true`.
@@ -222,3 +225,9 @@ func (c Check) WithMessage(m string) Check { c.message = m; return c }
 // TOOL diagnostic for feature (a compatibility-matrix id) saying what is not
 // checked, and it makes the diagnostics the check gates uncertain (design D5).
 func Skip(feature, what string) Check { return Check{skip: feature, what: what} }
+
+// Crash is a check on which GitLab raises rubyError, which nothing rescues,
+// because of what. code is one with Info.Crash.
+func Crash(code diag.Code, rubyError, what string) Check {
+	return Check{skip: code.Info().Crash, what: what, crash: rubyError, code: code}
+}

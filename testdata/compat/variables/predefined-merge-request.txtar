@@ -1,0 +1,550 @@
+The predefined variables a merge request sets, from the facts the context gives. GitLab joins the labels in the order of their titles.
+area: variables
+features: [simulate, variables.precedence]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "merge_request_event", "merge_request": {"iid": 7, "source_branch": "feature", "target_branch": "main", "event_type": "detached", "title": "Draft: Release", "draft": true, "labels": ["docs", "backend"]}}}
+-- .gitlab-ci.yml --
+ref-is-the-source: {script: x, rules: [{if: $CI_COMMIT_REF_NAME == "feature" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "feature"}]}
+no-branch: {script: x, rules: [{if: $CI_COMMIT_BRANCH == null}]}
+target: {script: x, rules: [{if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"}]}
+iid: {script: x, rules: [{if: $CI_MERGE_REQUEST_IID == "7" && $CI_MERGE_REQUEST_REF_PATH == "refs/merge-requests/7/head"}]}
+detached: {script: x, rules: [{if: $CI_MERGE_REQUEST_EVENT_TYPE == "detached"}]}
+draft: {script: x, rules: [{if: '$CI_MERGE_REQUEST_TITLE == "Draft: Release" && $CI_MERGE_REQUEST_DRAFT == "true"'}]}
+labels-as-given: {script: x, rules: [{if: '$CI_MERGE_REQUEST_LABELS == "docs,backend"'}]}
+labels-sorted: {script: x, rules: [{if: '$CI_MERGE_REQUEST_LABELS == "backend,docs"'}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:44Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "ref-is-the-source": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_REF_NAME == \"feature\" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == \"feature\""
+        }
+      ]
+    },
+    "no-branch": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == null"
+        }
+      ]
+    },
+    "target": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == \"main\""
+        }
+      ]
+    },
+    "iid": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_IID == \"7\" && $CI_MERGE_REQUEST_REF_PATH == \"refs/merge-requests/7/head\""
+        }
+      ]
+    },
+    "detached": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"detached\""
+        }
+      ]
+    },
+    "draft": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_TITLE == \"Draft: Release\" && $CI_MERGE_REQUEST_DRAFT == \"true\""
+        }
+      ]
+    },
+    "labels-as-given": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_LABELS == \"docs,backend\""
+        }
+      ]
+    },
+    "labels-sorted": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_LABELS == \"backend,docs\""
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nref-is-the-source:\n  script: x\n  rules:\n  - if: $CI_COMMIT_REF_NAME == \"feature\" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME ==\n      \"feature\"\nno-branch:\n  script: x\n  rules:\n  - if: \"$CI_COMMIT_BRANCH == null\"\ntarget:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == \"main\"\niid:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_IID == \"7\" && $CI_MERGE_REQUEST_REF_PATH == \"refs/merge-requests/7/head\"\ndetached:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_EVENT_TYPE == \"detached\"\ndraft:\n  script: x\n  rules:\n  - if: '$CI_MERGE_REQUEST_TITLE == \"Draft: Release\" && $CI_MERGE_REQUEST_DRAFT ==\n      \"true\"'\nlabels-as-given:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_LABELS == \"docs,backend\"\nlabels-sorted:\n  script: x\n  rules:\n  - if: $CI_MERGE_REQUEST_LABELS == \"backend,docs\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "ref-is-the-source",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_REF_NAME == \"feature\" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == \"feature\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "no-branch",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "target",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == \"main\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "iid",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_IID == \"7\" && $CI_MERGE_REQUEST_REF_PATH == \"refs/merge-requests/7/head\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "detached",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"detached\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "draft",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_TITLE == \"Draft: Release\" && $CI_MERGE_REQUEST_DRAFT == \"true\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "labels-as-given",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_LABELS == \"docs,backend\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "labels-sorted",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_MERGE_REQUEST_LABELS == \"backend,docs\""
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "ref-is-the-source": {
+        "name": {
+          "$sym": "ref-is-the-source"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_REF_NAME == \"feature\" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == \"feature\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "no-branch": {
+        "name": {
+          "$sym": "no-branch"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "target": {
+        "name": {
+          "$sym": "target"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == \"main\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "iid": {
+        "name": {
+          "$sym": "iid"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_IID == \"7\" && $CI_MERGE_REQUEST_REF_PATH == \"refs/merge-requests/7/head\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "detached": {
+        "name": {
+          "$sym": "detached"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_EVENT_TYPE == \"detached\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "draft": {
+        "name": {
+          "$sym": "draft"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_TITLE == \"Draft: Release\" && $CI_MERGE_REQUEST_DRAFT == \"true\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "labels-as-given": {
+        "name": {
+          "$sym": "labels-as-given"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_LABELS == \"docs,backend\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "labels-sorted": {
+        "name": {
+          "$sym": "labels-sorted"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_MERGE_REQUEST_LABELS == \"backend,docs\""
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "ref-is-the-source",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "no-branch",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "target",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "iid",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "detached",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "draft",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "labels-sorted",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

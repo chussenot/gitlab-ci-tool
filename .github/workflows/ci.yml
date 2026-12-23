@@ -36,6 +36,7 @@ jobs:
       - run: mise run compat-matrix-check
       - run: mise run diag-docs-check
       - run: mise run upstream-check
+      - run: mise run openspec-check
       - run: mise run build
       - name: Smoke-test the binary
         run: ./dist/gitlab-ci-tool version

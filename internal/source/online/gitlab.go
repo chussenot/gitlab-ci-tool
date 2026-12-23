@@ -47,6 +47,7 @@ type gitLab struct {
 	// baseErr refuses every request when fqdn is not a plain host.
 	baseErr error
 	client  *http.Client
+	bundles bundleList
 }
 
 func (g *gitLab) header() http.Header {
@@ -67,21 +68,29 @@ var errForbidden = errors.New("the token's user cannot read the repository (HTTP
 // error for anything that is not an answer GitLab would give the same way
 // again.
 func (g *gitLab) api(ctx context.Context, path string, out any) (bool, error) {
+	_, ok, err := g.apiPage(ctx, path, out)
+	return ok, err
+}
+
+// apiPage is api, with the cursor of the next page of a keyset-paginated
+// list, "" on the last one.
+func (g *gitLab) apiPage(ctx context.Context, path string, out any) (string, bool, error) {
 	if g.baseErr != nil {
-		return false, g.baseErr
+		return "", false, g.baseErr
 	}
-	code, body, err := get(ctx, g.client, g.base+"/api/v4"+path, g.header(), maxBytes)
+	code, header, body, err := get(ctx, g.client, g.base+"/api/v4"+path, g.header(), maxBytes)
 	if ok, err := status(code, err); !ok || err != nil {
-		return false, err
+		return "", false, err
 	}
+	next := header.Get("X-Next-Cursor")
 	if raw, isRaw := out.(*[]byte); isRaw {
 		*raw = body
-		return true, nil
+		return next, true, nil
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return false, fmt.Errorf("GET %s: %w", path, err)
+		return "", false, fmt.Errorf("GET %s: %w", path, err)
 	}
-	return true, nil
+	return next, true, nil
 }
 
 func status(code int, err error) (bool, error) {
@@ -101,8 +110,9 @@ func status(code int, err error) (bool, error) {
 }
 
 type project struct {
-	ID   int    `json:"id"`
-	Path string `json:"path_with_namespace"`
+	ID         int    `json:"id"`
+	Path       string `json:"path_with_namespace"`
+	Visibility string `json:"visibility"`
 }
 
 // project looks a project up by full path, nil when the token's user does
@@ -321,14 +331,18 @@ func (g *gitLab) componentAt(ctx context.Context, address string) (*lock.Resolut
 	if p == nil {
 		return nil, unknowable(address)
 	}
-	catalog, version, sha, err := g.catalogVersion(ctx, p.Path, ref)
+	catalog, version, sha, tie, err := g.catalogVersion(ctx, p.Path, ref)
 	if err != nil {
 		return nil, err
 	}
 	if catalog && !listed {
-		if res, err := g.hiddenBundle(ctx, p.Path, path, name, ref); res != nil || err != nil {
+		if res, err := g.hiddenBundle(ctx, p, path, name, ref, version); res != nil || err != nil {
 			return res, err
 		}
+	}
+	// Only now: a bundle, stored once per semver, has settled the tie above.
+	if tie != nil {
+		return nil, tie
 	}
 	step := "catalog"
 	if sha == "" {
@@ -406,7 +420,11 @@ type catalogNode struct {
 // version matches). ~latest and a partial version pick the highest published
 // version without a prerelease (of that major[.minor]); anything else the
 // version whose release tag is ref.
-func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool, string, string, error) {
+//
+// Tags such as 5.0.0 and v5.0.0 are two versions with one semver, and GitLab
+// orders by semver alone (Version.latest), so which of them it takes is up to
+// the database. tie is then the error of a component the catalog resolves.
+func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (catalog bool, version, sha string, tie, err error) {
 	latest := latestRef(ref)
 	var name any
 	if !latest {
@@ -416,7 +434,7 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 	after := any(nil)
 	for page := 1; ; page++ {
 		if page > maxPages {
-			return false, "", "", tooManyPages("the catalog versions of " + fullPath)
+			return false, "", "", nil, tooManyPages("the catalog versions of " + fullPath)
 		}
 		var out struct {
 			Data struct {
@@ -433,15 +451,15 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 			Errors []gqlError `json:"errors"`
 		}
 		if err := g.graphql(ctx, catalogQuery, map[string]any{"fullPath": fullPath, "name": name, "after": after}, &out); err != nil {
-			return false, "", "", err
+			return false, "", "", nil, err
 		}
 		if out.Data.Resource == nil && unavailable(out.Errors, "ciCatalogResource") {
 			// A project that is not a catalog resource: null, with an
 			// error on the field.
-			return false, "", "", nil
+			return false, "", "", nil, nil
 		}
 		if len(out.Errors) > 0 {
-			return false, "", "", fmt.Errorf("GraphQL: %s", out.Errors[0].Message)
+			return false, "", "", nil, fmt.Errorf("GraphQL: %s", out.Errors[0].Message)
 		}
 		v := out.Data.Resource.Versions
 		nodes = append(nodes, v.Nodes...)
@@ -452,12 +470,15 @@ func (g *gitLab) catalogVersion(ctx context.Context, fullPath, ref string) (bool
 	}
 	best := bestVersion(nodes, ref, latest)
 	if best == nil {
-		return true, "", "", nil
+		return true, "", "", nil, nil
 	}
 	if best.Commit == nil || best.Commit.SHA == "" {
-		return true, "", "", fmt.Errorf("catalog version %s has no commit", best.Name)
+		return true, "", "", nil, fmt.Errorf("catalog version %s has no commit", best.Name)
 	}
-	return true, best.Name, best.Commit.SHA, nil
+	if latest {
+		tie = tied(nodes, best, ref)
+	}
+	return true, best.Name, best.Commit.SHA, tie, nil
 }
 
 // latestRef reports a reference that selects the latest matching version:
@@ -498,6 +519,22 @@ func bestVersion(nodes []catalogNode, ref string, latest bool) *catalogNode {
 	return best
 }
 
+// tied is an error when another of nodes has best's semver under another name
+// or, for tags that differ in their build metadata, at another commit.
+func tied(nodes []catalogNode, best *catalogNode, ref string) error {
+	v, _, _ := parseSemver(best.Name)
+	for _, n := range nodes {
+		if w, pre, ok := parseSemver(n.Name); !ok || pre || w != v || n.Commit == nil ||
+			n.Name == best.Name && n.Commit.SHA == best.Commit.SHA {
+			continue
+		}
+		return fmt.Errorf("the catalog has %s (commit %s) and %s (commit %s), the same semantic version, "+
+			"and which of them GitLab uses for %s is not defined, so nothing is recorded; write an exact version",
+			best.Name, best.Commit.SHA, n.Name, n.Commit.SHA, ref)
+	}
+	return nil
+}
+
 type gqlError struct {
 	Message string `json:"message"`
 	Path    []any  `json:"path"`
@@ -528,7 +565,7 @@ func (g *gitLab) graphql(ctx context.Context, query string, vars map[string]any,
 	}
 	req.Header = g.header()
 	req.Header.Set("Content-Type", "application/json")
-	code, data, err := do(g.client, req, maxBytes)
+	code, _, data, err := do(g.client, req, maxBytes)
 	if ok, err := status(code, err); !ok || err != nil {
 		if err == nil {
 			err = fmt.Errorf("GraphQL: HTTP %d", code)

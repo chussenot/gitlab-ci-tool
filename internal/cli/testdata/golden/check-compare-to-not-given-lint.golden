@@ -1,0 +1,13 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  compare.yml:5:11: warning RUL007: the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
+--- stderr ---

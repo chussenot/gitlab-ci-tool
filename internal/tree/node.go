@@ -95,6 +95,7 @@ type Node struct {
 	big    *big.Int // Int beyond int64; never modified after construction
 	f      float64
 	s      string  // Str, Sym, Bytes, Tmpl
+	bin    bool    // Sym: ASCII-8BIT, set only for non-ASCII content
 	items  []*Node // Seq
 	m      *Map    // Map
 	ref    *Node   // Ref payload
@@ -164,6 +165,24 @@ func NewSym(v string, m Meta) *Node {
 	n := newNode(KindSym, m)
 	n.s = v
 	return n
+}
+
+// ToSym returns n.to_s.to_sym for a scalar n. The Symbol of a non-ASCII binary
+// String keeps its encoding (IsBinary): it is another Symbol than the one of
+// the UTF-8 String with the same bytes, as in Ruby.
+func ToSym(n *Node, m Meta) *Node {
+	s := NewSym(KeyString(n), m)
+	s.bin = n.IsBinary() && !isASCII(s.s)
+	return s
+}
+
+// ToStr returns n.to_s for a scalar n: a Bytes node when n IsBinary, else a
+// Str.
+func ToStr(n *Node, m Meta) *Node {
+	if n.IsBinary() {
+		return NewBytes([]byte(KeyString(n)), m)
+	}
+	return NewStr(KeyString(n), m)
 }
 
 // NewBytes returns a Bytes node holding a copy of v.
@@ -371,6 +390,13 @@ func (n *Node) Str() (string, bool) { return n.text(KindStr) }
 
 // Sym returns the name of a Sym node and true, or "" and false.
 func (n *Node) Sym() (string, bool) { return n.text(KindSym) }
+
+// IsBinary reports whether n is a binary (ASCII-8BIT) String, or the Symbol of
+// a non-ASCII one.
+func (n *Node) IsBinary() bool {
+	x := n.val()
+	return x.kind == KindBytes || x.bin
+}
 
 // Tmpl returns the raw text of a Tmpl node and true, or "" and false.
 func (n *Node) Tmpl() (string, bool) { return n.text(KindTmpl) }

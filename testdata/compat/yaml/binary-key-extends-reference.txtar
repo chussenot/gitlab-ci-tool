@@ -1,0 +1,212 @@
+extends and !reference find a non-ASCII !!binary key by a !!binary name.
+area: yaml
+features: [yaml.tags, extends, reference]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+!!binary "Lv8=":
+  image: binary
+.é:
+  image: text
+.lists:
+  !!binary "w6k=": [from-binary]
+  é: [from-text]
+by_binary:
+  extends: !!binary "Lv8="
+  script: !reference [.lists, !!binary "w6k="]
+by_text:
+  extends: .é
+  script: !reference [.lists, é]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-22T16:41:14Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "$bytes:Lv8=": {
+      "image": "binary"
+    },
+    ".é": {
+      "image": "text"
+    },
+    ".lists": {
+      "$bytes:w6k=": [
+        "from-binary"
+      ],
+      "é": [
+        "from-text"
+      ]
+    },
+    "by_binary": {
+      "image": "binary",
+      "extends": {
+        "$bytes": "Lv8="
+      },
+      "script": [
+        "from-binary"
+      ]
+    },
+    "by_text": {
+      "image": "text",
+      "extends": ".é",
+      "script": [
+        "from-text"
+      ]
+    }
+  },
+  "merged_yaml": "---\n!binary \"Lv8=\":\n  image: binary\n\".é\":\n  image: text\n\".lists\":\n  !binary \"w6k=\":\n  - from-binary\n  é:\n  - from-text\nby_binary:\n  image: binary\n  extends: !binary |-\n    Lv8=\n  script:\n  - from-binary\nby_text:\n  image: text\n  extends: \".é\"\n  script:\n  - from-text\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "by_binary",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "binary"
+        },
+        "script": [
+          "from-binary"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "by_text",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "image": {
+          "name": "text"
+        },
+        "script": [
+          "from-text"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "by_binary": {
+        "name": {
+          "$sym": "by_binary"
+        },
+        "stage": "test",
+        "extends": {
+          "$bytes": "Lv8="
+        },
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "from-binary"
+        ],
+        "image": {
+          "name": "binary"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "by_text": {
+        "name": {
+          "$sym": "by_text"
+        },
+        "stage": "test",
+        "extends": ".é",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "from-text"
+        ],
+        "image": {
+          "name": "text"
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": []
+}

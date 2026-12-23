@@ -90,7 +90,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 	}
 	t.visited++
 	if t.visited > maxNodes {
-		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: tree.Text("config too large"), Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -126,14 +126,14 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 		// out a String.
 		t.visited++
 		if t.visited > maxNodes {
-			t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
+			t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: tree.Text("config too large"), Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
 		s, _ := n.Sym()
 		out := t.str(n, s)
 		if out == n {
-			return tree.NewStr(s, tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: n.Derivation()})
+			return tree.ToStr(n, tree.Meta{Span: n.Span(), Tag: n.Tag(), Style: n.Style(), Deriv: n.Derivation()})
 		}
 		return out
 	case tree.KindStr, tree.KindTmpl, tree.KindBytes:
@@ -177,14 +177,14 @@ func (t *template) replaceMap(n *tree.Node) *tree.Node {
 // symbolize is deep_symbolize_keys on a key replace returned for old: a
 // String is a Symbol, and a Symbol key left as it was is the old key.
 func symbolize(old, k *tree.Node) *tree.Node {
-	if !isKind(k, tree.KindStr) {
+	if !isKind(k, tree.KindStr) && !isKind(k, tree.KindBytes) {
 		return k
 	}
-	s, _ := k.Str()
+	s, _ := k.Text()
 	if o, ok := old.Sym(); ok && o == s && k.Derivation() == old.Derivation() {
 		return old
 	}
-	return tree.NewSym(s, tree.Meta{Span: k.Span(), Deriv: k.Derivation()})
+	return tree.ToSym(k, tree.Meta{Span: k.Span(), Deriv: k.Derivation()})
 }
 
 func isString(n *tree.Node) bool {
@@ -195,7 +195,7 @@ func isString(n *tree.Node) bool {
 // str is the String case of recursive_replace and Template's block on it.
 func (t *template) str(n *tree.Node, s string) *tree.Node {
 	if len(s) > maxNodeSize {
-		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPNodeTooLarge, Text: "config node too large", Span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPNodeTooLarge, Text: tree.Text("config node too large"), Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -206,7 +206,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 	if len(matches) == 0 {
 		return n
 	}
-	if isKind(n, tree.KindBytes) {
+	if n.IsBinary() {
 		t.unsure("interp.blocks", "a `$[[ ]]` block in a binary String", n)
 		return nil
 	}
@@ -222,7 +222,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 			t.order = append(t.order, b)
 		}
 		if len(t.blocks) > t.limit {
-			t.errs = append(t.errs, failure{Code: diag.INPTooManyBlocks, Text: "too many interpolation blocks", Span: spanOf(n)})
+			t.errs = append(t.errs, failure{Code: diag.INPTooManyBlocks, Text: tree.Text("too many interpolation blocks"), Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
@@ -243,29 +243,30 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 		v := blocks[0].value
 		return t.whole(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
 	}
-	var out strings.Builder
+	var parts []tree.RubyString
 	pos := 0
 	for _, b := range blocks {
 		start := pos + strings.Index(s[pos:], b.text)
-		out.WriteString(s[pos:start])
+		parts = append(parts, tree.Text(s[pos:start]))
 		if b.skip {
-			out.WriteString(b.text)
+			parts = append(parts, tree.Text(b.text))
 		} else {
-			if isKind(b.value, tree.KindBytes) {
-				t.unsure("interp.blocks", "a binary String inserted in a String", n)
-				return nil
-			}
 			v, ok := inspect.ToS(b.value, t.ruby34)
 			if !ok {
 				t.unsure("interp.blocks", "the to_s of a !reference inserted in a String", n)
 				return nil
 			}
-			out.WriteString(v)
+			parts = append(parts, tree.TextIn(v, b.value.IsBinary()))
 		}
 		pos = start + len(b.text)
 	}
-	out.WriteString(s[pos:])
-	return tree.NewStr(out.String(), tree.Meta{Span: n.Span(), Style: n.Style(), Deriv: interpolated(n, blocks)})
+	joined, ok := tree.Join(append(parts, tree.Text(s[pos:])), "")
+	if !ok {
+		t.unsure("yaml.tags", "a `$[[ ]]` block inserts a non-ASCII !!binary string among other non-ASCII text", n)
+		t.tool.Crash = true
+		return nil
+	}
+	return joined.Str(tree.Meta{Span: n.Span(), Style: n.Style(), Deriv: interpolated(n, blocks)})
 }
 
 // whole is the value v with meta m, where a block is all of a String, after
@@ -290,8 +291,8 @@ func (t *template) whole(v *tree.Node, m tree.Meta) *tree.Node {
 		case tree.KindMap:
 			b := tree.NewMapBuilder(n.Len())
 			for k, x := range n.Map().All() {
-				if s, ok := k.Text(); ok && !t.inKey {
-					k = tree.NewSym(s, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
+				if _, ok := k.Text(); ok && !t.inKey {
+					k = tree.ToSym(k, tree.Meta{Span: k.Span(), Tag: k.Tag(), Style: k.Style(), Deriv: k.Derivation()})
 				}
 				if k.Derivation() == text {
 					k = k.WithDerivation(m.Deriv)
@@ -362,7 +363,7 @@ func (t *template) unsure(feature, what string, at *tree.Node) {
 func (t *template) newBlock(text, data string, at *tree.Node) *block {
 	b := &block{text: text}
 	fail := func(code diag.Code, msg string) {
-		b.errs = append(b.errs, failure{Code: code, Text: msg, Span: spanOf(at)})
+		b.errs = append(b.errs, failure{Code: code, Text: tree.Text(msg), Span: spanOf(at)})
 	}
 	parts := splitPipes(data)
 	if len(parts) == 0 {
@@ -395,6 +396,14 @@ func (t *template) newBlock(text, data string, at *tree.Node) *block {
 	}
 	v := acc.value
 	for _, f := range stack {
+		if isKind(v, tree.KindBytes) {
+			text := tree.TextOf(v, t.ruby34)
+			if text.IsBinary() {
+				t.unsure("interp.functions", "an interpolation function on a non-ASCII binary String", at)
+				return b
+			}
+			v = derived(text.String(), v)
+		}
 		out, errs := f.run(t, v, b, at, f)
 		if t.stop {
 			return b

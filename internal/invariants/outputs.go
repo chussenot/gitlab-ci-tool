@@ -125,8 +125,7 @@ func strip(n *tree.Node, memo map[*tree.Node]*tree.Node) *tree.Node {
 		s, _ := v.Str()
 		out = tree.NewStr(s, m)
 	case tree.KindSym:
-		s, _ := v.Sym()
-		out = tree.NewSym(s, m)
+		out = tree.ToSym(v, m)
 	case tree.KindBytes:
 		s, _ := v.Bytes()
 		out = tree.NewBytes(s, m)

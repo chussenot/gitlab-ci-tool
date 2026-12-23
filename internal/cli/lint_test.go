@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -87,6 +88,37 @@ func TestLintJobs(t *testing.T) {
 	}
 }
 
+// TestLintExtra: the other keys of an include print as the API's to_json
+// writes them; a !!binary string that is not UTF-8, on which it raises, is
+// reported not checked.
+func TestLintExtra(t *testing.T) {
+	run := func(extra string) (int, string) {
+		dir := t.TempDir()
+		writeFiles(t, dir, map[string]string{
+			"a.yml":          "x: {script: echo}\n",
+			".gitlab-ci.yml": "include:\n  local: a.yml\n" + extra + "job: {script: echo}\n",
+		})
+		got := runIn(t, dir, "check", "--format", "gitlab")
+		var r struct {
+			Includes []struct{ Extra json.RawMessage }
+		}
+		if err := json.Unmarshal([]byte(got.stdout), &r); err != nil || len(r.Includes) != 1 {
+			t.Fatalf("exit %d: %v\n%s", got.code, err, transcript(got))
+		}
+		return got.code, string(r.Includes[0].Extra)
+	}
+	code, got := run("  a: :sym\n  b: !!binary \"w6k=\"\n  c:\n    - !!binary \"w6k=\": :v\n  d: !reference [x, y]\n")
+	want := `{"a":"sym","b":"é","c":[{"é":"v"}],"d":{"data":{"tag":"!reference","style":1,"seq":["x","y"],"scalar":null,"map":{}}}}`
+	if code != 0 || got != want {
+		t.Errorf("exit %d, extra\n%s\nwant\n%s", code, got, want)
+	}
+	for _, bad := range []string{"  a: !!binary \"/w==\"\n", "  a: !reference [!!binary \"/w==\"]\n"} {
+		if code, got := run(bad); code != 2 || got != "null" {
+			t.Errorf("%q: exit %d, extra %s, want 2 and null", bad, code, got)
+		}
+	}
+}
+
 // TestLintValidOnlyOnExit0: valid is true exactly on exit 0, and not_checked
 // is always present on exit 2, never on exit 0 and never empty.
 func TestLintValidOnlyOnExit0(t *testing.T) {
@@ -170,6 +202,9 @@ func TestLintEqualsRecordings(t *testing.T) {
 		case known[c.Path]:
 			skipped["known difference"]++
 			continue
+		case c.Mode == compat.ModeDryRun: // simulate's, not check's
+			skipped["mode dry_run"]++
+			continue
 		}
 		archive, err := os.ReadFile(file)
 		if err != nil {
@@ -195,7 +230,7 @@ func TestLintEqualsRecordings(t *testing.T) {
 		}
 		if ectx, err := c.Context(); err != nil {
 			t.Fatalf("%s: %v", file, err)
-		} else if len(ectx.Variables) > 0 || ectx.ChangedPaths != nil {
+		} else if len(ectx.Variables) > 0 || hasDiff(ectx) {
 			args = append(args, "--context", writeContext(t, ectx))
 		}
 		var data struct{ Complete bool }
@@ -320,7 +355,7 @@ func lintFromRecording(t *testing.T, rec compat.Value) compat.Value {
 				compat.Member{Key: "type", Value: compat.NewString(typ.Str)},
 				compat.Member{Key: "location", Value: loc},
 				compat.Member{Key: "blob"}, compat.Member{Key: "raw"},
-				compat.Member{Key: "extra", Value: extra},
+				compat.Member{Key: "extra", Value: symsAsStrings(extra)},
 				compat.Member{Key: "context_project"}, compat.Member{Key: "context_sha"},
 			)
 		}
@@ -362,7 +397,7 @@ func lintJobsFromRecording(rec compat.Value) compat.Value {
 			}
 			jobs = append(jobs, compat.NewObject(
 				compat.Member{Key: "name", Value: dig(b, false, "name")},
-				compat.Member{Key: "stage", Value: stage},
+				compat.Member{Key: "stage", Value: symsAsStrings(stage)},
 				compat.Member{Key: "before_script", Value: dig(b, true, "options", "before_script")},
 				compat.Member{Key: "script", Value: dig(b, true, "options", "script")},
 				compat.Member{Key: "after_script", Value: dig(b, true, "options", "after_script")},
@@ -379,11 +414,15 @@ func lintJobsFromRecording(rec compat.Value) compat.Value {
 	return compat.NewArray(jobs...)
 }
 
-// symsAsStrings is v as to_json prints it: a Symbol is a String.
+// symsAsStrings is v as to_json prints it: a Symbol and a binary String are
+// Strings.
 func symsAsStrings(v compat.Value) compat.Value {
 	switch v.Kind {
 	case compat.Sym:
-		return compat.NewString(v.Str)
+		return compat.NewString(keyText(v.Str))
+	case compat.Bytes:
+		raw, _ := base64.StdEncoding.DecodeString(v.Str)
+		return compat.NewString(string(raw))
 	case compat.Array:
 		items := make([]compat.Value, len(v.Items))
 		for i, it := range v.Items {
@@ -393,9 +432,86 @@ func symsAsStrings(v compat.Value) compat.Value {
 	case compat.Object:
 		members := make([]compat.Member, len(v.Members))
 		for i, m := range v.Members {
-			members[i] = compat.Member{Key: m.Key, Value: symsAsStrings(m.Value)}
+			members[i] = compat.Member{Key: keyText(m.Key), Value: symsAsStrings(m.Value)}
 		}
 		v.Members = members
 	}
 	return v
+}
+
+// TestUnrenderable: GitLab prints a Ruby object's address for a collection key
+// that holds a !reference. The tool cannot, and says so instead of failing
+// with an internal error (exit 3).
+func TestUnrenderable(t *testing.T) {
+	const refKey = "? [!reference [a, b]]\n    : 1\n"
+	for _, c := range []struct {
+		name, ci   string
+		code, dump int
+	}{
+		{"merged", "job:\n  script: echo\n.x:\n    " + refKey, 2, 2},
+		{"merged of an invalid configuration", "job:\n  script: 1\n.x:\n    " + refKey, 1, 1},
+		{"include extra", "include:\n  local: inc.yml\n  note:\n    " + refKey, 2, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := writeCI(t, c.ci)
+			writeFiles(t, dir, map[string]string{"inc.yml": "job:\n  script: echo\n"})
+			got := runIn(t, dir, "check", "--format", "gitlab")
+			var r struct {
+				Valid      bool     `json:"valid"`
+				NotChecked []string `json:"not_checked"`
+			}
+			if err := json.Unmarshal([]byte(got.stdout), &r); err != nil || got.code != c.code || r.Valid || len(r.NotChecked) != 1 {
+				t.Errorf("want exit %d, valid false and one not_checked entry (%v)\n%s", c.code, err, transcript(got))
+			}
+			for _, format := range []string{"text", "json"} {
+				d := runIn(t, dir, "dump", "--format", format)
+				if d.code != c.dump || strings.Contains(d.stdout+d.stderr, "TOOL001") != (c.dump != 0) {
+					t.Errorf("dump --format %s: want exit %d\n%s", format, c.dump, transcript(d))
+				}
+			}
+		})
+	}
+}
+
+// keyText is a recorded key as to_json prints it.
+func keyText(key string) string {
+	if raw, ok := compat.BinaryKey(key); ok {
+		return string(raw)
+	}
+	return key
+}
+
+// GitLab's CI Lint cannot write these jobs as JSON and answers HTTP 500
+// (gct-uvt). In pipeline mode the tool cannot write them either.
+func TestLintJobsNotUTF8(t *testing.T) {
+	for name, src := range map[string]string{
+		"script":                  "j:\n  script: !!binary \"//5B\"\n",
+		"name":                    "? !!binary \"//5B\"\n: {script: x}\n",
+		"script, after a warning": "j: {script: !!binary \"//5B\", rules: [{when: always}]}\n",
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".gitlab-ci.yml"), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, mode := range []string{"lint", "pipeline"} {
+			t.Run(name+", "+mode, func(t *testing.T) {
+				got := runIn(t, dir, "check", "--format", "gitlab", "--mode", mode)
+				var r lintResult
+				if got.code != 2 || json.Unmarshal([]byte(got.stdout), &r) != nil || r.Valid || r.Jobs != nil || r.NotChecked == nil {
+					t.Fatalf("want exit 2, not checked, no jobs\n%s", transcript(got))
+				}
+				nc := strings.Join(*r.NotChecked, "\n")
+				if !strings.Contains(nc, "not valid UTF-8") || !strings.Contains(nc, "as JSON") || strings.Contains(nc, "HTTP 500") != (mode == "lint") {
+					t.Errorf("not_checked: %q", nc)
+				}
+				// The HTTP 500 answer has no message; pipeline mode keeps them.
+				if want := mode == "pipeline" && strings.HasSuffix(name, "warning"); (len(r.Warnings) > 0) != want {
+					t.Errorf("warnings: %q", r.Warnings)
+				}
+				if all := runIn(t, dir, "check", "--format", "json", "--mode", mode); all.code != 0 {
+					t.Errorf("--format json must not change: %s", transcript(all))
+				}
+			})
+		}
+	}
 }

@@ -1,0 +1,33 @@
+# The Ruby unit tests of the oracle tools (tools/oracle/test/), on a pull request that
+# touches them or the cases the spec miner generates. No GitLab container and no checkout of GitLab: oracle-tier2.yml does that.
+# Runs tier2_test.rb, txtar_test.rb, minispec_test.rb and context_test.rb, whose test against
+# GitLab's answers is skipped here; oracle-recheck.yml runs it, with bundle_test.rb and runner_test.rb.
+name: oracle-test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/oracle/**
+      - testdata/compat/keywords/**
+      - internal/evalctx/testdata/contexts.json
+      - .github/workflows/oracle-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The default Ruby of the pin, as tools/oracle/Dockerfile pins it (the spec miner needs
+    # 3.3 or later; the runner's own Ruby is older).
+    container: ruby:3.3.14-slim-bookworm@sha256:744c94e7385039298982293fbca6c837213440f3e9e684bd7449c37feafbfa82
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Unit tests
+        run: |
+          ruby tools/oracle/test/tier2_test.rb
+          ruby tools/oracle/test/txtar_test.rb
+          ruby tools/oracle/test/minispec_test.rb
+          ruby tools/oracle/test/context_test.rb

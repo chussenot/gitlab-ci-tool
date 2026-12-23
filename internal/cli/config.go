@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/gitrepo"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
@@ -48,6 +50,8 @@ type config struct {
 	// rev is the commit diff --rev reads the configuration, the lockfile and
 	// the store from; nil reads the working tree at dir.
 	rev *gitrepo.Repo
+	// simulate: the pipeline of the context is simulated (session.plan).
+	simulate bool
 }
 
 // register declares the shared flags on fs.
@@ -76,6 +80,10 @@ type session struct {
 	// lockFile is the lockfile read, nil when none.
 	lock     lock.Source
 	lockFile *lock.File
+	// ectx is the evaluation context, and plan the pipeline it creates, nil
+	// unless config.simulate.
+	ectx evalctx.Context
+	plan *simulate.Plan
 }
 
 // profile builds the GitLab profile from --setting and --feature-flag.
@@ -134,6 +142,12 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	if err != nil {
 		return nil, usagef(c.cmd, "--mode %q: want pipeline or lint", c.mode)
 	}
+	switch {
+	case c.simulate && c.context == "":
+		return nil, usagef(c.cmd, "%s needs a context with `pipeline`: give --context FILE", c.cmdName())
+	case c.simulate && mode == include.ModeLint:
+		return nil, usagef(c.cmd, "%s needs --mode pipeline: --mode lint creates no pipeline", c.cmdName())
+	}
 	prof, err := c.profile()
 	if err != nil {
 		return nil, err
@@ -151,6 +165,10 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
 		}
 		inv.secrets.add(ectx)
+		ectx.Path = filepath.ToSlash(c.context)
+		if c.simulate && ectx.Pipeline == nil {
+			return nil, briefUsagef(c.cmd, "--context %s: %s needs `pipeline`, the pipeline to simulate", c.context, c.cmdName())
+		}
 	}
 	ectx.Profile = prof
 	var (
@@ -193,11 +211,36 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	}
 	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src})
 	t := docTable{reg: res.Registry, graph: res.Graph}
-	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf}
+	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf, ectx: ectx}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {
 		c.lockDiagnostics(s, r)
 	}
+	if c.simulate {
+		s.plan = simulate.Run(res, simulate.Options{Context: ectx, Label: "--context " + c.context, Files: func() ([]string, error) {
+			files := slices.Clone(ectx.ExistingFiles)
+			if files == nil {
+				lister, ok := resolver.(source.Lister)
+				if !ok {
+					return nil, errors.New("this source cannot list its files")
+				}
+				var err error
+				if files, err = lister.ListLocal(inv.ctx); err != nil {
+					return nil, err
+				}
+			}
+			slices.Sort(files)
+			return files, nil
+		}})
+	}
 	return s, nil
+}
+
+// cmdName is what asked for a simulation.
+func (c *config) cmdName() string {
+	if c.cmd == "explain" {
+		return "explain --why-not"
+	}
+	return c.cmd
 }
 
 // lockDiagnostics reports what the lockfile says about the run: stale
@@ -351,6 +394,21 @@ func explainGraph(res *engine.Result) *explain.Graph {
 // exitFor is the exit code of a configuration command: the verdict of the
 // stages that ran (check: stages 1–8; dump, trace, explain: 1–6).
 func exitFor(s *session) int { return s.res.ExitCode }
+
+// unrenderable turns err into a diagnostic when it says a value has no
+// rendering equal to GitLab's (render.ErrUnrepresentable): the output is not
+// checked, and exit code 0 becomes 2. Any other error is returned.
+func (s *session) unrenderable(stage prov.Stage, err error, code int) (int, error) {
+	if !errors.Is(err, render.ErrUnrepresentable) {
+		return code, err
+	}
+	s.res.Diags.Add(diag.Unsupported("yaml.typed-keys", stage, prov.Path{}, nil).
+		WithMessagef("the configuration cannot be printed as GitLab prints it: %v", err))
+	if code == diag.ExitValid {
+		code = diag.ExitIncomplete
+	}
+	return code, nil
+}
 
 // envelope writes data wrapped in the JSON envelope of command.
 func envelope(inv *invocation, s *session, command string, data []byte) {

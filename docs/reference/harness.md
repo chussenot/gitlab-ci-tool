@@ -16,7 +16,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `fmt-check` | Fails if a Go file is not `gofmt`-clean | `ci` |
 | `fmt` | Formats the Go code | |
 | `lint` | `go vet`, then `golangci-lint` ([`.golangci.yml`](../../.golangci.yml)) | `ci` |
-| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh` and `.claude/hooks/*.sh` | `ci` |
+| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh`, `.claude/hooks/*.sh` and the `commit-msg` hook, then the self-tests of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)) and of the hook ([`scripts/commit-msg_test.sh`](../../scripts/commit-msg_test.sh)) | `ci` |
 | `test` | `go test -race` on every package | `ci` |
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
@@ -26,9 +26,11 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `diag-docs` | Regenerate [`diagnostics.md`](diagnostics.md) from the diagnostic code registry (`tools/diaggen`) | `go` (as `diag-docs-check`) |
 | `diag-docs-check` | Fail if regenerating the diagnostic codes page would change it | `go` |
 | `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped; with `GITLAB_DIR` set to a checkout at the pin, also check the upstream files and the entry-class inventory (`tools/upstream`, [§ below](#upstream-map)) | `go` (no checkout); `oracle-recheck` (with one) |
+| `openspec-check` | `openspec validate --all --strict`: every spec of `openspec/specs/` and every open change; a requirement over 500 characters fails, archived changes are not checked | `go` |
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `docs-serve` | Local preview with live reload | |
+| `trim` | Prints what would free disk; `-- --apply` removes it ([Cloud session limits](#cloud-session-limits), [`scripts/trim.sh`](../../scripts/trim.sh)) | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 
 ## Pinned tools
@@ -59,8 +61,10 @@ workflow), and the Ponytail plugin (its marketplace tag in
 
 | Workflow | Runs on | Jobs |
 |---|---|---|
-| [`ci.yml`](../../.github/workflows/ci.yml) | pull requests, pushes to `main` | `go`: fmt-check, lint, test, build, smoke test, binary as an artifact. `scripts`: shellcheck. `commits`: `cog check` on the pull request's commits |
+| [`ci.yml`](../../.github/workflows/ci.yml) | pull requests, pushes to `main` | `go`: fmt-check, lint, test, the generated-page, upstream-map and OpenSpec checks, build, smoke test, binary as an artifact. `scripts`: shellcheck. `commits`: `cog check` on the pull request's commits |
 | [`docs.yml`](../../.github/workflows/docs.yml) | pull requests, pushes to `main` | `build`: check-docs, strict build. `deploy`: GitHub Pages, from `main` only |
+| [`oracle-test.yml`](../../.github/workflows/oracle-test.yml) | pull requests touching `tools/oracle/` or `testdata/compat/keywords/`, by hand | `test`: `tier2_test.rb`, `txtar_test.rb`, `minispec_test.rb` and `context_test.rb` of `tools/oracle/test/`, in the pinned Ruby 3.3 image. No GitLab container, so the test of `context_test.rb` that needs a checkout is skipped |
+| [`oracle-recheck.yml`](../../.github/workflows/oracle-recheck.yml) | weekly, by hand | `record-check`, on each pinned Ruby in the oracle image: `bundle_test.rb`, `runner_test.rb`, `record --check`, and `context_test.rb` with Ruby's default json and with the bundle's (a skip fails it). On Ruby 3.3 also `upstream-check` and the spec miner |
 | [`release.yml`](../../.github/workflows/release.yml) | tags `vX.Y.Z` and `vX.Y.Z-*` | `verify`: tag on `main`, changelog section exists. `build`: six targets, archives, `SHA256SUMS`. `publish`: provenance attestation (public repositories), GitHub release |
 
 Actions are pinned to commit SHAs; Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml))
@@ -71,6 +75,18 @@ proposes updates weekly.
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/):
 `type(scope): description`. CI rejects a pull request containing a commit that
 Cocogitto cannot parse.
+
+A message is checked when the commit is made, where fixing it is free: the `commit-msg`
+hook ([`.beads/hooks/commit-msg`](../../.beads/hooks/commit-msg), beside the hooks `bd`
+installs) runs `cog verify` and refuses what CI would refuse. Merge commits pass, as in
+CI. Where `cog` is not on `PATH`, or cannot run, the hook says so and lets the commit
+through: `cog` stops where no git config file gives `user.name`, and an identity given by
+the environment alone (`GIT_AUTHOR_NAME`) is such a case. A message that is already pushed
+can only be fixed by rewriting the branch.
+
+A revert is `revert: <subject of the reverted commit>`. Git's default message,
+`Revert "..."`, is not a conventional commit, so never `git revert --no-edit`: run
+`git revert --no-commit <sha>`, then `git commit -m "revert: ..."`.
 
 | Type | For | Bumps | Changelog section |
 |---|---|---|---|
@@ -120,8 +136,8 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
 | Command | Does |
 |---|---|
 | `mise run upstream-check` | Checks that every mapped Go path exists, no `// Upstream:` header is unmapped, and every line of `tools/upstream/unsupported-entries.txt` (an entry class the tool does not port, with its reason) is not also mapped. When `GITLAB_DIR` is set and is a directory, it runs `check --gitlab "$GITLAB_DIR"` (the row below); otherwise upstream files and the entry-class inventory are not checked, and the output says so. The pull request CI job has no checkout; the weekly `.github/workflows/oracle-recheck.yml` runs the task against the checkout of the oracle image. |
-| `mise run oracle-check` | Slow, not part of `check`. Builds the oracle container (`tools/oracle/Dockerfile`) and runs `oracle record --check testdata/compat`: fails, naming the case and field, when a committed recording differs from what GitLab's code answers now. Needs docker; runs weekly as `.github/workflows/oracle-recheck.yml`. |
-| `mise run oracle-tier2-test` | The tier-2 comparison's unit tests (`ruby tools/oracle/test/tier2_test.rb`): fake API responses, no Docker, no gems; not part of `check` because Ruby is not a pinned tool. The run itself, `tools/oracle/tier2 run`, boots the pinned GitLab EE container, lints every case through the CI Lint API and fails on an unexplained difference with tier 1; it needs docker and runs weekly as `.github/workflows/oracle-tier2.yml`. |
+| `mise run oracle-check` | Slow, not part of `check`. Builds the oracle container (`tools/oracle/Dockerfile`) and, once per pinned Ruby, runs `tools/oracle/test/bundle_test.rb` (every library the recorder loads that GitLab's `Gemfile.lock` pins is at GitLab's version), `tools/oracle/test/runner_test.rb` (which Ruby errors the recorder takes for a crash of GitLab) and `oracle record --check testdata/compat`: fails, naming the case and field, when a committed recording differs from what GitLab's code answers now. Needs docker; runs weekly as `.github/workflows/oracle-recheck.yml`, which also fails when `tools/oracle/mine --no-record` changes a case of `testdata/compat/keywords/`. |
+| `mise run oracle-tier2-test` | The oracle's Ruby unit tests (`tools/oracle/test/`): the tier-2 comparison on fake API responses, the case archive, the spec miner and the context of a `dry_run` case. No Docker, no GitLab checkout; needs Ruby 3.3 or later; not part of `check` because Ruby is not a pinned tool. On a pull request touching `tools/oracle/` or `testdata/compat/keywords/`, `.github/workflows/oracle-test.yml` runs them, where the context test that needs a checkout is skipped; `oracle-recheck.yml` runs `context_test.rb` again in the oracle image, where a skip fails. The tier-2 run itself, `tools/oracle/tier2 run`, boots the pinned GitLab EE container, lints every case through the CI Lint API and fails on an unexplained difference with tier 1; it needs docker and runs weekly as `.github/workflows/oracle-tier2.yml`. |
 | `mise run pr-artifact -- <pr>` | Publishes the status report (per-slice plan progress, open work, compatibility replay by area) to the pull request's Artifacts tab; the same name updates the artifact, so run it after each push. Needs `gh` with write access to the pull request. |
 | `go run ./tools/upstream check --gitlab DIR` | Also checks that the checkout is at the pin, every mapped upstream file exists, every line range fits and every entry class file of the pin (`lib/gitlab/ci/config/entry/`, and the names of EE's) is mapped or listed in `unsupported-entries.txt`. |
 | `go run ./tools/upstream diff --gitlab DIR OLD NEW` | Lists the mapped upstream files that changed between two commits (`git diff --name-only`): the review checklist of a re-pin. |
@@ -132,6 +148,39 @@ Code that ports GitLab logic is traceable to the GitLab files it reproduces
 `mise run test`. It fails when a package under `internal/` imports a higher layer, is missing
 from the table, or, outside `source` and `cli`, imports `os`, `os/exec`, `net` or `net/*` in a
 non-test file. A new package is added to the table in the same commit that creates it.
+
+The same package checks that every file of `.github/workflows/` is valid YAML with `jobs`: GitHub
+never runs a workflow it cannot parse, and says so only on its own pages. It does not check
+the workflow syntax itself.
+
+## Cloud session limits
+
+- **Disk.** The allowance is about 70 GB; `df` shows a larger disk, and `Avail` near 0
+  is the signal. A full disk shows as `no space left on device` in `mise run check`
+  and can stop the GitLab container's database. The Go build cache once reached 31 GB
+  with one copy of every package per worktree, and the container takes 17 GB. What
+  keeps it bounded:
+  - `mise.toml` adds `-trimpath` to `GOFLAGS`, so worktrees share cache entries (a
+    second worktree added 155 MB without it, nothing measurable with it). A `go` run
+    outside mise does not get the flag.
+  - The session hook, at every start, resume and compact, removes cache entries unused
+    for 120 minutes and reports the free space.
+  - In a long session, run `mise run trim` after a landing: it prints what it would
+    remove, and `mise run trim -- --apply` removes it. Besides the same cache entries,
+    it removes a git worktree only if its branch is merged into the shared branch (the
+    main checkout's, or `--branch NAME`), `git status` there is clean, it is not locked,
+    not the main checkout or the current worktree, and nothing in it or its git metadata
+    changed for 6 hours (`--hours N`). Ignored files of a removed worktree go with it;
+    branches are kept.
+
+  Only the cache's entries, in its two-hex-digit directories, are removed: the fuzz
+  corpus (`fuzz/`) and any other file there are left alone. By hand, safe while builds
+  run: `find "$(go env GOCACHE)"/[0-9a-f][0-9a-f] -type f -mmin +120 -delete`. Never `go clean -cache` while
+  anything builds.
+- **Restart.** The machine can restart in the middle of a session. The checkout,
+  worktrees, scratch directory, caches and subagents survive. Running commands stop,
+  and the `gct-tier2` container stays exited: run `docker start gct-tier2` (healthy
+  after about 3 minutes, API token and data kept), then rerun what was cut.
 
 ## Repository layout
 

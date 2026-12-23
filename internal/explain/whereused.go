@@ -108,7 +108,7 @@ func use(g *Graph, d *prov.Derivation, outer []*prov.Derivation, t Target) (Use,
 			return
 		}
 		if !found || rank[role] < rank[best.Role] {
-			best = Use{Role: role, Op: x.Op().String(), Pos: *g.position(sp)}
+			best = Use{Role: role, Op: x.Op().String(), Pos: *g.Position(sp)}
 			found = true
 		}
 	}

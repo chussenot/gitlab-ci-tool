@@ -1,7 +1,7 @@
 allow_failure: true is valid.
 area: keywords
 features: [keyword.core.allow-failure, keyword.core]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

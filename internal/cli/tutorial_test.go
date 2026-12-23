@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,7 @@ type tutorialStep struct {
 	line    int // of the command in the page
 	args    []string
 	want    string
+	status  string // what a following `$ echo $?` shows, "" when the page does not say
 	command string
 }
 
@@ -24,7 +26,7 @@ type tutorialStep struct {
 func tutorialSteps(t *testing.T, page string) []tutorialStep {
 	t.Helper()
 	var steps []tutorialStep
-	inBlock := false
+	inBlock, echo := false, false
 	var cur *tutorialStep
 	flush := func() {
 		if cur != nil {
@@ -38,6 +40,11 @@ func tutorialSteps(t *testing.T, page string) []tutorialStep {
 			flush()
 			inBlock = !inBlock && (line == "```console" || line == "```sh" || line == "```shell")
 		case !inBlock:
+		case line == "$ echo $?":
+			flush()
+			echo = true
+		case echo:
+			steps[len(steps)-1].status, echo = line, false
 		case strings.HasPrefix(line, "$ "):
 			flush()
 			if rest, ok := strings.CutPrefix(line, "$ gitlab-ci-tool"); ok && (rest == "" || rest[0] == ' ') {
@@ -55,30 +62,54 @@ func tutorialSteps(t *testing.T, page string) []tutorialStep {
 // tutorial on the threefile fixture, which the tutorial tells the reader to
 // recreate, and fails when the documented output differs.
 func TestTutorialFirstProvenance(t *testing.T) {
-	page, err := os.ReadFile(filepath.Join("..", "..", "docs", "tutorials", "first-provenance.md"))
+	// includes, dump, dump --provenance, explain, trace, check
+	runTutorial(t, "first-provenance.md", "threefile", 6)
+}
+
+// TestTutorialFirstSimulation does the same for the first-simulation tutorial,
+// whose page must also hold every file of its fixture as it is.
+func TestTutorialFirstSimulation(t *testing.T) {
+	// simulate on three contexts, explain --why-not
+	page := runTutorial(t, "first-simulation.md", "tutorial-simulate", 4)
+	for _, name := range []string{".gitlab-ci.yml", "push.json", "feature.json", "main.json"} {
+		data, err := os.ReadFile(filepath.Join(fixture("tutorial-simulate"), name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(page, "\n"+string(data)+"```") {
+			t.Errorf("the tutorial does not show %s as the fixture holds it", name)
+		}
+	}
+}
+
+// runTutorial compares what each command of the page prints, standard error
+// then standard output as a terminal shows them, and returns the page.
+func runTutorial(t *testing.T, name, dir string, commands int) string {
+	t.Helper()
+	page, err := os.ReadFile(filepath.Join("..", "..", "docs", "tutorials", name))
 	if err != nil {
 		t.Fatal(err)
 	}
-	steps := tutorialSteps(t, string(page))
-	if len(steps) < 6 {
-		t.Fatalf("found %d commands in the tutorial, want at least 6: the blocks are not in `$ command` + output form", len(steps))
-	}
 	ran := 0
-	for _, st := range steps {
+	for _, st := range tutorialSteps(t, string(page)) {
 		if strings.TrimSpace(st.want) == "" {
 			continue // a command whose output the page does not show (version)
 		}
 		t.Run(strings.ReplaceAll(strings.TrimPrefix(st.command, "$ "), " ", "_"), func(t *testing.T) {
-			t.Chdir(fixture("threefile"))
-			var out, errb bytes.Buffer
-			Main(st.args, nil, &out, &errb, Env{Version: "test"})
+			t.Chdir(fixture(dir))
+			var out bytes.Buffer
+			code := Main(st.args, nil, &out, &out, Env{Version: "test"})
 			if got := out.String(); got != st.want {
-				t.Errorf("docs/tutorials/first-provenance.md:%d: `%s` prints something else than the tutorial shows:\n--- documented\n%s\n--- actual\n%s", st.line, st.command, st.want, got)
+				t.Errorf("docs/tutorials/%s:%d: `%s` prints something else than the tutorial shows:\n--- documented\n%s\n--- actual\n%s", name, st.line, st.command, st.want, got)
+			}
+			if st.status != "" && st.status != strconv.Itoa(code) {
+				t.Errorf("docs/tutorials/%s:%d: `%s` exits %d, the tutorial shows %s", name, st.line, st.command, code, st.status)
 			}
 		})
 		ran++
 	}
-	if ran < 6 {
-		t.Errorf("compared %d commands, want 6 (includes, dump, dump --provenance, explain, trace, check)", ran)
+	if ran != commands {
+		t.Errorf("%s: compared %d commands, want %d", name, ran, commands)
 	}
+	return string(page)
 }

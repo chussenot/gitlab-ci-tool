@@ -1,0 +1,25 @@
+exit: 1
+--- stdout ---
+pipeline: config_error
+  certain errors (GitLab's message is not certain: it may hold more, or differ):
+    'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+GitLab creates no pipeline. What the rules decide:
+
+created
+  s1
+    keep: when on_success, no rules, only or except
+  s2
+    a: when on_success, needs gone (not created), no rules, only or except
+
+not created
+  gone: rules[0] at needs-undecided.yml:2:38: when: never
+
+undecided
+  u: rules[0] at needs-undecided.yml:5:55: if: $CI_COMMIT_MESSAGE =~ /deploy/ is undecided (CI_COMMIT_MESSAGE is not given)
+--- stderr ---
+needs-undecided.yml:4:35: error RUL002: 'a' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+  needs-undecided.yml:2:38: the job gone is left out: rules[0]
+needs-undecided.yml:5:55: warning RUL007: the context does not give CI_COMMIT_MESSAGE, read by rules[0] of the job u: undecided; give `CI_COMMIT_MESSAGE` in `variables`, with the value null if GitLab does not set it

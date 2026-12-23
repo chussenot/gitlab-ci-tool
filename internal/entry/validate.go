@@ -17,7 +17,7 @@ import (
 // (Validator#messages), so that the location is the one at that time.
 type message struct {
 	attr    string // "base" for errors.add(:base, ...)
-	text    string
+	text    tree.RubyString
 	code    diag.Code
 	certain bool
 	path    prov.Path
@@ -54,9 +54,51 @@ func (p *pass) msg(def string) string {
 	return def
 }
 
-// add is errors.add(attr, text) on the node being validated.
+// join is items.join(', ') for a message about the attribute attr. Where
+// Ruby raises (tree.Join) it returns false, and the check is not made.
+func (p *pass) join(attr string, items []*tree.Node) (string, bool) {
+	s, ok := join(items, ", ", p.ruby34())
+	if !ok {
+		p.crash(attr, mixedMessage)
+	}
+	return s.String(), ok
+}
+
+// The two ways GitLab raises on an error message.
+var (
+	mixedMessage   = Crash(diag.YAMLBinaryJoin, "Encoding::CompatibilityError", "an error message that joins a non-ASCII !!binary string and other non-ASCII text")
+	invalidMessage = Crash(diag.YAMLBinaryJoin, "ArgumentError", "an error message that holds a !!binary string that is not valid UTF-8")
+)
+
+// crash records that GitLab raises on the message about attr. After a check the
+// tool skipped GitLab may not come here: that is only not checked.
+func (p *pass) crash(attr string, c Check) {
+	if p.tainted {
+		c.crash = ""
+	}
+	p.n.skip(p.ctx, attr, c)
+}
+
+// add is errors.add(attr, text) on the node being validated, where text is
+// UTF-8 whatever it was made of: errors.full_messages is a translation, which
+// GitLab's I18n backend marks as UTF-8.
 func (p *pass) add(code diag.Code, attr, text string, value *tree.Node) {
+	p.addString(code, attr, tree.Text(text), value)
+}
+
+// addString is add of a message that keeps its encoding: full_messages gives
+// one on :base back as it is.
+func (p *pass) addString(code diag.Code, attr string, text tree.RubyString, value *tree.Node) {
 	n := p.n
+	full, ok := tree.Join(append(n.keyTexts(), text), "")
+	switch { // Validator#messages: "#{location} #{error}".downcase
+	case !ok:
+		p.crash(attr, mixedMessage)
+		return
+	case !full.ValidEncoding():
+		p.crash(attr, invalidMessage)
+		return
+	}
 	path := n.path
 	if attr != "config" && attr != "base" && n.attrInConfig(attr) {
 		path = path.Key(attr)
@@ -120,7 +162,9 @@ func (n *Node) runValidation(v Validation, ctx Context) {
 				continue
 			}
 			if c.skip != "" {
-				n.skip(ctx, attr, value, c)
+				if !isNil(value) {
+					n.skip(ctx, attr, c)
+				}
 				continue
 			}
 			c.each(&pass{n: n, ctx: ctx, message: c.message, allowNil: allowNil, allowBlank: allowBlank}, attr, value)
@@ -130,10 +174,7 @@ func (n *Node) runValidation(v Validation, ctx Context) {
 
 // skip records a check the tool does not implement: one TOOL diagnostic per
 // node, attribute and feature, and the taint design D5 propagates.
-func (n *Node) skip(ctx Context, attr string, value *tree.Node, c Check) {
-	if isNil(value) {
-		return
-	}
+func (n *Node) skip(ctx Context, attr string, c Check) {
 	if n.skipped == nil {
 		n.skipped = map[string]bool{}
 	}
@@ -141,7 +182,7 @@ func (n *Node) skip(ctx Context, attr string, value *tree.Node, c Check) {
 	if ctx == New {
 		n.skippedNew = true
 	}
-	n.s.unsupported(n, c.skip, c.what, attr)
+	n.s.unsupported(n, c, attr)
 }
 
 // uncertain reports whether a check of the :new pass of an ancestor was
@@ -213,32 +254,44 @@ func (v *V) Check(attr string, c Check) {
 	v.p.n.runValidation(Validation{attrs: []string{attr}, checks: []Check{c}}, v.p.ctx)
 }
 
+// Join is items.join(', ') while validating attr. Where Ruby raises, it
+// reports the check as not made and returns false.
+func (v *V) Join(attr string, items []*tree.Node) (string, bool) {
+	return v.p.join(attr, items)
+}
+
 // Add is errors.add(attr, msg): attr "base" adds the message without an
 // attribute, "config" prefixes it with "config".
 func (v *V) Add(attr, msg string) {
 	v.p.add(diag.KEYInvalid, attr, msg, v.p.n.attr(attr))
 }
 
+// AddBase is errors.add(:base, msg), of a message that may be a binary String.
+func (v *V) AddBase(msg tree.RubyString) {
+	v.p.addString(diag.KEYInvalid, "base", msg, v.p.n.config)
+}
+
 // implementRE is the rewrite Validator#messages applies to job names.
 var implementRE = regexp.MustCompile(`jobs ([a-z\t\n\v\f\r ]+) config should implement`)
 
 // format is Validator#messages for one error.
-func (n *Node) format(m message) string {
-	full := m.text
+func (n *Node) format(m message) tree.RubyString {
+	prefix := n.Location() + " "
 	if m.attr != "base" {
-		full = humanize(m.attr) + " " + m.text
+		prefix += humanize(m.attr) + " "
 	}
-	s := downcase(n.Location() + " " + full)
-	return implementRE.ReplaceAllStringFunc(s, func(x string) string {
+	enc, _ := tree.Join(append(n.keyTexts(), m.text), "") // addString checked it
+	s := downcaseText(enc.WithText(prefix + m.text.String()))
+	return s.WithText(implementRE.ReplaceAllStringFunc(s.String(), func(x string) string {
 		name := implementRE.FindStringSubmatch(x)[1]
 		return "jobs " + strings.ReplaceAll(name, " ", "_") + " config should implement"
-	})
+	}))
 }
 
 // report is one error or warning, as GitLab writes it, with its diagnostic
 // facts.
 type report struct {
-	text    string
+	text    tree.RubyString
 	code    diag.Code
 	certain bool
 	path    prov.Path
@@ -253,8 +306,9 @@ func (n *Node) reports(holders []*Node, fn func(report)) {
 	}
 	certain := !n.uncertain()
 	if n.def.Errors != nil {
+		enc, _ := tree.Join(n.keyTexts(), "") // they are "#{location} ..."
 		for _, s := range n.def.Errors(n) {
-			fn(report{text: s, code: diag.KEYUnknownShape, certain: certain, path: n.path, span: spanOf(n.config), holders: holders})
+			fn(report{text: enc.WithText(s), code: diag.KEYUnknownShape, certain: certain, path: n.path, span: spanOf(n.config), holders: holders})
 		}
 		return
 	}
@@ -277,7 +331,7 @@ func (n *Node) warningReports(holders []*Node, fn func(report)) {
 	}
 	certain := !n.uncertain()
 	for _, w := range n.warnings {
-		fn(report{text: w.text, code: diag.KEYWarning, certain: certain, path: w.path, holders: holders})
+		fn(report{text: tree.Text(w.text), code: diag.KEYWarning, certain: certain, path: w.path, holders: holders})
 	}
 	for _, e := range n.entries {
 		h := holders
@@ -289,7 +343,8 @@ func (n *Node) warningReports(holders []*Node, fn func(report)) {
 }
 
 func (r report) diagnostic() diag.Diagnostic {
-	d := diag.New(r.code, r.path, r.span).WithGitLab(r.text).WithMessage(r.text)
+	d := diag.New(r.code, r.path, r.span).WithGitLab(r.text.String()).WithMessage(r.text.String())
+	d.GitLabBinary = r.text.IsBinary()
 	d.Certain = r.certain
 	for _, h := range r.holders {
 		d = d.WithRelated(diag.Related{Label: fmt.Sprintf("inherited by %s", h.Location()), Span: h.spanOrZero(), Path: h.path})

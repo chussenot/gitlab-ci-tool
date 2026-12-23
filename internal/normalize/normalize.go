@@ -4,7 +4,6 @@ package normalize
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -18,7 +17,7 @@ type Error struct {
 	Job string
 	// Message is GitLab's message: "<job> job: '<NAME>' does not exist in
 	// matrix configuration".
-	Message string
+	Message tree.RubyString
 	// At is the needs string that holds the expression.
 	At *tree.Node
 }
@@ -36,18 +35,23 @@ type Result struct {
 	// Errors are the normaliser's errors in GitLab's order, not
 	// de-duplicated.
 	Errors []Error
+	// Raised is the first value at which Ruby raises, nil when none does: a
+	// name that joins a non-ASCII !!binary String and other non-ASCII text.
+	// GitLab then has no result, and the rest of this one means nothing.
+	Raised *tree.Node
 }
 
 // Message is the error GitLab raises (normalizer_errors.join(', ')): the
-// distinct messages in order of first occurrence, "" when there is none.
-func (r *Result) Message() string {
-	var msgs []string
+// distinct messages in order of first occurrence, "" when there is none. ok is
+// false where the join raises.
+func (r *Result) Message() (joined tree.RubyString, ok bool) {
+	var msgs []tree.RubyString
 	for _, e := range r.Errors {
 		if !slices.Contains(msgs, e.Message) {
 			msgs = append(msgs, e.Message)
 		}
 	}
-	return strings.Join(msgs, ", ")
+	return tree.Join(msgs, ", ")
 }
 
 // normalizeEntry names the GitLab class in the normalize derivations of this
@@ -56,10 +60,10 @@ const normalizeEntry = "Config::Normalizer"
 
 type normalizer struct {
 	ruby34 bool
-	byKey  map[tree.KeyID][]*instance // parallelized_jobs, by job key
-	bySym  map[string][]*instance     // parallelized_jobs[name.to_sym]
-	memo   map[*tree.Node]*tree.Node  // a needs:job list → its expansion
-	canon  map[tree.KeyID]*tree.Node  // @expanded_needs: the first expansion of equal lists
+	byKey  map[tree.KeyID][]*instance      // parallelized_jobs, by job key
+	bySym  map[tree.RubyString][]*instance // parallelized_jobs[name.to_sym]
+	memo   map[*tree.Node]*tree.Node       // a needs:job list → its expansion
+	canon  map[tree.KeyID]*tree.Node       // @expanded_needs: the first expansion of equal lists
 	res    *Result
 }
 
@@ -77,7 +81,7 @@ func Run(jobs *tree.Node, prof gitlabversion.Profile) *Result {
 	nz := &normalizer{
 		ruby34: prof.RubyAtLeast("3.4"),
 		byKey:  map[tree.KeyID][]*instance{},
-		bySym:  map[string][]*instance{},
+		bySym:  map[tree.RubyString][]*instance{},
 		memo:   map[*tree.Node]*tree.Node{},
 		canon:  map[tree.KeyID]*tree.Node{},
 		res:    res,
@@ -89,8 +93,8 @@ func Run(jobs *tree.Node, prof gitlabversion.Profile) *Result {
 		}
 		insts := nz.create(nz.toS(k), p)
 		nz.byKey[tree.KeyOf(k)] = insts
-		if name, ok := k.Sym(); ok {
-			nz.bySym[name] = insts
+		if k.Kind() == tree.KindSym {
+			nz.bySym[nz.toS(k)] = insts
 		}
 	}
 	if len(nz.byKey) == 0 && !prof.FeatureFlag("ci_check_limits_during_job_normalization") {
@@ -107,7 +111,7 @@ func Run(jobs *tree.Node, prof gitlabversion.Profile) *Result {
 		}
 		for _, in := range insts {
 			job := nz.expandJob(v, in)
-			b.Set(tree.NewSym(in.name, tree.Meta{Deriv: job.Derivation()}), nz.normalizeJob(name, job))
+			b.Set(in.name.Sym(tree.Meta{Deriv: job.Derivation()}), nz.normalizeJob(name, job))
 		}
 	}
 	res.Jobs = jobs.WithMap(b.Freeze())
@@ -116,9 +120,9 @@ func Run(jobs *tree.Node, prof gitlabversion.Profile) *Result {
 
 // expandJob is config.deep_merge(job.attributes) for one instance.
 func (nz *normalizer) expandJob(job *tree.Node, in *instance) *tree.Node {
-	detail := prov.MatrixExpandDetail{Instance: in.index, Total: in.total, Name: in.name}
+	detail := prov.MatrixExpandDetail{Instance: in.index, Total: in.total, Name: in.name.String()}
 	for i, k := range in.keys {
-		detail.Row = append(detail.Row, prov.MatrixVar{Name: nz.toS(k), Value: nz.toS(value(in.elems[i]))})
+		detail.Row = append(detail.Row, prov.MatrixVar{Name: nz.toS(k).String(), Value: nz.toS(value(in.elems[i])).String()})
 	}
 	expand := func(inputs ...*prov.Derivation) *prov.Derivation {
 		return prov.New(prov.Spec{Op: prov.OpMatrixExpand, Stage: prov.StageNormalized, Inputs: inputs, Detail: detail})
@@ -136,7 +140,7 @@ func (nz *normalizer) expandJob(job *tree.Node, in *instance) *tree.Node {
 	}
 
 	over := tree.NewMapBuilder(4)
-	over.Set(key("name"), tree.NewStr(in.name, meta))
+	over.Set(key("name"), in.name.Str(meta))
 	over.Set(key("instance"), tree.NewInt(int64(in.index), meta))
 	if in.row != nil {
 		vars := tree.NewMapBuilder(len(in.keys))
@@ -168,7 +172,7 @@ func (nz *normalizer) expandJob(job *tree.Node, in *instance) *tree.Node {
 }
 
 // normalizeJob is Normalizer#normalize_job: name is the original job's.
-func (nz *normalizer) normalizeJob(name string, job *tree.Node) *tree.Node {
+func (nz *normalizer) normalizeJob(name tree.RubyString, job *tree.Node) *tree.Node {
 	m := mapOf(job)
 	if m == nil {
 		return job
@@ -236,7 +240,7 @@ func (nz *normalizer) expandNeeds(list *tree.Node) *tree.Node {
 		for _, in := range all {
 			b := need.Map().Builder()
 			b.Delete(tree.NewSym("parallel", tree.Meta{Deriv: need.Derivation()}))
-			b.Set(tree.NewSym("name", tree.Meta{Deriv: need.Derivation()}), tree.NewStr(in.name, nz.normalized(nameNode, nameNode)))
+			b.Set(tree.NewSym("name", tree.Meta{Deriv: need.Derivation()}), in.name.Str(nz.normalized(nameNode, nameNode)))
 			items = append(items, tree.NewMap(b.Freeze(), nz.normalized(need, need)))
 		}
 	}
@@ -258,7 +262,7 @@ func (nz *normalizer) expandNames(deps *tree.Node) *tree.Node {
 		}
 		changed = true
 		for _, in := range all {
-			items = append(items, tree.NewStr(in.name, nz.normalized(d, d)))
+			items = append(items, in.name.Str(nz.normalized(d, d)))
 		}
 	}
 	if !changed {
@@ -269,7 +273,7 @@ func (nz *normalizer) expandNames(deps *tree.Node) *tree.Node {
 
 // matchedNeeds is Normalizer#matched_parallelized_needs: the jobs a need's
 // own parallel:matrix names, resolved against the target's value aliases.
-func (nz *normalizer) matchedNeeds(name string, parallel *tree.Node, all []*instance) []*instance {
+func (nz *normalizer) matchedNeeds(name tree.RubyString, parallel *tree.Node, all []*instance) []*instance {
 	needed := nz.create(name, parallel)
 	if !slices.ContainsFunc(all, (*instance).aliased) {
 		return needed
@@ -333,11 +337,15 @@ func (nz *normalizer) normalized(from, input *tree.Node) tree.Meta {
 }
 
 // toS is Ruby's to_s under the profile's Ruby.
-func (nz *normalizer) toS(n *tree.Node) string {
-	if n == nil {
-		return ""
+func (nz *normalizer) toS(n *tree.Node) tree.RubyString { return tree.TextOf(n, nz.ruby34) }
+
+// join is tree.Join for a String built at the value at.
+func (nz *normalizer) join(at *tree.Node, sep string, parts ...tree.RubyString) tree.RubyString {
+	s, ok := tree.Join(parts, sep)
+	if !ok && nz.res.Raised == nil {
+		nz.res.Raised = at
 	}
-	return tree.KeyStringRuby(n, nz.ruby34)
+	return s
 }
 
 func mapOf(n *tree.Node) *tree.Map {

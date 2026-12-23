@@ -1,0 +1,6 @@
+include:
+  - local: .gitlab-ci/none.yml
+    rules:
+      - if: $TRIGGER_PAYLOAD
+test:
+  script: x

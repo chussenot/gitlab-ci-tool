@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+# Which Ruby errors the recorder takes for a crash of GitLab, and which for a gap of its own.
+# Needs the checkout and the installed gems (tools/oracle/setup), once per pinned Ruby:
+#   GITLAB_DIR=<checkout> ruby tools/oracle/test/runner_test.rb
+
+require 'minitest/autorun'
+require 'open3'
+require 'rbconfig'
+require 'tmpdir'
+
+class RunnerTest < Minitest::Test
+  def test_a_crash_of_release_is_recorded
+    ['release: v1', 'release: false', 'release: {tag_name: v1, description: d, ref: 1}'].each do |keyword|
+      out, status = run_job(keyword)
+      assert status.success?, "#{keyword}: #{out}"
+      assert_includes out, "Undefined error (#{'0' * 26})", keyword
+    end
+  end
+
+  # The same classes, from the YAML loader and from the entry of a job input.
+  def test_the_same_error_from_another_file_is_refused
+    { 'x: !!float ~' => 'TypeError', 'inputs: {a: {default: 1, options: 1.5}}' => 'NoMethodError' }.each do |keyword, error|
+      out, status = run_job(keyword)
+      refute status.success?, "#{keyword}: #{out}"
+      assert_includes out, "(#{error})", keyword
+      refute_includes out, 'Undefined error', keyword
+    end
+  end
+
+  private
+
+  def run_job(keyword)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'case.txtar')
+      File.write(path, "-- case.yaml --\nmode: pipeline\n-- .gitlab-ci.yml --\njob: {script: echo, #{keyword}}\n")
+      Open3.capture2e(RbConfig.ruby, File.join(__dir__, '../oracle'), 'run', path)
+    end
+  end
+end

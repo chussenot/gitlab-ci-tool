@@ -34,6 +34,13 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	p.opts.Diags = captured
 	files := p.headerFiles(spec, lvl, captured)
 	p.opts.Diags, p.failed, p.incomplete, p.aborted = main, failed, incomplete, aborted
+	if p.timedOut != nil {
+		// Context::TimeoutError is no IncludeError: Interpolator#spec does not
+		// rescue it, and it stops the whole tree.
+		p.aborted = true
+		p.add(*p.timedOut)
+		return interp.HeaderResult{Unsure: true}
+	}
 
 	hasErr := false
 	var cause *diag.Diagnostic
@@ -52,7 +59,11 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 		p.add(d)
 	}
 	if d, ok := captured.Fatal(); ok && d.Certain {
-		return interp.HeaderResult{Err: d.GitLab, Code: diag.INPHeaderInclude}
+		if d.Code.Info().Crash != "" { // Interpolator#spec rescues only IncludeError
+			d.Related = nil
+			return interp.HeaderResult{Unsure: true, Cause: &d}
+		}
+		return interp.HeaderResult{Err: tree.TextIn(d.GitLab, d.GitLabBinary), Code: diag.INPHeaderInclude}
 	}
 	if hasErr || captured.Incomplete() {
 		return interp.HeaderResult{Unsure: true, Cause: cause}
@@ -88,12 +99,18 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	}
 	add(inline, inline != nil && inline.Kind() != tree.KindNull) // `inputs: null` is an unspecified entry
 	if dups := duplicateKeys(keys); len(dups) > 0 {
-		names := make([]string, len(dups))
+		texts := make([]tree.RubyString, len(dups))
 		for i, k := range dups {
-			names[i] = rubyToS(k, p.opts.Profile.RubyAtLeast("3.4"))
+			texts[i] = tree.TextOf(k, p.opts.Profile.RubyAtLeast("3.4"))
+		}
+		names, ok := tree.Join(texts, ", ")
+		if !ok {
+			d := diag.Crash(diag.YAMLBinaryJoin, prov.StageIncluded, prov.KeyPath("spec", "include"), spanPtr(spec.Span()), "Encoding::CompatibilityError",
+				"the error about duplicate inputs joins a non-ASCII !!binary name and another non-ASCII one")
+			return interp.HeaderResult{Unsure: true, Cause: &d}
 		}
 		return interp.HeaderResult{Code: diag.INPDuplicateInputs,
-			Err: fmt.Sprintf("Duplicate input keys found: %s. Input keys must be unique across all included files and inline specifications.", strings.Join(names, ", "))}
+			Err: names.WithText(fmt.Sprintf("Duplicate input keys found: %s. Input keys must be unique across all included files and inline specifications.", names))}
 	}
 	return interp.HeaderResult{Inputs: mapOrNil(merged)}
 }
@@ -110,7 +127,7 @@ func (p *processor) headerFiles(spec *tree.Node, lvl *level, captured *diag.List
 	locs = p.expandLocations(locs, lvl)
 	locs = p.expandVariables(locs, lvl)
 	files := p.matchClasses(locs, lvl, headerSubkeys, "header include")
-	if captured.HasFatal() || len(files) == 0 {
+	if p.aborted || captured.HasFatal() || len(files) == 0 {
 		return nil
 	}
 	for _, f := range files {

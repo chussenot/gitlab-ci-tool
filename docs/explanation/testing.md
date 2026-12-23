@@ -25,7 +25,8 @@ the provenance model that GitLab does not have.
 | Unit | Each algorithm is correct in isolation (merge, wildcard translation, expression lexer, duration parser, scalar resolution) | `*_test.go` next to the code | every PR |
 | Stage golden | Each stage's output tree (with provenance) for small inputs | `internal/<stage>/testdata/*.txtar` | every PR |
 | **Compatibility** | Our "GitLab view" equals recorded GitLab results | `testdata/compat/**/*.txtar` | every PR (offline replay) |
-| Provenance invariants | Every final value has a complete, well-formed derivation | property tests over all compat cases | every PR |
+| Provenance invariants | Every final value has a complete, well-formed derivation | property tests over compat and generated cases | every PR |
+| Invariants over the whole corpus | Every case, replayed with its context, lockfile, variables, flags and (`dry_run`) simulation, breaks only the listed invariants | `TestCompatCases` and `knownViolations` in `internal/invariants` | every PR |
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
 | Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
@@ -76,8 +77,9 @@ include: templates/base.yml
   line `source:` records where the input came from (licence tracking, see §6).
 - `mode` matters: GitLab's pipeline creation wraps the root file in a synthetic
   `include: [{local: .gitlab-ci.yml}]`, while CI Lint passes raw content. Error prefixes
-  and include counting differ ([research/includes.md](research/includes.md) §9). A fixture
-  has no other mode: `dry_run` is not one ([fixture format](../reference/fixture-format.md)).
+  and include counting differ ([research/includes.md](research/includes.md) §9). The
+  third mode, `dry_run`, asks which jobs a pipeline would have (O4): its `context.json`, a
+  `--context` file, says which pipeline ([fixture format](../reference/fixture-format.md)).
 - The `stamp` records oracle id, GitLab version, commit, edition, Ruby / Psych / libyaml
   versions, every feature flag and setting value used, and the recording date.
 
@@ -93,6 +95,7 @@ include: templates/base.yml
 | `stages` | exact | |
 | `jobs` | exact per job, order-sensitive | `YamlProcessor::Result#builds`: tier-1 only, richer than the Lint API. |
 | `includes` | exact | GitLab's include metadata projection (type, location, blob, raw, extra, context_project, context_sha). |
+| `pipeline` | exact, ordered | Mode `dry_run` only: the outcome, GitLab's messages, the created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs` and `start_in`. |
 
 ### 2.3 Known differences
 
@@ -116,7 +119,8 @@ rewrites the generated section of [gitlab-compatibility.md](../reference/gitlab-
   A valid configuration records `valid`, `stages`, `jobs` and the rest. Since slice 3 the tool
   computes all of them, `stages` and `jobs` (GitLab's `Result#builds`, O3) included; a case it
   does not claim in full names its reason (`blocked_by`).
-- **Partial**: some cases pass, or known differences exist (listed).
+- **Partial**: some cases pass, or known differences exist (listed). A feature that `features.txt`
+  marks `never complete` holds something no recording can show: it is Partial whatever its cases say.
 - **Unsupported**: no implementation. The tool emits an explicit diagnostic when it meets
   the feature (it does not silently approximate).
 
@@ -132,7 +136,7 @@ A pull request cannot mark a feature implemented by editing prose.
 | GitLab's own CI configuration | `.gitlab-ci.yml` + 82 files in `.gitlab/ci/` + 52 nested | Real-world, heavy use of `include:local`, `rules`, `!reference`, `needs`, matrices | MIT (outside `ee/`) |
 | Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | Pinned snapshots, per-source licence recorded | varies |
 | Fuzz-found divergences | open-ended | Minimised by the differential fuzzer, then committed | ours |
-| GitLab docs examples | ~550 YAML blocks | **Not committed** until the CC BY-SA question is settled; used to pick inputs | CC BY-SA 4.0 |
+| GitLab docs examples | ~550 YAML blocks | **Not used.** GitLab's `doc/` content is excluded, as its `ee/` text is (decision `gct-czm`) | CC BY-SA 4.0 |
 
 Rule: **every discovered incompatibility becomes a compat case** before it is fixed.
 
@@ -164,8 +168,12 @@ the `extends` or `<<` that carried it is kept) and the diagnostics' marking rule
 are: the sites of the operations on the way (an `extends` name, a `<<` key) are not where a
 value was written. A test per invariant breaks it on purpose and checks that it is caught.
 
-No invariant is skipped. An invariant the engine breaks would be reported as a skipped
-`known-gap/<name>` sub-test with its reason, never weakened. Two merge rules follow from
+No invariant is weakened or skipped as a whole. A defect the whole-corpus run finds and
+that is not fixed yet is one entry of `knownViolations` (`internal/invariants/known_test.go`):
+a case (or every case), the text of the violation and its bead. The list may only shrink: an
+entry that no longer occurs fails the test. The removal check (4) and the determinism and
+erasure tests run on fewer cases: those without variables or feature flags, without their
+context or lockfile. Two merge rules follow from
 the invariants:
 
 - a key present on both sides of a merge takes the winning side's key node, so a job's own
@@ -204,7 +212,12 @@ Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
 5. **Message catalogue**: extract every literal error and warning template from the mapped
    Ruby files; report added, removed or reworded messages.
 6. Calibrate tier 1 against tier 2 (Docker) on the full corpus; any difference is a
-   harness bug and blocks re-pinning.
+   harness bug and blocks re-pinning. Two comparisons, both weekly
+   (`.github/workflows/oracle-tier2.yml`): `tools/oracle/tier2 compare` sends the `lint` and
+   `pipeline` cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline
+   creation service which jobs each `dry_run` case has. How to run them on a container of your
+   own, and how to remove what they leave there:
+   [Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2).
 
 ## 7. Performance
 

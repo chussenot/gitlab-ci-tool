@@ -1,0 +1,180 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "config_error",
+      "message": "'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "errors": [
+        "'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+      ]
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "build",
+        "position": {
+          "doc": 0,
+          "file": "needs-missing.yml",
+          "line": 2,
+          "col": 3,
+          "offset": 5,
+          "end_line": 7,
+          "end_col": 1,
+          "end_offset": 65
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": null,
+          "position": null,
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_TAG",
+              "result": "false",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_TAG",
+                  "state": "undefined",
+                  "value": null,
+                  "source": null,
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "needs-missing.yml",
+                "line": 5,
+                "col": 11,
+                "offset": 49,
+                "end_line": 5,
+                "end_col": 25,
+                "end_offset": 63
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "b",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "needs-missing.yml",
+          "line": 8,
+          "col": 3,
+          "offset": 70,
+          "end_line": 11,
+          "end_col": 1,
+          "end_offset": 94
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "a",
+            "artifacts": true,
+            "optional": false,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "needs-missing.yml",
+              "line": 9,
+              "col": 11,
+              "offset": 90,
+              "end_line": 9,
+              "end_col": 12,
+              "end_offset": 91
+            }
+          }
+        ]
+      },
+      {
+        "name": "dropped",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "needs-missing.yml",
+          "line": 12,
+          "col": 3,
+          "offset": 105,
+          "end_line": 16,
+          "end_col": 1,
+          "end_offset": 155
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "needs-missing.yml",
+            "line": 15,
+            "col": 7,
+            "offset": 143,
+            "end_line": 16,
+            "end_col": 1,
+            "end_offset": 155
+          },
+          "default": false,
+          "clauses": []
+        }
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "RUL002",
+      "severity": "error",
+      "stage": "simulate",
+      "message": "'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "gitlab_message": "'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "reported": true,
+      "certain": true,
+      "path": "b.needs[0]",
+      "span": {"doc": "needs-missing.yml", "start": {"line": 9, "col": 11, "offset": 90}, "end": {"line": 9, "col": 12, "offset": 91}},
+      "related": [
+        {"label": "the job a is left out: no rule of its rules matched", "path": "a", "span": {"doc": "needs-missing.yml", "start": {"line": 5, "col": 11, "offset": 49}, "end": {"line": 5, "col": 25, "offset": 63}}}
+      ]
+    }
+  ]
+}
+--- stderr ---

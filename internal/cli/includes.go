@@ -9,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -105,7 +106,7 @@ func reasonFor(diags []diag.Diagnostic, e include.Edge) string {
 func (v *includeView) name(id prov.DocID) string { return v.s.names(id) }
 
 func (v *includeView) edgeText(e include.Edge) string {
-	if e.Status == include.EdgeSkipped { // not in the resolved list: its entry's path
+	if e.Index < 0 { // not in the resolved list: its entry's path
 		return fmt.Sprintf("%s, line %d", e.Path.Dotted(), e.Entry.Start.Line)
 	}
 	text := fmt.Sprintf("include[%d], line %d", e.Index, e.Entry.Start.Line)
@@ -168,6 +169,9 @@ func (v *includeView) dot() string {
 		return sb.String()
 	}
 	for _, d := range v.g.Docs {
+		if d.Kind == source.KindInline { // the context file, the lockfile: no include leads to it
+			continue
+		}
 		fmt.Fprintf(&sb, "  d%d [label=%s];\n", d.ID, strconv.Quote(v.name(d.ID)))
 	}
 	for i, e := range v.g.Edges {

@@ -1,6 +1,7 @@
 package normalize_test
 
 import (
+	"encoding/base64"
 	"fmt"
 	"math/big"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -52,20 +54,21 @@ func TestRecordedCases(t *testing.T) {
 		}
 		t.Run(c.Path, func(t *testing.T) {
 			composed, _ := exp.Composed.Get("jobs")
-			jobs := toTree(composed, false)
+			jobs := toTree(composed)
 			prof := gitlabversion.DefaultProfile()
 			for k, v := range c.FeatureFlags {
 				prof = prof.WithFeatureFlag(k, v == "true")
 			}
 			res := normalize.Run(jobs, prof)
+			msg, _ := res.Message()
 			checkDerivations(t, res.Jobs)
 			if res.Jobs != jobs {
 				expanded++
 			}
 			if !exp.Valid {
-				if res.Message() != "" || strings.Contains(exp.Errors[0], "in matrix configuration") {
-					if want := strings.Join(exp.Errors, ", "); res.Message() != want {
-						t.Errorf("error = %q, want %q", res.Message(), want)
+				if len(res.Errors) > 0 || strings.Contains(exp.Errors[0], "in matrix configuration") {
+					if want := strings.Join(exp.Errors, ", "); msg.String() != want {
+						t.Errorf("error = %q, want %q", msg, want)
 					}
 					normErrors++
 				} else {
@@ -74,7 +77,7 @@ func TestRecordedCases(t *testing.T) {
 				return
 			}
 			if len(res.Errors) > 0 {
-				t.Fatalf("unexpected errors %q", res.Message())
+				t.Fatalf("unexpected errors %q", msg)
 			}
 			compareBuilds(t, res.Jobs, exp.Jobs)
 			matched++
@@ -89,25 +92,26 @@ func TestRecordedCases(t *testing.T) {
 // compareBuilds compares the normalised jobs with Result#builds.
 func compareBuilds(t *testing.T, jobs *tree.Node, builds compat.Value) {
 	t.Helper()
-	var got []string
+	got, wantNames := compat.NewArray(), compat.NewArray()
 	for k := range jobs.Map().Keys() {
-		got = append(got, tree.KeyString(k))
+		got.Items = append(got.Items, toValue(tree.ToStr(k, tree.Meta{Deriv: k.Derivation()})))
 	}
-	var want []string
-	for _, b := range builds.Items {
+	want := make([]string, len(builds.Items))
+	for i, b := range builds.Items {
 		n, _ := b.Get("name")
-		want = append(want, n.Str)
+		wantNames.Items = append(wantNames.Items, n)
+		want[i] = n.Str
 	}
-	if fmt.Sprint(got) != fmt.Sprint(want) || len(got) != len(want) {
-		t.Fatalf("job names\n got: %q\nwant: %q", got, want)
+	if d := compat.Diff(wantNames, got); d != "" {
+		t.Fatalf("job names %s", d)
 	}
 	i := 0
 	for _, job := range jobs.Map().All() {
 		b := builds.Items[i]
 		i++
 		name, _ := job.Get("name")
-		if tree.KeyString(name) != want[i-1] {
-			t.Errorf("%s: name value %q", want[i-1], tree.KeyString(name))
+		if d := compat.Diff(wantNames.Items[i-1], toValue(tree.ToStr(name, tree.Meta{Deriv: name.Derivation()}))); d != "" {
+			t.Errorf("%s: name value %s", want[i-1], d)
 		}
 		jv, _ := job.Get("job_variables")
 		wantJV, _ := b.Get("job_variables")
@@ -123,7 +127,7 @@ func compareBuilds(t *testing.T, jobs *tree.Node, builds compat.Value) {
 		case list != nil && !has:
 			t.Errorf("%s: needs %v, want none", want[i-1], list)
 		case list != nil:
-			if d := compat.Diff(wantNeeds, toValue(tree.Erase(list))); d != "" {
+			if d := compat.Diff(wantNeeds, toValue(list)); d != "" {
 				t.Errorf("%s: needs %s", want[i-1], d)
 			}
 		}
@@ -139,7 +143,7 @@ func compareBuilds(t *testing.T, jobs *tree.Node, builds compat.Value) {
 				continue
 			}
 			if ok {
-				if d := compat.Diff(w, toValue(tree.Erase(v))); d != "" {
+				if d := compat.Diff(w, toValue(v)); d != "" {
 					t.Errorf("%s: options.%s %s", want[i-1], key, d)
 				}
 			}
@@ -161,15 +165,15 @@ func transformToArray(vars *tree.Node) compat.Value {
 		return out
 	}
 	for k, v := range vars.Map().All() {
-		ms := []compat.Member{{Key: "key", Value: compat.NewString(tree.KeyString(k))}}
+		ms := []compat.Member{{Key: "key", Value: toValue(tree.ToStr(k, tree.Meta{Deriv: k.Derivation()}))}}
 		if v.Kind() == tree.KindMap {
-			for _, m := range toValue(tree.Erase(v)).Members {
+			for _, m := range toValue(v).Members {
 				if m.Key != "key" {
 					ms = append(ms, m)
 				}
 			}
 		} else {
-			ms = append(ms, compat.Member{Key: "value", Value: toValue(tree.Erase(v))})
+			ms = append(ms, compat.Member{Key: "value", Value: toValue(v)})
 		}
 		out.Items = append(out.Items, compat.NewObject(ms...))
 	}
@@ -204,11 +208,33 @@ func checkDerivations(t *testing.T, n *tree.Node) {
 	})
 }
 
+// TestJobNamedMatrix: toTree takes String keys from where a key is, not from
+// its name, so a job named matrix keeps its Symbol keys.
+func TestJobNamedMatrix(t *testing.T) {
+	v, err := compat.ParseValue([]byte(`{"matrix":{"name":"matrix","parallel":{"matrix":[{"A":["x","y"]}]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := normalize.Run(toTree(v), gitlabversion.DefaultProfile())
+	var got []string
+	for k := range res.Jobs.Map().Keys() {
+		got = append(got, toValue(tree.ToStr(k, tree.Meta{Deriv: k.Derivation()})).Str)
+	}
+	if want := "matrix: [x], matrix: [y]"; strings.Join(got, ", ") != want {
+		t.Errorf("jobs = %q, want %q", got, want)
+	}
+}
+
 var recorded = prov.Inject(prov.StageComposed, prov.InjectDetail{Reason: "recorded by GitLab"})
 
 // toTree converts a recorded value to a tree as Config#jobs holds it:
-// Symbol keys, except the String keys of job_variables and of matrix rows.
-func toTree(v compat.Value, strKeys bool) *tree.Node {
+// Symbol keys, except the String keys of a job's job_variables and of the rows
+// of parallel:matrix (of a job or of one of its needs). at is the path of map
+// keys from the jobs map to v, so a job's name is never taken for a keyword.
+func toTree(v compat.Value, at ...string) *tree.Node {
+	n := len(at)
+	strKeys := n == 2 && at[1] == "job_variables" ||
+		n >= 3 && at[n-2] == "parallel" && at[n-1] == "matrix"
 	m := tree.Meta{Deriv: recorded}
 	switch v.Kind {
 	case compat.Null:
@@ -218,6 +244,9 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 	case compat.String:
 		return tree.NewStr(v.Str, m)
 	case compat.Sym:
+		if raw, ok := compat.BinaryKey(v.Str); ok {
+			return tree.ToSym(tree.NewBytes(raw, m), m)
+		}
 		return tree.NewSym(v.Str, m)
 	case compat.Number:
 		if strings.ContainsAny(v.Str, ".eE") {
@@ -233,56 +262,40 @@ func toTree(v compat.Value, strKeys bool) *tree.Node {
 		f, _ := strconv.ParseFloat(v.Str, 64)
 		return tree.NewFloat(f, m)
 	case compat.Bytes:
-		return tree.NewBytes([]byte(v.Str), m)
+		raw, _ := base64.StdEncoding.DecodeString(v.Str)
+		return tree.NewBytes(raw, m)
 	case compat.Array:
 		items := make([]*tree.Node, len(v.Items))
 		for i, it := range v.Items {
-			items[i] = toTree(it, strKeys)
+			items[i] = toTree(it, at...)
 		}
 		return tree.NewSeq(items, m)
 	case compat.Object:
 		b := tree.NewMapBuilder(len(v.Members))
 		for _, mb := range v.Members {
-			k := tree.NewSym(mb.Key, m)
-			if strKeys {
-				k = tree.NewStr(mb.Key, m)
+			k := tree.NewStr(mb.Key, m)
+			if raw, ok := compat.BinaryKey(mb.Key); ok {
+				k = tree.NewBytes(raw, m)
 			}
-			b.Set(k, toTree(mb.Value, mb.Key == "job_variables" || mb.Key == "matrix"))
+			if !strKeys {
+				k = tree.ToSym(k, m)
+			}
+			b.Set(k, toTree(mb.Value, append(at[:n:n], mb.Key)...))
 		}
 		return b.Node(m)
 	}
 	panic(fmt.Sprintf("unexpected recorded value %v", v))
 }
 
-// toValue converts an erased tree to a recorded value.
-func toValue(v any) compat.Value {
-	switch x := v.(type) {
-	case nil:
-		return compat.Value{}
-	case bool:
-		return compat.NewBool(x)
-	case int64:
-		return compat.NewNumber(strconv.FormatInt(x, 10))
-	case *big.Int:
-		return compat.NewNumber(x.String())
-	case float64:
-		return compat.NewNumber(strconv.FormatFloat(x, 'g', -1, 64))
-	case string:
-		return compat.NewString(x)
-	case tree.Symbol:
-		return compat.NewSym(string(x))
-	case []any:
-		items := make([]compat.Value, len(x))
-		for i, it := range x {
-			items[i] = toValue(it)
-		}
-		return compat.NewArray(items...)
-	case tree.ErasedMap:
-		ms := make([]compat.Member, len(x))
-		for i, e := range x {
-			ms[i] = compat.Member{Key: fmt.Sprint(e.Key), Value: toValue(e.Value)}
-		}
-		return compat.NewObject(ms...)
+// toValue is n as a recorded value.
+func toValue(n *tree.Node) compat.Value {
+	b, err := render.MergedJSON(n, gitlabversion.DefaultProfile())
+	if err != nil {
+		return compat.NewString(err.Error())
 	}
-	return compat.NewString(fmt.Sprint(v))
+	v, err := compat.ParseValue(b)
+	if err != nil {
+		return compat.NewString(err.Error())
+	}
+	return v
 }

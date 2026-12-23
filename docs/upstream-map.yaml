@@ -57,6 +57,8 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/yaml/loader.rb
       - path: lib/gitlab/ci/config/interpolation/interpolator.rb
+      - path: lib/gitlab/ci/config/external/file/component.rb
+        lines: 64-88
   - go: internal/interp/header.go
     note: "Header::Root and its entries; rule conditions are reported unsupported"
     upstream:
@@ -178,7 +180,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 110-110
   - go: internal/include/external.go
-    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String and a URL over 15,000 characters give TOOL001"
+    note: "File::Project, File::Remote, File::Component and File::Artifact on locked content: validate_location!, the nested context of expand_context_attrs, the messages of each recorded failure outcome, integrity on the locked bytes, component data; the fetch time limit, passed by the tenth remote URL refused for its scheme (INC028); cache: has no effect offline (LINT009); a floating component reference is an advisory (LINT010, ADR-0013); an integrity that is not a String, a URL over 15,000 characters and a URL on which the HTTP client raises give TOOL001"
     upstream:
       - path: lib/gitlab/ci/config/external/file/base.rb
         lines: 93-99
@@ -187,6 +189,8 @@ entries:
         lines: 20-58
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 236-246
+      - path: lib/gitlab/ci/config/external/context.rb
+        lines: 128-130
       - path: lib/gitlab/patch/uri.rb
         lines: 7-11
       - path: lib/gitlab/ci/config/external/file/component.rb
@@ -242,13 +246,30 @@ entries:
       - path: lib/gitlab/ci/config/external/file/project.rb
         lines: 14-27
   - go: internal/rules/rules.go
-    note: "include:rules evaluation: if, changes and exists; changes:compare_to, regexp globs, exists:project and globs reading variables that refer to others give TOOL"
+    note: "include:rules, workflow:rules and job rules: the rule that matches and, for a job, the attributes it sets; the needs of a job, a job that fails to parse its rules and the messages of the pipeline are the caller's"
     upstream:
       - path: lib/gitlab/ci/config/external/rules.rb
+      - path: lib/gitlab/ci/build/rules.rb
       - path: lib/gitlab/ci/build/rules/rule.rb
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
+  - go: internal/rules/clauses.go
+    note: "changes:compare_to read from the context's diffs, a null one as the default branch's; exists:project and a regexp outside internal/rubycompat/onigmo give TOOL"
+    upstream:
       - path: lib/gitlab/ci/build/rules/rule/clause/if.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/changes.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/exists.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb
+      - path: app/models/repository.rb
+        lines: 126-131
+  - go: internal/rules/policy.go
+    note: "only and except; ActiveSupport's pluralize is written out for the pipeline sources the context takes; a null kubernetes policy, on which GitLab crashes, gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/build/policy.rb
+      - path: lib/gitlab/ci/build/policy/refs.rb
+      - path: lib/gitlab/ci/build/policy/variables.rb
+      - path: lib/gitlab/ci/build/policy/changes.rb
+      - path: lib/gitlab/ci/build/policy/kubernetes.rb
   - go: internal/include/merge.go
     note: deep_merge! order and include deletion, with provenance.
     upstream:
@@ -266,15 +287,57 @@ entries:
         lines: 108-122
       - path: lib/gitlab/ci/pipeline/chain/config/process.rb
         lines: 33-40
+  - go: internal/simulate/simulate.go
+    note: "Config::Process on an invalid configuration, EvaluateWorkflowRules, Seed, Populate and the null byte of PopulateMetadata; the other steps of the chain are not simulated"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/config/process.rb
+      - path: lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb
+      - path: lib/gitlab/ci/pipeline/chain/seed.rb
+      - path: lib/gitlab/ci/pipeline/chain/populate.rb
+      - path: lib/gitlab/ci/pipeline/chain/populate_metadata.rb
+      - path: lib/gitlab/ci/pipeline/seed/pipeline.rb
+      - path: lib/gitlab/ci/pipeline/seed/stage.rb
+  - go: internal/simulate/seed.go
+    note: "inclusion, errors and attributes of the jobs; a null byte in cache:key:files gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/seed/stage.rb
+      - path: lib/gitlab/ci/build/cache.rb
+      - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
+  - go: internal/simulate/binary.go
+    note: "where a !!binary string makes GitLab raise while it creates a job (generate_checksum, cache_prefix, evaluate_runner_tags) or names the pipeline, and a null byte in cache:key:files_commits: all give TOOL"
+    upstream:
+      - path: app/models/ci/job_definition.rb
+      - path: lib/gitlab/ci/build/cache.rb
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+      - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
+  - go: internal/sanitize/sanitize.go
+    note: "the escaping of the pipeline's error; bare <b> and <i> tags go; a message with other markup than those and Psych's <unknown> gives TOOL"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/helpers.rb
   - go: internal/include/ruby.go
-    note: Ruby helpers: remove_leading_slashes, UrlSanitizer.valid?, VARIABLES_REGEXP.
+    note: Ruby helpers: remove_leading_slashes, VARIABLES_REGEXP.
     upstream:
       - path: gems/gitlab-utils/lib/gitlab/utils.rb
         lines: 53-55
-      - path: lib/gitlab/url_sanitizer.rb
-        lines: 67-79
       - path: lib/expand_variables.rb
         lines: 6-6
+  - go: internal/include/url.go
+    note: "UrlSanitizer.valid? with the part of Addressable::URI.parse that refuses a URL, and the URI::RFC3986_Parser grammar HTTParty's URI.parse applies; then HTTParty's scheme check and UrlBlocker's checks up to the DNS lookup. What it refuses after the lookup or by an instance setting (localhost, private networks) is not reproduced. Recorded against this code by internal/include/testdata/probe.rb."
+    upstream:
+      - path: lib/gitlab/url_sanitizer.rb
+        lines: 60-79
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 232-242
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 392-426
+  - go: internal/source/metadata.go
+    note: "UrlBlocker's cloud metadata host name and addresses, refused before the DNS lookup."
+    upstream:
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 20-33
+      - path: gems/gitlab-http/lib/gitlab/http_v2/url_blocker.rb
+        lines: 473-492
   - go: internal/include/wildcard.go
     note: Wildcard local include matching (RE2 pattern from the glob), as Gitaly applies it to the commit's tree in byte order.
     upstream:
@@ -289,6 +352,11 @@ entries:
         lines: 66-70
       - path: lib/gitlab/ci/build/policy/changes.rb
         lines: 15-19
+  - go: internal/rubycompat/onigmo
+    note: "the subset of Ruby's regular expressions (Onigmo, not in the checkout) that Go's regexp reads alike; the files are GitLab's callers, with their limits of time. Recorded from Ruby 3.3.14 and 3.4.13 by internal/rubycompat/onigmo/testdata/probe.rb; GitLab's two checks on the text of a pattern (a subroutine call, a repeat over 1000) are ported, with their messages; what is outside the subset, or could take GitLab's limit of time, is not answered"
+    upstream:
+      - path: lib/gitlab/ci/build/rules/rule/clause.rb
+      - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb
   - go: internal/rubycompat/duration
     note: "the gems gitlab_chronic_duration 0.13.0 and numerizer 0.2.0 are not in the checkout (GitLab's Gemfile.lock pins them); the files are GitLab's configuration of the gem and its CI-side caller. Parse is exact; Output only for the default-options call of entry/timeout.rb"
     upstream:
@@ -318,18 +386,72 @@ entries:
       - path: lib/gitlab/ci/pipeline/expression/parser.rb
       - path: lib/gitlab/ci/pipeline/expression/statement.rb
   - go: internal/vars
-    note: "the raw lookup of Variables::Collection (variables_hash), ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from; sort_and_expand_all and scopes are slice 5"
+    note: "Collection#[], ExpandVariables.expand and expand_existing with expand_file_refs and no fail_on_masked, and Context#mask_variables_from"
     upstream:
       - path: lib/expand_variables.rb
       - path: lib/gitlab/ci/variables/collection.rb
       - path: lib/gitlab/ci/mask_secret.rb
+  - go: internal/vars/sort.go
+    note: sort_and_expand_all with its default arguments
+    upstream:
+      - path: lib/gitlab/ci/variables/collection.rb
+      - path: lib/gitlab/ci/variables/collection/sort.rb
+      - path: lib/gitlab/ci/variables/collection/item.rb
+  - go: internal/vars/yaml.go
+    note: "transform_to_array on the variables of a composed configuration, and what a seed reads of the build attributes for its variables"
+    upstream:
+      - path: lib/gitlab/ci/variables/helpers.rb
+      - path: lib/gitlab/ci/pipeline/seed/build.rb
+  - go: internal/vars/builder.go
+    note: "scoped_variables_for_pipeline_seed, the workflow context and yaml_variables inheritance; only_workload_variables, EE and runner variables are not ported"
+    upstream:
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: lib/gitlab/ci/variables/collection/lazy_item.rb
+      - path: lib/gitlab/ci/variables/builder/project.rb
+      - path: lib/gitlab/ci/variables/builder/group.rb
+      - path: lib/gitlab/ci/variables/builder/instance.rb
+      - path: lib/gitlab/ci/variables/builder/release.rb
+      - path: lib/gitlab/ci/variables/helpers.rb
+      - path: lib/gitlab/ci/build/context/build.rb
+      - path: lib/gitlab/ci/build/context/global.rb
+      - path: app/models/concerns/has_environment_scope.rb
+      - path: gems/gitlab-utils/lib/gitlab/utils/job.rb
   - go: internal/evalctx/evalctx.go
-    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); CI_SERVER_FQDN is server_fqdn, the other predefined variables are not derived; the rest of the context file is the tool's own"
+    note: "a masked context variable must match Ci::Maskable::REGEX (every context variable is expanded); the rest of the context file is the tool's own"
     upstream:
       - path: app/models/concerns/ci/maskable.rb
         lines: 7-14
       - path: app/models/project.rb
         lines: 2894-2911
+      - path: app/models/ci/pipeline.rb
+      - path: app/models/merge_request.rb
+  - go: internal/evalctx/creation.go
+    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (app/services/ci/pipeline_trigger_service.rb, outside the sparse checkout); not the count, size and permission checks"
+    upstream:
+      - path: lib/gitlab/ci/pipeline/chain/build/associations.rb
+      - path: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
+      - path: app/models/ci/pipeline_variable_item.rb
+  - go: internal/evalctx/predefined.go
+    note: the table of predefined names with the line that sets each; runner variables and EE names are not listed
+    upstream:
+      - path: app/models/project.rb
+      - path: app/models/merge_request.rb
+      - path: app/models/project_auto_devops.rb
+      - path: app/models/ci/external_pull_request.rb
+      - path: app/models/clusters/platforms/kubernetes.rb
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: lib/gitlab/ci/variables/builder/release.rb
+  - go: internal/evalctx/lookup.go
+    note: "which variables config_variables holds, and those the context determines; the rest are not known"
+    upstream:
+      - path: lib/gitlab/ci/variables/builder.rb
+      - path: lib/gitlab/ci/variables/builder/pipeline.rb
+      - path: app/models/merge_request.rb
+      - path: app/models/project.rb
+        lines: 2866-2891
+      - path: gems/gitlab-utils/lib/gitlab/utils.rb
   - go: internal/entry
     note: "the entry framework; ActiveModel's validators (activemodel 8.0.5.2, presence, absence, inclusion, format, length, numericality) and their en.yml messages are not in the checkout; RE2 syntax is Go's regexp/syntax corrected where the pinned re2 gem differs (internal/rubycompat/untrusted/re2.go), and not checked where the tool cannot decide"
     upstream:
@@ -560,7 +682,7 @@ entries:
     upstream:
       - path: lib/gitlab/ci/config/entry/rules/rule/exists.rb
   - go: internal/entry/keyword/policy.go
-    note: "the syntax of variables expressions is reported as TOOL"
+    note: "a variables expression internal/expr does not reproduce is reported as TOOL"
     upstream:
       - path: lib/gitlab/ci/config/entry/policy.rb
   - go: internal/jsonschema/jsonschema.go
@@ -670,7 +792,7 @@ entries:
       - path: lib/gitlab/ci/config/external/file/remote.rb
         lines: 123-203
   - go: internal/source/online/bundle.go
-    note: "InstancePath#fetch_bundled_content through GraphQL (the versions) and the bundled components REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
+    note: "InstancePath#fetch_bundled_content through GraphQL or the bundled components REST list (the versions) and the REST API (the content); where GitLab reads its tables, a bundle the APIs do not show is not resolved"
     upstream:
       - path: lib/gitlab/ci/components/instance_path.rb
       - path: app/models/ci/catalog/bundled_resource.rb

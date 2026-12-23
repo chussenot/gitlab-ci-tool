@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/interp"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -148,10 +149,10 @@ type Options struct {
 	// from the --context file), lowest precedence first: what include
 	// locations and include:rules read. YAML variables: never are.
 	Variables vars.Collection
-	// ChangedPaths are the pipeline's changed paths, for rules:changes; nil
-	// means GitLab has no diff information. Lint mode ignores them: CI Lint
-	// has no push to diff.
-	ChangedPaths []string
+	// Facts are the context beyond Variables: what is unknown, the diffs and
+	// the repository's files. Nil means evalctx.New(): no pipeline and no
+	// diff. Lint mode reads them without the pipeline and changed paths.
+	Facts *evalctx.Context
 	// Inputs are the pipeline inputs: in ModePipeline the inputs of the
 	// synthetic wrapper include, so the entry's header receives them; nil
 	// for none. ModeLint ignores them, as the CI Lint passes none.
@@ -165,7 +166,7 @@ type Result struct {
 	// failing includes, so that later stages can report extended
 	// diagnostics; Failed says GitLab would have stopped. Root is nil only
 	// when there is nothing to merge: the entry file could not be loaded, or
-	// processing stopped at the include limit.
+	// processing stopped at the include or fetch time limit, or at a crash.
 	Root *tree.Node
 	// Graph holds the documents and the include edges.
 	Graph *Graph
@@ -205,11 +206,16 @@ func Process(ctx context.Context, opts Options) *Result {
 		opts.External = lock.NewReader("", nil, false)
 	}
 	if opts.Diags == nil {
-		opts.Diags = &diag.List{}
+		opts.Diags = &diag.List{Lint: opts.Mode == ModeLint}
+	}
+	facts := evalctx.New()
+	if opts.Facts != nil {
+		facts = *opts.Facts
 	}
 	if opts.Mode == ModeLint {
-		opts.ChangedPaths = nil
+		facts = facts.WithoutPipeline()
 	}
+	opts.Facts = &facts
 	p := &processor{
 		ctx:       ctx,
 		opts:      opts,
@@ -272,7 +278,10 @@ func (p *processor) lintRoot() *tree.Node {
 	var node *tree.Node
 	var ds []diag.Diagnostic
 	if al, ok := p.opts.Loader.(ArgsLoader); ok {
-		node, ds = al.LoadArgs(doc, p.args(nil, lvl, lvl.vars))
+		node, ds = al.LoadArgs(doc, p.args(nil, lvl, lvl))
+		if p.aborted {
+			return nil
+		}
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}

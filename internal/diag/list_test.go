@@ -135,6 +135,58 @@ func TestFatalStopsLaterReports(t *testing.T) {
 	}
 }
 
+// TestCrash: what GitLab found before it crashes is lost, in any stage; an
+// uncertain crash takes nothing back; the CI Lint has no result.
+func TestCrash(t *testing.T) {
+	crash := Crash(YAMLBinaryJoin, prov.StageLogic, root(), nil, "Encoding::CompatibilityError", "x")
+	warning := gl(KEYWarning).WithSeverity(SeverityWarning)
+	var l List
+	l.Add(warning)
+	l.Add(crash)
+	l.Add(gl(LOGCycle))
+	if f, ok := l.Fatal(); !ok || f.Code != YAMLBinaryJoin || codes(l.GitLabView()) != "YAML011" || l.ExitCode(true) != ExitInvalid {
+		t.Errorf("Fatal() = %v, %v, GitLab view %v", f, ok, l.GitLabView())
+	}
+	l = List{}
+	l.Add(warning)
+	l.Add(Unsupported("expr", prov.StageComposed, root(), nil))
+	l.Add(crash)
+	if codes(l.GitLabView()) != "KEY016 YAML011" || l.ExitCode(true) != ExitIncomplete {
+		t.Errorf("uncertain: GitLab view %v", l.GitLabView())
+	}
+	l = List{Lint: true}
+	if d := l.Add(crash); d.Code != TOOLUnsupported || d.Feature != "yaml.tags" || d.Reported || l.ExitCode(true) != ExitIncomplete {
+		t.Errorf("lint: %v", d)
+	}
+	// A known crash empties the CI Lint's view, errors found after it included;
+	// one behind an incomplete code is not known.
+	l = List{Lint: true}
+	l.Add(warning)
+	l.Add(crash)
+	l.Add(gl(SRCNotFound))
+	if l.CheckLintAnswer(25); len(l.GitLabView()) != 0 || len(l.All()) != 3 || l.ExitCode(true) != ExitIncomplete {
+		t.Errorf("lint, known crash: GitLab view %v", l.GitLabView())
+	}
+	if !l.LintHTTP500() {
+		t.Error("lint, known crash: no HTTP 500")
+	}
+	l = List{Lint: true}
+	l.AnswerNotJSON("a job", prov.StageLogic, root(), nil)
+	if !l.LintHTTP500() {
+		t.Error("lint, answer not JSON: no HTTP 500")
+	}
+	l = List{Lint: true}
+	l.Add(warning)
+	l.Add(Unsupported("expr", prov.StageComposed, root(), nil))
+	l.Add(crash)
+	if l.LintHTTP500() {
+		t.Error("lint, uncertain crash: HTTP 500")
+	}
+	if l.CheckLintAnswer(25); codes(l.GitLabView()) != "KEY016" {
+		t.Errorf("lint, uncertain crash: GitLab view %v", l.GitLabView())
+	}
+}
+
 func TestFatalSameStageStillStops(t *testing.T) {
 	var l List
 	l.Add(gl(INCInvalidEntry))

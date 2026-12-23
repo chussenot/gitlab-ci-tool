@@ -2,6 +2,7 @@
 
 require 'json'
 require 'yaml'
+require_relative 'encode'
 require_relative 'txtar'
 
 # Tier-2 calibration (ADR-0008): the pure part. Loads a compatibility case, builds the
@@ -19,7 +20,7 @@ module Tier2
   # What a case needs from the instance, as the API call sees it.
   Case = Struct.new(:name, :files, :entry, :mode, :settings, :feature_flags, :variables, :external, :recording,
                     keyword_init: true)
-  Request = Struct.new(:content, :needs_repo, keyword_init: true)
+  Request = Struct.new(:content, :needs_repo, :dry_run, keyword_init: true)
   Diff = Struct.new(:case_name, :field, :tier1, :tier2, keyword_init: true)
 
   module_function
@@ -40,11 +41,17 @@ module Tier2
     )
   end
 
-  # Tier-1 tags ({"$sym": "local"}) become the plain value the REST API would give.
+  # Tier-1 tags ({"$sym": "local"}, {"$bytes": "w6k="}) become the plain value the REST API
+  # gives: a Symbol and a binary string are both text in its JSON.
   def decode(value)
     case value
     when Array then value.map { |v| decode(v) }
-    when Hash then value.keys == ['$sym'] ? value['$sym'] : value.transform_values { |v| decode(v) }
+    when Hash
+      case value.keys
+      when ['$sym'] then value['$sym']
+      when ['$bytes'] then value['$bytes'].unpack1('m').force_encoding('UTF-8')
+      else value.transform_values { |v| decode(v) }
+      end
     else value
     end
   end
@@ -54,9 +61,11 @@ module Tier2
   def skip_rule(kase)
     text = kase.files.values.map { |v| v.dup.force_encoding('UTF-8') }.join("\n")
     return 'skip-invalid-utf8' unless text.valid_encoding? # JSON carries UTF-8 only
-    return 'skip-case-environment' unless kase.feature_flags.empty? && kase.variables.empty? && kase.external.nil?
-    # Pipeline creation's catch-all error; the CI Lint API answers HTTP 500 instead.
-    return 'skip-undefined-error' if kase.recording&.fetch('errors', nil)&.any? { |e| e.start_with?('Undefined error (') }
+    return 'skip-dry-run' if kase.mode == 'dry_run' # the CI Lint API has no such answer
+    unless kase.feature_flags.empty? && kase.variables.empty? && kase.external.nil?
+      return crash?(kase) ? 'skip-undefined-error' : 'skip-case-environment'
+    end
+    return if crash?(kase) # also with a `remote:`: GitLab crashes on its URL before any request
     # include:remote/project/component need the network or other projects: tier 1 fakes them.
     return 'skip-instance-includes' if text.match?(/^\s*(-\s*)?(remote|component):/) ||
                                        text.match?(/^\s*(-\s*)?project:\s*\S+\s*$/) && text.include?('file:')
@@ -64,18 +73,24 @@ module Tier2
     nil
   end
 
+  # Pipeline creation's catch-all error, its correlation id different on every request: the
+  # static lint answers HTTP 500 there, the lint's pipeline simulation (dry_run) this error.
+  UNDEFINED_ERROR = /\AUndefined error \(\w*\)\z/
+
+  def crash?(kase) = !!kase.recording&.fetch('errors', nil)&.any?(UNDEFINED_ERROR)
+
   # The CI Lint call for a case. Lint mode sends the entry file as `content`, the static
   # check the REST API and web page run. Pipeline mode sends what GitLab's ProjectSetting
   # source builds for a project whose CI file is in the repository: an
-  # `include: [{local: <entry>}]` wrapper (static, not dry_run: tier 1 does not model the
-  # pipeline chain either). Rule pipeline-wrapper.
+  # `include: [{local: <entry>}]` wrapper (static, not dry_run, save for a crash?: tier 1 does
+  # not model the pipeline chain either). Rule pipeline-wrapper.
   def request_for(kase)
     entry = kase.files.fetch(kase.entry).dup.force_encoding('UTF-8')
     if kase.mode == 'pipeline'
-      Request.new(content: { 'include' => [{ 'local' => kase.entry }] }.to_yaml, needs_repo: true)
+      Request.new(content: { 'include' => [{ 'local' => kase.entry }] }.to_yaml, needs_repo: true, dry_run: crash?(kase))
     else
       others = kase.files.keys != [kase.entry]
-      Request.new(content: entry, needs_repo: others || entry.match?(/include|exists|component/))
+      Request.new(content: entry, needs_repo: others || entry.match?(/include|exists|component/), dry_run: false)
     end
   end
 
@@ -103,6 +118,12 @@ module Tier2
       a['errors'] = b['errors'] = nil
       diffs << Diff.new(case_name: kase.name, field: 'yaml_error', tier1: rec['yaml_error'].slice('line', 'column'),
                         tier2: e.first(1)) unless ok
+    end
+
+    # Rule undefined-error-id: only the id of the catch-all error is not compared.
+    if crash?(kase)
+      rules << 'undefined-error-id'
+      [a, b].each { |r| r['errors'] = Array(r['errors']).map { |e| e.sub(UNDEFINED_ERROR, 'Undefined error') } }
     end
 
     # Rule warnings-cap: the API (legacy_static_validation) takes the first 25 warnings.
@@ -154,11 +175,11 @@ module Tier2
     [diffs, rules.uniq]
   end
 
-  # fixture-format.md: `#<Name:0x...>` is compared as `#<Name:0xXXXXXXXX>`. Tier 1 recorded
+  # fixture-format.md: `#<Name:0x...` is compared as `#<Name:0xXXXXXXXX`. Tier 1 recorded
   # that way already; the live answer gets it here. Rule ruby-object-address.
   def normalize_addresses(value)
     case value
-    when String then value.gsub(/(#<[\w:]+:)0x\h+>/, '\10xXXXXXXXX>')
+    when String then OracleEncode.text(value)
     when Array then value.map { |v| normalize_addresses(v) }
     when Hash then value.transform_values { |v| normalize_addresses(v) }
     else value

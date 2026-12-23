@@ -98,7 +98,7 @@ func (n *Node) inspect(sb *strings.Builder) {
 	case KindBytes:
 		sb.WriteString(rstr.Binary([]byte(v.s)))
 	case KindSym:
-		sb.WriteString(rstr.Symbol(v.s))
+		sb.WriteString(inspectSym(v))
 	case KindTmpl:
 		sb.WriteString("$[[")
 		sb.WriteString(v.s)
@@ -119,7 +119,7 @@ func (n *Node) inspect(sb *strings.Builder) {
 				sb.WriteString(", ")
 			}
 			if k := e.key.val(); k.kind == KindSym {
-				sb.WriteString(rstr.HashKey(k.s))
+				sb.WriteString(inspectSymKey(k))
 				sb.WriteByte(' ')
 			} else {
 				e.key.inspect(sb)

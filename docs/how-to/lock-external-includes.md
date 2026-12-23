@@ -96,10 +96,10 @@ The token then crosses the network unencrypted, so `lock` refuses to call a serv
 address is not loopback, private or link-local (`SRC013`).
 
 GitLab may read a GitLab-maintained component (`gitlab.com/components/…`) from a bundle its
-instance holds, not from the project. When the instance does not say which versions it
-bundles, `lock` leaves `~latest` and partial versions of such a component unresolved
-(`SRC013`): write an exact version (`@1.2.3`), which it can look up. The cases are in
-[Command line](../reference/cli.md#lock).
+instance holds, not from the project. `lock` finds `~latest` and partial versions of such a
+component in the instance's public bundle list. When the list does not settle which version
+GitLab reads, `lock` leaves the component unresolved (`SRC013`): write an exact version
+(`@1.2.3`), which it can look up. The cases are in [Command line](../reference/cli.md#lock).
 
 ## Check in CI
 
@@ -127,9 +127,10 @@ $ gitlab-ci-tool lock --allow-network
 
 Without `--allow-network`, `lock` only prunes and re-locks templates; a request that needs
 the network is a `SRC012` error and `lock` exits 2. A run that leaves any request
-unresolved (no network, a timeout, an HTTP 429 or 5xx) keeps the lockfile and the store as they
+unresolved (no network, a timeout, an HTTP 429 or 5xx), or that a configuration error stops, keeps the lockfile and the store as they
 were, but for the entries that hold a value the context now marks `masked`: `lock` drops those
-and names them.
+and names them. With `--locked` and a stale lockfile it writes nothing, and names them in an
+error instead.
 
 A lock entry pins what a branch, `~latest` or partial version pointed to when it was
 resolved; GitLab resolves it again on every pipeline. To follow it, resolve every request

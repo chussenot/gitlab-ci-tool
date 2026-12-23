@@ -2,20 +2,22 @@
 // Upstream: lib/gitlab/ci/variables/collection.rb
 // Upstream: lib/gitlab/ci/mask_secret.rb
 
-// Package vars is GitLab's CI variable collection as far as include
-// evaluation reads it: the raw lookup of Variables::Collection (the
-// variables_hash that `include:rules:if` sees), ExpandVariables.expand and
-// expand_existing (include locations), and MaskSecret (include messages),
-// with Scrub, the tool's stricter masking of every output.
-// Sorting, nested expansion (sort_and_expand_all) and scopes are slice 5.
+// Package vars is GitLab's CI variables: the collections a pipeline's rules
+// read (Builder: Variables::Builder), Collection#[] with the definitions it
+// shadows (Read), sort_and_expand_all (SortAndExpand), ExpandVariables.expand
+// and expand_existing, and MaskSecret, with Scrub, the tool's stricter masking
+// of every output. What include locations and include:rules read is
+// evalctx's IncludeVariables.
 //
-// It is layer L1 and imports only the standard library.
+// It is layer L1: it imports prov, tree and evalctx (L0), never rules.
 package vars
 
 import (
 	"fmt"
 	"strings"
 	"unicode"
+
+	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
 
 // Variable is one CI variable. A file variable's Value is the file's content.
@@ -24,6 +26,37 @@ type Variable struct {
 	Value  string
 	Masked bool
 	File   bool
+	// Raw: references in the value are not expanded (`expand: false`, or a
+	// variable GitLab appends as a LazyItem).
+	Raw bool
+	// Source and Origin say where it comes from, as prov.VarRead does.
+	Source string
+	Origin *prov.Derivation
+	// Shadowed are the configuration definitions merged away under this one
+	// (Merge), highest precedence first.
+	Shadowed []prov.VarDef
+	// Need: the context does not say whether GitLab has this variable, or what
+	// its value is; Need is what to give ("variables", or a context field).
+	// Value is then meaningless, but for NeedBinary, where it is the bytes, and
+	// for CI_CONFIG_REF_URI, where it is its end (Builder.refPath): read
+	// through Collection.Read.
+	Need string
+}
+
+// The values of Need that are not "variables" or the context field that
+// determines a predefined variable.
+const (
+	// NeedRefProtected: whether a protected variable exists.
+	NeedRefProtected = "pipeline.ref_protected"
+	// NeedEnvironment: whether a variable of an environment scope applies.
+	NeedEnvironment = "the environment name"
+	// NeedBinary: GitLab compares the value with UTF-8 text, or raises.
+	NeedBinary = "the text of a non-ASCII !!binary string"
+)
+
+// MayExist reports whether v's value is known, but not whether GitLab has it.
+func (v Variable) MayExist() bool {
+	return v.Need == NeedEnvironment || v.Need == NeedRefProtected && v.Source != "predefined"
 }
 
 // Collection is an ordered variable list, lowest precedence first.
@@ -39,6 +72,31 @@ func (c Collection) Get(key string) (Variable, bool) {
 	return Variable{}, false
 }
 
+// Read is what a rule reads for name, with the definitions it shadows,
+// highest precedence first.
+func (c Collection) Read(name string) prov.VarRead {
+	r := prov.VarRead{Name: name, State: prov.VarUndefined}
+	found := false
+	for i := len(c) - 1; i >= 0; i-- {
+		v := c[i]
+		if v.Key != name {
+			continue
+		}
+		switch {
+		case !found:
+			found, r.Source, r.Origin = true, v.Source, v.Origin
+			r.State, r.Value = prov.VarDefined, v.Value
+			if v.Need != "" {
+				r.State, r.Value = prov.VarUnknown, ""
+			}
+		case v.Need == "": // an unknown one may not exist: it hides nothing
+			r.Shadowed = append(r.Shadowed, prov.VarDef{Source: v.Source, Origin: v.Origin})
+		}
+		r.Shadowed = append(r.Shadowed, v.Shadowed...)
+	}
+	return r
+}
+
 // Lookup is LazyHash#fetch(key, nil): the raw value of key, unexpanded. It
 // fits expr.Env.Variables.
 func (c Collection) Lookup(key string) (string, bool) {
@@ -52,8 +110,8 @@ type Ref struct {
 	Set  bool // false: the collection has no such variable
 }
 
-// maxExpandedSize is Collection::MAX_EXPANDED_SIZE (10 megabytes).
-const maxExpandedSize = 10 * 1024 * 1024
+// MaxExpandedSize is Collection::MAX_EXPANDED_SIZE (10 megabytes).
+const MaxExpandedSize = 10 * 1024 * 1024
 
 // Expand is ExpandVariables.expand(s, c): `$VAR`, `${VAR}` and `%VAR%`
 // replaced by their raw values in one pass (a file variable by its content),
@@ -85,7 +143,7 @@ func expand(s string, c Collection, keep bool) (string, []Ref) {
 			b.WriteString(s[i : i+n])
 			size += n
 		}
-		if size > maxExpandedSize {
+		if size > MaxExpandedSize {
 			return s, refs // the expansion is abandoned and the value kept
 		}
 		i += n
@@ -170,7 +228,8 @@ func (c Collection) Shown() Collection {
 // uppercased, and percent-encoded as a URL path segment, a URL path or a
 // query (a transport error's URL). It is defence in depth only: what the
 // tool prints about a location is derived from the location's masked
-// expansion (Shown), never masked after the fact.
+// expansion (Shown), never masked after the fact. The forms an output's quoting
+// gives a value are the cli's to know (quotedForms).
 func Scrub(s string, c Collection) string {
 	s = Mask(s, c)
 	for _, v := range c {

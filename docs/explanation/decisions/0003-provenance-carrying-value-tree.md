@@ -6,7 +6,7 @@ audience: contributors
 
 # ADR-0003: A single immutable, provenance-carrying value tree is the core data model
 
-- Status: proposed
+- Status: accepted (2026-12-22, owner)
 - Date: 2026-12-17
 
 ## Context
@@ -79,3 +79,25 @@ details do not.
   was wrong: GitLab shares the `default:` entry by object and a job key replaces it whole
   ([processing-pipeline.md](../research/processing-pipeline.md)). Matrix expansion, like
   `default:`, is later work and its merge is not settled here.
+  [Settled since: see [as built](#as-built-2026-12-22).]
+
+## As built, 2026-12-22
+
+The decision above stands as accepted; this section lists where what was built differs from the
+text, without changing the decision.
+
+Built differently:
+
+- **Typed views.** [Decision](#decision) gives `model.Job` as an example. There is no `model`
+  package: the typed views are the entry and keyword types of `internal/entry` and
+  `internal/entry/keyword`.
+- **The snapshot flag.** Property 1 of the [Decision](#decision) writes `dump --after=<stage>`; the
+  flag is `dump --stage` ([Commands](../../reference/cli.md#commands)).
+- **Transient kinds.** Property 4 of the [Decision](#decision) has two, checked by a validator.
+  `internal/tree` defines both, but no stage produces a template node: interpolation works on the
+  text of the string. There is no validator in the engine. A test in
+  `internal/reference/reference_test.go` checks that no unresolved `!reference` is left among the
+  values; one used as a mapping key stays, as in GitLab.
+- **Matrix expansion is built.** The [Correction](#correction-2026-12-17) leaves its merge open. A
+  generated job is `tree.DeepMerge` of the original job and the values of its instance
+  (`internal/normalize/normalize.go`). `default:` is built as the correction describes.

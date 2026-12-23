@@ -1,0 +1,354 @@
+A pushed pipeline has no `TRIGGER_PAYLOAD`.
+area: variables
+features: [simulate, workflow.rules, rules.job, include.rules]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+include: [{local: included.yml, rules: [{if: $TRIGGER_PAYLOAD}]}]
+workflow: {rules: [{if: $TRIGGER_PAYLOAD, variables: {SEEN: "yes"}}, {when: always}]}
+workflow-set: {script: x, rules: [{if: $SEEN}]}
+job-set: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}
+job-unset: {script: x, rules: [{if: $TRIGGER_PAYLOAD == null}]}
+body-set: {script: x, rules: [{if: $TRIGGER_REQUEST_BODY}]}
+always: {script: x}
+-- included.yml --
+included: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:49Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "workflow": {
+      "rules": [
+        {
+          "if": "$TRIGGER_PAYLOAD",
+          "variables": {
+            "SEEN": "yes"
+          }
+        },
+        {
+          "when": "always"
+        }
+      ]
+    },
+    "workflow-set": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$SEEN"
+        }
+      ]
+    },
+    "job-set": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$TRIGGER_PAYLOAD"
+        }
+      ]
+    },
+    "job-unset": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$TRIGGER_PAYLOAD == null"
+        }
+      ]
+    },
+    "body-set": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$TRIGGER_REQUEST_BODY"
+        }
+      ]
+    },
+    "always": {
+      "script": "x"
+    }
+  },
+  "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$TRIGGER_PAYLOAD\"\n    variables:\n      SEEN: 'yes'\n  - when: always\nworkflow-set:\n  script: x\n  rules:\n  - if: \"$SEEN\"\njob-set:\n  script: x\n  rules:\n  - if: \"$TRIGGER_PAYLOAD\"\njob-unset:\n  script: x\n  rules:\n  - if: \"$TRIGGER_PAYLOAD == null\"\nbody-set:\n  script: x\n  rules:\n  - if: \"$TRIGGER_REQUEST_BODY\"\nalways:\n  script: x\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "workflow-set",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$SEEN"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job-set",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TRIGGER_PAYLOAD"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job-unset",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TRIGGER_PAYLOAD == null"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "body-set",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$TRIGGER_REQUEST_BODY"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "always",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "workflow-set": {
+        "name": {
+          "$sym": "workflow-set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$SEEN"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job-set": {
+        "name": {
+          "$sym": "job-set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TRIGGER_PAYLOAD"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "job-unset": {
+        "name": {
+          "$sym": "job-unset"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TRIGGER_PAYLOAD == null"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "body-set": {
+        "name": {
+          "$sym": "body-set"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$TRIGGER_REQUEST_BODY"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "always": {
+        "name": {
+          "$sym": "always"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "job-unset",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "always",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

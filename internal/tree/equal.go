@@ -15,7 +15,8 @@ type KeyID string
 // KeyOf returns the identity of n as a Map key (Ruby's hash/eql? contract).
 // The rules are those of Equal: the kind matters (1, 1.0, "1" and :"1" are
 // four keys), 0.0 and -0.0 are one key, all NaNs are one key, a Bytes key
-// with ASCII-only content is the same key as the Str with that content, maps
+// with ASCII-only content is the same key as the Str with that content, the
+// Symbol of a non-ASCII binary String is not the UTF-8 one (ToSym), maps
 // are identified without regard to order, and each Ref is its own key.
 func KeyOf(n *Node) KeyID {
 	var sb strings.Builder
@@ -67,7 +68,11 @@ func writeKey(sb *strings.Builder, n *Node) {
 		}
 		sb.WriteString(n.s)
 	case KindSym:
-		sb.WriteByte('y')
+		if n.bin {
+			sb.WriteByte('z')
+		} else {
+			sb.WriteByte('y')
+		}
 		sb.WriteString(n.s)
 	case KindTmpl:
 		sb.WriteByte('t')
@@ -164,7 +169,7 @@ func Equal(a, b *Node) bool {
 	case KindFloat:
 		return a.f == b.f || math.IsNaN(a.f) && math.IsNaN(b.f)
 	case KindStr, KindSym, KindBytes, KindTmpl:
-		return a.s == b.s
+		return a.s == b.s && a.bin == b.bin
 	case KindRef:
 		return a.refID == b.refID
 	case KindSeq:

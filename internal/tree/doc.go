@@ -21,6 +21,9 @@
 //   - the YAML presentation Style (prov.Style);
 //   - a Derivation, never nil: how the value came to exist.
 //
+// The Symbol of a non-ASCII !!binary String (ToSym, IsBinary) is another
+// Symbol, and another key, than the UTF-8 one with the same bytes.
+//
 // Build nodes with the New* constructors, passing a Meta. A Meta without a
 // Derivation makes the constructor panic: a value without provenance is a
 // programming error.

@@ -101,6 +101,9 @@ type resolver struct {
 // (Array(value).map(&:to_s).map(&:to_sym)).
 type baseName struct {
 	name string
+	// text is name with its encoding.
+	text tree.RubyString
+	key  *tree.Node // the Symbol
 	node *tree.Node
 }
 
@@ -123,19 +126,34 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	}
 	errsBefore := r.errs
 	self := tree.KeyString(key)
+	// raised reports where show_keys, or the message around it, raises
+	// Encoding::CompatibilityError.
+	raised := func(ns []baseName) bool {
+		texts := []tree.RubyString{tree.TextOf(key, false)}
+		for _, n := range ns {
+			texts = append(texts, n.text)
+		}
+		if _, ok := tree.Join(texts, ""); ok {
+			return false
+		}
+		r.report(diag.Crash(diag.YAMLBinaryJoin, prov.StageExtended, prov.KeyPath(self, "extends"), spanPtr(ns[0].node.Span()), "Encoding::CompatibilityError",
+			fmt.Sprintf("%s extends %s: the error about it joins a non-ASCII !!binary string and other non-ASCII text", self, showKeys(ns))).
+			WithDeriv(ns[0].node.Derivation()))
+		return true
+	}
 	extNode, _ := value.Get("extends")
 	names := r.extendsNames(key, extNode)
 
 	// unknown_extensions
 	var unknown, known []baseName
 	for _, n := range names {
-		if _, ok := r.ctx.Get(n.name); ok {
+		if _, ok := r.ctx.Lookup(n.key); ok {
 			known = append(known, n)
 		} else {
 			unknown = append(unknown, n)
 		}
 	}
-	if len(unknown) > 0 {
+	if len(unknown) > 0 && !raised(unknown) {
 		r.report(diag.New(diag.EXTUnknownBase, prov.KeyPath(self), spanPtr(unknown[0].node.Span())).
 			WithGitLab(fmt.Sprintf("%s: unknown keys in `extends` (%s)", self, showKeys(unknown))).
 			WithMessagef("%s extends %s, which %s not defined", self, showKeys(unknown), isAre(len(unknown))).
@@ -144,14 +162,14 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	// invalid_bases
 	var invalid, valid []baseName
 	for _, n := range known {
-		if v, _ := r.ctx.Get(n.name); v.Kind() == tree.KindMap {
+		if v, _ := r.ctx.Lookup(n.key); v.Kind() == tree.KindMap {
 			valid = append(valid, n)
 		} else {
 			invalid = append(invalid, n)
 		}
 	}
-	if len(invalid) > 0 {
-		v, _ := r.ctx.Get(invalid[0].name)
+	if len(invalid) > 0 && !raised(invalid) {
+		v, _ := r.ctx.Lookup(invalid[0].key)
 		r.report(diag.New(diag.EXTInvalidBase, prov.KeyPath(self), spanPtr(invalid[0].node.Span())).
 			WithGitLab(fmt.Sprintf("%s: invalid base hashes in `extends` (%s)", self, showKeys(invalid))).
 			WithMessagef("%s extends %s, which must be a mapping (%s is a %s)", self, showKeys(invalid), invalid[0].name, kindName(v)).
@@ -190,7 +208,7 @@ func (r *resolver) resolve(key *tree.Node, anc []link) (*tree.Node, int, bool) {
 	height := 0
 	var merged *tree.Node
 	for _, n := range valid {
-		baseKey, _ := r.ctx.Entry(tree.NewSym(n.name, tree.Meta{Deriv: extNode.Derivation()}))
+		baseKey, _ := r.ctx.Entry(n.key)
 		child := append(append([]link(nil), anc...), link{key: key, name: self, via: n.node.Span()})
 		base, h, ok := r.resolve(baseKey.Key, child)
 		if !ok {
@@ -234,7 +252,9 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 	out := make([]baseName, 0, len(items))
 	for _, it := range items {
 		var name string
+		var sym *tree.Node
 		ok := true
+		m := tree.Meta{Deriv: ext.Derivation()}
 		switch {
 		case it.pair[0] != nil:
 			var k, v string
@@ -244,7 +264,7 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 			}
 			name = "[" + k + ", " + v + "]"
 		case it.node.Kind().IsScalar():
-			name = tree.KeyString(it.node)
+			name, sym = tree.KeyString(it.node), tree.ToSym(it.node, m)
 		default:
 			name, ok = rubyInspect(it.node)
 		}
@@ -254,7 +274,10 @@ func (r *resolver) extendsNames(key, ext *tree.Node) []baseName {
 				WithDeriv(it.node.Derivation()))
 			continue
 		}
-		out = append(out, baseName{name: name, node: it.node})
+		if sym == nil {
+			sym = tree.NewSym(name, m)
+		}
+		out = append(out, baseName{name: name, text: tree.TextOf(sym, false), key: sym, node: it.node})
 	}
 	return out
 }

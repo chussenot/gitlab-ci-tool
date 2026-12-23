@@ -3,9 +3,11 @@
 package keyword
 
 import (
+	"errors"
 	"math/big"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/duration"
@@ -111,11 +113,20 @@ func jobInputsBuilt(v *entry.V) {
 	default:
 		in, err := inputs.New(iv, nil, v.Node().Profile().RubyAtLeast("3.4"))
 		if err != nil {
-			v.Check("inputs", entry.Skip("inputs.types", err.Error()))
+			feature := "inputs.types"
+			var u *inputs.Unsure
+			if errors.As(err, &u) {
+				feature = u.Feature
+				if u.Crash {
+					v.Check("inputs", entry.Crash(diag.YAMLBinaryJoin, "Encoding::CompatibilityError", u.What))
+					return
+				}
+			}
+			v.Check("inputs", entry.Skip(feature, err.Error()))
 			return
 		}
 		for _, f := range in.Errors() {
-			v.Add("inputs", strings.Replace(f.Text, " input:", ":", 1)) // error.sub(' input:', ':')
+			v.Add("inputs", strings.Replace(f.Text.String(), " input:", ":", 1)) // error.sub(' input:', ':')
 		}
 	}
 }
@@ -136,18 +147,21 @@ func jobDependenciesInNeeds(v *entry.V) {
 		v.Add("needs", "corresponding to dependencies must be from the same pipeline")
 		return
 	}
-	var missing []string
+	var missing []*tree.Node
 	for _, d := range seqOf(deps) {
 		found := false
 		for _, j := range seqOf(jobs) {
 			found = found || tree.Equal(get(j, "name"), d)
 		}
 		if !found {
-			missing = append(missing, toS(d))
+			missing = append(missing, d)
 		}
 	}
-	if len(missing) > 0 {
-		v.Add("dependencies", "the "+strings.Join(missing, ", ")+" should be part of needs")
+	if len(missing) == 0 {
+		return
+	}
+	if s, ok := v.Join("dependencies", missing); ok {
+		v.Add("dependencies", "the "+s+" should be part of needs")
 	}
 }
 

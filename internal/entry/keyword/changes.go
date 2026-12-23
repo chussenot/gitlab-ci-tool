@@ -3,7 +3,10 @@
 package keyword
 
 import (
+	"errors"
+
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/onigmo"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -15,18 +18,33 @@ const regexpMaxLength = 255
 // rulesPathsLimit is the 50 paths `changes` and `exists` accept.
 var rulesPaths = entry.Length(entry.LengthOpts{Max: 50, TooLong: "has too many entries (maximum %{count})"})
 
-// regexpChecked is the condition of regexp_is_valid's compilation: a String
-// short enough. The tool does not compile Onigmo patterns (TOOL).
-func regexpChecked(n *entry.Node) bool {
-	r := n.Attr("regexp")
+// regexpValid is regexp_is_valid, the compilation of a String short enough.
+// The patterns the tool evaluates (rubycompat/onigmo) are all valid, and those
+// GitLab refuses on their text are not; any other is not checked.
+func regexpValid(v *entry.V) {
+	r := v.Attr("regexp")
 	if !isStr(r) {
-		return false
+		return
 	}
-	s, _ := r.Text()
-	return len([]rune(s)) <= regexpMaxLength
+	text := tree.TextOf(r, false)
+	if text.Len() > regexpMaxLength {
+		return
+	}
+	what := "a non-ASCII !!binary string"
+	if !text.IsBinary() {
+		_, err := onigmo.Compile(text.String())
+		if err == nil {
+			return
+		}
+		var invalid *onigmo.InvalidError
+		if errors.As(err, &invalid) {
+			v.Add("regexp", "is invalid: "+invalid.Message)
+			return
+		}
+		what = err.Error()
+	}
+	v.Check("regexp", entry.Skip("rules.regexp", "the Ruby regular expression: "+what))
 }
-
-var regexpSkip = entry.Skip("rules.regexp", "the Onigmo `regexp`")
 
 // Changes is Entry::Rules::Rule::Changes, a rule's `changes:`: an array of
 // paths (SimpleChanges) or a Hash (ComplexChanges).
@@ -70,6 +88,6 @@ var ComplexChanges = &entry.Def{
 		entry.Validates("compare_to", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("regexp", entry.Type(entry.ClassString), entry.Length(entry.LengthOpts{Max: regexpMaxLength})).AllowNil(),
 		entry.Validates("paths", entry.ArrayOfStrings(), rulesPaths).If(func(n *entry.Node) bool { return n.Has("paths") }),
-		entry.Validates("regexp", regexpSkip).If(regexpChecked),
+		entry.Validate(regexpValid),
 	},
 }

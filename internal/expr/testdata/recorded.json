@@ -26,7 +26,13 @@
     "NOTPAT": "abc",
     "CPAT": "/\\C/",
     "GREEK": "αβ",
-    "BIGPAT": "/\\P{^L}{1000}/"
+    "BIGPAT": "/\\P{^L}{1000}/",
+    "VPAT": "/^v\\d/",
+    "LIST": "main,dev",
+    "PATNL": "/^ab/\n",
+    "PATX": "/^ab/x",
+    "PATSP": " /^ab/",
+    "NOBODY": "//"
   },
   "inputs": {
     "foo": "x",
@@ -3670,6 +3676,3215 @@
       }
     },
     {
+      "stmt": "((((((((((((((((((((((((((((((((((((((((((((((((($A)))))))))))))))))))))))))))))))))))))))))))))))))",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!$A  ",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!$A ;",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!$A ;",
+      "tool": false,
+      "parse": {
+        "error": "Too many tokens!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Too many tokens!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!$A ==",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A || $NOPE && $NOPE2",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "($A || $NOPE) && $NOPE2",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE && $NOPE2 || $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE && ($NOPE2 || $A)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "!$A && $NOPE || $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "b"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!($A && $NOPE)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!($A == \"b\")",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!$A =~ /a/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!$A =~ /b/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "!($A =~ /b/)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!$NOPE == true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A == $B || $A =~ /a/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/ == true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A == \"a\" =~ /true/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A != $B != false",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/ =~ \"true\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE == $NOPE2 == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"b\" == $A || $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "b"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A && $B == \"b\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "($A && $B) == \"b\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$E && $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "b"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$E || $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": ""
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE || $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": ""
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE || $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A && $NOPE",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A && $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "b"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "false || $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": ""
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$WS || $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": " \t"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "($NOPE || $A) == \"a\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "($A && null) == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "/a/ && $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!($E || $B)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!($NOPE || $B)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE == \"\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE != \"\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$E != null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$E == \"\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$WS == \" \"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "null != null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "null == false",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"\" == false",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "null == \"null\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"\" == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE != false",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$F == 'false'",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!false",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "!!$WS",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$F",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "false"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$F && $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$F == true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ $VPAT",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_BRANCH =~ $LIST",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_BRANCH !~ $LIST",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"feature\" =~ $LIST",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X =~ ($NOPE || $PAT)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ ($A && /b/)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X !~ ($NOPE || $NOPE2)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ \"/z/\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X !~ $BADPAT",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X !~ $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ \"\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$E =~ \"\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE =~ $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE !~ $E",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE =~ \"x\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE !~ /./",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$E =~ $X",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE =~ $PAT",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE =~ $NOPE2",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X =~ $PATNL",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ $PATX",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"/^ab/x\" =~ $PATX",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ $PATSP",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X =~ $NOBODY",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$PAT == \"/^ab/\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$PAT == /^ab/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$PAT =~ $PAT",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ $REF",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"$A\" =~ $REF",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/ || $B =~ /a\\/b/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$SL =~ /[/]/",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ /[^b]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ / a /",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ /a|b/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/Um",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/i && $B",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "b"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A =~ /a/ig",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ a",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ 'a",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "=~ /a/",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A =~ /a/ /b/",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X =~ /^A/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$X =~ /^A/i",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$X =~ /*a/",
+      "tool": false,
+      "parse": {
+        "error": "Invalid regular expression!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid regular expression!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ /^[\\w.-]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ /^v[\\d.]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_BRANCH =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$U =~ /^[\\w-]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$U =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$GREEK =~ /[\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$GREEK =~ /^[^\\d.]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"٣\" =~ /[\\d.]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"٣\" =~ /[^\\d.]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[\\w-]/i",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[^\\w-]/i",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"-\" =~ /^[\\w-.]$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"b\" =~ /[\\w-z]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"a'b\" == 'a\"b'",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"\" == ''",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"a\nb\"",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"a\\nb\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a\\nb"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"$A\" == $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"a\" \"b\"",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "nulltrue",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "nullnull",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "null&&null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"x\"true",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "false1",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "TRUE",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "True",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "NULL",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "trueé",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A==true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "true==true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A = \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A === \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A & $B",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A | $B",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A and $B",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A <= \"b\"",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == b",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "%A%",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$é",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$Aé",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$$A",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$ A",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$(A)",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A # comment",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A, $B",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo | x ]]",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[\ninputs.foo\n]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "x"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.fóo ]]",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo ]] =~ /x/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ matrix.foo ]]",
+      "tool": false,
+      "parse": {
+        "error": "Unknown lexeme found!"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unknown lexeme found!"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "($A == \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Unprocessable token found in parse tree: parenthesis_open"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unprocessable token found in parse tree: parenthesis_open"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == \"a\")",
+      "tool": false,
+      "parse": {
+        "error": "Unmatched parenthesis"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unmatched parenthesis"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "(($A)",
+      "tool": false,
+      "parse": {
+        "error": "Unprocessable token found in parse tree: parenthesis_open"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unprocessable token found in parse tree: parenthesis_open"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "()$A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A()",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "($A)($B)",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A && ()",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A && (!)",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "($A ==) \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == !$NOPE",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == (!$NOPE)",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "! $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "!()",
+      "tool": false,
+      "parse": {
+        "error": "Invalid operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "&&",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "==",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A == == \"a\"",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A !!",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A ! $B",
+      "tool": false,
+      "parse": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Unreachable nodes in parse tree"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A || || $B",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A && $B ||",
+      "tool": false,
+      "parse": {
+        "error": "Invalid left operand"
+      },
+      "valid": {
+        "v": false
+      },
+      "value": {
+        "error": "Invalid left operand"
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$NOPE && /a/ == \"a\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A || $A =~ true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "crash": "NoMethodError"
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$A && /a/ == \"a\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$NOPE || $A =~ true",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "crash": "NoMethodError"
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
       "stmt": "/a/ =~ /b/",
       "tool": true,
       "parse": {
@@ -3906,6 +7121,207 @@
       },
       "truthful": {
         "crash": "NoMethodError"
+      }
+    }
+  ],
+  "no_inputs": [
+    {
+      "stmt": "$[[ inputs.foo ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo ]] == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo ]] || $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$inputs",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    }
+  ],
+  "inputs_variable": [
+    {
+      "stmt": "$[[ inputs.foo ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo ]] == null",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$[[ inputs.foo ]] || $A",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "crash": "NoMethodError"
+      },
+      "truthful": {
+        "crash": "NoMethodError"
+      }
+    },
+    {
+      "stmt": "$inputs",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "x"
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$inputs == \"x\"",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$NOPE && $[[ inputs.foo ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "nil"
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$A || $[[ inputs.foo ]]",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "string",
+          "v": "a"
+        }
+      },
+      "truthful": {
+        "v": true
       }
     }
   ]

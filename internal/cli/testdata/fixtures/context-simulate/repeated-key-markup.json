@@ -1,0 +1,9 @@
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "web", "branch": "main"},
+ "variables": [
+  {"key": "TOKEN", "value": "s3cr<b>3t-v4lue", "masked": true, "raw": true},
+  {"key": "a<b>&", "value": "1", "origin": "pipeline"},
+  {"key": "a<b>&", "value": "1", "origin": "pipeline"},
+  {"key": "k_s3cr<b>3t-v4lue", "value": "1", "origin": "pipeline"},
+  {"key": "k_s3cr<b>3t-v4lue", "value": "1", "origin": "pipeline"}
+ ]}

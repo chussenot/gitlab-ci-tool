@@ -1,0 +1,8 @@
+a:
+  script: x
+  rules:
+    - if: $A == "x" && $B == "y"
+      when: manual
+
+b:
+  script: x

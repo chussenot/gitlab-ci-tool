@@ -22,7 +22,6 @@
 package duration
 
 import (
-	"fmt"
 	"math"
 	"math/big"
 	"regexp"
@@ -55,7 +54,7 @@ type Value struct {
 // String is Ruby's #to_s of the value.
 func (v Value) String() string {
 	if v.IsFloat {
-		return rubyFloat(v.Float)
+		return rstr.Float(v.Float)
 	}
 	return v.Int.String()
 }
@@ -293,44 +292,4 @@ func add(a, b Value) Value {
 		return Value{Int: new(big.Int).Add(a.Int, b.Int)}
 	}
 	return Value{IsFloat: true, Float: a.float() + b.float()}
-}
-
-// rubyFloat is Float#to_s.
-func rubyFloat(f float64) string {
-	switch {
-	case math.IsNaN(f):
-		return "NaN"
-	case math.IsInf(f, 1):
-		return "Infinity"
-	case math.IsInf(f, -1):
-		return "-Infinity"
-	case f == 0:
-		if math.Signbit(f) {
-			return "-0.0"
-		}
-		return "0.0"
-	}
-	sign := ""
-	if f < 0 {
-		sign, f = "-", -f
-	}
-	e := strconv.FormatFloat(f, 'e', -1, 64) // d.ddde±xx
-	mant, exp, _ := strings.Cut(e, "e")
-	digits := strings.Replace(mant, ".", "", 1)
-	x, _ := strconv.Atoi(exp)
-	decpt := x + 1
-	switch {
-	case decpt > 0 && decpt <= 16:
-		if len(digits) <= decpt {
-			return sign + digits + strings.Repeat("0", decpt-len(digits)) + ".0"
-		}
-		return sign + digits[:decpt] + "." + digits[decpt:]
-	case decpt <= 0 && decpt > -4:
-		return sign + "0." + strings.Repeat("0", -decpt) + digits
-	}
-	frac := digits[1:]
-	if frac == "" {
-		frac = "0"
-	}
-	return fmt.Sprintf("%s%c.%se%+03d", sign, digits[0], frac, x)
 }

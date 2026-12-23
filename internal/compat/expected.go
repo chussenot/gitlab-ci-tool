@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 )
 
@@ -15,11 +16,13 @@ type Expected struct {
 	Warnings  []string
 	YAMLError *YAMLError // nil when the recording says null
 	Merged    Value
-	Stages    []string // nil when null
+	Stages    Value // an array of strings, or null
 	Jobs      Value
 	Includes  Value
 	// Composed is {stages, jobs} of Config (the entry stage's output), or null.
 	Composed Value
+	// Pipeline is what a dry_run case records besides; nil otherwise.
+	Pipeline *Pipeline
 	// Recorded lists the comparable fields the recording holds, null or not.
 	Recorded Fields
 	// merged_yaml is accepted but not compared: Merged is the comparable form.
@@ -56,17 +59,20 @@ func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 			}
 			e.Valid = v.Bool
 		case "errors":
-			if e.Errors, err = stringList(v, "errors", false); err != nil {
+			if e.Errors, err = stringList(v, "errors"); err != nil {
 				return nil, err
 			}
 		case "warnings":
-			if e.Warnings, err = stringList(v, "warnings", false); err != nil {
+			if e.Warnings, err = stringList(v, "warnings"); err != nil {
 				return nil, err
 			}
 		case "stages":
-			if e.Stages, err = stringList(v, "stages", true); err != nil {
-				return nil, err
+			if v.Kind != Null {
+				if v.Kind != Array || slices.ContainsFunc(v.Items, func(s Value) bool { return s.Kind != String && s.Kind != Bytes }) {
+					return nil, errors.New("stages must be null or an array of strings")
+				}
 			}
+			e.Stages = v
 		case "yaml_error":
 			if e.YAMLError, err = yamlError(v); err != nil {
 				return nil, err
@@ -78,6 +84,10 @@ func parseExpected(data []byte, pin Pin, ruby string) (*Expected, error) {
 				return nil, errors.New("composed must be an object or null")
 			}
 			e.Composed = v
+		case "pipeline":
+			if e.Pipeline, err = parsePipeline(v); err != nil {
+				return nil, err
+			}
 		case "merged_yaml":
 			if v.Kind != String && v.Kind != Null {
 				return nil, errors.New("merged_yaml must be a string or null")
@@ -124,10 +134,7 @@ func checkStamp(stamp Value, pin Pin, ruby string) error {
 	return nil
 }
 
-func stringList(v Value, name string, nullable bool) ([]string, error) {
-	if v.Kind == Null && nullable {
-		return nil, nil
-	}
+func stringList(v Value, name string) ([]string, error) {
 	if v.Kind != Array {
 		return nil, fmt.Errorf("%s must be an array of strings", name)
 	}

@@ -60,6 +60,7 @@ KEY014 KEYInvalid
 KEY015 KEYUnknownShape
 KEY016 KEYWarning
 KEY017 KEYInheritConflict
+KEY018 KEYReleaseCrash
 LOG001 LOGStageUndefined
 LOG002 LOGStageReserved
 LOG003 LOGNeedUndefined
@@ -117,3 +118,19 @@ INC021 INCArtifact
 LINT009 LINTRemoteCache
 LINT010 LINTFloatingComponent
 INC022 INCTemplatePath
+INC023 INCRemoteScheme
+INC024 INCRemoteBlocked
+INC025 INCComponentSpecInclude
+INC026 INCRulesParse
+YAML011 YAMLBinaryJoin
+INC027 INCRemoteURI
+RUL001 RULParse
+RUL002 RULNeedMissing
+RUL003 RULNeedUnparsed
+RUL004 RULTooManyNeeds
+RUL005 RULVariableExpansion
+RUL006 RULNullByte
+RUL007 RULMissingFact
+RUL008 RULWorkflowParse
+RUL009 RULVariablesRefused
+INC028 INCTimeout

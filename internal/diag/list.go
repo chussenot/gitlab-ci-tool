@@ -2,6 +2,7 @@ package diag
 
 import (
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
@@ -34,10 +35,18 @@ const (
 //     feature, an unreadable source) has been recorded, every later
 //     diagnostic is recorded with Certain false. The incomplete diagnostic
 //     itself stays certain.
+//   - Crash: when GitLab crashes (Info.Crash), its catch-all error is the only
+//     one: what was recorded before it leaves the GitLab view too. With Lint
+//     set the crash is recorded as TOOLUnsupported and, when it is certain
+//     that GitLab reaches it, CheckLintAnswer empties the GitLab view.
 //
 // The zero List is empty and ready to use. A List is not safe for concurrent
 // use.
 type List struct {
+	// Lint says that the CI Lint is analysed, which returns no result when
+	// GitLab crashes. Set it before the first Add.
+	Lint bool
+
 	diags []Diagnostic
 	// fatal is the index of the first fatal diagnostic (Diagnostic.Fatal),
 	// meaningful when hasFatal is set.
@@ -49,6 +58,9 @@ type List struct {
 	// incomplete is set by the first Incomplete code.
 	incomplete bool
 	internal   bool
+	// crashed says that, with Lint set, the CI Lint certainly answers HTTP 500
+	// (GitLab crashes, or cannot write its answer): it shows no message.
+	crashed bool
 }
 
 // Add applies the marking rules to d, records it and returns it as recorded.
@@ -59,6 +71,13 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 	if !d.Stage.IsValid() {
 		panic(fmt.Sprintf("diag: %s recorded without a stage (use WithStage)", d.Code))
 	}
+	if info.Crash != "" && l.Lint {
+		l.crashed = l.crashed || d.Reported && d.Certain && !l.incomplete && !l.hasFatal &&
+			(l.invalidAt == prov.StageNone || d.Stage <= l.invalidAt)
+		tool := Unsupported(info.Crash, d.Stage, d.Path, d.Span).WithSeverity(SeverityError)
+		tool.Message, tool.Related, tool.Deriv = d.Message, d.Related, d.Deriv
+		return l.Add(tool)
+	}
 	if d.Reported && (l.hasFatal || l.invalidAt != prov.StageNone && d.Stage > l.invalidAt) {
 		d.Reported = false
 	}
@@ -67,10 +86,15 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 	}
 	if d.Reported && d.IsError() {
 		switch {
-		case StopsAtFirst(d.Stage):
+		case d.Fatal():
 			l.fatal, l.hasFatal = len(l.diags), true
 		case l.invalidAt == prov.StageNone:
 			l.invalidAt = d.Stage
+		}
+	}
+	if info.Crash != "" && d.Reported && d.Certain {
+		for i := range l.diags {
+			l.diags[i].Reported = false
 		}
 	}
 	if info.Incomplete {
@@ -89,6 +113,58 @@ func (l *List) AddAll(ds ...Diagnostic) {
 		l.Add(d)
 	}
 }
+
+// CheckLintAnswer ends the list of a CI Lint run, once every stage has recorded
+// its diagnostics. After a known crash the CI Lint answers HTTP 500: every
+// message leaves the GitLab view. Otherwise a message of the answer that is not
+// valid UTF-8 (it holds a !!binary string) makes it AnswerNotJSON. The answer
+// holds every error and the first maxWarnings warnings.
+func (l *List) CheckLintAnswer(maxWarnings int) {
+	if l.crashed {
+		for i := range l.diags {
+			l.diags[i].Reported = false
+		}
+		return
+	}
+	warnings := 0
+	for _, d := range l.GitLabView() {
+		if !d.IsError() {
+			if warnings++; warnings > maxWarnings {
+				continue
+			}
+		}
+		if utf8.ValidString(d.GitLab) {
+			continue
+		}
+		l.AnswerNotJSON("a message", d.Stage, d.Path, d.Span)
+		return
+	}
+}
+
+// AnswerNotJSON records as TOOLUnsupported that holder, a part of the CI Lint
+// answer, holds a !!binary string that is not valid UTF-8, so the answer cannot
+// be written as JSON. With Lint set GitLab answers HTTP 500 and none of its
+// messages: they all leave the GitLab view.
+func (l *List) AnswerNotJSON(holder string, stage prov.Stage, path prov.Path, span *prov.Span) {
+	why := "the answer cannot be written as JSON"
+	if l.Lint {
+		why = "the CI Lint answers HTTP 500, because it cannot write its answer as JSON"
+		l.crashed = true
+		for i := range l.diags {
+			l.diags[i].Reported = false
+		}
+		if l.hasFatal { // its message is not GitLab's answer either
+			l.fatal = len(l.diags)
+		}
+	}
+	l.Add(Unsupported("yaml.tags", stage, path, span).WithSeverity(SeverityError).
+		WithMessage(holder + " holds a !!binary string that is not valid UTF-8: " + why))
+}
+
+// LintHTTP500 reports that, with Lint set, the CI Lint certainly answers HTTP
+// 500: the GitLab view is empty, although Fatal may still return the error the
+// run stopped at, which the CI Lint does not show.
+func (l *List) LintHTTP500() bool { return l.crashed }
 
 // Len returns the number of diagnostics recorded.
 func (l *List) Len() int { return len(l.diags) }

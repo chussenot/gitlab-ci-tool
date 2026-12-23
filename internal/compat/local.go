@@ -18,9 +18,11 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
+	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // LocalEngine is the real engine (internal/engine: stages 1–5, the entry
@@ -46,6 +48,7 @@ import (
 //     jobs the engine's Result#builds, observation point O3) or 1 (invalid,
 //     the GitLab view's errors: the entry stage's, the normaliser's or the
 //     first logical error; stages and jobs null).
+//   - A dry_run case's pipeline is computed when internal/simulate decides it.
 //
 // A case's variables are the context's variables (GitLab's config_variables)
 // and external.yaml's `changes` its changed paths; its feature flags are
@@ -83,20 +86,48 @@ func blockedFeatures(res *engine.Result) []string {
 
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
-	unsupported := Observed{Unsupported: true}
+	res, opts, why := c.Replay()
+	if why != "" {
+		return Observed{Unsupported: true, Blocked: []string{why}}
+	}
+	obs := observe(res, opts.Profile)
+	if c.Mode == ModeDryRun {
+		obs.simulate(res, opts)
+	}
+	return obs
+}
+
+// Replay runs the engine on the case: its files, settings, context and locked
+// external includes. why names what the case sets that the engine cannot take
+// (case.*), "" when nothing; res is nil otherwise. A dry_run case is not
+// simulated: see Simulate.
+func (c *Case) Replay() (res *engine.Result, opts engine.Options, why string) {
 	external, cleanup, err := c.LockedSource()
 	if err != nil {
-		unsupported.Blocked = []string{"case.external"}
-		return unsupported
+		return nil, opts, "case.external"
 	}
 	defer cleanup()
-	opts, why := c.engineOptions(external)
-	if why != "" {
-		unsupported.Blocked = []string{why}
-		return unsupported
+	if opts, why = c.engineOptions(external); why != "" {
+		return nil, opts, why
 	}
-	res := engine.Run(context.Background(), opts)
-	prof := opts.Profile
+	return engine.Run(context.Background(), opts), opts, ""
+}
+
+// Simulate runs the simulation of a dry_run case on its Replay, adding the
+// simulation's diagnostics to res.
+func Simulate(res *engine.Result, opts engine.Options) *simulate.Plan {
+	files := opts.Context.ExistingFiles
+	if files == nil {
+		files, _ = opts.Resolver.(source.Lister).ListLocal(context.Background()) // MemFS has no error
+	}
+	return simulate.Run(res, simulate.Options{Context: *opts.Context, Label: "--context", Files: func() ([]string, error) {
+		return slices.Sorted(slices.Values(files)), nil
+	}})
+}
+
+// observe claims what the engine computed.
+func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
+	unsupported := Observed{Unsupported: true}
 	blocked := blockedBy(res.Diags)
 	for _, f := range blockedFeatures(res) { // the entry stage's own TOOLs
 		if !slices.Contains(blocked, f) {
@@ -111,6 +142,12 @@ func (LocalEngine) Run(c *Case) Observed {
 		if d.Stage <= prov.StageMerged && d.Code.Info().Incomplete {
 			return unsupported
 		}
+	}
+	if slices.Contains(blocked, "yaml.tags") || slices.Contains(blocked, "keyword.release") {
+		// After the merge, these are a crash of GitLab (diag.YAMLBinaryJoin, KEYReleaseCrash) the
+		// tool is not certain of, or one of the CI Lint: there may be no merged configuration.
+		// shortcut: keyed on the feature id; a case with a released_at whose ISO 8601 form the tool does not parse compares nothing; give what is not a crash its own id to compare it.
+		return unsupported
 	}
 
 	if res.Failed() {
@@ -205,16 +242,13 @@ func (LocalEngine) Run(c *Case) Observed {
 		if res.Builds == nil {
 			break
 		}
-		jobs, ok := treeValue(res.Builds, prof)
-		if !ok {
+		sn, _ := res.Composed().Get("stages")
+		stages, ok1 := treeValue(sn, prof)
+		jobs, ok2 := treeValue(res.Builds, prof)
+		if !ok1 || !ok2 {
 			return unsupported
 		}
-		sn, _ := res.Composed().Get("stages")
-		obs.Stages = []string{}
-		for _, s := range sn.ItemSlice() {
-			t, _ := s.Text()
-			obs.Stages = append(obs.Stages, t)
-		}
+		obs.Stages = stages
 		obs.Implemented |= FieldStages | FieldJobs
 		obs.Jobs = jobs
 	case diag.ExitInvalid:
@@ -229,12 +263,71 @@ func (LocalEngine) Run(c *Case) Observed {
 	return obs
 }
 
+// simulate claims the pipeline (O4) when internal/simulate decides it, and
+// otherwise names what it is blocked by: a feature of a TOOL diagnostic, or
+// `case.context.<fact>` for each fact context.json does not give.
+func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
+	before := res.Diags.Len()
+	plan := Simulate(res, opts)
+	for _, name := range plan.Missing {
+		o.Blocked = append(slices.Clip(o.Blocked), "case.context."+name)
+	}
+	for _, d := range res.Diags.All()[before:] {
+		if d.Feature != "" && !slices.Contains(o.Blocked, d.Feature) {
+			o.Blocked = append(slices.Clip(o.Blocked), d.Feature)
+		}
+	}
+	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Message == "" {
+		return
+	}
+	if opts.Context.VariablesError != "" { // the configuration is not read
+		*o = Observed{
+			Implemented: FieldValid | FieldErrors | FieldWarnings | FieldYAMLError | FieldMerged | FieldStages | FieldJobs | FieldIncludes | FieldComposed,
+			Errors:      []string{plan.Message}, Warnings: []string{},
+		}
+	}
+	p := &Pipeline{Outcome: plan.Outcome}
+	if plan.Message != "" {
+		p.Errors = []string{plan.Message}
+	}
+	for _, j := range plan.Jobs {
+		if plan.Outcome == simulate.Created && *j.Created {
+			job := PipelineJob{
+				Name: j.Name, Stage: j.Stage, When: j.When.Text, AllowFailure: j.AllowFailure != nil && j.AllowFailure.Text == "true", FailureReason: j.FailureReason,
+				Needs: pipelineNeeds(j.Needs), Dropped: pipelineNeeds(j.Dropped),
+			}
+			if j.StartIn != nil {
+				job.StartIn = j.StartIn.Text
+			}
+			p.Jobs = append(p.Jobs, job)
+		}
+	}
+	o.Pipeline = p
+	o.Implemented |= FieldPipeline
+	o.Unsupported = false
+}
+
+func pipelineNeeds(needs []simulate.Need) []PipelineNeed {
+	if needs == nil {
+		return nil
+	}
+	out := []PipelineNeed{}
+	for _, n := range needs {
+		out = append(out, PipelineNeed{Name: n.Job, Artifacts: n.Artifacts, Optional: n.Optional, Created: *n.Created})
+	}
+	return out
+}
+
 // Context is the evaluation context the case stands for: its variables
 // (GitLab's config_variables, in key order: the keys are distinct, so the
 // order changes nothing) and the push's changed paths, external.yaml's
 // top-level `changes: [...]` (nil without one). The rest of external.yaml
-// (remote responses, other projects) is ExternalSource's.
+// (remote responses, other projects) is ExternalSource's. A dry_run case's
+// context is its context.json, as `--context` reads it.
 func (c *Case) Context() (evalctx.Context, error) {
+	if c.Mode == ModeDryRun {
+		return evalctx.Parse([]byte(c.ContextFile))
+	}
 	ectx := evalctx.New()
 	keys := make([]string, 0, len(c.Variables))
 	for k := range c.Variables {
@@ -253,9 +346,35 @@ func (c *Case) Context() (evalctx.Context, error) {
 		if err != nil || n.kind != nodeList {
 			return ectx, fmt.Errorf("external.yaml: changes: want a flow list of paths")
 		}
-		ectx.ChangedPaths = append([]string{}, n.list...)
+		ectx.ChangedPaths = evalctx.Value(append([]string{}, n.list...))
 	}
-	return ectx, nil
+	// The oracle's repository (tools/oracle/lib/fake_project.rb) resolves its
+	// own branch, HEAD and the refs compare_to declares, and nothing else.
+	// shortcut: the pipeline's own commit SHA is not listed, add it when a case compares to it.
+	ectx.RefsComplete = true
+	ectx.DefaultBranch = evalctx.Value("main")
+	ectx.Diffs = map[string]evalctx.Fact[[]string]{"main": evalctx.Value([]string{}), "HEAD": evalctx.Value([]string{})}
+	if strings.TrimSpace(c.External) == "" {
+		return ectx, nil
+	}
+	doc, _ := yamlx.Construct([]byte(c.External), yamlx.Options{})
+	if doc == nil {
+		return ectx, nil // parseWorld reports it
+	}
+	refs, _ := field(doc.Raw(), "compare_to")
+	err := eachString("compare_to", refs, func(ref string, paths *tree.Node) error {
+		list := []string{}
+		for _, p := range paths.ItemSlice() {
+			s, ok := p.Str()
+			if !ok {
+				return fmt.Errorf("external.yaml: compare_to: %s: want a list of paths", ref)
+			}
+			list = append(list, s)
+		}
+		ectx.Diffs[ref] = evalctx.Value(list)
+		return nil
+	})
+	return ectx, err
 }
 
 // blockedBy names what keeps a run from a certain, complete result: the
@@ -320,9 +439,11 @@ func (c *Case) engineOptions(external lock.Source) (opts engine.Options, why str
 		}
 		prof = prof.WithFeatureFlag(k, on)
 	}
-	mode, err := include.ParseMode(c.Mode)
-	if err != nil {
-		return opts, "case.mode"
+	mode := include.ModePipeline
+	if c.Mode != ModeDryRun {
+		if mode, err = include.ParseMode(c.Mode); err != nil {
+			return opts, "case.mode"
+		}
 	}
 	return engine.Options{Entry: c.Entry, Mode: mode, Resolver: fs, Profile: prof, Context: &ectx, External: external}, ""
 }

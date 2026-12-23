@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -30,7 +31,7 @@ func TestStagesAgainstGitLab(t *testing.T) {
 			if !res.Complete() || len(res.Warnings) > 0 {
 				t.Errorf("tools %v, warnings %v", res.Tools, res.Warnings)
 			}
-			if f.exp.Stages != nil {
+			if f.exp.Stages.Kind != compat.Null {
 				if got := tree.Erase(res.Value()); !reflect.DeepEqual(got, toAny(f.exp.Stages)) {
 					t.Errorf("value %v, GitLab %v", got, f.exp.Stages)
 				}
@@ -101,10 +102,10 @@ func TestStagesValue(t *testing.T) {
 	}
 }
 
-func toAny(ss []string) []any {
-	out := make([]any, len(ss))
-	for i, s := range ss {
-		out[i] = s
+func toAny(stages compat.Value) []any {
+	out := make([]any, len(stages.Items))
+	for i, s := range stages.Items {
+		out[i] = s.Str
 	}
 	return out
 }

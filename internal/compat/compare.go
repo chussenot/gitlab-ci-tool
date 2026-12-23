@@ -24,7 +24,8 @@ type Outcome struct {
 //     at the same line and column; the wording is not compared. This reads
 //     both errors and yaml_error, so it runs only when both are implemented,
 //     and then counts as comparing both;
-//   - merged, jobs, composed: exact, object key order included.
+//   - merged, jobs, composed: exact, object key order included;
+//   - pipeline: exact (design D9 of the pipeline simulation change).
 //
 // Ruby object addresses in the engine's strings are normalised first, as the
 // oracle normalises GitLab's (see normalizeAddresses).
@@ -70,13 +71,8 @@ func Compare(exp *Expected, obs Observed) Outcome {
 		}
 	}
 	if mark(FieldStages) {
-		switch {
-		case (exp.Stages == nil) != (obs.Stages == nil):
-			fail("stages: want %s, got %s", stagesText(exp.Stages), stagesText(obs.Stages))
-		default:
-			if d := diffStrings("stages", exp.Stages, obs.Stages); d != "" {
-				fail("%s", d)
-			}
+		if d := Diff(exp.Stages, obs.Stages); d != "" {
+			fail("stages %s", d)
 		}
 	}
 	if mark(FieldJobs) {
@@ -93,6 +89,9 @@ func Compare(exp *Expected, obs Observed) Outcome {
 		if d := Diff(exp.Includes, obs.Includes); d != "" {
 			fail("includes %s", d)
 		}
+	}
+	if mark(FieldPipeline) {
+		o.Mismatches = append(o.Mismatches, diffPipeline(exp.Pipeline, obs.Pipeline)...)
 	}
 	return o
 }
@@ -165,15 +164,20 @@ func normalizeObserved(obs Observed) Observed {
 		}
 		return out
 	}
-	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), strs(obs.Stages)
+	obs.Errors, obs.Warnings, obs.Stages = strs(obs.Errors), strs(obs.Warnings), normalizeValue(obs.Stages)
 	obs.Merged, obs.Jobs, obs.Includes = normalizeValue(obs.Merged), normalizeValue(obs.Jobs), normalizeValue(obs.Includes)
 	obs.Composed = normalizeValue(obs.Composed)
+	if obs.Pipeline != nil {
+		p := *obs.Pipeline
+		p.Errors = strs(p.Errors)
+		obs.Pipeline = &p
+	}
 	return obs
 }
 
 func normalizeValue(v Value) Value {
 	switch v.Kind {
-	case String:
+	case String, Sym:
 		v.Str = normalizeAddresses(v.Str)
 	case Array:
 		items := make([]Value, len(v.Items))
@@ -189,13 +193,6 @@ func normalizeValue(v Value) Value {
 		v.Members = members
 	}
 	return v
-}
-
-func stagesText(s []string) string {
-	if s == nil {
-		return "null"
-	}
-	return fmt.Sprintf("%q", s)
 }
 
 func diffStrings(name string, want, got []string) string {

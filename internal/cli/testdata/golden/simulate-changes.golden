@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  changed.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at changes.yml:4:7: changes: src/**/* is true (matches src/main.go, src/util.go)
+--- stderr ---

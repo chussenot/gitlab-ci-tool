@@ -18,6 +18,8 @@ const (
 	FieldIncludes
 	// FieldComposed is the entry stage's output at O2 (Config#stages, Config#jobs).
 	FieldComposed
+	// FieldPipeline is the outcome and the created jobs (O4), of dry_run cases.
+	FieldPipeline
 )
 
 // Has reports whether f contains every field of g.
@@ -30,6 +32,7 @@ var fieldNames = []struct {
 	{FieldValid, "valid"}, {FieldErrors, "errors"}, {FieldWarnings, "warnings"},
 	{FieldYAMLError, "yaml_error"}, {FieldMerged, "merged"}, {FieldStages, "stages"},
 	{FieldJobs, "jobs"}, {FieldComposed, "composed"}, {FieldIncludes, "includes"},
+	{FieldPipeline, "pipeline"},
 }
 
 // Names returns the recording's names of the fields in f, in recording order.
@@ -90,10 +93,11 @@ type Observed struct {
 	// them in place and the entry stage could not settle how
 	// (internal/entryrewrite).
 	MaskedPaths []prov.Path
-	Stages      []string // nil when loading failed (recorded as null)
-	Jobs        Value    // an Array, or Null
-	Includes    Value    // an Array, or Null
-	Composed    Value    // {stages, jobs}, or Null
+	Stages      Value // null when loading failed
+	Jobs        Value // an Array, or Null
+	Includes    Value // an Array, or Null
+	Composed    Value // {stages, jobs}, or Null
+	Pipeline    *Pipeline
 }
 
 // Engine is the thing under test: it computes its GitLab view of a case.

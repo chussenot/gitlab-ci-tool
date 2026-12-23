@@ -39,13 +39,27 @@ checkout, refuses a checkout at another commit, and runs `bundle install` into
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
-GitLab's version (63 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
+GitLab's version (81 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
 `gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
-Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the omnibus
-image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
+
+GitLab's lock also pins libraries that ship with Ruby at another version. Those the
+recorder loads come from GitLab's lock too: among them `date`, `strscan`, `cgi`,
+`net-http`, `timeout`, `resolv`, `openssl` and `zlib`, which the Gemfile names because no
+other gem brings them in. `openssl` and `zlib` are compiled against the system's OpenSSL
+and zlib headers (Debian: `libssl-dev`, `zlib1g-dev`). `tools/oracle/test/bundle_test.rb`
+runs a case of each mode and fails with the list of loaded libraries that are not at
+GitLab's version; run it under each Ruby after a change to the Gemfile or a re-pin:
+
+```sh
+for v in 3.3.14 3.4.13; do mise exec ruby@$v -- ruby tools/oracle/test/bundle_test.rb; done
+```
+
+What GitLab's lock does not pin is Ruby's own, at the version of the running Ruby: Psych,
+`stringio`, `digest`, `set`, `time` and other default gems. Psych is 5.1.2 on Ruby 3.3.14
+(what the omnibus image runs) and 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
 Without a local Ruby, use the container, one image per Ruby (built from the repository
-root; `RUBY_VERSION` defaults to 3.3.14; **not built or tested yet**). An image has one Ruby, so it records or checks
+root; `RUBY_VERSION` defaults to 3.3.14). An image has one Ruby, so it records or checks
 that Ruby's answers only and says the other was not found:
 
 ```sh
@@ -53,6 +67,15 @@ docker build -f tools/oracle/Dockerfile -t gitlab-ci-tool-oracle .
 docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitlab-ci-tool-oracle:ruby-3.4.13 .
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat              # first
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle:ruby-3.4.13 record testdata/compat
+```
+
+The Dockerfile pins each Ruby's base image by digest, one `FROM` line per Ruby, so a
+re-pushed tag does not change the image. To move to a newer base, or to a new Ruby at a
+re-pin, put the `Digest:` this prints in that Ruby's `FROM` line, then run
+`mise run oracle-check`:
+
+```sh
+docker buildx imagetools inspect ruby:3.3.14-slim-bookworm
 ```
 
 ## 2. Write a case
@@ -84,7 +107,7 @@ job:
 | Key | Default | Effect in the oracle |
 |---|---|---|
 | `entry` | `.gitlab-ci.yml` | The project's CI config path |
-| `mode` | `pipeline` | `pipeline`: GitLab's pipeline creation, the `include: [{local: <entry>}]` wrapper built by `Gitlab::Ci::ProjectConfig`. `lint`: the raw entry file, as the CI Lint REST API and web page do (`Gitlab::Ci::Lint#legacy_validate`, static) |
+| `mode` | `pipeline` | `pipeline`: GitLab's pipeline creation, the `include: [{local: <entry>}]` wrapper built by `Gitlab::Ci::ProjectConfig`. `lint`: the raw entry file, as the CI Lint REST API and web page do (`Gitlab::Ci::Lint#legacy_validate`, static). `dry_run`: which jobs a pipeline would have ([below](#add-a-dry_run-case)) |
 | `settings` | `{}` | Application settings overriding the defaults, e.g. `{ci_max_includes: 3}` |
 | `feature_flags` | `{}` | Flag values overriding `default_enabled`, e.g. `{ci_yaml_dumper_quote_disallowed_scalars: true}` |
 | `variables` | `{}` | The CI/CD variables include expansion sees |
@@ -146,6 +169,89 @@ Do not put GitLab `doc/` or `ee/` content in a case ([rule for `ee/`](#what-may-
 the entry file of a `mode: lint` case. A hand-written case that uses
 `include: template:` records the template's content in `merged`, so it is a copy too:
 avoid it.
+
+### Add a dry_run case
+
+A `mode: dry_run` case records which jobs GitLab creates. It has a `context.json` member, the
+[`--context` file](../reference/cli.md#context-file) that says which pipeline, and no
+`variables:` in `case.yaml`:
+
+```
+A push that changed src/a.go: `changes` holds for its glob, and not for another.
+area: rules
+features: [simulate, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "changed_paths": ["src/a.go"]}
+-- .gitlab-ci.yml --
+go: {script: x, rules: [{changes: ["src/*.go"]}]}
+docs: {script: x, rules: [{changes: ["docs/*"]}]}
+-- src/a.go --
+package a
+```
+
+Declare the feature `simulate`, and those the case is about. Record it like any other case, and
+read the `pipeline` it recorded: every job the case is about should be told apart by being
+created or not, by its `when`, its `needs` or its `start_in`. A variable's value is not recorded, so test it in a rule.
+
+The recorder puts GitLab in the context, field by field, or refuses the case and names the field
+(`tools/oracle/lib/context.rb`). It never ignores one. It also refuses every file the tool refuses:
+both readers are tested on one table of contexts, `internal/evalctx/testdata/contexts.json`. Add a
+row there when you change what either accepts.
+
+| Field | In the recorder |
+|---|---|
+| `server_fqdn`, `project.full_path`, `project.sha` | Refused unless `localhost`, `gitlab-ci-tool/compat` and `0123456789abcdef0123456789abcdef01234567`. Give them when a rule reads a variable that follows from them: the recorder knows them, the tool does not |
+| `project.default_branch`, `project.kubernetes_active` | Honoured; `main` and false when absent. With an active cluster, a job that has an `environment` is an error: what the cluster adds to it is not modelled |
+| `pipeline.source`, `branch`, `tag` | Honoured, for the sources the tool simulates. A `trigger` pipeline has a trigger whose short token is `abcd`; a `pipeline` one is created by the trigger API with a job token, so it has no `CI_UPSTREAM_*` variable |
+| `pipeline.ref_protected` | Honoured; when absent, the default branch is protected and nothing else is |
+| `pipeline.merge_request` | Honoured, in one project. `event_type: merged_result` is refused: it needs a licence. `draft` must agree with `title`. What the case does not give has a value all the same: the title `A change` (`Draft: A change` when `draft` is true), no draft, no label, `detached`. The tool calls those facts not known, so give the ones a rule reads |
+| `changed_paths` | Honoured for a branch push and a merge request; `null` is a new branch, and refused for a merge request. A list is refused elsewhere, because GitLab has no diff there. A `changes` that reads what the case does not give is an error, but a variable that follows from it is not: without the field, a push has a `CI_COMMIT_BEFORE_SHA` that is not zeros (it is zeros with `null`), and a merge request has a `CI_MERGE_REQUEST_DIFF_ID` and a `CI_MERGE_REQUEST_DIFF_BASE_SHA` (both are unset with `[]`) |
+| `diffs` | Honoured, `null` included; reading a ref that is not given is an error. A key is the ref exactly as `compare_to` writes it after its variables are expanded. In the recorder `develop` and `refs/heads/develop` are one branch, so either key serves both and different lists are refused; the tool looks up the name as written, so give every name the configuration uses, with the same list |
+| `existing_files` | Refused unless it is the case's repository files: leave it out |
+| `inputs` | Honoured |
+| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs, belongs to a job (but for a `KUBECONFIG` of `null`: no agent is authorised) or names no predefined variable. `CI_PROJECT_DESCRIPTION` is honoured: it is the project's description, which has none otherwise. `CI_OPEN_MERGE_REQUESTS` is honoured: see below. An invalid or repeated key of a `pipeline` variable is GitLab's to refuse: the outcome is `config_error` |
+
+Three things the recorder decides, which no field says:
+
+- With the source `trigger` or `pipeline` it adds the pipeline variable `TRIGGER_PAYLOAD`, as
+  `Ci::PipelineTriggerService` does, unless an entry gives it or, for `pipeline`, says `null`. The
+  value is the recorder's own (`{"id": "1", "ref": …, "variables": {…}}`): test that it is set, or
+  give it. `TRIGGER_REQUEST_BODY` is not added; with its feature flag on, the case must give it or
+  say `null`.
+- No environment exists yet, so `CI_ENVIRONMENT_TIER` and `CI_ENVIRONMENT_URL` are set only when
+  the job writes `deployment_tier` and `url`. In a real project GitLab falls back to those of the
+  environment of that name.
+- `GITLAB_USER_EMAIL` is `admin@example.com`, the recorder's own value.
+
+A push to a branch that has open merge requests is a push whose context gives
+`CI_OPEN_MERGE_REQUESTS`: the recorder opens the merge requests it names, and GitLab's own code
+computes the variable from them. The value is what GitLab writes, `gitlab-ci-tool/compat!7`, or up to
+four of them joined with commas, the highest number first. Another project path, order or number of
+them is refused, and so is any value for a tag. In a merge request pipeline the value also names the
+merge request of the pipeline. The context cannot say the target branches: a rule that compares with
+one needs it in `diffs`. Without the entry no merge request is open but the pipeline's own; the tool
+calls that not known, so give the value, or `null`, when a rule reads it.
+
+The cases `variables/predefined-names-<kind>` show, for each kind of pipeline, which predefined
+variables are set, empty or absent, one job per name. `TestPredefinedVariablesInEachContextKind`
+(`internal/compat`) requires each kind, exactly the names of the tool's table
+(`internal/evalctx/predefined.go`) with `CI_PIPELINE_ID` and `CI_PIPELINE_URL`, and the same
+answer from the tool wherever the context decides it. So a name added to the table is added to
+the eight cases, and recorded.
+
+Each simulation feature of `tools/compatgen/features.txt` needs a pair of cases: the same
+repository files in two contexts for which GitLab answers differently
+(`TestSimulationFeaturesHaveTwoContexts`, `internal/compat`).
+
+The table leaves these contexts unrecordable, so what they decide is tested by goldens or unit
+tests only: a merged results pipeline and the `environment_scope` of a group variable (both
+need a licence); another project path or instance URL (so a nested group, a port, a relative
+root, and capitals, `_` or `.` in the path slugs), also as the target of an open merge request.
 
 ### What may be read and committed from `ee/`
 
@@ -229,8 +335,9 @@ and sends each case to `POST /projects/:id/ci/lint`. Only Ruby's standard librar
 and a free port are needed.
 
 ```sh
-tools/oracle/tier2 run                  # up, compare, down; about 10 minutes
+tools/oracle/tier2 run                  # up, compare, calibrate, down; about 12 minutes
 tools/oracle/tier2 up                   # or keep the container: up, compare [--filter SUBSTR] [--limit N], down
+tools/oracle/tier2 calibrate            # the dry_run cases, on a container that is up: see below
 ruby tools/oracle/test/tier2_test.rb    # the comparison's own tests: no Docker
 ```
 
@@ -241,11 +348,13 @@ full list is `differences.txt` in the `tier2-differences` artifact.
 What is sent. A **lint-mode** case sends the entry file as `content` (the static check, as
 tier 1 does). A **pipeline-mode** case sends the wrapper GitLab builds for a repository CI
 file, `include: [{local: <entry>}]`, also static: tier 1 does not model the pipeline chain, so
-`dry_run` would add errors it cannot match. A case with other files (or an `include`) is first
+`dry_run` would add errors it cannot match (a recorded crash is the exception: rule
+`undefined-error-id`). A case with other files (or an `include`) is first
 committed to the project's `main` branch, replacing the previous case's tree, because local
 includes resolve against its head. `settings:` are applied with `PUT /application/settings`
 for the case and restored. Compared: `valid`, `errors`, `warnings`, `merged_yaml`, `includes`
-(`jobs` are not: the API returns 12 fields, tier 1 the build attributes).
+(`jobs` are not: the API returns 12 fields, tier 1 the build attributes). The tags of a recording
+become what the API's JSON holds: a Symbol and a `!!binary` string are text there.
 
 Explained differences are these named rules (`tools/oracle/lib/tier2.rb`); the report counts
 the cases each applied to. Anything else is unexplained.
@@ -259,8 +368,10 @@ the cases each applied to. Anything else is unexplained.
 | `include-instance-identity` | `blob`, `raw`, `context_project`, `context_sha` hold the instance URL, project path and commit, which are not tier 1's fixed ones; only their presence is compared |
 | `predefined-variables` | Tier 1 has no `CI_*` variables; a case with an `include` whose files mention `$CI_…` or `$GITLAB_…` may differ; a single-file case is compared with no tolerance |
 | `skip-instance-includes` | `include:remote`, `component` and `project` need the network or another project: not compared |
+| `skip-dry-run` | A `mode: dry_run` case: the CI Lint API does not say what a recording holds. `calibrate` compares it ([below](#calibrate-the-pipeline-creation-cases)) |
 | `skip-case-environment` | `feature_flags:` and `variables:` in `case.yaml`, and `external.yaml`, are not applied to the instance: not compared |
-| `skip-undefined-error` | The recording is pipeline creation's catch-all error (`Undefined error (…)`); the CI Lint API answers HTTP 500 there: not compared |
+| `undefined-error-id` | The recording is pipeline creation's catch-all error (`Undefined error (…)`), where the static lint answers HTTP 500. The case is sent with `dry_run`, which simulates pipeline creation; the id in the parentheses is a new one each time and is not compared |
+| `skip-undefined-error` | Such a case that also needs what `skip-case-environment` names: not compared |
 | `skip-invalid-utf8` | The JSON API carries UTF-8 only: not compared |
 
 First run (2026-12-18, local container): 1,471 cases, 1,469 compared, 2 skipped, 10 cases
@@ -274,8 +385,76 @@ recording is 3.3.14's and they agree with no rule (2026-12-18: 1,486 cases, 1,48
 
 No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
 neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
-is fixed in the harness; never a silent tolerance. The tier-3 sentinel (gitlab.com) is not
-built yet: what it needs is in ADR-0008, "Access".
+is fixed in the harness; never a silent tolerance. The tier-3 probe set (gitlab.com) is not
+built: it waits for the first bump of the pinned version
+([ADR-0008, amendment of 2026-12-23](../explanation/decisions/0008-oracle-strategy.md#amendment-2026-12-23-the-tier-3-probe-set-waits-for-the-first-bump-of-the-pin-accepted-owner)).
+Its access is arranged and checked by hand: [Arrange tier-3 access](#arrange-tier-3-access-gitlabcom).
+
+### Calibrate the pipeline creation cases
+
+`mode: dry_run` recordings come from small stand-ins for GitLab's models, and a stand-in can be
+wrong without failing. `tools/oracle/tier2 calibrate` asks a real GitLab the same questions:
+
+```sh
+tools/oracle/tier2 calibrate                          # every dry_run case; about a minute and a half
+tools/oracle/tier2 calibrate --filter variables/      # some of them
+tools/oracle/tier2 calibrate --cases DIR --out DIR    # cases of your own, recorded first
+```
+
+It needs `git`, and the container running; not `tier2 up`'s token or project, so it also works on
+a container that other work uses (`--name`, default `gct-tier2`). It builds each case's
+`context.json` as a project of its own in the private group `gctcal`: a Git history in which the
+previous commit and the compared refs differ from the head by the paths the context names,
+variables, protected refs, and a schedule, trigger, merge request or cluster. The merge requests
+that `CI_OPEN_MERGE_REQUESTS` names are opened from the pipeline's branch, in the order of their
+numbers, each to a target branch of its own (`calibration/open-<number>`), as GitLab refuses two open
+ones with the same branches. The history is
+restored from a bundle, as an import does, so no push event and no pipeline is made. Then it calls
+`Ci::CreatePipelineService` with `dry_run`, an internal interface of GitLab (accepted in
+[ADR-0008](../explanation/decisions/0008-oracle-strategy.md)), all in one `gitlab-rails runner`.
+
+Compared, exactly and in order: the outcome, the messages, and each job's name, stage, `when`,
+`allow_failure`, `failure_reason`, `needs` and `start_in`. A field that GitLab's job does not give is a
+difference, shown as `(not given)`, even where the recording has `null`. The last lines are each difference (`different:`), each case
+that could not be asked because of an error (`failed:`), each case left out (`not buildable:`, with
+the reason) and the count. They are also in `calibration.txt` in the output directory. A difference
+or a failure exits 1. There is no list of explained differences: a difference is a wrong stand-in
+(`lib/dry_run.rb`), or a fact that the context does not say. One thing is not compared: the id in
+GitLab's catch-all error, `Undefined error (<id>)`. It is the request's correlation id; the recorder
+writes a fixed one, and the `gitlab-rails runner` process has none.
+
+Nothing outside the group changes: the questions are asked in a read-only database session. What
+belongs to the whole instance is given to the runner's own process only:
+
+- **Instance variables** are rows in memory. Which of them a job sees, and their precedence, are
+  GitLab's code; reading them from the database is not exercised.
+- **Feature flags**: a case's `feature_flags`, and `certificate_based_clusters` for
+  `kubernetes_active: true`, without which GitLab ignores every cluster.
+
+What it cannot be asked, or answers differently for a reason that is not a stand-in:
+
+- A case with `external.yaml` (the recorder fakes what is outside the repository), with `settings`,
+  or whose files name the recorder's own project path or commit is listed as not buildable.
+- Merged results pipelines and the environment scope of a group variable need a licence. The
+  recorder refuses them, so no such case exists.
+- `GITLAB_USER_EMAIL` is the address of the instance's `root`, which GitLab generates; the
+  recorder's is `admin@example.com`.
+- `TRIGGER_PAYLOAD`: that the trigger API adds it, and when, is read from GitLab's Ruby, not
+  observed. `calibrate` gives the creation service the variable the recorder adds; it does not call
+  the trigger service, which would start a pipeline.
+- The user may set pipeline variables in each project, so GitLab's refusal of a user who may not is
+  neither recorded nor compared.
+- A case with group variables gets a subgroup, so that no other case sees them. There,
+  `CI_PROJECT_ROOT_NAMESPACE` is not `CI_PROJECT_NAMESPACE`.
+
+The group stays, and a second run reuses it: a changed case gets a new project, an unchanged one
+keeps its own. Remove it when you are done, and after a change to
+`tools/oracle/lib/tier2_dry_run_service.rb`, which builds it:
+
+```sh
+docker exec gct-tier2 gitlab-rails runner \
+  'Groups::DestroyService.new(Group.find_by_full_path("gctcal"), User.find_by_username("root")).execute'
+```
 
 ## Mine cases from GitLab's specs
 
@@ -294,12 +473,31 @@ recorded through `oracle record`. A case that records a logical-validation error
 with that keyword's own id (`keyword.release`, `keyword.trigger`, …): neither counts against the slice 2 keyword ids. Cases with `include:` are
 skipped (the include forms have their own cases), and a small hand-written seed table
 ([`mining_seeds.rb`](../../tools/oracle/lib/mining_seeds.rb)) guarantees every core id
-one valid and one invalid case. The run fails when a core id lacks either.
+one valid and one invalid case; those cases say `source: corpus:tools/oracle/lib/mining_seeds.rb`.
+The run fails when a core id lacks either.
 
 ```sh
-GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; rewrites testdata/compat/keywords/
+GITLAB_DIR=$HOME/src/gitlab tools/oracle/mine            # ~15 s; updates testdata/compat/keywords/
 mise run compat-matrix                                    # replay, regenerate the matrix
 ```
+
+A run rewrites the cases it generates and deletes a case it did not generate only when
+its `source:` line starts with `spec-mined:` or names the seed table, so hand-written cases
+stay.
+
+The miner chooses a case's file name and `features:` ids only when it creates the case.
+Afterwards it finds the case by the content hash that ends the file name, and keeps the
+name, the `features:` line and the recordings; it rewrites the description, the `source:`
+line and the input. So the `features:` line of a mined case is yours to correct (add the id
+the replay asks for, such as `expr`), and a change to the miner's own tagging rules, or a
+logical error that appears at a new pin, does not re-tag the cases that exist. The prefix of
+the name says what the miner thought first: many cases are called `keyword-other-*`, after an
+id that has since been split per keyword.
+
+At the pin, `mine --no-record` therefore changes nothing. The weekly
+`.github/workflows/oracle-recheck.yml` checks that, because it needs GitLab's specs; the
+part that does not (the seed cases, the content hash in the names) is in
+`tools/oracle/test/minispec_test.rb`, which `oracle-test` runs on pull requests.
 
 At a new pin, `mine` runs against the new checkout and re-records everything; review the
 diff like any re-record. Spec files that move or vanish are reported, never fatal. A
@@ -312,7 +510,8 @@ ActiveModel, the in-tree gems, then `spec/rails_autoload.rb`, which sets up Zeit
 `lib/` and `ee/lib/` with GitLab's inflections and `config/initializers/0_inject_enterprise_edition_module.rb`.
 EE modules are therefore prepended as on a real EE instance. Every file under
 `lib/gitlab/ci/` and `lib/gitlab/config/` runs as shipped, and so do the EE overrides
-(`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts).
+(`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts). The one exception
+is the wait between two attempts at a remote file, in the table below.
 One addition to `fast_spec_helper`: `active_support/ordered_hash` is required, because a
 production server eager-loads it and it registers a global YAML `!!omap` handler that
 changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
@@ -347,8 +546,13 @@ configuration code answers:
   HTTP client does: HTTParty parses the URL before it connects. The `URI::InvalidURIError`
   is no HTTP error, so nothing in `File::Remote` or `YamlProcessor` rescues it, and pipeline
   creation answers its catch-all `Undefined error (…)`, recorded in
-  `include-forms/remote-url-too-long`. The CI Lint has no result there, so such a case
-  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way.
+  `include-forms/remote-url-too-long`. The CI Lint has no result there (it answers HTTP 500,
+  observed on tier 2 on 2026-12-22 for every case of this kind), so such a case
+  cannot be recorded in `lint` mode. Any other URL that `URI.parse` refuses ends the same way
+  (a space, a character outside ASCII, a stray `%`: `include-forms/remote-url-*`), unless
+  Addressable refuses it first (a port that is not a number, a space in the host): that is the
+  ordinary error `does not have a valid address!`. So does `https:x.yml`, which has no path to
+  request: HTTParty raises an `ArgumentError`.
 
 ### Stand-ins
 
@@ -361,22 +565,23 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 |---|---|---|
 | `Gitlab::CurrentSettings` | Needs the `application_settings` table | Column defaults from `db/structure.sql` overlaid by `ApplicationSettingImplementation.defaults`, then `case.yaml` `settings`. A setting with no known default raises |
 | `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
-| `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops |
+| `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops; `Labkit::Fields::CLASS_NAME`, read while a log line is built, is defined |
 | `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
+| `sleep` in `External::File::Remote` | GitLab waits 1 and 2 seconds between its three attempts at a remote file: ten refused URLs are 30 seconds for each Ruby | No wait: `System.monotonic_time` moves by the same seconds, so the include deadline passes where it does on a server. The only method of a CI configuration class that is replaced |
 | `Gitlab::ErrorTracking` | Sentry | Records the exception. The case then fails to record, unless GitLab surfaced the exception's message as an error of the result: `Config#expand_config` tracks a `DataTooLargeError` (`The provided YAML is too big`, `The parsed YAML is too big`) and raises it again as a `ConfigError`, which `YamlProcessor` returns as the user-visible error |
 | `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |
 | `Ci::Build.failure_reasons` | ActiveRecord enum | `Enums::Ci::CommitStatus.failure_reasons`, the file the model's enum is built from |
-| `Ci::PipelineMetadata` enums, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
+| `Ci::PipelineMetadata` enums and `NAME_MAX_LENGTH`, `Ci::JobArtifact`, `Ci::BuildNeed`, `Project` constants | ActiveRecord models | The literals, read from the model files |
 | `Security::…::ObserveHistogramsService`, two policy services' `PIPELINE_SOURCE` | `ee/app/services`, not autoloaded outside Rails | `measure` yields; the constants are read from the service files |
 | `GRPC` (`require 'grpc'`) | The Gitaly client | Error classes only; never raised |
-| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body), after `URI.parse` of the URL, as HTTParty does. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. The gem's `UrlBlocker` is not run: a declared URL stands for a host that resolves to a public address |
+| `Gitlab::HTTP` | The `gitlab-http` gem (HTTParty, the network) | `get` answers the response `external.yaml` declares for the URL, as an `HTTParty::Response` would (`code`, `body`, `nil?` true for an empty body). First the real HTTParty and the gem's own `UrlBlocker` read the URL, up to the DNS lookup: a URL that does not parse, a scheme other than `http` and `https`, an invalid port or host name and a cloud metadata address fail as in GitLab, with no declaration. Not modelled, so refused: an undeclared URL, a redirect, a body over `max_bytes`. What `UrlBlocker` decides from the DNS answer on is not run: a declared URL stands for a host that resolves to a public address |
 | `Project.where_full_path_in`, `Project.find_by_full_path` | The routes table | The case's own project and those `external.yaml` declares, matched case-insensitively |
 | `Ability.allowed?` | DeclarativePolicy over memberships and visibility | `:download_code` on a fake project only: its `download_code` (true unless declared). Any other ability raises |
 | `Gitlab.config.gitlab.server_fqdn` | `config/gitlab.yml` | `localhost`, the host of the instance url |
 | `Ci::Components::FetchService`, `ServiceResponse` | `app/services`, not autoloaded outside Rails | GitLab's own files, loaded from the checkout; so are `Ci::Catalog::ComponentsProject` (its `ComponentData`), `Packages::SemVer` and `Gitlab::LoopHelpers` (in-tree `gitlab-platform-core`) |
 | `Ci::Catalog::BundledResource` | ActiveRecord (`catalog_bundled_resources`) | No row: `by_natural_key` finds nothing, `find_bundled_version` returns nil |
 | `Rack::Utils` | Loaded by Rails | `require 'rack/utils'` (`integrity:` compares with `secure_compare`) |
-| `_`, `s_`, `n_`, `N_` | gettext | Return the English text, as `fast_spec_helper` does; also on `Gitlab::Config::Entry::Validator`, a `SimpleDelegator` that does not see `Object`'s methods (the 50-tag limit message) |
+| `FastGettext`'s translations | `locale/`, not in the checkout | The gem GitLab runs with (`gettext_i18n_rails`), its I18n backend included, over a repository that finds nothing: GitLab ships no translation for English. The backend marks a validation message as UTF-8, whatever it holds, which decides how a non-ASCII `!!binary` string in one is lowercased and where GitLab crashes on it |
 | `Gitlab.com?` | Reads `Gitlab.config` (`config/gitlab.yml`) | `false`, a self-managed instance: `Gitlab::Saas.enabled?` and `feature_available?` (reached by `identity:`) are then GitLab's own |
 | `Rails.application.routes.url_helpers.help_page_url` | Rails routes | `http://localhost/help/<path>` as the caller wrote it (`.md` kept), plus `#anchor` (the `lsif` deprecation warning). `config/routes` is not in the sparse checkout; the shape was calibrated against a real instance by tier 2 |
 | `::Commit.reference_valid?` | ActiveRecord model | A match against `Gitlab::Git::Commit::SHA_PATTERN`, as the model does (`release: ref:`) |
@@ -411,7 +616,8 @@ Two parts of the repository stand-in decide results, so they follow production c
 
 - **Predefined variables.** A real pipeline sees `CI_PROJECT_PATH`, `CI_COMMIT_REF_NAME`
   and the rest; the oracle sees only the case's `variables`. A case that expands a
-  predefined variable in an include path must declare it.
+  predefined variable in an include path must declare it. Mode `dry_run` has GitLab's own
+  predefined variables, of an instance at `http://localhost` with no Pages.
 - **Licence and policies.** The instance is EE with no licence and no security
   policies, so licensed EE keywords and policy-injected jobs behave as on the Free tier.
 - **Feature flags** are `default_enabled`, as on a fresh self-managed instance; gitlab.com
@@ -434,10 +640,17 @@ Two parts of the repository stand-in decide results, so they follow production c
   `rules:changes:compare_to` with a valid ref, and a remote server that redirects.
 - **Pipeline creation's catch-all.** An exception GitLab's own code lets escape
   `YamlProcessor` becomes, in pipeline mode, the error `Undefined error (<correlation id>)`
-  of `Chain::Config::Process`, with a fixed id of zeros. Only the template finder's
-  `PathTraversalAttackError` is treated this way; any other exception fails the case.
+  of `Chain::Config::Process`, with a fixed id of zeros. The exceptions treated this way
+  are listed in `ESCAPING_ERRORS` (`tools/oracle/lib/runner.rb`), such as the template
+  finder's `PathTraversalAttackError` and the `Encoding::CompatibilityError` of a message that
+  joins a non-ASCII `!!binary` string and other non-ASCII text, or the `ArgumentError` of
+  lowercasing one that is not valid UTF-8; any other exception fails the case. A `TypeError`, a
+  `NoMethodError` or a `JSON::GeneratorError` may also be a gap of the oracle, so each is
+  accepted only when the first GitLab file of its backtrace is one where GitLab itself is known
+  to raise it: the `release` entry and the ref validator it calls, or GitLab's JSON encoder.
+  `tools/oracle/test/runner_test.rb` checks that the same error from another file fails the case.
 - **Not reachable** without the network or the database: `include:template` content
-  beyond what the checkout holds, `rules:exists` against a real tree, dry runs. Those are
+  beyond what the checkout holds, `rules:exists` against a real tree. Those are
   tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).
 
 ### Result fields
@@ -468,7 +681,8 @@ produced. Details the format page leaves open:
 ## Arrange tier-3 access (gitlab.com)
 
 Tier 3 is the gitlab.com probe of [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
-Nothing before slice 5 needs it. Only the repository owner can do this:
+Nothing needs it before the first bump of the pinned version, when the probe set is built; until
+then the workflow below only proves that the access works. Only the repository owner can do this:
 
 1. On gitlab.com, create a private, empty project to use as a scratch project.
 2. In that project, create a project access token with the `api` scope and the Developer

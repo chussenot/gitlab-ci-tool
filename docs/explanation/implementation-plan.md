@@ -6,7 +6,7 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 to 3 are built and closed; slice 4 is built, its exit review open**.
+> Status: **slices 0 to 4 are built and closed; slice 5 is built, its exit review open**.
 > See [section 3.7](#37-status) and [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 
@@ -178,7 +178,7 @@ Slice 4 delivers `spec:` headers, `spec:inputs` and `$[[ ]]` interpolation (`int
 root-pipeline error; and `diff`. A job's `inputs:` keyword is typed by the builder of
 `spec:inputs` (`internal/inputs`, bead `gct-f1m.3`). Still reported as not checked (exit 2):
 the `include:rules` clauses
-`changes:compare_to`, `changes:regexp`, `exists:regexp` and `exists:project`; interpolation
+`changes:regexp`, `exists:regexp` and `exists:project`; interpolation
 under non-default feature flags; and any external include with no verified lock entry.
 An include whose location uses a masked variable is never requested nor locked, and is
 reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendment accepted
@@ -186,29 +186,86 @@ reported as not checked ([ADR-0014](decisions/0014-lockfile-format.md), amendmen
 branch or an unreleased tag) with the advisory `LINT010`
 ([ADR-0013](decisions/0013-component-version-resolution.md)). `lock`
 records a component read from the bundles of an instance, and reports it as not resolved when
-the instance does not say what it bundles (`gct-f1m.4`).
+the instance does not say what it bundles (`gct-f1m.4`). Two owner decisions of 2026-12-22
+amend this ([ADR-0013](decisions/0013-component-version-resolution.md), amendment). `lock`
+resolves a floating version of a GitLab-maintained component from the instance's public
+bundle list (bead `gct-dzo`). And a resource that was GitLab-maintained and no
+longer is can be locked at another version than GitLab uses, because no API shows its
+bundles: an accepted, documented limit.
 
-Slice 4 closes with four cases that stay not checked as documented limits, not as later work
-(owner decisions, 2026-12-22: the first and third with bead `gct-f1m.13`, the second and
-fourth after the oracle learned to record them, beads `gct-f1m.2` and `gct-wfs`):
+Slice 4 closed with four cases that stayed not checked as documented limits, not as later
+work (owner decisions, 2026-12-22, with beads `gct-f1m.13`, `gct-f1m.2` and `gct-wfs`). Two
+of them are compared since the slice 5 context file (bead `gct-0uw`):
+`include-forms/rules-changes-compare-to-invalid` and `include-forms/rules-changes-compare-to`
+(`rules.changes`). The limit was that the evaluation context held one ref and one SHA, so
+the tool could not tell a `compare_to` ref that does not exist from one it does not know,
+and had no diff against it. This page said that deciding them needed a set of refs in the
+evaluation model, a data-model change and an ADR. The context file decides them with less:
+`diffs` gives, for a ref as `compare_to` names it, the files changed since the merge base
+with it, or `null` when the ref does not resolve; a ref it does not list is not known, and
+the include is then left undecided (exit 2). That choice is an amendment to
+[ADR-0009](decisions/0009-scope-config-processing-vs-pipeline-simulation.md), which the
+owner accepted on 2026-12-22 (bead `gct-8ny`). One limit remains:
 
-- `include-forms/rules-changes-compare-to-invalid` (`rules.changes`). GitLab rejects a
-  `compare_to` that names no commit in the project's repository. The evaluation context
-  holds one ref and one SHA, not the repository's branches and tags, so the tool cannot tell
-  a missing ref from one it does not know. Deciding it needs a set of refs in the evaluation
-  model, which is a data-model change and an ADR.
-- `include-forms/rules-changes-compare-to` (`rules.changes`). With a valid `compare_to`,
-  GitLab compares against the merge base with that ref. The evaluation context has no
-  second ref and no diff against it, for the same reason as the case above.
 - `interp/limit-expansion-size-under` (`yaml.limits.parsed-size`). The parsed size is exactly
   at the limit, which GitLab accepts. The tool estimates that size and keeps a margin,
   because the true size can come out larger than the estimate; at the limit itself it cannot
   prove the verdict, so it does not give one. It joins the two slice 3 cases of the same
   limit.
-- `include-forms/remote-url-too-long` (`include.remote`). GitLab's HTTP client refuses a URL
-  of more than 15,000 characters before it connects, nothing rescues the error, and pipeline
-  creation answers its catch-all error with a correlation id that differs on every run. The
-  answer cannot be reproduced byte for byte, so the tool reports the include as not checked.
+The fourth case, `include-forms/remote-url-too-long`, is compared since bead `gct-q2z`.
+GitLab's HTTP client refuses a URL of more than 15,000 characters before it connects, nothing
+rescues the error, and pipeline creation answers its catch-all error with a correlation id
+that differs on every run. The other URLs that client cannot parse (a space, a character
+outside ASCII, a stray `%`) take the same route (bead `gct-k5b`,
+`include-forms/remote-url-*`), as do `http:` and `https:` with no slash after them (bead
+`gct-tzt`).
+Observed on the tier-2 instance on 2026-12-22, by hand, for the 13 cases of this kind
+recorded by `gct-k5b`: the CI Lint API answers HTTP 500 for each, a URL of exactly 15,000
+characters is fetched, and the seven `remote-url-*` cases with a definite error get the
+recorded message. The two cases `gct-tzt` added were compared the same way by its worker.
+
+A `remote:` URL over `ssh` or `git` is refused three times, with waits of 1 and 2 seconds,
+one include after the other, so GitLab's 30 second limit on fetching is passed by the tenth
+such include, and it answers `Request timed out when fetching configuration files.`
+(`INC028`, bead `gct-pj3`). The recorder does not wait: each wait moves the clock that the
+limit reads, and the recordings `include-forms/remote-url-ssh-nine` and `-ten` are the same
+as with real waits. A GitLab 19.7.0-ee answered the first include's error for nine such
+includes after 27.2 seconds and the timeout for ten after 30.2, in an `include:` list and in
+a `spec:include`. A nested list that fails stops GitLab, which then waits on no later
+include (`remote-url-ssh-nested-first`). The tool counts these waits only,
+for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
+makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
+any configuration.
+
+The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
+GitLab crashes on as a certain error, as it already did for a template name that fails
+the path check (`INC022`). In `pipeline` mode the error is GitLab's catch-all message with the
+id written as zeros, and the extended view names the Ruby error: `INC027` for these 16 URLs,
+`YAML011` for those that join a non-ASCII `!!binary` string with other
+non-ASCII text. In `lint` mode both stay not checked (exit 2), because the CI Lint API answers
+HTTP 500. Observed on the tier-2 instance on 2026-12-22 for three binary joins (an unknown key,
+a `parallel:matrix` value, a need) and two URLs (a space, no slash after `https:`): each is a
+500 without `dry_run`, and the catch-all error with `dry_run=true`, which simulates pipeline
+creation. One recorded crash stays not checked in `pipeline` mode too,
+`keywords/binary-tags-before-inherit-conflict`: `default:` holds both such a join and an
+image conflict, and the tool does not know which of the two GitLab raises first.
+
+Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
+
+- A non-ASCII `!!binary` URL of a `remote:` include is `INC027` (`yaml/binary-include-remote-*`).
+- In `include:rules:exists`, a non-ASCII `!!binary` path that names a variable with a non-ASCII
+  value is `YAML011` (`yaml/binary-include-rules-exists-*`). Three neighbours stay not checked: the
+  same in a `regexp`, a value that is not ASCII only through another variable, and the comparison
+  of such a path with a non-ASCII file name.
+- An array input whose message joins a non-ASCII `!!binary` item and other non-ASCII text is
+  `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`).
+  Bead `gct-05u` made the messages keep their encoding, so an array that holds such an item and
+  causes no crash is checked too (`inputs/binary-array-valid`).
+- A `release` on which GitLab crashes is `KEY018` (`keywords/release-*-raises*`, bead `gct-u6h`). A
+  GitLab 19.7.0-ee instance does crash on these 18 configurations (2026-12-23, HTTP 500, and the
+  catch-all error with `dry_run`). The tier-1 recorder accepts the `TypeError` and the
+  `NoMethodError` Ruby raises there only from the files where GitLab raises them: anywhere else
+  they may be gaps of its own.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards

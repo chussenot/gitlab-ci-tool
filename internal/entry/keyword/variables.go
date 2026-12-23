@@ -29,7 +29,7 @@ var Variables = &entry.Def{
 		for _, c := range n.Children() {
 			k := c.Key()
 			if k.Kind() != tree.KindStr {
-				k = tree.NewStr(tree.KeyString(k), n.Normalized(k))
+				k = tree.ToStr(k, n.Normalized(k))
 			}
 			b.Set(k, c.Value())
 		}

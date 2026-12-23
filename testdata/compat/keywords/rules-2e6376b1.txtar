@@ -1,7 +1,7 @@
 rules with an if clause are valid.
 area: keywords
 features: [keyword.core.rules, keyword.core, expr]
-source: hand-written
+source: corpus:tools/oracle/lib/mining_seeds.rb
 -- case.yaml --
 mode: lint
 -- .gitlab-ci.yml --

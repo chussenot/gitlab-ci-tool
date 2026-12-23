@@ -48,6 +48,12 @@ class EncodeTest < Minitest::Test
     assert_equal '0x00007f66d6274a68 #<x', OracleEncode.text('0x00007f66d6274a68 #<x')
   end
 
+  def test_binary_strings_are_not_the_text_with_the_same_bytes
+    assert_equal ['é', { '$bytes' => 'w6k=' }, 'a', { '$bytes' => '/w==' }], OracleEncode.value(['é', 'é'.b, 'a'.b, "\xff".b])
+    assert_equal [{ '$sym' => 'é' }, { '$sym' => '$bytes:w6k=' }], OracleEncode.value([:é, 'é'.b.to_sym])
+    assert_equal({ '$bytes:w6k=' => 1, 'é' => 2 }, OracleEncode.value({ 'é'.b => 1, 'é' => 2 }))
+  end
+
   def test_keys_that_normalise_to_the_same_text_are_refused
     assert_raises(OracleEncode::Unsupported) do
       OracleEncode.value({ '#<A:0x1>' => 1, '#<A:0x2>' => 2 })

@@ -4,8 +4,6 @@ package logic
 
 import (
 	"fmt"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
@@ -21,22 +19,23 @@ var reservedStages = []string{".pipeline-policy-pre", ".pipeline-policy-post"}
 
 // job is one entry of Config#jobs.
 type job struct {
-	name  string     // the key, as "#{name}" writes it
-	value *tree.Node // the composed job hash
+	name  tree.RubyString // the key, as "#{name}" writes it
+	value *tree.Node      // the composed job hash
 	path  prov.Path
 	cfg   *tree.Node // the merged config, for a span when the value has none
 }
 
 type checker struct {
-	stages []string
+	ruby34 bool
+	stages []tree.RubyString
 	jobs   []job
-	byName map[string]*job // @jobs[name.to_sym]: Symbol keys only
+	byName map[tree.RubyString]*job // @jobs[name.to_sym]: Symbol keys only
 	out    []diag.Diagnostic
 	// shared is normalize.Result.Shared; validated is @validated_needs
 	// (compare_by_identity), nil when the normaliser expanded nothing: each
 	// job then holds its own lists, as in Ruby.
 	shared    map[*tree.Node]*tree.Node
-	validated map[*tree.Node]map[string]bool
+	validated map[*tree.Node]map[tree.RubyString]bool
 }
 
 // Validate runs run_logical_validations! on jobs, the normalised Config#jobs
@@ -52,35 +51,31 @@ func Validate(res *entry.Result, jobs *tree.Node, shared map[*tree.Node]*tree.No
 	if res == nil || res.Root == nil || res.Raised || len(res.Errors) > 0 {
 		return nil
 	}
-	c := &checker{byName: map[string]*job{}}
+	c := &checker{ruby34: res.Root.Profile().RubyAtLeast("3.4"), byName: map[tree.RubyString]*job{}}
 	for _, s := range items(valueOf(res.Root.Child("stages"))) {
-		t, _ := s.Text()
-		c.stages = append(c.stages, t)
+		c.stages = append(c.stages, c.text(s))
 	}
 	jobsEntry := res.Root.Child("jobs")
 	if jobs != valueOf(jobsEntry) {
-		c.shared, c.validated = shared, map[*tree.Node]map[string]bool{}
+		c.shared, c.validated = shared, map[*tree.Node]map[tree.RubyString]bool{}
 	}
 	if jobs != nil && jobs.Map() != nil {
-		m := jobs.Map()
-		for k, v := range m.All() {
-			name, ok := k.Text()
-			if !ok {
-				name = k.String()
+		var symbols []int
+		for k, v := range jobs.Map().All() {
+			if k.Kind() == tree.KindSym {
+				symbols = append(symbols, len(c.jobs))
 			}
-			j := job{name: name, value: v}
+			j := job{name: c.text(k), value: v}
 			if jobsEntry != nil {
-				j.path = jobsEntry.Path().Key(name)
+				j.path = jobsEntry.Path().Key(j.name.String())
 				if e := jobsEntry.ChildAt(k); e != nil {
 					j.path, j.cfg = e.Path(), e.Config()
 				}
 			}
 			c.jobs = append(c.jobs, j)
 		}
-		for i := range c.jobs {
-			if _, ok := m.Get(c.jobs[i].name); ok {
-				c.byName[c.jobs[i].name] = &c.jobs[i]
-			}
+		for _, i := range symbols {
+			c.byName[c.jobs[i].name] = &c.jobs[i]
 		}
 	}
 
@@ -118,14 +113,14 @@ func (c *checker) validateStage(j *job) {
 	if !truthy(st) {
 		return
 	}
-	s, isStr := st.Str()
+	s, isStr := str(st)
 	if !isStr || c.stageIndex(s) < 0 {
 		c.error(diag.LOGStageUndefined, j, "stage", st, "%s job: chosen stage %s does not exist; available stages are %s",
-			j.name, rubyToS(st), strings.Join(c.stages, ", "))
+			j.name, c.text(st), c.stages)
 		return
 	}
 	for _, r := range reservedStages {
-		if s == r {
+		if s == tree.Text(r) {
 			c.error(diag.LOGStageReserved, j, "stage", st, "%s job: chosen stage `%s` is reserved for Pipeline Execution Policies", j.name, s)
 			return
 		}
@@ -137,7 +132,7 @@ func (c *checker) validateDependencies(j *job) {
 	deps := get(j.value, "dependencies")
 	at := j.path.Key("dependencies")
 	for i, d := range items(deps) {
-		if !c.validateDependency(j, rubyToS(d), d, at.Index(i), "dependency", false) {
+		if !c.validateDependency(j, c.text(d), d, at.Index(i), "dependency", false) {
 			return
 		}
 	}
@@ -154,7 +149,7 @@ func (c *checker) validateDynamicChildPipelineDependencies(j *job) {
 	at := j.path.Key("trigger").Key("include")
 	for i, it := range items(inc) { // Array(includes): a Hash or a String gives no Hash item
 		if dep := get(it, "job"); truthy(dep) {
-			if !c.validateDependency(j, rubyToS(dep), dep, at.Index(i).Key("job"), "dependency", false) {
+			if !c.validateDependency(j, c.text(dep), dep, at.Index(i).Key("job"), "dependency", false) {
 				return
 			}
 		}
@@ -181,40 +176,40 @@ func (c *checker) validateNeedsSpecification(j *job, needs *tree.Node, at prov.P
 		if s, ok := c.shared[list]; ok {
 			id = s
 		}
-		stage := rubyToS(get(j.value, "stage"))
+		stage := c.text(get(j.value, "stage"))
 		if c.validated[id] == nil {
-			c.validated[id] = map[string]bool{}
+			c.validated[id] = map[tree.RubyString]bool{}
 		}
 		if c.validated[id][stage] {
 			return
 		}
 		c.validated[id][stage] = true
 	}
-	var names []string
+	var names []tree.RubyString
 	for _, n := range items(list) {
 		nameNode := get(n, "name")
-		name := rubyToS(nameNode)
+		name := c.text(nameNode)
 		optional := truthy(get(n, "optional"))
 		if !c.validateDependency(j, name, nameNode, at, "need", optional) {
 			return
 		}
 		names = append(names, name)
 	}
-	count := map[string]int{}
-	var dups []string
+	count := map[tree.RubyString]int{}
+	var dups []tree.RubyString
 	for _, n := range names {
 		if count[n]++; count[n] == 2 {
 			dups = append(dups, n)
 		}
 	}
 	if len(dups) > 0 {
-		c.errorAt(diag.LOGNeedDuplicated, at, spanOf(list, j.cfg), "%s has the following needs duplicated: %s.", j.name, strings.Join(dups, ", "))
+		c.errorAt(diag.LOGNeedDuplicated, at, spanOf(list, j.cfg), "%s has the following needs duplicated: %s.", j.name, dups)
 	}
 }
 
 // validateDependency is validate_job_dependency!, depType "need" or
 // "dependency". It returns false where Ruby raises.
-func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, at prov.Path, depType string, optional bool) bool {
+func (c *checker) validateDependency(j *job, name tree.RubyString, nameNode *tree.Node, at prov.Path, depType string, optional bool) bool {
 	sp := spanOf(nameNode, j.cfg)
 	undefined, order := diag.LOGNeedUndefined, diag.LOGNeedStageOrder
 	if depType == "dependency" {
@@ -227,7 +222,7 @@ func (c *checker) validateDependency(j *job, name string, nameNode *tree.Node, a
 		c.errorAt(undefined, at, sp, "%s job: undefined %s: %s", j.name, depType, name)
 		return false
 	}
-	if depType == "need" && utf8.RuneCountInString(name) > maxNeedNameLength {
+	if depType == "need" && name.Len() > maxNeedNameLength {
 		c.errorAt(diag.LOGNeedNameTooLong, at, sp, "%s job: need `%s` name is too long (maximum is %d characters)", j.name, name, maxNeedNameLength)
 		return false
 	}
@@ -254,7 +249,7 @@ func (c *checker) validateEnvironment(j *job) {
 	if !truthy(onStopNode) {
 		return
 	}
-	onStop := rubyToS(onStopNode)
+	onStop := c.text(onStopNode)
 	at, sp := j.path.Key("environment").Key("on_stop"), spanOf(onStopNode, j.cfg)
 	target := c.byName[onStop]
 	if target == nil {
@@ -270,7 +265,7 @@ func (c *checker) validateEnvironment(j *job) {
 		c.errorAt(diag.LOGOnStopEnvironmentName, at, sp, "%s job: on_stop job %s have different environment name", j.name, onStop)
 		return
 	}
-	if s, ok := str(get(targetEnv, "action")); ok && s == "stop" {
+	if s, ok := str(get(targetEnv, "action")); ok && s == tree.Text("stop") {
 		return
 	}
 	c.errorAt(diag.LOGOnStopAction, at, sp, "%s job: on_stop job %s needs to have action stop defined", j.name, onStop)
@@ -298,10 +293,10 @@ func (c *checker) validateIdentity(j *job) {
 	}
 }
 
-func isGoogleCloud(id *tree.Node) bool { s, ok := str(id); return ok && s == "google_cloud" }
+func isGoogleCloud(id *tree.Node) bool { s, ok := str(id); return ok && s == tree.Text("google_cloud") }
 
 // stageIndex is @stages.index(stage), -1 for nil.
-func (c *checker) stageIndex(s string) int {
+func (c *checker) stageIndex(s tree.RubyString) int {
 	for i, x := range c.stages {
 		if x == s {
 			return i
@@ -323,7 +318,26 @@ func (c *checker) error(code diag.Code, j *job, key string, v *tree.Node, format
 	c.errorAt(code, j.path.Key(key), spanOf(v, j.cfg), format, args...)
 }
 
+// errorAt records a GitLab error. A RubyString among args, or a list of them
+// joined by ", ", is written as Ruby interpolates it; where that raises, the
+// GitLab crashes.
 func (c *checker) errorAt(code diag.Code, at prov.Path, sp *prov.Span, format string, args ...any) {
+	var parts []tree.RubyString
+	for i, a := range args {
+		switch a := a.(type) {
+		case tree.RubyString:
+			parts = append(parts, a)
+		case []tree.RubyString:
+			parts = append(parts, a...)
+			joined, _ := tree.Join(a, ", ")
+			args[i] = joined
+		}
+	}
+	if _, ok := tree.Join(parts, ""); !ok {
+		c.out = append(c.out, diag.Crash(diag.YAMLBinaryJoin, prov.StageLogic, at, sp, "Encoding::CompatibilityError",
+			fmt.Sprintf(format, args...)+": this error joins a non-ASCII !!binary string and other non-ASCII text"))
+		return
+	}
 	msg := fmt.Sprintf(format, args...)
 	c.out = append(c.out, diag.New(code, at, sp).WithGitLab(msg).WithMessage(msg))
 }
@@ -350,11 +364,11 @@ func get(n *tree.Node, key string) *tree.Node {
 }
 
 // str returns the content of a String node.
-func str(n *tree.Node) (string, bool) {
-	if n == nil {
-		return "", false
+func str(n *tree.Node) (tree.RubyString, bool) {
+	if n == nil || n.Kind() != tree.KindStr && n.Kind() != tree.KindBytes {
+		return tree.RubyString{}, false
 	}
-	return n.Str()
+	return tree.TextOf(n, false), true
 }
 
 // items returns the items of a Seq, nil for anything else.
@@ -376,16 +390,8 @@ func truthy(n *tree.Node) bool {
 	return !ok || b
 }
 
-// rubyToS is "#{v}" for a scalar.
-func rubyToS(n *tree.Node) string {
-	if isNil(n) {
-		return ""
-	}
-	if t, ok := n.Text(); ok {
-		return t
-	}
-	return n.String()
-}
+// text is "#{n}".
+func (c *checker) text(n *tree.Node) tree.RubyString { return tree.TextOf(n, c.ruby34) }
 
 // spanOf returns the span of the first node that has one.
 func spanOf(nodes ...*tree.Node) *prov.Span {
