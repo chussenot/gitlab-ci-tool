@@ -27,7 +27,8 @@ if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
   exit 1
 fi
 printf '%s\n' "$notes" | LC_ALL=C awk -v max=120000 '
+  cut { next } # read to the end: leaving early kills the writer with SIGPIPE, which pipefail reports
   { size += length($0) + 1 }
-  size > max { print "\n_Cut here, GitHub limits the length of release notes: CHANGELOG.md, in every archive, has the full list._"; exit }
+  size > max { print "\n_Cut here, GitHub limits the length of release notes: CHANGELOG.md, in every archive, has the full list._"; cut = 1; next }
   { print }
 '
