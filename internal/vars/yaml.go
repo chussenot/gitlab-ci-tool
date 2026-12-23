@@ -24,7 +24,7 @@ func FromYAML(n *tree.Node, source string) []Variable {
 			text := tree.TextOf(value, false) // the entries made it a String
 			v.Value, v.Origin = text.String(), value.Derivation()
 			if text.IsBinary() {
-				v.Value, v.Need = "", NeedBinary
+				v.Need = NeedBinary
 			}
 		}
 		if raw != nil {

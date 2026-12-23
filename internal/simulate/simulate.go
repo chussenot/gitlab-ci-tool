@@ -93,7 +93,7 @@ type Job struct {
 	// Pos is where the job is written.
 	Pos prov.Span
 	// Created says whether the rules leave the job in the pipeline, nil when
-	// undecided. With the outcomes config_error and filtered_by_rules GitLab
+	// undecided, and when GitLab can crash while it creates the job. With the outcomes config_error and filtered_by_rules GitLab
 	// creates no pipeline, whatever the jobs left in it.
 	Created *bool
 	// Decision is nil when the job was not evaluated: the pipeline is filtered
@@ -138,6 +138,7 @@ type simulation struct {
 	swallowed *rules.ParseError // workflow:rules raised, and GitLab does not say so
 	facts     []fact
 	tools     []diag.Diagnostic
+	raises    bool // GitLab can raise while it seeds the jobs: it then gives none of errs
 }
 
 // problem is one of GitLab's errors while it seeds the jobs.
@@ -278,6 +279,7 @@ func (s *simulation) pipeline() {
 	for _, j := range s.jobs {
 		j.yaml = vars.Inherit(root, vars.FromYAML(get(j.build, "job_variables"), "job variables"), vars.InheritanceOf(j.build))
 		j.vars = b.Job(vars.JobOf(j.build), j.yaml)
+		markBinary(j)
 		s.ctx.Variables = j.vars
 		j.result = rules.Job(j.build, s.ctx)
 		j.Decision = s.decision(j.result.Result)
@@ -312,6 +314,11 @@ func (s *simulation) outcome(root []vars.Variable, b vars.Builder, workflow *tre
 		expanded, _ := b.Workflow(root).SortAndExpand()
 		if name, _ := vars.Expand(textOf(get(workflow, "name")), expanded); strings.Contains(name, "\x00") {
 			s.tool("simulate", "a workflow:name that holds a null byte: the pipeline is not simulated", prov.KeyPath("workflow", "name"), get(workflow, "name").Span())
+			return
+		}
+		if v := binaryVariable(root); v != nil && get(workflow, "name") != nil { // whether the name or a job reads it or not
+			s.tool("simulate", "a workflow:name beside a global variable that is not valid UTF-8, on which GitLab can crash (HTTP 500) while it names the pipeline: the pipeline is not simulated",
+				prov.KeyPath("workflow", "name"), originPos(*v))
 			return
 		}
 		s.plan.Outcome = Created

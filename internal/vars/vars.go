@@ -36,7 +36,8 @@ type Variable struct {
 	Shadowed []prov.VarDef
 	// Need: the context does not say whether GitLab has this variable, or what
 	// its value is; Need is what to give ("variables", or a context field).
-	// Value is then meaningless: read through Collection.Read.
+	// Value is then meaningless, but for NeedBinary, where it is the bytes: read
+	// through Collection.Read.
 	Need string
 }
 

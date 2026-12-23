@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -59,6 +60,9 @@ func (s *simulation) listJobs(stages *tree.Node) {
 // errors of those jobs, in order.
 func (s *simulation) seed() {
 	byName := map[string]*job{}
+	for _, j := range s.jobs {
+		s.cacheFiles(j)
+	}
 	for start := 0; start < len(s.jobs); {
 		end := start + 1
 		for end < len(s.jobs) && s.jobs[end].Stage == s.jobs[start].Stage {
@@ -84,6 +88,21 @@ func (s *simulation) seed() {
 			s.expansion(j)
 			s.nullBytes(j)
 		}
+		if j.Created != nil && *j.Created && s.tags(j) {
+			j.Created, j.FailureReason = nil, ""
+		}
+	}
+	if s.raises {
+		s.errs = nil
+	}
+	if len(s.errs) == 0 { // else GitLab creates no job
+		for _, j := range s.jobs {
+			if j.Created != nil && *j.Created && s.crashes(j) {
+				j.Created, j.FailureReason = nil, ""
+			}
+		}
+	}
+	for _, j := range s.jobs {
 		if j.Created != nil && *j.Created {
 			s.attributes(j, byName)
 		}
@@ -202,6 +221,9 @@ func (s *simulation) expansion(j *job) {
 	for _, v := range j.vars {
 		for _, name := range v.References() {
 			need, ok := unknown[name]
+			if v.Need == vars.NeedBinary { // it may refer to non-ASCII text
+				name, need, ok = v.Key, v.Need, true
+			}
 			if !ok {
 				continue
 			}
@@ -213,6 +235,9 @@ func (s *simulation) expansion(j *job) {
 				}
 			}
 			if need == vars.NeedBinary {
+				// shortcut: GitLab raises only where it meets other non-ASCII text;
+				// compare the texts once a real configuration needs it.
+				s.raises = true
 				s.tool("expr", "$"+name+" is a non-ASCII !!binary string: whether the variables of the job "+j.Name+" expand is not checked", at.path, at.pos)
 				continue
 			}
@@ -256,13 +281,9 @@ func (s *simulation) nullBytes(j *job) {
 		pos = at.Span()
 	}
 	for _, v := range vars.Merge(j.yaml, j.result.Variables) {
-		if v.Need == vars.NeedBinary {
-			s.tool("expr", "$"+v.Key+" is a non-ASCII !!binary string: whether the job "+j.Name+" holds a null byte is not checked", prov.KeyPath(j.Name, "variables"), pos)
-			return
-		}
 		if at == nil && strings.Contains(v.Key+v.Value, "\x00") {
 			at = j.build
-			if p, ok := v.Origin.Pos(); ok {
+			if p := originPos(v); p.IsValid() {
 				pos = p
 			}
 		}
@@ -276,25 +297,35 @@ func (s *simulation) nullBytes(j *job) {
 // nullByte is contains_null_byte?: the first String of n, or the Hash with the
 // key, that holds one; nil when none does.
 func nullByte(n *tree.Node) *tree.Node {
+	return find(n, func(text string, symbol bool) bool { return !symbol && strings.Contains(text, "\x00") })
+}
+
+// notUTF8 is the first text of n, or the value of the key, that is not valid
+// UTF-8; nil when none is.
+func notUTF8(n *tree.Node) *tree.Node {
+	return find(n, func(text string, _ bool) bool { return !utf8.ValidString(text) })
+}
+
+func find(n *tree.Node, bad func(text string, symbol bool) bool) *tree.Node {
 	switch {
 	case n == nil:
 	case n.Kind() == tree.KindMap:
 		for k, v := range n.Map().All() {
-			if strings.Contains(tree.KeyString(k), "\x00") {
+			if bad(tree.KeyString(k), false) {
 				return v
 			}
-			if at := nullByte(v); at != nil {
+			if at := find(v, bad); at != nil {
 				return at
 			}
 		}
 	case n.Kind() == tree.KindSeq:
 		for _, v := range n.ItemSlice() {
-			if at := nullByte(v); at != nil {
+			if at := find(v, bad); at != nil {
 				return at
 			}
 		}
 	default:
-		if _, symbol := n.Sym(); !symbol && strings.Contains(textOf(n), "\x00") {
+		if _, symbol := n.Sym(); bad(textOf(n), symbol) {
 			return n
 		}
 	}
