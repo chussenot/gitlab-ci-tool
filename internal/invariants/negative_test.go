@@ -8,6 +8,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
@@ -304,5 +305,25 @@ func TestCaughtStrip(t *testing.T) {
 	s := invariants.Strip(m)
 	if vs := invariants.Check(&engine.Result{Snapshots: []engine.Snapshot{{Stage: prov.StageMerged, Root: s}}, Registry: sample.run().Registry, Diags: &diag.List{}}); len(vs) == 0 {
 		t.Fatal("a stripped tree passes the provenance invariants")
+	}
+}
+
+// After the CI Lint's HTTP 500 the engine has still stopped (Diags.Fatal), with
+// nothing in the GitLab view.
+func TestLintHTTP500Clean(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"crash": {
+			".gitlab-ci.yml": "include: [{local: b.yml}, {local: é.yml, inputs: {x: !!binary \"w6k=\"}}]\n",
+			"é.yml":          "spec: {inputs: {x: {options: [a]}}}\n---\njob: {script: x}\n",
+		},
+		"answer not JSON, stopped": {".gitlab-ci.yml": "include: [{local: !!binary \"/y55bWw=\"}]\n"},
+		"answer not JSON, warning": {".gitlab-ci.yml": "? !!binary \"/w==\"\n: {script: x, rules: [{when: always}]}\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := input{files: files, opts: engine.Options{Mode: include.ModeLint}}
+			res := in.run()
+			t.Log(res.Diags.All(), res.Diags.GitLabView())
+			report(t, invariants.Check(res))
+		})
 	}
 }

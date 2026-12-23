@@ -167,10 +167,21 @@ func TestCrash(t *testing.T) {
 	if l.CheckLintAnswer(25); len(l.GitLabView()) != 0 || len(l.All()) != 3 || l.ExitCode(true) != ExitIncomplete {
 		t.Errorf("lint, known crash: GitLab view %v", l.GitLabView())
 	}
+	if !l.LintHTTP500() {
+		t.Error("lint, known crash: no HTTP 500")
+	}
+	l = List{Lint: true}
+	l.AnswerNotJSON("a job", prov.StageLogic, root(), nil)
+	if !l.LintHTTP500() {
+		t.Error("lint, answer not JSON: no HTTP 500")
+	}
 	l = List{Lint: true}
 	l.Add(warning)
 	l.Add(Unsupported("expr", prov.StageComposed, root(), nil))
 	l.Add(crash)
+	if l.LintHTTP500() {
+		t.Error("lint, uncertain crash: HTTP 500")
+	}
 	if l.CheckLintAnswer(25); codes(l.GitLabView()) != "KEY016" {
 		t.Errorf("lint, uncertain crash: GitLab view %v", l.GitLabView())
 	}

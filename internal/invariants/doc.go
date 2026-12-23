@@ -43,7 +43,8 @@
 //     there is kept.
 //   - diag: no internal error (a recovered panic); at most one GitLab-view
 //     error from the stages that stop at their first, and it is
-//     Diags.Fatal(); nothing is in the GitLab view after it; every reported
+//     Diags.Fatal() (after the CI Lint's HTTP 500 the GitLab view is empty
+//     instead); nothing is in the GitLab view after it; every reported
 //     diagnostic has GitLab's message; the Certain marks flip exactly once,
 //     after the first incomplete code; a failed run has no merged value;
 //     ExitCode is Diags.ExitCode(Complete). All of it holds after a simulation too.

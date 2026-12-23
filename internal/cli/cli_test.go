@@ -215,6 +215,7 @@ var goldenCases = []goldenCase{
 	{"diff-jobs", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml"}, 0},
 	{"diff-jobs-json", "", []string{"diff", "-C", "diff/jobs", "a.yml", "b.yml", "--format", "json"}, 0},
 	{"diff-same", "", []string{"diff", "-C", "diff/same", "a.yml", "b.yml"}, 0},
+	{"diff-lint-crash", "lint-crash", []string{"diff", "--mode", "lint", ".gitlab-ci.yml", ".gitlab-ci.yml"}, 2},
 	{"diff-invalid-side", "", []string{"diff", "-C", "diff/jobs", "a.yml", "broken.yml"}, 1},
 	{"diff-invalid-side-json", "", []string{"diff", "-C", "diff/jobs", "a.yml", "broken.yml", "--format", "json"}, 1},
 	{"diff-missing-entry", "threefile", []string{"diff", "a.yml", "b.yml"}, 3},

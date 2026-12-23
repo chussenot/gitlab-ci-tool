@@ -151,6 +151,9 @@ func stopped(s *session) bool { return s.res.Failed() || s.res.Composed() == nil
 
 // failure is the GitLab message of a stopped side's fatal error.
 func failure(s *session) string {
+	if s.res.Diags.LintHTTP500() { // the CI Lint shows no error
+		return "the CI Lint answers HTTP 500"
+	}
 	if d, ok := s.res.Diags.Fatal(); ok {
 		if d.GitLab != "" {
 			return d.GitLab

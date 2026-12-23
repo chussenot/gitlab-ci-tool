@@ -649,7 +649,12 @@ func (c *checker) diags() {
 	if stoppers > 1 {
 		add("%d GitLab-view errors from stages that stop at their first", stoppers)
 	}
-	if hasFatal != (stoppers == 1) {
+	// After the CI Lint's HTTP 500 the run has stopped with an empty GitLab view.
+	if res.Diags.LintHTTP500() {
+		if n := len(res.Diags.GitLabView()); n > 0 {
+			add("%d diagnostics in the GitLab view after the CI Lint's HTTP 500", n)
+		}
+	} else if hasFatal != (stoppers == 1) {
 		add("Diags.Fatal() is %v with %d GitLab-view stopping errors", hasFatal, stoppers)
 	}
 	if res.Failed() && res.Merged() != nil {

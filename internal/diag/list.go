@@ -58,8 +58,8 @@ type List struct {
 	// incomplete is set by the first Incomplete code.
 	incomplete bool
 	internal   bool
-	// crashed says that, with Lint set, GitLab certainly crashes: the CI Lint
-	// shows no message.
+	// crashed says that, with Lint set, the CI Lint certainly answers HTTP 500
+	// (GitLab crashes, or cannot write its answer): it shows no message.
 	crashed bool
 }
 
@@ -149,6 +149,7 @@ func (l *List) AnswerNotJSON(holder string, stage prov.Stage, path prov.Path, sp
 	why := "the answer cannot be written as JSON"
 	if l.Lint {
 		why = "the CI Lint answers HTTP 500, because it cannot write its answer as JSON"
+		l.crashed = true
 		for i := range l.diags {
 			l.diags[i].Reported = false
 		}
@@ -159,6 +160,11 @@ func (l *List) AnswerNotJSON(holder string, stage prov.Stage, path prov.Path, sp
 	l.Add(Unsupported("yaml.tags", stage, path, span).WithSeverity(SeverityError).
 		WithMessage(holder + " holds a !!binary string that is not valid UTF-8: " + why))
 }
+
+// LintHTTP500 reports that, with Lint set, the CI Lint certainly answers HTTP
+// 500: the GitLab view is empty, although Fatal may still return the error the
+// run stopped at, which the CI Lint does not show.
+func (l *List) LintHTTP500() bool { return l.crashed }
 
 // Len returns the number of diagnostics recorded.
 func (l *List) Len() int { return len(l.diags) }
