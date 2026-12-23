@@ -85,6 +85,17 @@ class Tier2Test < Minitest::Test
     assert_equal ['includes'], Tier2.compare(kase(mode: 'lint'), api('includes' => [wrapper])).first.map(&:field)
   end
 
+  def test_the_tag_of_the_rails_environment_on_a_string_is_left_out
+    plain = "---\nproduction:\n  script: x\n"
+    tagged = "---\n!ruby/string:ActiveSupport::EnvironmentInquirer production:\n  script: x\n"
+    diffs, rules = Tier2.compare(kase(recording: { 'merged_yaml' => plain }), api('merged_yaml' => tagged))
+    assert_empty diffs
+    assert_equal ['rails-env-key-tag'], rules
+    # the string itself is still compared
+    other = tagged.sub('production:', 'staging:')
+    assert_equal ['merged_yaml'], Tier2.compare(kase(recording: { 'merged_yaml' => plain }), api('merged_yaml' => other)).first.map(&:field)
+  end
+
   def test_predefined_variables_explain_a_difference_only_when_mentioned
     files = { '.gitlab-ci.yml' => "include: \"$CI_PROJECT_DIR/a.yml\"\njob:\n  script: x\n" }
     diffs, rules = Tier2.compare(kase(files: files), api('merged_yaml' => 'other'))

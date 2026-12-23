@@ -14,6 +14,7 @@ require_relative 'txtar'
 # docs/how-to/record-compatibility-fixtures.md. Anything else is unexplained and fails.
 module Tier2
   FIELDS = %w[valid errors warnings merged_yaml includes].freeze
+  RAILS_ENV_TAG = '!ruby/string:ActiveSupport::EnvironmentInquirer '
   WARNINGS_MAX = 25 # Gitlab::Ci::Warnings::MAX_LIMIT: the API cuts warnings to this
   INSTANCE_URL_KEYS = %w[blob raw context_project context_sha].freeze
 
@@ -160,6 +161,15 @@ module Tier2
       a['includes'], b['includes'] = masked.map do |list|
         list.map { |i| i.merge(INSTANCE_URL_KEYS.to_h { |k| [k, i[k].nil? ? nil : true] }) }
       end
+    end
+
+    # Rule rails-env-key-tag: a real instance sometimes dumps a string equal to its Rails
+    # environment name (a job named `production`) with the tag of Rails.env's class. Seen on
+    # some runs only, for the same cases; tier 1 runs in no such environment. Only the tag
+    # is left out, the string is compared.
+    if b['merged_yaml'].is_a?(String) && b['merged_yaml'].include?(RAILS_ENV_TAG)
+      rules << 'rails-env-key-tag'
+      b['merged_yaml'] = b['merged_yaml'].gsub(RAILS_ENV_TAG, '')
     end
 
     FIELDS.each do |f|
