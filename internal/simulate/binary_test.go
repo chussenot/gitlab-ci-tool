@@ -50,18 +50,24 @@ func TestCrashOnInvalidUTF8(t *testing.T) {
 	}
 }
 
-// GitLab's dry run creates these jobs, but its database refuses such a name.
+// GitLab's dry run accepts these names, but its database refuses to save them.
 func TestNameNotUTF8(t *testing.T) {
 	for ci, want := range map[string]string{
-		"? NAME\n: {script: x}\nk: {script: x}":                             "the name of the job \xff\xfeA is not valid UTF-8: ",
-		"stages: [test, NAME]\nj: {script: x, stage: NAME}\nk: {script: x}": "the stage name of the job j is not valid UTF-8: ",
+		"? NAME\n: {script: x}\nk: {script: x}":                                "the name of the job \xff\xfeA is not valid UTF-8: ",
+		"stages: [test, NAME]\nj: {script: x, stage: NAME}\nk: {script: x}":    "the stage name of the job j is not valid UTF-8: ",
+		"j: {script: x, needs: [{job: NAME, optional: true}]}\nk: {script: x}": "the name of a job that the job j needs is not valid UTF-8: ",
+		"workflow: {name: NAME}\nk: {script: x}":                               "the workflow:name is not valid UTF-8: ",
 	} {
 		p, res := run(t, strings.ReplaceAll(ci, "NAME", bad), "")
 		if all := res.Diags.All(); p.Outcome != Undecided || res.ExitCode != diag.ExitIncomplete || len(all) != 1 || all[0].Code != diag.TOOLUnsupported ||
 			all[0].Span == nil || !strings.HasPrefix(all[0].Message, want) {
 			t.Errorf("%s: %s, exit %d, %v", ci, summary(p), res.ExitCode, all)
 		}
-		for _, valid := range []string{strings.ReplaceAll(ci, "NAME", accent), strings.ReplaceAll(strings.Replace(ci, "script: x", "script: x, rules: [{when: never}]", 1), "NAME", bad)} {
+		valids := []string{strings.ReplaceAll(ci, "NAME", accent)}
+		if !strings.HasPrefix(ci, "workflow") { // the job left out
+			valids = append(valids, strings.ReplaceAll(strings.Replace(ci, "script: x", "script: x, rules: [{when: never}]", 1), "NAME", bad))
+		}
+		for _, valid := range valids {
 			if p, res := run(t, valid, ""); p.Outcome != Created || res.ExitCode != diag.ExitValid {
 				t.Errorf("%s: %s, exit %d, %v", valid, summary(p), res.ExitCode, res.Diags.All())
 			}
@@ -78,14 +84,21 @@ func TestInvalidUTF8(t *testing.T) {
 	for name, c := range map[string]struct {
 		ci, context, want string
 	}{
-		"job name":             {"? BAD\n: {script: x}", "", "undecided ?\xff\xfeA"},                                                                         // the dry run creates it
-		"stage":                {"stages: [BAD]\nj: {script: x, stage: BAD}", "", "undecided ?j"},                                                            // the dry run creates it
-		"needs":                {"? BAD\n: {script: x, stage: build}\nj: {script: x, needs: [BAD]}", "", "undecided ?\xff\xfeA +j"},                          // the dry run creates it
-		"needs of a rule":      {"? BAD\n: {script: x, stage: build}\nj: {script: x, rules: [{when: always, needs: [BAD]}]}", "", "undecided ?\xff\xfeA +j"}, // the dry run creates it
-		"workflow:name":        {"workflow: {name: BAD}\nj: {script: x}", "", "created +j"},
-		"files, with a prefix": {"j: {script: x, cache: {key: {files: [BAD], prefix: p}, paths: [x]}}", "", "created +j"},
-		"extension of a file":  {`j: {script: x, cache: {key: {files: [!!binary "YS7/"]}, paths: [x]}}`, "", "created +j"},
-		"files_commits":        {"j: {script: x, cache: {key: {files_commits: [BAD]}, paths: [x]}}", "", "created +j"},
+		"job name":                  {"? BAD\n: {script: x}", "", "undecided ?\xff\xfeA"},                                                                         // the dry run creates it
+		"stage":                     {"stages: [BAD]\nj: {script: x, stage: BAD}", "", "undecided ?j"},                                                            // the dry run creates it
+		"needs":                     {"? BAD\n: {script: x, stage: build}\nj: {script: x, needs: [BAD]}", "", "undecided ?\xff\xfeA ?j"},                          // the dry run creates it
+		"needs of a rule":           {"? BAD\n: {script: x, stage: build}\nj: {script: x, rules: [{when: always, needs: [BAD]}]}", "", "undecided ?\xff\xfeA ?j"}, // the dry run creates it
+		"workflow:name":             {"workflow: {name: BAD}\nj: {script: x}", "", "undecided +j"},                                                                // the dry run creates it
+		"workflow:name, expanded":   {`workflow: {name: "x $A"}` + "\nvariables: {A: BAD}\nj: {script: x, inherit: {variables: false}}", "", "undecided +j"},
+		"dropped need of a rule":    {"j: {script: x, rules: [{when: always, needs: [{job: BAD, optional: true}]}]}", "", "undecided ?j"},                              // the dry run creates it
+		"replaced by a rule's need": {"k: {script: x}\nj: {script: x, needs: [{job: BAD, optional: true}], rules: [{when: always, needs: [k]}]}", "", "created +k +j"}, // not asked
+
+		// GitLab reads these and never saves them: Cache#attributes keeps the
+		// prefix and a digest, Pipeline#add_warning_message is in memory only.
+		"warning of a job left out": {"k: {script: x}\n? BAD\n: {script: x, rules: [{when: never}, {when: always}]}", "", "created +k -\xff\xfeA"}, // not asked
+		"files, with a prefix":      {"j: {script: x, cache: {key: {files: [BAD], prefix: p}, paths: [x]}}", "", "created +j"},
+		"extension of a file":       {`j: {script: x, cache: {key: {files: [!!binary "YS7/"]}, paths: [x]}}`, "", "created +j"},
+		"files_commits":             {"j: {script: x, cache: {key: {files_commits: [BAD]}, paths: [x]}}", "", "created +j"},
 
 		"global":                      {"variables: {A: BAD}\nj: {script: x}", "", "undecided ?j"},
 		"global, not inherited":       {"variables: {A: BAD}\nj: {script: x, inherit: {variables: false}}", "", "created +j"},
