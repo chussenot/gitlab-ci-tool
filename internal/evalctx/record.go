@@ -1,0 +1,232 @@
+// Upstream: app/models/ci/build.rb
+// Upstream: app/models/ci/runner.rb
+
+package evalctx
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// secret are the credentials of a job. Record writes neither their names nor a
+// value that holds one of theirs. The first group is Ci::Build's (its
+// persisted and dependency proxy variables, and the JWTs of older versions),
+// the second the runner's, the third Table's.
+var secret = strings.Fields(`
+	CI_JOB_TOKEN CI_REGISTRY_PASSWORD CI_REPOSITORY_URL CI_DEPLOY_PASSWORD CI_DEPENDENCY_PROXY_PASSWORD
+	CI_JOB_JWT CI_JOB_JWT_V1 CI_JOB_JWT_V2
+	CI_RUNNER_SHORT_TOKEN
+	CI_TRIGGER_SHORT_TOKEN KUBE_TOKEN KUBE_CA_PEM KUBE_CA_PEM_FILE KUBECONFIG`)
+
+// jobOnly are the other variables a job has once it exists (Ci::Build and
+// Ci::Runner), or that the runner adds: rules see none of them. A name the
+// runner adds that is missing here is recorded by its key.
+var jobOnly = strings.Fields(`
+	CI_PIPELINE_ID CI_PIPELINE_URL CI_JOB_ID CI_JOB_URL CI_JOB_STARTED_AT CI_JOB_STARTED_AT_SLUG CI_JOB_RETRY_COUNT
+	CI_REGISTRY_USER CI_DEPLOY_USER CI_DEPENDENCY_PROXY_USER CI_ENVIRONMENT_ID CI_ENVIRONMENT_SLUG CI_PAGES_URL
+	CI_RUNNER_ID CI_RUNNER_DESCRIPTION CI_RUNNER_TAGS
+	CI_RUNNER_VERSION CI_RUNNER_REVISION CI_RUNNER_EXECUTABLE_ARCH CI_SERVER CI_PROJECT_DIR CI_BUILDS_DIR
+	CI_CONCURRENT_ID CI_CONCURRENT_PROJECT_ID CI_JOB_IMAGE CI_JOB_STATUS CI_JOB_TIMEOUT CI_SHARED_ENVIRONMENT
+	CI_DISPOSABLE_ENVIRONMENT CI_SERVER_TLS_CA_FILE GITLAB_ENV`)
+
+// nullable are the predefined variables whose value can be null in GitLab: the
+// runner writes "" for it, and `== null` is not `== ""`.
+var nullable = strings.Fields(`CI_PROJECT_DESCRIPTION CI_PROJECT_CLASSIFICATION_LABEL CI_PIPELINE_SCHEDULE_DESCRIPTION
+	CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_DIFF_BASE_SHA`)
+
+// written are the predefined variables that hold a text people write. The
+// runner expands a `$NAME` in one, so it can hold any variable's value.
+var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT_TOPICS CI_PIPELINE_SCHEDULE_DESCRIPTION
+	CI_COMMIT_MESSAGE CI_COMMIT_TITLE CI_COMMIT_DESCRIPTION CI_COMMIT_AUTHOR CI_COMMIT_TAG_MESSAGE
+	CI_MERGE_REQUEST_TITLE CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_MILESTONE CI_MERGE_REQUEST_LABELS GITLAB_USER_NAME`)
+
+// fromFields are the variables whose values Record puts in the file's fields.
+var fromFields = strings.Fields(`CI_SERVER_FQDN CI_PROJECT_PATH CI_COMMIT_SHA CI_DEFAULT_BRANCH CI_COMMIT_BRANCH CI_COMMIT_TAG
+	CI_PIPELINE_SOURCE CI_MERGE_REQUEST_SOURCE_BRANCH_NAME CI_MERGE_REQUEST_TARGET_BRANCH_NAME`)
+
+// recordable reports whether Record writes the value of a predefined variable:
+// GitLab has set it when it creates the pipeline, for every job alike.
+func recordable(name string) bool {
+	return !slices.Contains(secret, name) && (configNames[name] || strings.HasPrefix(name, "GITLAB_USER_") && jobNames[name])
+}
+
+// Recording is what Record does not find in a job's environment.
+type Recording struct {
+	// Values and Masked are the variables to record with their values, the
+	// second marked masked.
+	Values, Masked []string
+	// ChangedPaths is the pipeline's diff; Unknown leaves it out.
+	ChangedPaths Fact[[]string]
+}
+
+// Record is the context file of the pipeline of a job whose environment is env,
+// and what it left out, by name. An error or a note holds no value of a
+// variable but CI_PIPELINE_SOURCE's.
+func Record(env map[string]string, opts Recording) (data []byte, notes []string, err error) {
+	if env["GITLAB_CI"] != "true" || env["CI_JOB_ID"] == "" || env["CI_PIPELINE_SOURCE"] == "" {
+		return nil, nil, errors.New("this is not the environment of a GitLab CI job: want GITLAB_CI, CI_JOB_ID and CI_PIPELINE_SOURCE")
+	}
+	if env["CI_ENVIRONMENT_NAME"] != "" {
+		return nil, nil, errors.New("this job has an environment, whose variables other jobs do not see: record in a job without one")
+	}
+	asked := slices.Concat(opts.Values, opts.Masked)
+	var byName []string // the variables recorded without their values
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		if !IsPredefined(name) && !slices.Contains(secret, name) && !slices.Contains(jobOnly, name) && !slices.Contains(asked, name) {
+			byName = append(byName, name)
+		}
+	}
+	// holds names a variable of names whose value is in v. GitLab masks no value
+	// under 8 characters, and such a short one is in many texts by chance.
+	holds := func(v string, names []string) string {
+		for _, name := range names {
+			if s := strings.TrimSpace(env[name]); len(s) >= 8 && strings.Contains(v, s) {
+				return name
+			}
+		}
+		return ""
+	}
+
+	source, str := env["CI_PIPELINE_SOURCE"], func(name string) *string {
+		if v := env[name]; v != "" {
+			return &v
+		}
+		return nil
+	}
+	schema, active := Schema, env["CI_KUBERNETES_ACTIVE"] == "true"
+	f := file{
+		Schema: &schema, ServerFQDN: str("CI_SERVER_FQDN"),
+		Project: &fileProject{
+			FullPath: env["CI_PROJECT_PATH"], SHA: env["CI_COMMIT_SHA"],
+			DefaultBranch: str("CI_DEFAULT_BRANCH"), KubernetesActive: &active,
+		},
+		Pipeline: &filePipeline{Source: &source},
+	}
+	if v, err := strconv.ParseBool(env["CI_COMMIT_REF_PROTECTED"]); err == nil {
+		f.Pipeline.RefProtected = &v
+	}
+	if source == "merge_request_event" {
+		m := &fileMergeRequest{SourceBranch: str("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"), TargetBranch: str("CI_MERGE_REQUEST_TARGET_BRANCH_NAME")}
+		if iid, err := strconv.Atoi(env["CI_MERGE_REQUEST_IID"]); err == nil {
+			m.IID = &iid
+		}
+		f.Pipeline.MergeRequest = m
+	} else if f.Pipeline.Tag = str("CI_COMMIT_TAG"); f.Pipeline.Tag == nil {
+		f.Pipeline.Branch = str("CI_COMMIT_BRANCH")
+	}
+	switch paths, state := opts.ChangedPaths.Get(); state {
+	case Absent:
+		f.ChangedPaths = json.RawMessage("null")
+	case Given:
+		if f.ChangedPaths, err = json.Marshal(append([]string{}, paths...)); err != nil {
+			return nil, nil, err
+		}
+	}
+	fields, err := json.Marshal(f)
+	if err != nil {
+		return nil, nil, err
+	}
+	paths, _ := opts.ChangedPaths.Get()
+	for _, name := range fromFields {
+		paths = append(slices.Clip(paths), env[name])
+	}
+	if name := holds(strings.Join(paths, "\n"), secret); name != "" {
+		return nil, nil, fmt.Errorf("a path, a branch or a tag of this pipeline holds the value of %s: nothing is recorded", name)
+	}
+	c, err := Parse(fields)
+	if err != nil {
+		return nil, nil, fmt.Errorf("this pipeline cannot be recorded: %w", err)
+	}
+
+	add := func(name string, value *string, masked bool) {
+		v := fileVariable{Key: &name, Value: json.RawMessage("null"), Masked: masked}
+		if value != nil {
+			v.Value, _ = json.Marshal(*value) // a string
+			// The runner has expanded the value; GitLab makes a predefined one what it is.
+			v.Raw = !IsPredefined(name) && (masked || strings.ContainsAny(*value, "$%"))
+		}
+		f.Variables = append(f.Variables, v)
+	}
+	unvalued := func(name string) { f.Variables = append(f.Variables, fileVariable{Key: &name}) }
+	note := func(format string, args ...any) { notes = append(notes, fmt.Sprintf(format, args...)) }
+	for _, r := range Table {
+		name := r.Name
+		value, set := env[name]
+		if !recordable(name) || name == "CI_PIPELINE_NAME" || name == "CI_PIPELINE_CREATED_AT" || slices.Contains(asked, name) {
+			continue
+		}
+		derived, _ := c.Derived(name)
+		want, state := derived.Get()
+		inside := holds(value, secret)
+		if inside == "" && slices.Contains(written, name) {
+			inside = holds(value, byName)
+		}
+		switch {
+		case inside != "":
+			note("%s is left out: it holds the value of %s", name, inside)
+		case state == Given && set && value == want, state == Absent && !set:
+			// the fields say it
+		case state != Unknown:
+			unvalued(name)
+			note("%s is recorded without its value, which is not the one GitLab gives it: a variable of the project may have the same name", name)
+		case !set && r.Job: // no user: nothing says so for certain
+		case !set:
+			add(name, nil, false)
+		case name == "GITLAB_USER_EMAIL":
+			note("GITLAB_USER_EMAIL is left out: it is a person's address; --value GITLAB_USER_EMAIL records it")
+		case value == "" && slices.Contains(nullable, name):
+			note("%s is left out: it is empty, and a job cannot tell an empty value from none", name)
+		default:
+			add(name, &value, false)
+		}
+	}
+	if slices.Contains(sourcesOfTriggerAPI, source) {
+		for _, name := range generated {
+			if _, set := env[name]; !set && (source != "trigger" || name != generated[0]) {
+				add(name, nil, false)
+			}
+		}
+	}
+	for i, name := range asked {
+		value, set := env[name]
+		inside := holds(value, secret)
+		switch {
+		case slices.Contains(asked[:i], name):
+			return nil, nil, fmt.Errorf("%s is asked for twice", name)
+		case slices.Contains(secret, name):
+			return nil, nil, fmt.Errorf("%s is a credential, which is never recorded", name)
+		case slices.Contains(jobOnly, name) || IsPredefined(name) && !recordable(name):
+			return nil, nil, fmt.Errorf("%s is a variable of the job: GitLab evaluates no rule with it", name)
+		case !set:
+			return nil, nil, fmt.Errorf("%s is not set in this job", name)
+		case inside != "":
+			return nil, nil, fmt.Errorf("the value of %s holds the one of %s, which is never recorded", name, inside)
+		case strings.HasSuffix(value, ".tmp/"+name): // where the runner writes it
+			return nil, nil, fmt.Errorf("%s is a file variable: the job has the path of the file, and GitLab evaluates rules with its content", name)
+		}
+		if inside := holds(value, byName); inside != "" { // the runner expanded it
+			return nil, nil, fmt.Errorf("the value of %s holds the one of %s, which is not asked for: ask for both, or for neither", name, inside)
+		}
+		add(name, &value, i >= len(opts.Values))
+	}
+	for _, name := range byName {
+		unvalued(name)
+	}
+	note("a job sees neither the pipeline's inputs nor the variables scoped to an environment: if there are any, add them by hand")
+	if len(byName) > 0 {
+		note("recorded without their values (--value NAME records one): %s", strings.Join(byName, ", "))
+	}
+	if data, err = json.MarshalIndent(f, "", "  "); err != nil {
+		return nil, nil, err
+	}
+	data = append(data, '\n')
+	if _, err := Parse(data); err != nil {
+		return nil, nil, fmt.Errorf("this pipeline cannot be recorded: %w", err)
+	}
+	return data, notes, nil
+}

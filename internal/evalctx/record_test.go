@@ -1,0 +1,210 @@
+package evalctx
+
+import (
+	"encoding/json"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func pushEnv(more map[string]string) map[string]string {
+	env := map[string]string{
+		"GITLAB_CI": "true", "CI": "true", "CI_JOB_ID": "11", "CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": "feature", "CI_COMMIT_REF_NAME": "feature",
+		"CI_COMMIT_REF_SLUG": "feature", "CI_COMMIT_SHA": strings.Repeat("a1", 20), "CI_COMMIT_SHORT_SHA": "a1a1a1a1", "CI_COMMIT_REF_PROTECTED": "false",
+		"CI_PROJECT_PATH": "group/app", "CI_DEFAULT_BRANCH": "main", "CI_SERVER_FQDN": "gitlab.example.com", "CI_COMMIT_MESSAGE": "Add x",
+	}
+	for k, v := range more {
+		env[k] = v
+	}
+	return env
+}
+
+func record(t *testing.T, env map[string]string, opts Recording) (string, Context, string) {
+	t.Helper()
+	data, notes, err := Record(env, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Parse(data)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, data)
+	}
+	return string(data), c, strings.Join(notes, "\n")
+}
+
+// No name of the secret list, no name of the job and no value that was not asked
+// for is in the file, also when an allowed value holds one; no note has a value.
+func TestRecordKeepsSecretsOut(t *testing.T) {
+	hidden := map[string]string{}
+	for _, name := range slices.Concat(secret, []string{"DEPLOY", "API_KEY", "PATH", "GITLAB_TOKEN", "CI_MY_OWN"}) {
+		hidden[name] = "hidden-" + strings.ToLower(name)
+	}
+	env := pushEnv(hidden)
+	for _, r := range Table {
+		if _, set := env[r.Name]; !set && !strings.HasPrefix(r.Name, "CI_ENVIRONMENT") && !strings.HasPrefix(r.Name, "CI_COMMIT_TAG") && !strings.HasPrefix(r.Name, "CI_MERGE") {
+			env[r.Name] = "text"
+		}
+	}
+	for _, name := range jobOnly {
+		env[name] = "text"
+	}
+	// The runner expanded these.
+	env["CI_COMMIT_MESSAGE"] = "use " + hidden["CI_JOB_TOKEN"]
+	env["CI_PROJECT_TITLE"] = "use " + hidden["API_KEY"]
+	env["CI_CONFIG_PATH"] = "https://x/?t=" + hidden["CI_REPOSITORY_URL"]
+	data, c, notes := record(t, env, Recording{})
+	if strings.Contains(data+notes, "hidden-") {
+		t.Errorf("a value is recorded:\n%s\n%s", data, notes)
+	}
+	allowed := 0
+	for _, r := range Table {
+		if recordable(r.Name) {
+			allowed++
+		} else if strings.Contains(data, `"`+r.Name+`"`) {
+			t.Errorf("%s is recorded", r.Name)
+		}
+	}
+	t.Logf("%d names of the table are recorded, %d are secret, %d are a job's", allowed, len(secret), len(jobOnly))
+	for _, name := range slices.Concat(secret, jobOnly) {
+		if strings.Contains(data, `"`+name+`"`) {
+			t.Errorf("%s is recorded", name)
+		}
+	}
+	for _, name := range []string{"DEPLOY", "API_KEY", "PATH", "GITLAB_TOKEN", "CI_MY_OWN", "CI_COMMIT_MESSAGE", "CI_PROJECT_TITLE", "CI_CONFIG_PATH", "GITLAB_USER_EMAIL"} {
+		if _, state := c.Variable(name).Get(); state != Unknown && name != "GITLAB_USER_EMAIL" || !strings.Contains(notes, name) {
+			t.Errorf("%s: state %d, notes:\n%s", name, state, notes)
+		}
+	}
+
+	for _, name := range secret {
+		for _, opts := range []Recording{{Values: []string{name}}, {Masked: []string{name}}} {
+			if _, _, err := Record(env, opts); err == nil || strings.Contains(err.Error(), "hidden-") {
+				t.Errorf("%s asked for: %v", name, err)
+			}
+		}
+	}
+}
+
+func TestRecordValues(t *testing.T) {
+	env := pushEnv(map[string]string{"DEPLOY": "production", "KEY": "12345678", "PRICE": "5$", "PEM": "/builds/group/app.tmp/PEM", "SHORT": "abc",
+		"CI_JOB_TOKEN": "glcbt-123456", "AUTH": "x:glcbt-123456", "CI_JOB_NAME": "j", "CI_PROJECT_DESCRIPTION": "", "GITLAB_FEATURES": "",
+		"CI_PROJECT_NAME": "overridden"})
+	data, c, notes := record(t, env, Recording{Values: []string{"DEPLOY", "PRICE"}, Masked: []string{"KEY"}, ChangedPaths: None[[]string]()})
+	want := map[string]Variable{
+		"DEPLOY": {Name: "DEPLOY", Value: "production", Origin: "project"},
+		"PRICE":  {Name: "PRICE", Value: "5$", Origin: "project", Raw: true},
+		"KEY":    {Name: "KEY", Value: "12345678", Origin: "project", Raw: true, Masked: true},
+	}
+	for _, v := range c.Variables {
+		if w, ok := want[v.Name]; ok && w != v {
+			t.Errorf("%+v, want %+v", v, w)
+		}
+	}
+	for name, state := range map[string]State{
+		"DEPLOY": Given, "PRICE": Given, "KEY": Given, "AUTH": Unknown, "PEM": Unknown, // by name
+		"CI_OPEN_MERGE_REQUESTS": Absent, "CI_COMMIT_TAG": Absent, "CI_PIPELINE_NAME": Absent,
+		"CI_PROJECT_DESCRIPTION": Unknown, "GITLAB_FEATURES": Given, "CI_PROJECT_NAME": Unknown, "CI_COMMIT_MESSAGE": Given,
+	} {
+		if _, got := c.Variable(name).Get(); got != state {
+			t.Errorf("%s: state %d, want %d", name, got, state)
+		}
+	}
+	if _, state := c.ChangedPaths.Get(); state != Absent || !strings.Contains(data, `"changed_paths": null`) || !strings.Contains(notes, "CI_PROJECT_NAME is recorded without") {
+		t.Errorf("%d\n%s", state, notes)
+	}
+
+	for why, tc := range map[string]struct {
+		env  map[string]string
+		opts Recording
+	}{
+		"not the environment":   {map[string]string{"CI_JOB_ID": ""}, Recording{}},
+		"has an environment":    {map[string]string{"CI_ENVIRONMENT_NAME": "prod"}, Recording{}},
+		"not simulated":         {map[string]string{"CI_PIPELINE_SOURCE": "parent_pipeline"}, Recording{}},
+		"exactly one of":        {map[string]string{"CI_COMMIT_BRANCH": ""}, Recording{}},
+		"holds the value of":    {map[string]string{"CI_COMMIT_BRANCH": "b-glcbt-123456"}, Recording{}},
+		"a credential":          {nil, Recording{Values: []string{"CI_JOB_TOKEN"}}},
+		"a variable of the job": {nil, Recording{Values: []string{"CI_JOB_NAME"}}},
+		"not set":               {nil, Recording{Values: []string{"NOPE"}}},
+		"asked for twice":       {nil, Recording{Values: []string{"DEPLOY"}, Masked: []string{"DEPLOY"}}},
+		"holds the one of":      {nil, Recording{Masked: []string{"AUTH"}}},
+		"not asked for":         {map[string]string{"URL": "x://u:glsecret-1@h", "PASS": "glsecret-1"}, Recording{Values: []string{"URL"}}},
+		"a file variable":       {nil, Recording{Values: []string{"PEM"}}},
+		"SHORT cannot be mask":  {nil, Recording{Masked: []string{"SHORT"}}},
+	} {
+		all := pushEnv(env)
+		for k, v := range tc.env {
+			all[k] = v
+		}
+		data, _, err := Record(all, tc.opts)
+		if err == nil || !strings.Contains(err.Error(), why) || data != nil || strings.Contains(err.Error(), "glcbt") || strings.Contains(err.Error(), "glsecret") || strings.Contains(err.Error(), "abc") {
+			t.Errorf("want an error with %q, got %v", why, err)
+		}
+	}
+}
+
+// The variables the pipeline of every context of the shared table gives a job
+// are recorded in a file this reader accepts, and that says the same of each.
+func TestRecordSharedContexts(t *testing.T) {
+	data, err := os.ReadFile("testdata/contexts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		Name    string
+		Context json.RawMessage
+	}
+	if err := json.Unmarshal(data, &rows); err != nil {
+		t.Fatal(err)
+	}
+	recorded := 0
+	for _, r := range rows {
+		c, err := Parse(r.Context)
+		if err != nil || c.Pipeline == nil {
+			continue
+		}
+		recorded++
+		env := map[string]string{"CI_JOB_ID": "1"}
+		for _, v := range c.Variables {
+			env[v.Name] = v.Value
+		}
+		for _, p := range Table {
+			f, _ := c.Derived(p.Name)
+			if v, state := f.Get(); state == Given {
+				env[p.Name] = v
+			}
+		}
+		_, got, _ := record(t, env, Recording{ChangedPaths: c.ChangedPaths})
+		for _, p := range Table {
+			v, set := env[p.Name]
+			g, state := got.Variable(p.Name).Get()
+			if p.Job || state == Unknown || p.Name == "CI_PIPELINE_IID" {
+				continue
+			}
+			if set != (state == Given) || g != v {
+				t.Errorf("%s: %s is %q (%d), the job has %q (%t)", r.Name, p.Name, g, state, v, set)
+			}
+		}
+	}
+	if recorded < 60 {
+		t.Errorf("only %d contexts", recorded)
+	}
+}
+
+// What reads a variable given by its key alone is not known, whatever else the
+// file says of it.
+func TestKeyAlone(t *testing.T) {
+	c, err := Parse([]byte(head + `"pipeline": {"source": "push", "branch": "main"}, "variables": [
+		{"key": "A"}, {"key": "B", "value": "1"}, {"key": "B"}, {"key": "CI_COMMIT_BRANCH"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"A", "B", "CI_COMMIT_BRANCH"} {
+		if _, state := c.Variable(name).Get(); state != Unknown {
+			t.Errorf("%s: state %d", name, state)
+		}
+		if slices.ContainsFunc(c.IncludeVariables(), func(v Variable) bool { return v.Name == name }) {
+			t.Errorf("%s has a value in includes", name)
+		}
+	}
+}

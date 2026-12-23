@@ -432,6 +432,13 @@ entries:
       - path: lib/gitlab/ci/pipeline/chain/build/associations.rb
       - path: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
       - path: app/models/ci/pipeline_variable_item.rb
+  - go: internal/evalctx/record.go
+    note: "only the names of the variables a job has once it exists, and which of them are credentials; those the runner adds are not in GitLab's code"
+    upstream:
+      - path: app/models/ci/build.rb
+        lines: 769-852
+      - path: app/models/ci/runner.rb
+        lines: 519-526
   - go: internal/evalctx/predefined.go
     note: the table of predefined names with the line that sets each; runner variables and EE names are not listed
     upstream:
