@@ -142,7 +142,7 @@ func TestInterpolationAndErrors(t *testing.T) {
 		"deploy": {"name": {"$sym": "deploy"}, "job_variables": {}, "parallel": {"matrix": [{"P": ["aws", "gcp"]}]},
 			"needs": {"job": [{"name": "build", "artifacts": true, "optional": false, "parallel": {"matrix": [{"P": ["$[[ matrix.P ]]"]}]}}]}}}`)
 	if len(res.Errors) > 0 {
-		t.Fatal(res.Message())
+		t.Fatal(res.Errors)
 	}
 	n, _ := job(t, res, "deploy: [gcp]").Get("needs")
 	list, _ := n.Get("job")
@@ -154,8 +154,8 @@ func TestInterpolationAndErrors(t *testing.T) {
 		"build": {"name": {"$sym": "build"}, "parallel": {"matrix": [{"P": ["aws"]}]}},
 		"deploy": {"name": {"$sym": "deploy"}, "job_variables": {}, "parallel": {"matrix": [{"P": ["aws", "gcp"]}]},
 			"needs": {"job": [{"name": "build", "artifacts": true, "optional": false, "parallel": {"matrix": [{"P": ["$[[ matrix.REGION ]]", "$[[matrix.X]]"]}]}}]}}}`)
-	if len(res.Errors) != 4 || res.Message() != "deploy job: 'REGION' does not exist in matrix configuration, deploy job: 'X' does not exist in matrix configuration" {
-		t.Errorf("errors %d %q", len(res.Errors), res.Message())
+	if msg, ok := res.Message(); len(res.Errors) != 4 || !ok || msg.String() != "deploy job: 'REGION' does not exist in matrix configuration, deploy job: 'X' does not exist in matrix configuration" {
+		t.Errorf("errors %d %q", len(res.Errors), msg)
 	}
 	if s, _ := res.Errors[0].At.Str(); s != "$[[ matrix.REGION ]]" {
 		t.Errorf("error at %q", s)

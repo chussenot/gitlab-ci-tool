@@ -27,7 +27,7 @@ func TestNewWithoutParams(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs := in.Errors()
-	if len(errs) != 1 || errs[0].Text != "`bad` input: default value is not a number" {
+	if len(errs) != 1 || errs[0].Text.String() != "`bad` input: default value is not a number" {
 		t.Fatalf("errors = %+v", errs)
 	}
 	// A decimal Oj may load as a BigDecimal is not decided.

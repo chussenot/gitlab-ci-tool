@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -161,11 +162,24 @@ func (p *processor) entryDiag(code diag.Code, l *location, lvl *level) diag.Diag
 }
 
 // fileDiag is a diagnostic about file f of the list at lvl, with GitLab's
-// message gitlab and the include chain in the extended view.
+// message gitlab and the include chain in the extended view. A message about a
+// non-ASCII !!binary location is binary too, and GitLab raises on it when a
+// masked variable has a non-ASCII value (MaskSecret.mask!): it is then the
+// crash, and d is left to the extended view.
 func (p *processor) fileDiag(code diag.Code, f *file, lvl *level, gitlab, msg string) diag.Diagnostic {
+	location := tree.TextOf(f.loc.get(f.kind.String()), false)
+	if strings.Contains(gitlab, f.shown) && slices.ContainsFunc(lvl.vars, func(v vars.Variable) bool {
+		return v.Masked && !rubyBlankString(v.Value) && joinRaises(location, v)
+	}) {
+		if !p.aborted {
+			p.fileCrash(diag.YAMLBinaryJoin, f, lvl, "Encoding::CompatibilityError", "GitLab masks the non-ASCII value of a variable in a non-ASCII !!binary include location")
+		}
+		gitlab = ""
+	}
 	d := diag.New(code, f.loc.path, spanPtr(f.loc.span)).WithRelated(chainRelated(lvl.chain)...)
 	if gitlab != "" {
 		d = d.WithGitLab(gitlab)
+		d.GitLabBinary = tree.TextIn(gitlab, location.IsBinary()).IsBinary()
 	}
 	return d.WithMessage(msg + chainSuffix(lvl.chain, f.shown))
 }
@@ -288,6 +302,9 @@ func (p *processor) verify(files []*file, lvl *level) {
 			}
 		}
 		p.validateLocation(f, lvl)
+		if p.aborted {
+			return
+		}
 	}
 
 	// Pass 2 (context and content preloading): reading a template checks its
@@ -534,6 +551,16 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		if d.GitLab != "" && d.Code != diag.INCComponentSpecInclude {
 			// File::Base#load_and_validate_expanded_hash!: "`location`: error";
 			// File::Component's own check runs before it and has no prefix.
+			if _, ok := tree.Join([]tree.RubyString{tree.Text(f.shown), tree.TextIn(d.GitLab, d.GitLabBinary)}, ""); !ok {
+				what := fmt.Sprintf("the error of %s joins this location and a non-ASCII !!binary string", f.shown)
+				if !d.Certain {
+					f.status = EdgeUnsupported
+					p.unsupported(diag.YAMLBinaryJoin.Info().Crash, f.loc, what)
+					return 0, false
+				}
+				p.fileCrash(diag.YAMLBinaryJoin, f, lvl, "Encoding::CompatibilityError", what)
+				return 0, false
+			}
 			d = d.WithGitLab(fmt.Sprintf("`%s`: %s", f.shown, d.GitLab))
 		}
 		d = d.WithRelated(chainRelated(lvl.chain)...)

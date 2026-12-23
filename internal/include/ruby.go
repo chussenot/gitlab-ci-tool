@@ -8,6 +8,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -123,6 +124,10 @@ func writeJSONMap(b *strings.Builder, entries []tree.Entry) {
 // characters escaped, everything else as is.
 func writeJSONString(b *strings.Builder, s string) {
 	b.WriteByte('"')
+	if !utf8.ValidString(s) { // to_json raises: left invalid for matchClasses
+		b.WriteString(s + `"`)
+		return
+	}
 	for _, r := range s {
 		switch r {
 		case '"':

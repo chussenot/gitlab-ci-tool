@@ -142,8 +142,8 @@ func TestWholeConfigurationAgainstGitLab(t *testing.T) {
 		var logical []diag.Diagnostic
 		if !res.Raised && len(res.Errors) == 0 {
 			nr := normalize.Run(res.Root.Child("jobs").Value(), f.profile)
-			if msg := nr.Message(); msg != "" {
-				logical = []diag.Diagnostic{diag.New(diag.NRMMatrixVariable, prov.Path{}, nil).WithGitLab(msg)}
+			if msg, _ := nr.Message(); len(nr.Errors) > 0 {
+				logical = []diag.Diagnostic{diag.New(diag.NRMMatrixVariable, prov.Path{}, nil).WithGitLab(msg.String())}
 			} else {
 				logical = logic.Validate(res, nr.Jobs, nr.Shared)
 			}

@@ -1,0 +1,167 @@
+The error of a job with a !!binary name about a missing matrix variable.
+area: parallel
+features: [yaml.tags]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+? !!binary "w6k="
+: {script: x, parallel: {matrix: [{A: a}]}, needs: ["$[[ matrix.B ]]"]}
+k: {script: x, parallel: {matrix: [{A: a}]}, needs: ["$[[ matrix.C ]]"]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:40:32Z"
+  },
+  "valid": false,
+  "errors": [
+    "é job: 'B' does not exist in matrix configuration, k job: 'C' does not exist in matrix configuration"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "$bytes:w6k=": {
+      "script": "x",
+      "parallel": {
+        "matrix": [
+          {
+            "A": "a"
+          }
+        ]
+      },
+      "needs": [
+        "$[[ matrix.B ]]"
+      ]
+    },
+    "k": {
+      "script": "x",
+      "parallel": {
+        "matrix": [
+          {
+            "A": "a"
+          }
+        ]
+      },
+      "needs": [
+        "$[[ matrix.C ]]"
+      ]
+    }
+  },
+  "merged_yaml": "---\n!binary \"w6k=\":\n  script: x\n  parallel:\n    matrix:\n    - A: a\n  needs:\n  - \"$[[ matrix.B ]]\"\nk:\n  script: x\n  parallel:\n    matrix:\n    - A: a\n  needs:\n  - \"$[[ matrix.C ]]\"\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "$bytes:w6k=": {
+        "name": {
+          "$sym": "$bytes:w6k="
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "A": [
+                "a"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "$[[ matrix.B ]]",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "k": {
+        "name": {
+          "$sym": "k"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "parallel": {
+          "matrix": [
+            {
+              "A": [
+                "a"
+              ]
+            }
+          ]
+        },
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "$[[ matrix.C ]]",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

@@ -90,7 +90,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 	}
 	t.visited++
 	if t.visited > maxNodes {
-		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: tree.Text("config too large"), Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -126,7 +126,7 @@ func (t *template) replace(n *tree.Node) *tree.Node {
 		// out a String.
 		t.visited++
 		if t.visited > maxNodes {
-			t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: "config too large", Span: spanOf(n)})
+			t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPConfigTooLarge, Text: tree.Text("config too large"), Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
@@ -195,7 +195,7 @@ func isString(n *tree.Node) bool {
 // str is the String case of recursive_replace and Template's block on it.
 func (t *template) str(n *tree.Node, s string) *tree.Node {
 	if len(s) > maxNodeSize {
-		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPNodeTooLarge, Text: "config node too large", Span: spanOf(n)})
+		t.cfgErrs = append(t.cfgErrs, failure{Code: diag.INPNodeTooLarge, Text: tree.Text("config node too large"), Span: spanOf(n)})
 		t.stop = true
 		return nil
 	}
@@ -222,7 +222,7 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 			t.order = append(t.order, b)
 		}
 		if len(t.blocks) > t.limit {
-			t.errs = append(t.errs, failure{Code: diag.INPTooManyBlocks, Text: "too many interpolation blocks", Span: spanOf(n)})
+			t.errs = append(t.errs, failure{Code: diag.INPTooManyBlocks, Text: tree.Text("too many interpolation blocks"), Span: spanOf(n)})
 			t.stop = true
 			return nil
 		}
@@ -362,7 +362,7 @@ func (t *template) unsure(feature, what string, at *tree.Node) {
 func (t *template) newBlock(text, data string, at *tree.Node) *block {
 	b := &block{text: text}
 	fail := func(code diag.Code, msg string) {
-		b.errs = append(b.errs, failure{Code: code, Text: msg, Span: spanOf(at)})
+		b.errs = append(b.errs, failure{Code: code, Text: tree.Text(msg), Span: spanOf(at)})
 	}
 	parts := splitPipes(data)
 	if len(parts) == 0 {

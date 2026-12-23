@@ -27,8 +27,8 @@ func run(t *testing.T, yaml string, prof gitlabversion.Profile) (*entry.Result, 
 		return er, logic.Validate(er, nil, nil)
 	}
 	nr := normalize.Run(er.Root.Child("jobs").Value(), prof)
-	if nr.Message() != "" {
-		t.Fatalf("normaliser error %q", nr.Message())
+	if len(nr.Errors) > 0 {
+		t.Fatalf("normaliser errors %v", nr.Errors)
 	}
 	return er, logic.Validate(er, nr.Jobs, nr.Shared)
 }

@@ -35,7 +35,7 @@ var Types = []string{"array", "boolean", "number", "string"}
 // its code and where it was written.
 type Failure struct {
 	Code diag.Code
-	Text string
+	Text tree.RubyString
 	Span *prov.Span
 	// Uncertain marks a message whose exact text the tool is not sure of.
 	Uncertain bool
@@ -85,7 +85,7 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 			typ := inputType(spec)
 			if typ == "" {
 				in.errs = append(in.errs, Failure{Code: diag.INPInputSpec,
-					Text: fmt.Sprintf("unknown input specification for `%s` (valid types: %s)", label, strings.Join(Types, ", ")), Span: spanOf(name)})
+					Text: label.WithText(fmt.Sprintf("unknown input specification for `%s` (valid types: %s)", label, strings.Join(Types, ", "))), Span: spanOf(name)})
 				continue
 			}
 			in.all = append(in.all, &input{name: name, label: label, typ: typ, spec: in.indifferent(spec, memo)})
@@ -114,7 +114,7 @@ func New(specs, params *tree.Node, ruby34 bool) (*Inputs, error) {
 			if !ok {
 				return nil, raises(params)
 			}
-			in.paramsE = append(in.paramsE, Failure{Code: diag.INPUnknownInputs, Text: "unknown input arguments: " + names.String(), Span: spanOf(params)})
+			in.paramsE = append(in.paramsE, Failure{Code: diag.INPUnknownInputs, Text: names.WithText("unknown input arguments: " + names.String()), Span: spanOf(params)})
 		}
 	}
 	return in, nil
@@ -432,12 +432,23 @@ func (it *input) allowedOptions() *tree.Node {
 	return o
 }
 
+// error is BaseInput#error of a message the tool wrote.
 func (it *input) error(code diag.Code, msg string, at *tree.Node) {
+	_ = it.errorText(code, tree.Text(msg), at) // ASCII: it joins any name
+}
+
+// errorText is BaseInput#error; the error returned is where GitLab raises.
+func (it *input) errorText(code diag.Code, msg tree.RubyString, at *tree.Node) error {
+	text, ok := tree.Join([]tree.RubyString{it.label, msg}, "")
+	if !ok {
+		return raises(at)
+	}
 	sp := spanOf(at)
 	if sp == nil {
 		sp = spanOf(it.name)
 	}
-	it.errs = append(it.errs, Failure{Code: code, Text: fmt.Sprintf("`%s` input: %s", it.label.String(), msg), Span: sp})
+	it.errs = append(it.errs, Failure{Code: code, Text: text.WithText(fmt.Sprintf("`%s` input: %s", it.label, msg)), Span: sp})
+	return nil
 }
 
 // emptyWithRules is `param = nil if param.is_a?(String) && param.empty? && rules`.
@@ -556,10 +567,6 @@ func (it *input) runValidations(raw *tree.Node, isDefault bool, ruby34 bool) err
 	if err := it.validateOptions(v, raw, ruby34); err != nil {
 		return err
 	}
-	if isKind(v, tree.KindSeq) && holdsBinary(v) {
-		// shortcut: a Failure is text without its encoding: only the crash above is certain.
-		return &Unsure{Feature: "inputs.types", What: "an array input value holding a non-ASCII !!binary string", Span: spanOf(raw)}
-	}
 	return it.validateRegex(v, raw, which)
 }
 
@@ -594,21 +601,18 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 				return nil
 			}
 		}
-		if _, ok := tree.Join([]tree.RubyString{it.label, s}, ""); !ok {
-			return raises(v)
-		}
-		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of allowed options", s), raw)
+		return it.errorText(diag.INPInputOptions, s.WithText(fmt.Sprintf("`%s` cannot be used because it is not in the list of allowed options", s)), raw)
 	case "number":
 		for _, o := range opts {
 			if rubyEq(o, v) {
 				return nil
 			}
 		}
-		s, ok := inspect.ToS(v, ruby34)
-		if !ok {
+		if _, ok := inspect.ToS(v, ruby34); !ok {
 			return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
-		it.error(diag.INPInputOptions, fmt.Sprintf("`%s` cannot be used because it is not in the list of the allowed options", s), raw)
+		s := tree.TextOf(v, ruby34)
+		return it.errorText(diag.INPInputOptions, s.WithText(fmt.Sprintf("`%s` cannot be used because it is not in the list of the allowed options", s)), raw)
 	case "array":
 		invalid := ArrayMinus(v.ItemSlice(), opts)
 		if len(invalid) == 0 {
@@ -619,10 +623,10 @@ func (it *input) validateOptions(v, raw *tree.Node, ruby34 bool) error {
 			return &Unsure{Feature: "inputs.types", What: "the to_s of a !reference input value", Span: spanOf(v)}
 		}
 		s, ok := tree.Join(texts, ", ")
-		if _, okLabel := tree.Join([]tree.RubyString{it.label, s}, ""); !ok || !okLabel {
+		if !ok {
 			return raises(v)
 		}
-		it.error(diag.INPInputOptions, s.String()+" cannot be used because it is not in the list of allowed options", raw)
+		return it.errorText(diag.INPInputOptions, s.WithText(s.String()+" cannot be used because it is not in the list of allowed options"), raw)
 	}
 	return nil
 }

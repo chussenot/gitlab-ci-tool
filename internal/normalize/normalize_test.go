@@ -60,14 +60,15 @@ func TestRecordedCases(t *testing.T) {
 				prof = prof.WithFeatureFlag(k, v == "true")
 			}
 			res := normalize.Run(jobs, prof)
+			msg, _ := res.Message()
 			checkDerivations(t, res.Jobs)
 			if res.Jobs != jobs {
 				expanded++
 			}
 			if !exp.Valid {
-				if res.Message() != "" || strings.Contains(exp.Errors[0], "in matrix configuration") {
-					if want := strings.Join(exp.Errors, ", "); res.Message() != want {
-						t.Errorf("error = %q, want %q", res.Message(), want)
+				if len(res.Errors) > 0 || strings.Contains(exp.Errors[0], "in matrix configuration") {
+					if want := strings.Join(exp.Errors, ", "); msg.String() != want {
+						t.Errorf("error = %q, want %q", msg, want)
 					}
 					normErrors++
 				} else {
@@ -76,7 +77,7 @@ func TestRecordedCases(t *testing.T) {
 				return
 			}
 			if len(res.Errors) > 0 {
-				t.Fatalf("unexpected errors %q", res.Message())
+				t.Fatalf("unexpected errors %q", msg)
 			}
 			compareBuilds(t, res.Jobs, exp.Jobs)
 			matched++

@@ -218,8 +218,8 @@ var headerComponent = &entry.Def{
 var ruleErrorRE = regexp.MustCompile(`(?:header:spec:inputs:)?([A-Za-z0-9_]+):rules:rule (?:base |config )?(.+)`)
 
 // rewriteRuleError is Rules#errors' gsub on one message.
-func rewriteRuleError(msg string) string {
-	return ruleErrorRE.ReplaceAllString(msg, "`${1}` input: ${2}")
+func rewriteRuleError(msg tree.RubyString) tree.RubyString {
+	return msg.WithText(ruleErrorRE.ReplaceAllString(msg.String(), "`${1}` input: ${2}"))
 }
 
 // rulesPath matches the path of a Rules node or below it: spec.inputs.<x>.rules.
@@ -252,7 +252,7 @@ func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 		return h
 	}
 	for _, d := range res.Errors {
-		text := d.GitLab
+		text := tree.TextIn(d.GitLab, d.GitLabBinary)
 		if underRules(d.Path) {
 			text = rewriteRuleError(text)
 		}

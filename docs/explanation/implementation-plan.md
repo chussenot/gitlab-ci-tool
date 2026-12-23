@@ -245,8 +245,9 @@ Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
   same in a `regexp`, a value that is not ASCII only through another variable, and the comparison
   of such a path with a non-ASCII file name.
 - An array input whose message joins a non-ASCII `!!binary` item and other non-ASCII text is
-  `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`). An array that
-  holds such an item and causes no crash stays not checked.
+  `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`).
+  Bead `gct-05u` made the messages keep their encoding, so an array that holds such an item and
+  causes no crash is checked too (`inputs/binary-array-valid`).
 - A `release` on which GitLab crashes stays not checked in both modes. The tier-1 recorder does not
   record it: it takes the `TypeError` and the `NoMethodError` Ruby raises there for gaps of its own
   (`ESCAPING_ERRORS`), so no case shows the crash. A GitLab 19.7.0-ee instance does crash on these

@@ -14,6 +14,7 @@ package entry
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
@@ -138,6 +139,9 @@ func (s *session) fabricate(parent *Node, def *Def, value *tree.Node, sp Spec, d
 	}
 	if n.validatable() {
 		n.validate(New)
+	}
+	if _, ok := tree.Join(n.keyTexts(), ""); !ok && def.Errors != nil && slices.ContainsFunc(def.Errors(n), func(s string) bool { return strings.HasPrefix(s, n.Location()) }) {
+		n.s.unsupported(n, mixedMessage, "config")
 	}
 	return n
 }
@@ -496,12 +500,16 @@ func (n *Node) Location() string {
 	return strings.Join(append(parts, name), ":")
 }
 
-// keyTexts are the keys Location joins.
+// keyTexts are the keys Location joins, none when the class has a location of
+// its own.
 func (n *Node) keyTexts() []tree.RubyString {
+	if n.def.Location != nil {
+		return nil
+	}
 	var out []tree.RubyString
 	for a := n; a != nil; a = a.parent {
 		if !isNil(a.key) {
-			out = append(out, tree.TextOf(a.key, false))
+			out = append(out, flatTexts([]*tree.Node{a.key}, false)...)
 		}
 	}
 	return out
@@ -544,14 +552,14 @@ func (n *Node) Valid() bool {
 // recursively, formatted as GitLab reports them.
 func (n *Node) Errors() []string {
 	var out []string
-	n.reports(nil, func(r report) { out = append(out, r.text) })
+	n.reports(nil, func(r report) { out = append(out, r.text.String()) })
 	return out
 }
 
 // Warnings returns warnings: the node's then its entries', recursively.
 func (n *Node) Warnings() []string {
 	var out []string
-	n.warningReports(nil, func(r report) { out = append(out, r.text) })
+	n.warningReports(nil, func(r report) { out = append(out, r.text.String()) })
 	return out
 }
 

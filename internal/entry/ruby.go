@@ -70,22 +70,22 @@ func toSRuby(n *tree.Node, ruby34 bool) string {
 // the same separator, nil is "", everything else is to_s.
 // ok is false where Ruby raises (tree.Join).
 func join(items []*tree.Node, sep string, ruby34 bool) (joined tree.RubyString, ok bool) {
-	var parts []tree.RubyString
-	var flatten func(items []*tree.Node)
-	flatten = func(items []*tree.Node) {
-		for _, it := range items {
-			switch {
-			case isKind(it, tree.KindSeq) && it.Len() > 0:
-				flatten(it.ItemSlice())
-			case isKind(it, tree.KindSeq):
-				parts = append(parts, tree.Text(""))
-			default:
-				parts = append(parts, tree.TextOf(it, ruby34))
-			}
+	return tree.Join(flatTexts(items, ruby34), sep)
+}
+
+// flatTexts are the Strings Array#join joins.
+func flatTexts(items []*tree.Node, ruby34 bool) (parts []tree.RubyString) {
+	for _, it := range items {
+		switch {
+		case isKind(it, tree.KindSeq) && it.Len() > 0:
+			parts = append(parts, flatTexts(it.ItemSlice(), ruby34)...)
+		case isKind(it, tree.KindSeq):
+			parts = append(parts, tree.Text(""))
+		default:
+			parts = append(parts, tree.TextOf(it, ruby34))
 		}
 	}
-	flatten(items)
-	return tree.Join(parts, sep)
+	return parts
 }
 
 // keysOf is `value.try(:keys).to_a`: the keys of a Hash, none otherwise.

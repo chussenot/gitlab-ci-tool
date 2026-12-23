@@ -4,7 +4,6 @@ package normalize
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -18,7 +17,7 @@ type Error struct {
 	Job string
 	// Message is GitLab's message: "<job> job: '<NAME>' does not exist in
 	// matrix configuration".
-	Message string
+	Message tree.RubyString
 	// At is the needs string that holds the expression.
 	At *tree.Node
 }
@@ -43,15 +42,16 @@ type Result struct {
 }
 
 // Message is the error GitLab raises (normalizer_errors.join(', ')): the
-// distinct messages in order of first occurrence, "" when there is none.
-func (r *Result) Message() string {
-	var msgs []string
+// distinct messages in order of first occurrence, "" when there is none. ok is
+// false where the join raises.
+func (r *Result) Message() (joined tree.RubyString, ok bool) {
+	var msgs []tree.RubyString
 	for _, e := range r.Errors {
 		if !slices.Contains(msgs, e.Message) {
 			msgs = append(msgs, e.Message)
 		}
 	}
-	return strings.Join(msgs, ", ")
+	return tree.Join(msgs, ", ")
 }
 
 // normalizeEntry names the GitLab class in the normalize derivations of this
