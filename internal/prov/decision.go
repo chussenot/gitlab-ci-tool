@@ -62,12 +62,11 @@ type ClauseKind string
 
 // The clause kinds, as spelled in the configuration.
 const (
-	ClauseIf        ClauseKind = "if"
-	ClauseChanges   ClauseKind = "changes"
-	ClauseExists    ClauseKind = "exists"
-	ClauseVariables ClauseKind = "variables" // rules:variables applied by a matching rule
-	ClauseOnly      ClauseKind = "only"
-	ClauseExcept    ClauseKind = "except"
+	ClauseIf      ClauseKind = "if"
+	ClauseChanges ClauseKind = "changes"
+	ClauseExists  ClauseKind = "exists"
+	ClauseOnly    ClauseKind = "only"
+	ClauseExcept  ClauseKind = "except"
 )
 
 // ClauseResult is the result of one clause: true, false, or undecided when the
