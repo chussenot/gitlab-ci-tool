@@ -100,6 +100,17 @@ When GitLab can raise an error it does not rescue while it creates a job the rul
 - **WHEN** the rules of that job have `when: never` and another job is created
 - **THEN** the outcome is `created` and `simulate` exits 0 (golden `simulate-binary-left-out`)
 
+### Requirement: A job or stage name the database refuses is not simulated
+When a job the rules keep has a name or a stage name that is not valid UTF-8, `simulate` SHALL report it as not checked, naming the job and the cause, SHALL NOT list the job as created, and SHALL exit 2. GitLab's dry run accepts such a name, but its database refuses it when the pipeline is saved. The answer rests on that refusal: no saved pipeline was observed.
+
+#### Scenario: Job name that is not valid UTF-8
+- **WHEN** the configuration has a job named `!!binary "//5B"` and a job `k`
+- **THEN** the outcome is `undecided`, `TOOL001` says that the name is not valid UTF-8, and `simulate` exits 2 (golden `simulate-binary-name`)
+
+#### Scenario: Stage name that is not valid UTF-8
+- **WHEN** a job the rules keep is in a stage named `!!binary "//5B"`
+- **THEN** the outcome is `undecided` and `simulate` exits 2 (no recorded case: a dry run does not save the pipeline; `TestNameNotUTF8` in `internal/simulate`)
+
 ### Requirement: Exit codes say whether the question was answered
 `simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
 

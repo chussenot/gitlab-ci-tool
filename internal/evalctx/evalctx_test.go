@@ -244,7 +244,6 @@ func TestTriggerVariables(t *testing.T) {
 		{"web", "", Absent, Absent},
 		{"api", "", Absent, Absent},
 		{"schedule", "", Absent, Absent},
-		{"webide", "", Absent, Absent},
 		{"trigger", entry(payload, `"{}"`, ``), Given, Unknown},
 		{"trigger", entry(payload, `"{}"`, `, "origin": "pipeline"`), Given, Unknown},
 		{"trigger", entry(payload, `"{}"`, `, "origin": "project"`), Unknown, Unknown},

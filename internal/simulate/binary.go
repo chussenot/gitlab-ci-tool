@@ -29,6 +29,10 @@ var keywords = map[string]string{
 // shortcut: it accepts some invalid strings too (an overlong form, a surrogate,
 // a code point above U+10FFFF), not simulated either; tell them apart once a
 // saved pipeline, not only a dry run, shows what GitLab does with them.
+// The dry run accepts any name and stage; the database (UTF8) refuses those that
+// are not valid UTF-8, and Chain::Create does not rescue that.
+// shortcut: with jobs in .pre and .post only, GitLab stops before it saves them;
+// say so if a real configuration has such a name there.
 func (s *simulation) crashes(j *job) bool {
 	attrs := j.result.Attributes
 	if j.failed() {
@@ -49,7 +53,18 @@ func (s *simulation) crashes(j *job) bool {
 		var at *tree.Node
 		key := tree.KeyString(k)
 		switch key {
-		case "name", "stage", "needs_attributes", // columns of the job, not in its definition
+		case "name", "stage":
+			if notUTF8(v) != nil {
+				what, path, pos := "name", prov.KeyPath(j.Name), j.Pos
+				if key == "stage" {
+					what, path, pos = "stage name", path.Key(key), v.Span()
+				}
+				s.tool("simulate", "the "+what+" of the job "+j.Name+" is not valid UTF-8: GitLab's dry run accepts it, but its database refuses it when the pipeline is saved: the pipeline is not simulated",
+					path, pos)
+				return true
+			}
+			continue
+		case "needs_attributes", // not in its definition
 			"only", "except", "rules", "job_variables", "root_variables_inheritance": // not attributes of the build
 			continue
 		case "options":

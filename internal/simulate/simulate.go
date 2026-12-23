@@ -93,7 +93,8 @@ type Job struct {
 	// Pos is where the job is written.
 	Pos prov.Span
 	// Created says whether the rules leave the job in the pipeline, nil when
-	// undecided, and when GitLab can crash while it creates the job. With the outcomes config_error and filtered_by_rules GitLab
+	// undecided, and when GitLab can crash while it creates the job or cannot
+	// save it. With the outcomes config_error and filtered_by_rules GitLab
 	// creates no pipeline, whatever the jobs left in it.
 	Created *bool
 	// Decision is nil when the job was not evaluated: the pipeline is filtered

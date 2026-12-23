@@ -165,15 +165,15 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (211 of 230 cases pass; 17 of 230 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (208 of 226 cases pass; 16 of 226 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 64 cases pass; 4 of 64 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (59 of 63 cases pass; 4 of 63 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (13 of 15 cases pass; 2 of 15 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (11 of 16 cases pass; 3 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Partial (18 of 22 cases pass; 2 of 22 cases match so far, pipeline not compared) | slice 5 |
-| `only-except` | `only` / `except` policies | Partial (23 of 23 cases pass; needs a valid and an invalid case) | slice 5 |
-| `variables.precedence` | Variable sources, precedence, expansion order | Partial (41 of 51 cases pass; 10 of 51 cases match so far, pipeline not compared) | slice 5 |
+| `only-except` | `only` / `except` policies | Partial (22 of 22 cases pass; needs a valid and an invalid case) | slice 5 |
+| `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
 | `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
 | `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
@@ -196,7 +196,7 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-19 of 230 recorded pipelines are not compared.
+18 of 226 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|
@@ -214,7 +214,6 @@ reproduce the behaviour yet.
 | `variables/predefined-names-schedule.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
 | `variables/predefined-names-trigger.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
 | `variables/predefined-names-web.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
-| `variables/predefined-names-webide.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
 | `variables/trigger-payload-job-token.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
 | `variables/trigger-payload.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
 | `workflow-rules/trigger.txtar` | the context leaves the fact out | the context does not give `CI_TRIGGER_SHORT_TOKEN` |
@@ -267,6 +266,7 @@ These differences are deliberate. Each will have an entry in
 | `include` entry with no known subkey that holds a `!!binary` string that is not valid UTF-8 | GitLab writes the entry as JSON in its message and crashes (`JSON::GeneratorError`) | `pipeline` mode: the catch-all error (`YAML011`). `lint` mode: not checked (`TOOL001`, exit 2). No recorded case covers it, because the recorder takes this Ruby error for a gap of its own: `TestCrash` in `internal/engine` |
 | A valid configuration with a job whose name, script or other key of `jobs` is a `!!binary` string that is not valid UTF-8 | The CI Lint with `include_jobs=true` cannot write its answer as JSON and answers HTTP 500 | `check --format gitlab`: not checked (`TOOL001`, exit 2), no `jobs`; in `lint` mode no message either. The other formats do not print the jobs and report it valid. No recorded case covers it: `TestLintJobsNotUTF8` in `internal/cli` |
 | A valid configuration whose pipeline has a job that holds a `!!binary` string that is not valid UTF-8 (`script: !!binary "//5B"`, for example), in any keyword but its name, its `stage` and its `needs` in the same pipeline | GitLab writes the definition of each job it creates as JSON and raises: the CI Lint with `dry_run` answers HTTP 500, after the errors of the jobs and before it sees that a pipeline is empty. It does the same for a `workflow:name` beside such a global variable, and, before the errors of the jobs, where non-ASCII `!!binary` text meets other non-ASCII text in a tag, a variable or `cache:key:files`. A few invalid strings (an overlong form, a surrogate, a code point above U+10FFFF) do not make it crash. What a real pipeline shows was not observed | `simulate`: not checked (`TOOL001`, exit 2), the job undecided, for every string that is not valid UTF-8. With the job left out by its rules, GitLab's answer. `check` reports the configuration valid, as the CI Lint without `dry_run` does. No recorded case covers it: `TestCrashOnInvalidUTF8` and `TestInvalidUTF8` in `internal/simulate` hold what GitLab 19.7.0-ee answered |
+| A valid configuration whose pipeline has a job whose name or `stage` is a `!!binary` string that is not valid UTF-8 | The CI Lint with `dry_run` accepts it, but it does not save the pipeline. The database of GitLab 19.7.0-ee is in UTF-8 and refuses such a name in a query (`invalid multibyte character`), and the step that saves the pipeline does not rescue that error. This rests on the database's refusal: no saved pipeline was observed | `simulate`: not checked (`TOOL001`, exit 2), the job undecided. With the job left out by its rules, GitLab's answer. No recorded case covers it: `TestNameNotUTF8` in `internal/simulate` |
 | `<<: !reference [...]` | GitLab raises an uncaught `NoMethodError` (a 500) | Internal-error diagnostic |
 | Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |

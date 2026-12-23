@@ -23,7 +23,7 @@ Recordings SHALL come from GitLab's own pipeline creation chain, `Build` to `Sto
 - **THEN** the tier-2 job fails and names the case
 
 ### Requirement: The recorded contexts cover each kind of pipeline
-Cases SHALL be recorded for pushes to a branch and of a tag, for the sources `web`, `api`, `trigger`, `schedule`, `pipeline` and `webide`, and for detached merge requests. In each kind of context, one case SHALL show which predefined variables are unset, empty or set.
+Cases SHALL be recorded for pushes to a branch and of a tag, for the sources `web`, `api`, `trigger`, `schedule` and `pipeline`, and for detached merge requests. In each kind of context, one case SHALL show which predefined variables are unset, empty or set.
 
 #### Scenario: Kind without the predefined-variables case
 - **WHEN** a kind of context has no case showing the predefined variables

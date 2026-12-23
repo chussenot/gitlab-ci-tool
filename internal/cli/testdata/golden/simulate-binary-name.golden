@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    k: when on_success, no rules, only or except
+
+undecided
+  ÿþA: no rules, only or except
+--- stderr ---
+binary-name.yml:2:3: warning TOOL001: the name of the job ÿþA is not valid UTF-8: GitLab's dry run accepts it, but its database refuses it when the pipeline is saved: the pipeline is not simulated
