@@ -82,6 +82,12 @@ type Context struct {
 	// mode: the JSON object as written (its key order and number literals
 	// matter), nil when none.
 	Inputs json.RawMessage
+	// File is the context file as Parse read it, and InputsAt the byte offset
+	// of Inputs in it. Path is the name the file is shown with; Parse does not
+	// know it.
+	File     []byte
+	InputsAt int
+	Path     string
 	// Project is the project path, e.g. "group/project"; empty when unknown.
 	Project string
 	// Ref is the branch or tag name; empty when unknown.
@@ -255,9 +261,28 @@ func Parse(data []byte) (Context, error) {
 		if t[0] != '{' {
 			return Context{}, errors.New(`field "inputs": want an object`)
 		}
-		c.Inputs = f.Inputs
+		c.Inputs, c.File, c.InputsAt = f.Inputs, data, inputsOffset(data)
 	}
 	return c, nil
+}
+
+// inputsOffset is where the value of the last `inputs` field starts in data,
+// a file Parse decoded: encoding/json does not say where a field was.
+func inputsOffset(data []byte) int {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	_, _ = dec.Token() // {
+	at := 0
+	for dec.More() {
+		key, _ := dec.Token()
+		var v json.RawMessage
+		if dec.Decode(&v) != nil {
+			break
+		}
+		if name, _ := key.(string); strings.EqualFold(name, "inputs") { // as encoding/json matches fields
+			at = int(dec.InputOffset()) - len(v)
+		}
+	}
+	return at
 }
 
 // optional is the fact of a field that is given or not said.

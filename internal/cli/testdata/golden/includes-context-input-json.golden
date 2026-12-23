@@ -1,0 +1,26 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "includes",
+  "data": {
+    "root": 0,
+    "documents": [
+      {
+        "id": 0,
+        "kind": "root",
+        "display": ".gitlab-ci.yml",
+        "location": ".gitlab-ci.yml"
+      },
+      {
+        "id": 1,
+        "kind": "inline",
+        "display": "ctx.json",
+        "location": "--context"
+      }
+    ],
+    "edges": []
+  },
+  "diagnostics": []
+}
+--- stderr ---

@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+build.image = "golang:1.25"
+  written at  .gitlab-ci.yml:10:10
+  written at  ctx.json:4:14
+  via         interpolate at .gitlab-ci.yml:10:10 {inputs [image] functions []}
+derivation
+  loaded interpolate .gitlab-ci.yml:10:10-10:29 {inputs [image] functions []}
+    loaded parse .gitlab-ci.yml:10:10-10:29 {lexeme "$[[ inputs.image ]]" style plain tag !!str}
+    loaded parse ctx.json:4:14-4:27 {lexeme "golang:1.25" style double-quoted tag !!str}
+--- stderr ---

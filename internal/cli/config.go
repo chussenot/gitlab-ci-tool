@@ -165,6 +165,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 			return nil, briefUsagef(c.cmd, "--context %s: %v", c.context, err)
 		}
 		inv.secrets.add(ectx)
+		ectx.Path = filepath.ToSlash(c.context)
 		if c.simulate && ectx.Pipeline == nil {
 			return nil, briefUsagef(c.cmd, "--context %s: %s needs `pipeline`, the pipeline to simulate", c.context, c.cmdName())
 		}

@@ -1,0 +1,7 @@
+exit: 0
+--- stdout ---
+digraph includes {
+  rankdir=LR;
+  d0 [label=".gitlab-ci.yml"];
+}
+--- stderr ---

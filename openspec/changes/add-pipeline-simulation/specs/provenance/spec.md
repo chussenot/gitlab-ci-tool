@@ -5,7 +5,8 @@
 States what a decision record holds, as
 [ADR-0015](../../../../../docs/explanation/decisions/0015-decision-records-can-be-undecided.md)
 decides it (accepted on 2026-12-22, with three-valued results, and amended the same day to
-list the comparisons of an expression).
+list the comparisons of an expression), and where the pipeline inputs of a context file are
+written.
 
 ## ADDED Requirements
 
@@ -47,3 +48,23 @@ A clause that evaluates an expression SHALL list, in order of evaluation, each c
 #### Scenario: Which half was false
 - **WHEN** `$A == "x" && $B == "y"` is evaluated with `A` set to `x` and `B` set to `z`
 - **THEN** the clause's trace lists the first comparison as true and the second as false, each with both values (golden `simulate-expr-trace`)
+
+### Requirement: A pipeline input is a parse of the context file
+Each value, key and collection of the `inputs` a context file gives SHALL have a `parse` derivation of stage `loaded`, positioned in that file. The root document SHALL be the first document of a run; a context file that gives pipeline inputs SHALL be the second, before the included ones, and no include edge leads to it.
+
+#### Scenario: Pipeline input of a context file
+- **WHEN** the context file `ctx.json` gives the input `image` on line 4 and a job has `image: $[[ inputs.image ]]`
+- **THEN** the job's `image` is an `interpolate` over two `parse` derivations, the template's and the input's, the latter at the value's line and column in `ctx.json`
+
+#### Scenario: Context file with inputs
+- **WHEN** `ctx.json` gives `inputs` and `.gitlab-ci.yml` includes `ci/a.yml`
+- **THEN** the documents are, in order, `.gitlab-ci.yml` (`root`), `ctx.json` (`inline`) and `ci/a.yml` (`local`)
+
+## MODIFIED Requirements
+
+### Requirement: Documents and include edges record why a file is in the configuration
+Each loaded document SHALL record its kind (`root`, `local`, `project`, `remote`, `template` or `component`; `inline` for a context file that gives pipeline inputs), its location as GitLab names it, its display path and the sha256 of its bytes. Each include SHALL record the including document, the position of the include item and its index in the include list.
+
+#### Scenario: Include chain of a value
+- **WHEN** a value is written in `templates/base.yml`, included by `templates/language.yml`, included by `.gitlab-ci.yml`
+- **THEN** walking the include edges from its document yields `templates/base.yml` ← `templates/language.yml` (include[0]) ← `.gitlab-ci.yml` (include[0])

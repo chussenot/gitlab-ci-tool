@@ -205,6 +205,9 @@ Every field but `schema` is optional.
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
+The context file is then a document of the run: `explain`, `trace` and diagnostics give the
+place of an input's value in it (`written at  ctx.json:4:14`), and `where-used ctx.json:4` lists
+the values that come from that line.
 `variables` are the configuration variables include locations and `include:rules` read.
 Each fact is given, known to be absent, or not known. An include that reads a fact the context
 does not know is neither kept nor dropped: a `RUL007` diagnostic names the fact, `includes`

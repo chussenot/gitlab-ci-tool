@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+origin build.tags = ["linux", "arm64"] (parse at ctx.json:5:13)
+origin build.tags[0] = "linux" (parse at ctx.json:5:14)
+origin build.tags[1] = "arm64" (parse at ctx.json:5:23)
+--- stderr ---

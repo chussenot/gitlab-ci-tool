@@ -9,6 +9,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -168,6 +169,9 @@ func (v *includeView) dot() string {
 		return sb.String()
 	}
 	for _, d := range v.g.Docs {
+		if d.Kind == source.KindInline { // the context file: no include leads to it
+			continue
+		}
 		fmt.Fprintf(&sb, "  d%d [label=%s];\n", d.ID, strconv.Quote(v.name(d.ID)))
 	}
 	for i, e := range v.g.Edges {

@@ -1,0 +1,8 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "inputs": {
+    "image": "golang:1.25",
+    "tags": "linux",
+    "retries": 2
+  }
+}

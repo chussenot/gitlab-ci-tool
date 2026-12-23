@@ -1,0 +1,7 @@
+exit: 0
+--- stdout ---
+build.tags[1] = "arm64"
+  written at  ctx.json:5:23
+derivation
+  loaded parse ctx.json:5:23-5:30 {lexeme "arm64" style double-quoted tag !!str}
+--- stderr ---

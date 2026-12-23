@@ -147,7 +147,9 @@ in ascending order.
  "included_by": {"doc": 1, "span": {…}, "index": 0}}
 ```
 
-`kind` is `root`, `local`, and later `project`, `remote`, `template`, `component`.
+`kind` is `root`, `local`, and later `project`, `remote`, `template`, `component`; it is `inline`
+for the `--context` file, listed second, after the root and before the included documents, when
+it gives pipeline inputs. The root is always document 0.
 `included_by` is the include edge that pulled the document in (the including document,
 the `include:` item, its index in the list), `null` for the root.
 
@@ -159,7 +161,7 @@ the `include:` item, its index in the list), `null` for the root.
 
 | Member | Meaning |
 |---|---|
-| `documents` | `{"id", "kind", "display", "location"}` per document read, by id. `display` is the name positions use: the path of a local file, the URL of a remote one, `template:NAME`, `project:PROJECT@REF:FILE` (a local include made by such a file: `PROJECT@SHA:FILE`, the SHA cut to 12 digits), and for a component `component:ADDRESS (VERSION, step STEP, PROJECT@SHA:PATH)` from its [lock entry](lockfile.md#entry-types) |
+| `documents` | `{"id", "kind", "display", "location"}` per document read, by id; the root is 0, and the `--context` file, of kind `inline`, is 1 when it gives pipeline inputs. `display` is the name positions use: the path of a local file, the URL of a remote one, `template:NAME`, `project:PROJECT@REF:FILE` (a local include made by such a file: `PROJECT@SHA:FILE`, the SHA cut to 12 digits), and for a component `component:ADDRESS (VERSION, step STEP, PROJECT@SHA:PATH)` from its [lock entry](lockfile.md#entry-types) |
 | `edges` | One per `include:` item, in GitLab's processing order |
 
 An edge has `parent` (document id), `child` (document id, `null` when nothing was loaded),

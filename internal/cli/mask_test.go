@@ -597,3 +597,25 @@ func TestLockMaskedValueWhenNotWriting(t *testing.T) {
 		})
 	}
 }
+
+// TestMaskedValueInInput: an input whose value or key is a masked value written
+// with JSON escapes shows it in no output, the lexeme included.
+func TestMaskedValueInInput(t *testing.T) {
+	const secret = "Ab+/Cd9/ZZtop=="
+	dir := writeCI(t, "spec:\n  inputs:\n    s:\n    a: {type: array}\n---\njob:\n  script: $[[ inputs.s ]]\n  rules: $[[ inputs.a ]]\n")
+	writeFiles(t, dir, map[string]string{"ctx.json": `{"schema": "gitlab-ci-tool/context/v1",
+ "inputs": {"s": "Ab+\/Cd9\/ZZtop==", "a": [{"variables": {"Ab+\/Cd9\/ZZtop==": "\u0041b+/Cd9/ZZtop=="}}, {"when": "always"}]},
+ "variables": [{"key": "TOKEN", "value": "` + secret + `", "masked": true}]}`})
+	runs := everyCommand(t, dir, nil, []string{"explain", "job.script", "--format", "json"}, []string{"explain", "job.rules", "--format", "json"},
+		[]string{"dump", "--stage", "merged", "--provenance", "--format", "json"}, []string{"where-used", "ctx.json"})
+	for cmd, got := range runs {
+		for _, form := range []string{secret, "ZZtop==", `Cd9\/`, `u0041b`} {
+			if strings.Contains(got.stdout+got.stderr, form) {
+				t.Errorf("%s: output holds %q:\n%s", cmd, form, transcript(got))
+			}
+		}
+	}
+	if got := runs["explain job.script"]; got.code != 0 || !strings.Contains(got.stdout, "written at  ctx.json:2:18") {
+		t.Errorf("explain job.script:\n%s", transcript(got))
+	}
+}
