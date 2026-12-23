@@ -1,0 +1,4 @@
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "web", "branch": "main"},
+ "variables": [{"key": "a<s>&", "value": "1", "origin": "pipeline"},
+               {"key": "a<s>&", "value": "1", "origin": "pipeline"}]}

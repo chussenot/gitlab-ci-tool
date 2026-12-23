@@ -21,6 +21,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/normalize"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/reference"
+	"github.com/chussenot/gitlab-ci-tool/internal/sanitize"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -192,7 +193,7 @@ func Run(ctx context.Context, opts Options) *Result {
 	if c := opts.Context; c != nil && opts.Mode != include.ModeLint && c.VariablesError != "" {
 		// Not an error of the configuration, which GitLab does not read then.
 		res.Diags.Add(diag.Unsupported("simulate", max(res.Last, prov.StageLoaded), prov.Path{}, nil).
-			WithMessagef("GitLab creates no pipeline with the variables of this context, whatever the configuration: %s", c.VariablesError))
+			WithMessage(refusedVariables(c)))
 	}
 	if opts.Mode == include.ModeLint {
 		res.Diags.CheckLintAnswer(prof.MaxWarnings)
@@ -200,6 +201,25 @@ func Run(ctx context.Context, opts Options) *Result {
 	res.Complete = !r.internal && !res.Diags.Incomplete() && res.Complete
 	res.ExitCode = res.Diags.ExitCode(res.Complete)
 	return res
+}
+
+// refusedVariables quotes c.VariablesError as GitLab shows it on the pipeline,
+// or says that the text quoted is not that one.
+func refusedVariables(c *evalctx.Context) string {
+	const msg = "GitLab creates no pipeline with the variables of this context, whatever the configuration"
+	var secrets vars.Collection
+	for _, v := range c.Variables {
+		if v.Masked {
+			secrets = append(secrets, vars.Variable{Key: v.Name, Value: v.Value, Masked: true})
+		}
+	}
+	// Scrubbed first, as simulate does: the sanitizer changes what a value may hold.
+	text := vars.Scrub(c.VariablesError, secrets)
+	if _, ok := sanitize.Sanitize(c.VariablesError); !ok {
+		return msg + ". GitLab shows its error sanitized, which the tool does not reproduce; before that it is: " + text
+	}
+	shown, _ := sanitize.Sanitize(text)
+	return msg + ": " + shown
 }
 
 // stopAfter reports whether the run ends after stage s.

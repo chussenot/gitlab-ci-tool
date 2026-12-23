@@ -309,7 +309,7 @@ entries:
       - path: lib/gitlab/ci/build/cache.rb
       - path: lib/gitlab/ci/pipeline/seed/build.rb
       - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
-  - go: internal/simulate/sanitize.go
+  - go: internal/sanitize/sanitize.go
     note: "the escaping of the pipeline's error; bare <b> and <i> tags go; a message with other markup than those and Psych's <unknown> gives TOOL"
     upstream:
       - path: lib/gitlab/ci/pipeline/chain/helpers.rb

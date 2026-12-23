@@ -173,7 +173,7 @@ L4  explain · render · simulate
 L3  engine
 L2  include · extends · reference · edgestages · inject · entry/keyword · normalize · logic · interp
 L1  source · rules · entry · expr · inputs · vars · yamlx
-L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml · jsonschema
+L0  prov · tree · diag · evalctx · gitlabversion · rubycompat/* · yamlx/libyaml · jsonschema · sanitize
 ```
 
 - `prov` imports nothing from this module. `tree` imports `prov` and `rubycompat/rstr` (Ruby's String and Symbol inspect and Float to_s, which its Ruby `to_s`/`inspect` of keys needs). `diag` imports `prov`.
