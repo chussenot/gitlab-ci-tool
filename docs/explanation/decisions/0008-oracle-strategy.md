@@ -260,8 +260,8 @@ Why wait:
   is 19.7.0. A scheduled comparison would report the changes of the coming version on every
   run, and none of them is something to fix at the current pin.
 - What the probes are for is to say early what a bump of the pin will change. That is worth
-  having when a bump is being prepared, which is also when the re-record and drift job (bead
-  `gct-utl`) is built.
+  having when a bump is being prepared; the re-record and drift job (bead `gct-utl`, slice 6)
+  is planned for the same moment.
 
 Until then:
 

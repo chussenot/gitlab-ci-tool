@@ -77,9 +77,10 @@ withdrawn (decision `gct-5zf`). The rule they were to protect stands: recovery m
 change the GitLab view. Two things check it:
 
 - **The corpus.** Every compatibility case compares the tool's GitLab view with what GitLab
-  answered for the same configuration, and the engine that computes the view always carries on
-  after an error. On 2026-12-22 that is 2,541 passing cases, 1,270 of them configurations
-  GitLab refuses. A recovery that moves an error into the view, or out of it, fails the case.
+  answered for the same configuration, and the engine that computes the view has recovery
+  always on: it carries on after an error wherever a stage leaves it a tree. On 2026-12-22
+  that is 2,541 passing cases, 1,270 of them configurations GitLab refuses. A recovery that
+  moves an error into the view, or out of it, fails the case.
 - **One direct test.** `TestFirstErrorStops` in `internal/engine/engine_test.go`: a missing
   include and a broken `extends` in one file. The view holds the include error only, and the
   `extends` error is outside it.
