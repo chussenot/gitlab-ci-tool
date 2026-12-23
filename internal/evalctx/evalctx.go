@@ -130,11 +130,15 @@ func New() Context {
 	return Context{Profile: gitlabversion.DefaultProfile(), ServerFQDN: DefaultServerFQDN, ChangedPaths: None[[]string]()}
 }
 
-// maskable is Ci::Maskable::REGEX (app/models/concerns/ci/maskable.rb), what
-// GitLab requires of a masked variable that is expanded, as every context
-// variable is: a shorter value, or one outside the alphabet, could not be
-// masked in every form it takes in an output.
-var maskable = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
+// maskable and maskableRaw are Ci::Maskable::REGEX and MASK_AND_RAW_REGEX
+// (app/models/concerns/ci/maskable.rb:14 and 19), what GitLab requires of a
+// masked variable: the first of one that is expanded, the second of a raw one
+// (:23-24). Ruby's \S is every character but these six, the other Unicode spaces
+// included; Go's also takes \v.
+var (
+	maskable    = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
+	maskableRaw = regexp.MustCompile(`\A[^ \t\n\v\f\r]{8,}\z`)
+)
 
 // file is the JSON form of a context file (evaluation-context spec). The tags
 // make it round-trip: a field left out stays out, a null stays null. The items of
@@ -522,8 +526,12 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 		c.nulls[key] = true
 		return "", nil
 	}
-	if v.Masked && !maskable.MatchString(*value) {
-		return "", fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, key)
+	accepts, want := maskable, "from A-Z a-z 0-9 _ + = / @ : . ~ - (any but spaces with raw: true)"
+	if v.Raw {
+		accepts, want = maskableRaw, "that are not spaces, for a raw variable"
+	}
+	if v.Masked && !accepts.MatchString(*value) {
+		return "", fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters %s", i, key, want)
 	}
 	if origin == "pipeline" {
 		key = strings.Trim(key, rubySpace) // Ci::PipelineVariableItem#key=

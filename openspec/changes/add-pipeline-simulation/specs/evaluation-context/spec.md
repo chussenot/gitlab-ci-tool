@@ -187,6 +187,29 @@ With a `pipeline`, the derived variables SHALL also be seen by include locations
 
 ## MODIFIED Requirements
 
+### Requirement: The context gives the configuration variables
+`variables` (array, default empty) SHALL hold objects with `key` and `value` (strings), `masked` and `file` (booleans, default false; a file variable's value is the file's content), in increasing precedence, a later entry with the same key winning. They stand for GitLab's `config_variables`, the only variables include locations, `include:rules` and `expand_vars` see; YAML `variables:` never do.
+
+#### Scenario: Variable used in a location
+- **WHEN** the context gives `{"key": "DIR", "value": "ci"}` and the entry includes `$DIR/a.yml`
+- **THEN** `ci/a.yml` is included (fixture `include-forms/variables-local`)
+
+#### Scenario: A value GitLab cannot mask
+- **WHEN** the context gives `{"key": "TOKEN", "value": "ab", "masked": true}`, or a masked value that is not `raw` with a character outside `[a-zA-Z0-9_+=/@:.~-]` (GitLab's `Ci::Maskable::REGEX`)
+- **THEN** every command exits 3 with a usage error naming `TOKEN` and not its value
+
+#### Scenario: A raw value GitLab masks
+- **WHEN** the entry also has `"raw": true` and its value is `secreté1`: 8 characters or more, none a space, tab or line break (GitLab's `Ci::Maskable::MASK_AND_RAW_REGEX`)
+- **THEN** the file is accepted and no output holds the value (fixture `include-forms/variables-masked-raw`, `TestMaskedRawValueWritten` in `internal/cli`)
+
+#### Scenario: A raw value GitLab cannot mask
+- **WHEN** a masked entry with `"raw": true` has the value `1234 5678`, or `sécret1` (7 characters)
+- **THEN** every command exits 3 with a usage error naming the key and not its value
+
+#### Scenario: YAML variables are not seen
+- **WHEN** the entry defines `variables: {DIR: ci}` and includes `$DIR/a.yml` with no context
+- **THEN** the location expands to `/a.yml` (fixture `include-forms/variables-file-variable-not-seen`)
+
 ### Requirement: Facts not given are GitLab's defaults and are reported
 Without a context, the variable list and inputs SHALL be empty and changed paths unknown. A variable read by a location, a rule or `expand_vars` but not set SHALL be listed, once per run, in one `info` diagnostic of the extended view. The result SHALL stay complete: it is the result for the context given. When the context has a `pipeline`, a predefined variable whose value the context does not determine SHALL NOT be treated as unset: what reads it is undecided and the result is incomplete.
 

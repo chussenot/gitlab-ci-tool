@@ -374,7 +374,9 @@ local include still resolves, and every name the tool prints for it (messages, `
 form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked variable
 names each file it matched by that pattern; `where-used` still finds such a file by its
 path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
-and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
+and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`) or, when the variable is `raw`, at least 8
+characters of any kind but the space, tab and line breaks of ASCII (`MASK_AND_RAW_REGEX`), so
+`secreté1` is accepted; any other is a usage error (exit 3) whose
 message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.

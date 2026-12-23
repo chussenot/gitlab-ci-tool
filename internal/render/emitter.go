@@ -753,6 +753,13 @@ func (e *emitter) writeSingleQuoted(s string, allowBreaks bool) {
 	e.whitespace, e.indention = false, false
 }
 
+// DoubleQuoted is s as a YAML output writes it between double quotes.
+func DoubleQuoted(s string) string {
+	e := newEmitter()
+	e.writeDoubleQuoted(s, false)
+	return string(e.out[1 : len(e.out)-1])
+}
+
 func (e *emitter) writeDoubleQuoted(s string, allowBreaks bool) {
 	const hex = "0123456789ABCDEF"
 	spaces := false

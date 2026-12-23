@@ -47,7 +47,7 @@ class ContextTest < Minitest::Test
   end
 
   # The rows the tool's reader is tested on too (TestSharedContexts, internal/evalctx).
-  ROWS = JSON.parse(File.read(File.join(__dir__, '../../../internal/evalctx/testdata/contexts.json')))
+  ROWS = JSON.parse(File.read(File.join(__dir__, '../../../internal/evalctx/testdata/contexts.json'), encoding: 'UTF-8'))
   INSTANCE = { server_fqdn: 'localhost', full_path: 'gitlab-ci-tool/compat', sha: '0123456789abcdef0123456789abcdef01234567' }.freeze
 
   def test_shared_contexts
