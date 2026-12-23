@@ -86,6 +86,12 @@ failed (`rules_parse_failure`). `needs` and `start_in` are always there:
   waits for no job. `needs: []` gives `[]`, and so does a list with only needs of another pipeline
   (`pipeline` and `job`). A job without the keyword, or with `needs: {pipeline: …}` alone, gives
   `null`.
+- A list that holds a record does not say that GitLab orders the job by its needs. A trigger job
+  that mirrors another project's pipeline and also needs a job
+  (`needs: [a, {pipeline: other/project}]`) keeps the record of `a`, and GitLab orders it by its
+  stage (`lib/gitlab/ci/config/entry/bridge.rb:74`). A recorded pipeline does not hold the
+  `scheduling_type`; the recorded builds of the same case do (`simulate/needs-empty-or-none`, job
+  `mirror-and-need`).
 - `start_in` is the delay as GitLab keeps it in the job's options, the text of the configuration
   (`1 day`), or `null` when the job has none.
 

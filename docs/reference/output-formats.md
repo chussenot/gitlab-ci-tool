@@ -369,6 +369,11 @@ not created (GitLab gives no error for them and still keeps their records; `need
 them out), each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
 (`rules_parse_failure`) when GitLab creates it already failed.
 
+A `needs` that lists a job does not say which of the two it is. A trigger job that mirrors
+another project's pipeline and also needs a job (`needs: [a, {pipeline: other/project}]`) lists
+`a`, and GitLab still orders it by its stage. `simulate` does not print the ordering;
+`dump --stage normalized` shows the job's `scheduling_type`.
+
 Only part of this is compared with GitLab. A recorded pipeline holds its outcome, its error,
 and for each created job the name, `stage`, `when`, `allow_failure`, `failure_reason`, `start_in`
 and the needs GitLab keeps, which are `needs` and `dropped_needs` together; the
