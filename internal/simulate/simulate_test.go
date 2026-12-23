@@ -57,6 +57,13 @@ const (
 	invalid = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
 	commits = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
 	noDiff  = `"diffs": {"nope": null}`
+	// texts are the ones GitLab follows references in and a push does not give,
+	// but for the project's description.
+	texts = `{"key": "CI_PROJECT_TITLE", "value": "p"}, {"key": "CI_PROJECT_TOPICS", "value": ""}, {"key": "CI_PROJECT_CLASSIFICATION_LABEL", "value": null},
+		{"key": "CI_DEFAULT_BRANCH", "value": "main"}, {"key": "CI_CONFIG_PATH", "value": ".gitlab-ci.yml"}, {"key": "KUBECONFIG", "value": null}`
+	noDescription = `, {"key": "CI_PROJECT_DESCRIPTION", "value": null}`
+	// userTexts come after the variables of the configuration.
+	userTexts = `, {"key": "GITLAB_USER_EMAIL", "value": "a@example.com"}, {"key": "GITLAB_USER_NAME", "value": "A"}`
 )
 
 // missing is GitLab's error for a need of a job that is not created.
@@ -100,7 +107,7 @@ func TestRun(t *testing.T) {
 		"need of a failed job":     {"a: " + invalid + "\nb: {stage: deploy, script: x, needs: [a]}", noDiff, "config_error +a! +b", 1, "'b' job needs 'a' job, but the rules for 'a' could not be evaluated: rules:changes:compare_to is not a valid ref", []diag.Code{diag.RULNeedUnparsed}},
 		// b decides whether a is an error or a job created failed.
 		"raises beside undecided": {"a: " + invalid + "\nb: " + open + "\nc: {stage: deploy, script: x, needs: [a]}", noDiff, "undecided ?a ?b +c", 2, "", []diag.Code{diag.RULMissingFact}},
-		"circular variables":      {"a: {script: x, variables: {A: $B, B: $A}}", "", "config_error +a", 1, `a: circular variable reference detected: ["A", "B"]`, []diag.Code{diag.RULVariableExpansion}},
+		"circular variables":      {"a: {script: x, variables: {A: $B, B: $A}}", `"variables": [` + texts + noDescription + `]`, "config_error +a", 1, `a: circular variable reference detected: ["A", "B"]`, []diag.Code{diag.RULVariableExpansion}},
 		"circular, dropped":       {"a: {script: x, variables: {A: $B, B: $A}, rules: [{when: never}]}\nb: {script: x}", "", "created -a +b", 0, "", nil},
 		// A description holding $A would close the circle; a lazy variable closes none.
 		"circle through an unknown text": {"a: {script: x, variables: {A: $CI_PROJECT_DESCRIPTION}}", "", "undecided +a", 2, "", []diag.Code{diag.RULMissingFact}},
@@ -108,7 +115,7 @@ func TestRun(t *testing.T) {
 		"no pipeline name":               {"a: {script: x, variables: {A: $CI_PIPELINE_NAME}, rules: [{if: $CI_PIPELINE_NAME == null}]}", "", "created +a", 0, "", nil},
 		// P comes first and leads to B, if it exists.
 		"circle, order if protected": {"a: {script: x}", `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true},
-			{"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}]`, "config_error +a", 1, "", []diag.Code{diag.RULVariableExpansion, diag.RULMissingFact}},
+			{"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}, ` + texts + noDescription + userTexts + `]`, "config_error +a", 1, "", []diag.Code{diag.RULVariableExpansion, diag.RULMissingFact}},
 		"unknown number": {"a: {script: x, variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}}", "", "created +a", 0, "", nil},
 		"circle if protected": {"a: {script: x, variables: {A: $P}}", `"variables": [{"key": "P", "value": "$A", "protected": true}]`, "undecided +a", 2, "",
 			[]diag.Code{diag.RULMissingFact}},
@@ -334,7 +341,7 @@ func TestSanitize(t *testing.T) {
 // The names of a circle are withheld when a variable that may not exist could
 // change their order, and given once the context says whether it does.
 func TestCircleOrderOfAProtectedVariable(t *testing.T) {
-	const variables = `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true}, {"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}]`
+	const variables = `"variables": [{"key": "P", "value": "$B", "origin": "instance", "protected": true}, {"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}, ` + texts + noDescription + userTexts + `]`
 	for protected, want := range map[string]string{
 		"":                         "a: circular variable reference detected",
 		`, "ref_protected": true`:  `a: circular variable reference detected: ["B", "A"]`,
@@ -343,6 +350,48 @@ func TestCircleOrderOfAProtectedVariable(t *testing.T) {
 		p, _ := run(t, "a: {script: x}", `"pipeline": {"source": "push", "branch": "main"`+protected+`}, `+variables)
 		if p.Outcome != ConfigError || !slices.Equal(p.Errors, []string{want}) || (p.Message == "") != (protected == "") {
 			t.Errorf("%s: %s, errors %q, message %q; want %q", protected, p.Outcome, p.Errors, p.Message, want)
+		}
+	}
+}
+
+// GitLab starts a circle at the first variable that leads to it. A text the
+// context does not give may be that variable: the names are then withheld, and
+// each such text is named. They are given when something known comes before the
+// texts, when the texts are given, and when they come after.
+func TestCircleOrderOfAnUnknownText(t *testing.T) {
+	const (
+		circle  = "{script: x, variables: {A: $B, B: $A}}"
+		without = "circular variable reference detected"
+	)
+	big := "{script: x, variables: {A: " + strings.Repeat("x", 100) + ", B: " + strings.Repeat("$A", 100) + ", C: " + strings.Repeat("$B", 100) + ", D: " + strings.Repeat("$C", 11) + "}}"
+	project := []string{"CI_PROJECT_TITLE", "CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PROJECT_CLASSIFICATION_LABEL", "CI_DEFAULT_BRANCH", "CI_CONFIG_PATH", "KUBECONFIG"}
+	push := func(branch, entries string) string {
+		return `"pipeline": {"source": "push", "branch": "` + branch + `"}, "variables": [` + entries + `]`
+	}
+	description := func(text string) string { return `, {"key": "CI_PROJECT_DESCRIPTION", "value": "` + text + `"}` }
+	for name, c := range map[string]struct {
+		ci, context, want string
+		missing           []string
+	}{
+		"not given":            {"a: " + circle, push("main", ""), "a: " + without, project},
+		"one not given":        {"a: " + circle, push("main", texts), "a: " + without, []string{"CI_PROJECT_DESCRIPTION"}},
+		"given":                {"a: " + circle, push("main", texts+noDescription), `a: ` + without + `: ["A", "B"]`, nil},
+		"given, a reference":   {"a: " + circle, push("main", texts+description("see $B")), `a: ` + without + `: ["B", "A"]`, nil},
+		"job name before":      {"a$B: " + circle, push("main", ""), `a$B: ` + without + `: ["B", "A"]`, nil},
+		"job name, one of two": {"a$B: {script: x, variables: {A: $B, B: $A, C: $D, D: $C}}", push("main", texts), "a$B: " + without, []string{"CI_PROJECT_DESCRIPTION"}},
+		// The branch comes after the project's texts and before the configuration's variables.
+		"branch":               {"a: " + circle, push("b$B", texts+noDescription), `a: ` + without + `: ["B", "A"]`, nil},
+		"branch, not given":    {"a: " + circle, push("b$B", texts), "a: " + without, []string{"CI_PROJECT_DESCRIPTION"}},
+		"path of the file":     {"a: " + circle, push("main", strings.Replace(texts, ".gitlab-ci.yml", "$B.yml", 1)+noDescription), `a: ` + without + `: ["B", "A"]`, nil},
+		"through another text": {"a: " + circle, push("main", texts+description("$T")+`, {"key": "T", "value": "$B", "origin": "project"}`), `a: ` + without + `: ["B", "A"]`, nil},
+		"user's name": {"a: {script: x}", push("main", texts+noDescription+`, {"key": "GITLAB_USER_EMAIL", "value": "e"}, {"key": "A", "value": "$B"}, {"key": "B", "value": "$A"}`),
+			"a: " + without, []string{"GITLAB_USER_NAME"}},
+		"size limit, not given": {"a: " + big, push("main", texts), "a: expanded variables exceed the limit of 10 MiB", []string{"CI_PROJECT_DESCRIPTION"}},
+		"size limit":            {"a: " + big, push("main", texts+noDescription), "a: expanded variables exceed the limit of 10 MiB at variable `D`", nil},
+	} {
+		p, res := run(t, c.ci, c.context)
+		if p.Outcome != ConfigError || res.ExitCode != diag.ExitInvalid || !slices.Equal(p.Errors, []string{c.want}) || (p.Message == "") != (c.missing != nil) || !slices.Equal(p.Missing, c.missing) {
+			t.Errorf("%s: %s, exit %d, errors %q, message %q, missing %q; want %q, missing %q", name, p.Outcome, res.ExitCode, p.Errors, p.Message, p.Missing, c.want, c.missing)
 		}
 	}
 }

@@ -1,0 +1,13 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "project": {"default_branch": "main"},
+  "pipeline": {"source": "push", "branch": "main"},
+  "variables": [
+    {"key": "CI_PROJECT_TITLE", "value": "A project"},
+    {"key": "CI_PROJECT_DESCRIPTION", "value": "It uses $B"},
+    {"key": "CI_PROJECT_TOPICS", "value": ""},
+    {"key": "CI_PROJECT_CLASSIFICATION_LABEL", "value": null},
+    {"key": "CI_CONFIG_PATH", "value": ".gitlab-ci.yml"},
+    {"key": "KUBECONFIG", "value": null}
+  ]
+}
