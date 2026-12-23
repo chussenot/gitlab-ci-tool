@@ -542,7 +542,8 @@ job build changed (.gitlab-ci.yml:2:1, .gitlab-ci.yml:2:1)
 
 The first lines name each side and its verdict; each side's diagnostics go to standard
 error. A side GitLab's `Config` fails on (a YAML or include error) is not compared: `diff`
-prints its error after `Not compared:` and exits 1. Identical configurations print
+prints its error after `Not compared:` and exits 1. Where the CI Lint would answer HTTP 500
+(`--mode lint`), it shows no error, and the line says so instead. Identical configurations print
 `No difference`. `--format json` is described in [Output formats](output-formats.md#9-diff).
 
 ## What `check` does not check
