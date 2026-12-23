@@ -321,7 +321,7 @@ entries:
       - path: lib/gitlab/ci/build/policy/changes.rb
         lines: 15-19
   - go: internal/rubycompat/onigmo
-    note: "the subset of Ruby's regular expressions (Onigmo, not in the checkout) that Go's regexp reads alike; the files are GitLab's callers, with their limits of time. Recorded from Ruby 3.3.14 and 3.4.13 by internal/rubycompat/onigmo/testdata/probe.rb; what is outside the subset, or could take GitLab's limit of time, is not answered"
+    note: "the subset of Ruby's regular expressions (Onigmo, not in the checkout) that Go's regexp reads alike; the files are GitLab's callers, with their limits of time. Recorded from Ruby 3.3.14 and 3.4.13 by internal/rubycompat/onigmo/testdata/probe.rb; GitLab's two checks on the text of a pattern (a subroutine call, a repeat over 1000) are ported, with their messages; what is outside the subset, or could take GitLab's limit of time, is not answered"
     upstream:
       - path: lib/gitlab/ci/build/rules/rule/clause.rb
       - path: lib/gitlab/ci/build/rules/rule/clause/regexp_matcher.rb

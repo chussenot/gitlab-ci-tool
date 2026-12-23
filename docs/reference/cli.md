@@ -410,12 +410,14 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   compared with `==`, and an input rule's `if` that reads an array input or the variable
   `$inputs` (`expr`);
 - a `regexp` of `rules:changes` or `rules:exists`, which GitLab gives to Ruby's engine, that
-  uses more than the constructs Ruby and Go read alike: ASCII literals, `.`, `^`, `$`, `\A`,
-  `\z`, `\d`, `\w`, plain classes such as `[a-z]`, groups, alternation and quantifiers. A
-  look-around, a back-reference, `\s`, `\b`, an inline flag or a class inside a class is
-  reported at every use, matched or not; in `include:rules`, so is a pattern whose work could
-  come near GitLab's time limit, and a path that is not UTF-8 or ends in a newline
-  (`rules.regexp`);
+  uses more than the constructs Ruby and Go read alike: literal characters (any but control
+  characters), `.`, `^`, `$`, `\A`, `\z`, `\d`, `\w`, plain classes such as `[a-z]`, groups,
+  alternation and quantifiers. A look-around, a back-reference, `\s`, `\b`, an inline flag, a
+  class inside a class or a bound with a leading zero (`a{01}`) is reported at every use,
+  matched or not; in `include:rules`, so is a pattern whose work could come near GitLab's time
+  limit, a path that is not UTF-8 or ends in a newline, and, with `compare_to`, a path that is
+  not ASCII (`rules.regexp`). A repeat of more than 1000 (`a{1001}`, in a character class too)
+  and `\g` are errors, as in GitLab;
 - a regular expression of `coverage`, `only` or `except` whose RE2 syntax the tool cannot
   decide (`entry.regexp`): a capture group with a non-ASCII name, more than 1000 nested
   groups, or a pattern so large (more than 100,000 bytes, or repetitions of large classes
