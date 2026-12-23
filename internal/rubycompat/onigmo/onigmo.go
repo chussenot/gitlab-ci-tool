@@ -10,9 +10,10 @@
 // literals and ranges, `\d` and `\w` (ASCII in both), `( )`, `(?: )`, `|`,
 // `^` and `$` (line anchors in Ruby), `\A`, `\z`, and at most one quantifier
 // per item among `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` and the lazy forms of
-// the ones that vary, on an item that holds no quantifier. Everything else is
-// an *UnsupportedError. testdata/recorded-<ruby>.json holds what the Rubies of
-// the profile answer; TestRecorded compares.
+// the ones that vary, on an item that holds no quantifier. What GitLab refuses
+// on the text alone, before Ruby compiles it, is an *InvalidError with its
+// message; everything else is an *UnsupportedError. testdata/recorded-<ruby>.json
+// holds what the Rubies of the profile answer; TestRecorded compares.
 //
 // GitLab also stops a match after 50 ms and a clause after 2 s, and fails the
 // rule. Go has no such limit, so a match that could take Ruby that long is not
@@ -43,18 +44,56 @@ func (e *UnsupportedError) Error() string {
 	return fmt.Sprintf("%s (offset %d)", e.Construct, e.Offset)
 }
 
+// InvalidError is a pattern GitLab refuses: the RegexpError of
+// Clause.compile_regexp.
+type InvalidError struct{ Message string }
+
+func (e *InvalidError) Error() string { return e.Message }
+
+var (
+	// subroutineCall is SUBROUTINE_CALL: `\g` whose backslash is not escaped.
+	subroutineCall = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*\\g`)
+	// repeatBound is REPEAT_BOUND, with the backslashes before the brace: Ruby
+	// matches where they are even in number (Go has no look-behind). `\v` is a
+	// space in Ruby's `\s` only.
+	repeatBound = regexp.MustCompile(`(\\*)\{[\s\v]*(\d+)[\s\v]*(?:,[\s\v]*(\d+)?[\s\v]*)?\}`)
+)
+
+// refused is what compile_regexp raises before it compiles: it scans the text
+// of the pattern, so a repeat in a character class counts.
+func refused(pattern string) error {
+	if subroutineCall.MatchString(pattern) {
+		return &InvalidError{Message: `uses a subroutine call (\g), which is not allowed`}
+	}
+	for _, m := range repeatBound.FindAllStringSubmatch(pattern, -1) {
+		if len(m[1])%2 != 0 {
+			continue
+		}
+		for _, bound := range m[2:] {
+			if n := strings.TrimLeft(bound, "0"); len(n) > 4 || len(n) == 4 && n > "1000" { // REPEAT_MAX
+				return &InvalidError{Message: fmt.Sprintf("repeats %s times, over the 1000 limit: /%s/", bound, pattern)}
+			}
+		}
+	}
+	return nil
+}
+
 // Regexp is a pattern both engines read alike.
 type Regexp struct {
 	re   *regexp.Regexp
 	cost cost
 }
 
-// Compile parses pattern. Its only error is an *UnsupportedError; whatever it
-// accepts, Ruby and Clause.compile_regexp accept too.
+// Compile parses pattern. Its error is an *InvalidError when GitLab certainly
+// refuses the pattern, an *UnsupportedError otherwise; whatever it accepts, Ruby
+// and Clause.compile_regexp accept too.
 func Compile(pattern string) (*Regexp, error) {
 	p := parser{src: pattern}
 	if !utf8.ValidString(pattern) {
 		return nil, p.fail("invalid UTF-8")
+	}
+	if err := refused(pattern); err != nil {
+		return nil, err
 	}
 	c, err := p.alternation()
 	if err == nil && p.pos < len(p.src) {
@@ -450,9 +489,10 @@ func (p *parser) quantifier(c cost, item string, anchor bool) (cost, error) {
 	return c, nil
 }
 
-// bound is a repeat's bound: at most three digits, and at most maxRepeat.
+// bound is a repeat's bound: at most three digits, and at most maxRepeat. With
+// a leading zero, Go reads the whole repeat as literal characters.
 func bound(s string) (int, bool) {
-	if len(s) == 0 || len(s) > 3 || strings.Trim(s, "0123456789") != "" {
+	if len(s) == 0 || len(s) > 3 || strings.Trim(s, "0123456789") != "" || len(s) > 1 && s[0] == '0' {
 		return 0, false
 	}
 	n, err := strconv.Atoi(s)

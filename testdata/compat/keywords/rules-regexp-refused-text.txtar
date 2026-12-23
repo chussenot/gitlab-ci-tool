@@ -1,0 +1,166 @@
+GitLab refuses a regexp on its text: a repeat over 1000, in a character class too, and a subroutine call.
+area: keywords
+features: [keyword.core.rules, rules.regexp]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+in-class: {script: x, rules: [{exists: {regexp: '[{1001}]'}}]}
+in-class-among-others: {script: x, rules: [{exists: {regexp: '[X{1001}a]'}}]}
+second-bound: {script: x, rules: [{changes: {regexp: '[{5,5000}]'}}]}
+no-second-bound: {script: x, rules: [{changes: {regexp: '[{2000,}]'}}]}
+spaces: {script: x, rules: [{exists: {regexp: '[{ 1001 }]'}}]}
+leading-zero: {script: x, rules: [{exists: {regexp: 'a{01001}'}}]}
+item: {script: x, rules: [{exists: {regexp: 'a{1001}(?=b)'}}]}
+subroutine: {script: x, rules: [{exists: {regexp: '(a)\g<1>{1001}'}}]}
+at-the-limit: {script: x, rules: [{exists: {regexp: '[{1000}]'}}]}
+escaped: {script: x, rules: [{exists: {regexp: '[\{1001\}]'}}]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T01:25:57Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:in-class:rules:rule:exists regexp is invalid: repeats 1001 times, over the 1000 limit: /[{1001}]/",
+    "jobs:in-class-among-others:rules:rule:exists regexp is invalid: repeats 1001 times, over the 1000 limit: /[x{1001}a]/",
+    "jobs:second-bound:rules:rule:changes regexp is invalid: repeats 5000 times, over the 1000 limit: /[{5,5000}]/",
+    "jobs:no-second-bound:rules:rule:changes regexp is invalid: repeats 2000 times, over the 1000 limit: /[{2000,}]/",
+    "jobs:spaces:rules:rule:exists regexp is invalid: repeats 1001 times, over the 1000 limit: /[{ 1001 }]/",
+    "jobs:leading-zero:rules:rule:exists regexp is invalid: repeats 01001 times, over the 1000 limit: /a{01001}/",
+    "jobs:item:rules:rule:exists regexp is invalid: repeats 1001 times, over the 1000 limit: /a{1001}(?=b)/",
+    "jobs:subroutine:rules:rule:exists regexp is invalid: uses a subroutine call (\\g), which is not allowed"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "in-class": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "[{1001}]"
+          }
+        }
+      ]
+    },
+    "in-class-among-others": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "[X{1001}a]"
+          }
+        }
+      ]
+    },
+    "second-bound": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "[{5,5000}]"
+          }
+        }
+      ]
+    },
+    "no-second-bound": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "[{2000,}]"
+          }
+        }
+      ]
+    },
+    "spaces": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "[{ 1001 }]"
+          }
+        }
+      ]
+    },
+    "leading-zero": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "a{01001}"
+          }
+        }
+      ]
+    },
+    "item": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "a{1001}(?=b)"
+          }
+        }
+      ]
+    },
+    "subroutine": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "(a)\\g<1>{1001}"
+          }
+        }
+      ]
+    },
+    "at-the-limit": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "[{1000}]"
+          }
+        }
+      ]
+    },
+    "escaped": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "[\\{1001\\}]"
+          }
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nin-class:\n  script: x\n  rules:\n  - exists:\n      regexp: \"[{1001}]\"\nin-class-among-others:\n  script: x\n  rules:\n  - exists:\n      regexp: \"[X{1001}a]\"\nsecond-bound:\n  script: x\n  rules:\n  - changes:\n      regexp: \"[{5,5000}]\"\nno-second-bound:\n  script: x\n  rules:\n  - changes:\n      regexp: \"[{2000,}]\"\nspaces:\n  script: x\n  rules:\n  - exists:\n      regexp: \"[{ 1001 }]\"\nleading-zero:\n  script: x\n  rules:\n  - exists:\n      regexp: a{01001}\nitem:\n  script: x\n  rules:\n  - exists:\n      regexp: a{1001}(?=b)\nsubroutine:\n  script: x\n  rules:\n  - exists:\n      regexp: \"(a)\\\\g<1>{1001}\"\nat-the-limit:\n  script: x\n  rules:\n  - exists:\n      regexp: \"[{1000}]\"\nescaped:\n  script: x\n  rules:\n  - exists:\n      regexp: \"[\\\\{1001\\\\}]\"\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}

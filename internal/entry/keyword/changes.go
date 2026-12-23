@@ -3,6 +3,8 @@
 package keyword
 
 import (
+	"errors"
+
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/onigmo"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -17,8 +19,8 @@ const regexpMaxLength = 255
 var rulesPaths = entry.Length(entry.LengthOpts{Max: 50, TooLong: "has too many entries (maximum %{count})"})
 
 // regexpValid is regexp_is_valid, the compilation of a String short enough.
-// The patterns the tool evaluates (rubycompat/onigmo) are all valid; any other
-// is not checked.
+// The patterns the tool evaluates (rubycompat/onigmo) are all valid, and those
+// GitLab refuses on their text are not; any other is not checked.
 func regexpValid(v *entry.V) {
 	r := v.Attr("regexp")
 	if !isStr(r) {
@@ -32,6 +34,11 @@ func regexpValid(v *entry.V) {
 	if !text.IsBinary() {
 		_, err := onigmo.Compile(text.String())
 		if err == nil {
+			return
+		}
+		var invalid *onigmo.InvalidError
+		if errors.As(err, &invalid) {
+			v.Add("regexp", "is invalid: "+invalid.Message)
 			return
 		}
 		what = err.Error()
