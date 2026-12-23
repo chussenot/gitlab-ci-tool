@@ -174,8 +174,9 @@ func checkRules(t *testing.T, c *Case) int {
 			t.Errorf("GitLab has %d jobs, the configuration %d", len(want.Jobs), res.Builds.Len())
 		}
 	case "filtered_by_rules":
-		if len(created) > 0 || failed > 0 {
-			t.Errorf("jobs are created in %v and %d failed, GitLab has none", created, failed)
+		// Jobs created failed do not fill a pipeline (simulate/only-failed-job).
+		if len(created) > 0 {
+			t.Errorf("jobs are created in %v, GitLab has none", created)
 		}
 	case "config_error":
 		if failed == 0 {
