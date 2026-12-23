@@ -332,7 +332,7 @@ When `environment_scoped_variables` is in `not_known`, what a job with an enviro
 - **THEN** the job is decided: a scoped variable does not win over it
 
 ### Requirement: Variables named like those of a job leave the reads of these names undecided
-When `variables_named_like_job_variables` is in `not_known`, what reads a name that GitLab or the runner sets for every job SHALL be undecided, unless a variable of origin `pipeline` or `schedule`, or one of origin `project` for every environment, gives that name. `workflow:rules` SHALL still read null for a name in `CI_JOB`. A variable that refers to such a name SHALL NOT by itself leave a job undecided. Other names SHALL be decided as before.
+When `variables_named_like_job_variables` is in `not_known`, these names SHALL be undecided where they are read: one set for every job; a predefined one that only an entry without `origin` gives; one the configuration sets too, unless an entry says that it is GitLab's or null. An entry of origin `pipeline` or `schedule`, or `project` for every environment, SHALL settle a name. `workflow:rules` SHALL read null for `CI_JOB*`. A reference to such a name SHALL NOT alone leave a job undecided.
 
 #### Scenario: A rule on the job's name
 - **WHEN** a job has the rule `if: $CI_JOB_NAME == "a"`
@@ -345,6 +345,14 @@ When `variables_named_like_job_variables` is in `not_known`, what reads a name t
 #### Scenario: The project's variable is given
 - **WHEN** the file has `{"key": "CI_JOB_NAME", "value": "p", "origin": "project"}`
 - **THEN** a rule reads `p`, and is decided
+
+#### Scenario: An entry without its origin
+- **WHEN** the file has `{"key": "CI_PROJECT_ID", "value": "1"}` and a rule reads `$CI_PROJECT_ID`
+- **THEN** the job is undecided; with `"origin": "predefined"` in the entry it is decided
+
+#### Scenario: A name the configuration sets
+- **WHEN** the file has `project.default_branch`, the configuration sets `CI_DEFAULT_BRANCH`, and a rule reads it
+- **THEN** the job is undecided; when the configuration does not set it, it is decided
 
 ### Requirement: A source or a ref that is not known leaves its reads undecided
 With `pipeline_source` in `not_known`, `pipeline` SHALL need no `source`; with `pipeline_ref`, no `branch`, `tag` or `merge_request`. What reads the missing fact, in `only`, `except`, a variable derived from it or an include, SHALL be undecided. A source that matches a value of `only:refs` SHALL decide it without the ref, and a merge request pipeline SHALL match no branch and no tag.

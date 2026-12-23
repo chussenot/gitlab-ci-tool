@@ -334,7 +334,7 @@ func Missing(fact, field string) (lack, give string) {
 		return lack, "give each variable that has only a `key` its value, and `masked` when GitLab masks it, and remove `" + NotKnownHidden + "` from `not_known`"
 	case field == NotKnownHidden:
 		return "the context does not determine " + fact,
-			"give the variable of the project with that name, if there is one, then remove `" + NotKnownHidden + "` from `not_known`"
+			"give the variable of the project with that name and its `origin`, if there is one, then remove `" + NotKnownHidden + "` from `not_known`"
 	case fact == NotKnownSource || field == NotKnownSource:
 		return "the context does not determine " + fact, "give `pipeline.source` and remove `" + NotKnownSource + "` from `not_known`"
 	case fact == NotKnownRef || field == NotKnownRef:

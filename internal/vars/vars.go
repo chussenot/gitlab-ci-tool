@@ -56,7 +56,7 @@ const (
 	NeedEnvironment = "the environment name"
 	// NeedScoped: whether a variable of an environment scope sets the name.
 	NeedScoped = evalctx.NotKnownScoped
-	// NeedHidden: whether the project has a variable named like one of a job.
+	// NeedHidden: whether the project has a variable named like one of GitLab's.
 	NeedHidden = evalctx.NotKnownHidden
 	// NeedBinary: GitLab compares the value with UTF-8 text, or raises.
 	NeedBinary = "the text of a non-ASCII !!binary string"

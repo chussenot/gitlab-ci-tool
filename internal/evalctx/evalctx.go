@@ -117,7 +117,7 @@ type Context struct {
 	// and the variables of an environment scope: the file may lack some.
 	InputsNotKnown, ScopedNotKnown bool
 	// HiddenNotKnown: `not_known` names the variables of the project that have
-	// the name of one of a job (Hidden).
+	// the name of one GitLab or the runner sets (Hidden).
 	HiddenNotKnown bool
 	// ServerFQDN is the instance's host (with a non-default port and relative
 	// URL root); DefaultServerFQDN when the context gives none.
@@ -148,6 +148,9 @@ type Context struct {
 	nulls map[string]bool
 	// unknown are the names an entry gives without a value (NotGiven).
 	unknown []string
+	// unsettled are the predefined names an entry gives without saying its origin,
+	// and that no field gives: with HiddenNotKnown they may be the project's (Hidden).
+	unsettled []string
 	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
 	fqdnGiven bool
 }
@@ -622,6 +625,8 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 			if (want.state == Given) != (value != nil) || value != nil && *value != want.value {
 				return "", fmt.Errorf("%s contradicts the field %q", at, from)
 			}
+		} else if v.Origin == nil && value != nil {
+			c.unsettled = append(c.unsettled, key)
 		}
 	}
 	if value == nil {

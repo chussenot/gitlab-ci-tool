@@ -441,12 +441,14 @@ entries:
       - path: app/models/ci/pipeline_variable_item.rb
       - path: app/services/ci/pipeline_trigger_service.rb
   - go: internal/evalctx/record.go
-    note: "only the names of the variables a job has once it exists, which of them are credentials, and that a user's variable replaces a predefined one; those the runner adds are not in GitLab's code"
+    note: "only the names of the variables a job has once it exists, which of them are credentials, and that a user's variable replaces a predefined one, and how the texts of a commit follow from its git object; those the runner adds are not in GitLab's code"
     upstream:
       - path: app/models/ci/build.rb
         lines: 769-852
       - path: app/models/ci/runner.rb
         lines: 519-526
+      - path: app/models/commit.rb
+        lines: 244-268
       - path: lib/gitlab/ci/variables/builder.rb
         lines: 20-59
   - go: internal/evalctx/predefined.go
