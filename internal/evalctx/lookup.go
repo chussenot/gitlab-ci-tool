@@ -205,8 +205,7 @@ func Slugify(s string) string {
 
 // entry is the variables entry GitLab's config_variables would take name
 // from: the last one that applies. Unknown: it is protected and the context
-// does not say whether the ref is, or a pipeline variable that no entry gives
-// may win (NotGiven).
+// does not say whether the ref is, or its value is not given (NotGiven).
 func (c Context) entry(name string) (Variable, State) {
 	if slices.Contains(c.NotGiven(), name) {
 		return Variable{}, Unknown
@@ -270,8 +269,9 @@ func (c Context) NullForCertain(name string) bool {
 // file's that apply without an environment.
 func (c Context) IncludeVariables() []Variable {
 	var out []Variable
+	notGiven := c.NotGiven()
 	for _, r := range Table {
-		if r.Job || r.Name == "CI_SERVER_FQDN" || c.nulls[r.Name] { // FQDN is the first of c.Variables
+		if slices.Contains(notGiven, r.Name) || r.Job || r.Name == "CI_SERVER_FQDN" || c.nulls[r.Name] { // FQDN is the first of c.Variables
 			continue
 		}
 		f, _ := c.Derived(r.Name)

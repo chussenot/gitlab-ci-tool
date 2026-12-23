@@ -242,3 +242,19 @@ func TestCycleOrder(t *testing.T) {
 		}
 	}
 }
+
+// An entry with only a key is not known for rules either, above every origin.
+func TestKeyAlone(t *testing.T) {
+	c, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "schedule", "branch": "main"},
+		"variables": [{"key": "A"}, {"key": "A", "value": "1", "origin": "schedule"}, {"key": "CI_COMMIT_BRANCH"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, vs := range []Collection{(Builder{Context: c}).Workflow(nil), (Builder{Context: c}).Job(Job{Name: "j"}, nil)} {
+		for _, name := range []string{"A", "CI_COMMIT_BRANCH"} {
+			if v, ok := vs.Get(name); !ok || v.Need != "variables" || v.Source != "--context: value not given" {
+				t.Errorf("%s: %+v", name, v)
+			}
+		}
+	}
+}
