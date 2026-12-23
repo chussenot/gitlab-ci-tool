@@ -13,7 +13,7 @@ exit: 1
       "outcome": "config_error",
       "message": null,
       "errors": [
-        "'a<b>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+        "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
       ]
     },
     "workflow": {
@@ -59,7 +59,7 @@ exit: 1
         }
       },
       {
-        "name": "a<b>c",
+        "name": "a<s>c",
         "stage": "test",
         "position": {
           "doc": 0,
@@ -113,11 +113,11 @@ exit: 1
       "code": "RUL002",
       "severity": "error",
       "stage": "simulate",
-      "message": "'a<b>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+      "message": "'a<s>c' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
       "gitlab_message": null,
       "reported": true,
       "certain": true,
-      "path": "a<b>c.needs[0]",
+      "path": "a<s>c.needs[0]",
       "span": {"doc": "markup.yml", "start": {"line": 2, "col": 30, "offset": 71}, "end": {"line": 2, "col": 34, "offset": 75}},
       "related": [
         {"label": "the job gone is left out: rules[0]", "path": "gone", "span": {"doc": "markup.yml", "start": {"line": 1, "col": 27, "offset": 26}, "end": {"line": 1, "col": 40, "offset": 39}}}

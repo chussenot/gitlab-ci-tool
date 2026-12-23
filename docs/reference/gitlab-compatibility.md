@@ -165,7 +165,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (214 of 232 cases pass; 16 of 232 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (216 of 234 cases pass; 16 of 234 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 64 cases pass; 4 of 64 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
@@ -196,7 +196,7 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-18 of 232 recorded pipelines are not compared.
+18 of 234 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|

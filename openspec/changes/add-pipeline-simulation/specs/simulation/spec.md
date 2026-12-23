@@ -57,7 +57,7 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **THEN** the outcome is `filtered_by_rules` (fixture `simulate/only-failed-job-and-pre`)
 
 ### Requirement: message is the text GitLab stores and errors are its parts
-`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` and removes U+FFFE and U+FFFF.
+`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` removes U+FFFE and U+FFFF, and drops the tags `<b>` and `<i>`, keeping what they hold.
 
 #### Scenario: Characters of HTML
 - **WHEN** the job `a & b <> c` needs a job that is not created
@@ -67,6 +67,10 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **WHEN** the name of that job holds U+FFFE and U+FFFF
 - **THEN** `message` holds the name without them (fixture `simulate/error-noncharacter`)
 
+#### Scenario: Tags the sanitizer drops
+- **WHEN** the context repeats the pipeline variable key `a<b>&`
+- **THEN** `message` is `Duplicate variable name: a&amp;` (fixture `simulate/variables-repeated-key-html`)
+
 ### Requirement: message is null when GitLab's text is not known
 `pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
 
@@ -75,7 +79,7 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **THEN** the outcome is `config_error`, `errors` holds the missing need, `message` is null, and `simulate` exits 1 (golden `simulate-errors-beside-undecided-json`)
 
 #### Scenario: Job name that looks like a tag
-- **WHEN** the job `a<b>c` needs a job that is not created
+- **WHEN** the job `a<s>c` needs a job that is not created
 - **THEN** `errors` holds the raw text, `message` is null, and `simulate` exits 1 (golden `simulate-error-with-markup-json`)
 
 ### Requirement: An unknown text that could close a circle is undecided

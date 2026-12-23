@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
+	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
@@ -355,7 +356,11 @@ func TestVariablesErrorIsTheRecordedOne(t *testing.T) {
 		p := c.Expected.Pipeline
 		first := strings.Join(p.Errors, "\n")
 		byGitLab := strings.HasPrefix(first, "Duplicate variable name") || strings.HasPrefix(first, "Failed to build pipeline variables")
-		if want := facts.VariablesError; byGitLab != (want != "") || byGitLab && (first != want || p.Outcome != "config_error") {
+		want, ok := simulate.Sanitize(facts.VariablesError) // as the pipeline's error passes it
+		if !ok {
+			t.Errorf("%s: %q is not reproduced", c.Path, facts.VariablesError)
+		}
+		if byGitLab != (want != "") || byGitLab && (first != want || p.Outcome != "config_error") {
 			t.Errorf("%s: the tool says %q, GitLab %s %q", c.Path, want, p.Outcome, first)
 		}
 		if byGitLab {

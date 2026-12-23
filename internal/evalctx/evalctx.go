@@ -118,7 +118,8 @@ type Context struct {
 	DefaultBranch    Fact[string]
 	KubernetesActive Fact[bool]
 	// VariablesError is GitLab's error when it creates no pipeline with the
-	// variables of origin pipeline, whatever the configuration; "" otherwise.
+	// variables of origin pipeline, whatever the configuration; "" otherwise. It
+	// is as raised, not yet sanitized (simulate.Sanitize).
 	VariablesError string
 	// nulls are the names an entry says are not set.
 	nulls map[string]bool
