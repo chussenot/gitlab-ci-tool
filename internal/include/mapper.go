@@ -248,9 +248,8 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 		if s, ok := rubyString(l.node); ok {
 			l.raw = &s
 			value, shown := p.expandString(l, l.node, nil, lvl)
-			e, _ := rubyString(value)
 			name := "local"
-			if validURL(e) {
+			if validURL(tree.TextOf(value, false)) {
 				name = "remote"
 			}
 			l.params = []param{{name: name, sym: true, value: value, shown: shown}}
@@ -335,13 +334,49 @@ func (p *processor) expandString(l *location, n, shown *tree.Node, lvl *level) (
 	if text.IsBinary() && !p.aborted {
 		for _, r := range refs {
 			v, _ := lvl.vars.Get(r.Name)
-			if _, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, ""); !ok {
+			if joinRaises(text, v) {
 				p.crash(diag.YAMLBinaryJoin, l, lvl, "Encoding::CompatibilityError", "an include location joins a non-ASCII !!binary string and the non-ASCII value of a variable")
 				break
 			}
 		}
 	}
 	return text.WithText(e).Str(tree.Meta{Span: n.Span(), Deriv: n.Derivation()}), shown
+}
+
+// joinRaises reports that Ruby raises on a String that holds text and the value
+// of v: one is a non-ASCII !!binary string, the other non-ASCII text.
+func joinRaises(text tree.RubyString, v vars.Variable) bool {
+	_, ok := tree.Join([]tree.RubyString{text, tree.Text(v.Value)}, "")
+	return v.Need == "" && !ok
+}
+
+// existsRaises reports that GitLab raises on the clause that ended d, the
+// decision of the composed include:rules list: an `exists` one of whose paths
+// is a non-ASCII !!binary string naming a variable with a non-ASCII value.
+// GitLab expands them all before it compares one.
+// shortcut: three crashes stay not checked. The same in a `regexp`: the entry
+// stage does not say whether Ruby compiles a !!binary one. A value that is not
+// ASCII only through a variable it names: one the context does not know could
+// close a circular reference, on which GitLab expands nothing. And the
+// comparison of a !!binary `**/*.<ext>` or `<dir>/` with a non-ASCII path:
+// which of the paths come before that one is for internal/rules to say.
+func existsRaises(list *tree.Node, d prov.Decision, c vars.Collection) bool {
+	if len(d.Clauses) == 0 || d.Clauses[len(d.Clauses)-1].Kind != prov.ClauseExists {
+		return false
+	}
+	clause, _ := list.ItemSlice()[d.Clauses[len(d.Clauses)-1].Rule].Get("exists")
+	if project, ok := clause.Get("project"); ok && project.Kind() != tree.KindNull {
+		return false // it is looked up first
+	}
+	paths, _ := clause.Get("paths")
+	return slices.ContainsFunc(arrayWrap(paths), func(n *tree.Node) bool {
+		text := tree.TextOf(n, false)
+		_, refs := vars.ExpandExisting(text.String(), nil)
+		return slices.ContainsFunc(refs, func(r vars.Ref) bool {
+			v, _ := c.Get(r.Name)
+			return joinRaises(text, v)
+		})
+	})
 }
 
 // undetermined reports whether GitLab would set name, which the context does
@@ -417,6 +452,9 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 				WithStage(prov.StageIncluded).WithGitLab("include:" + invalid.Message).
 				WithMessage("include:" + invalid.Message).WithRelated(chainRelated(lvl.chain)...))
 			continue
+		case errors.As(decided.Err, &u) && existsRaises(res.Value(), decided.Decision, lvl.vars):
+			p.crash(diag.YAMLBinaryJoin, l, lvl, "Encoding::CompatibilityError", "a path of include:rules:exists joins a non-ASCII !!binary string and the non-ASCII value of a variable")
+			return nil
 		case errors.As(decided.Err, &u):
 			d := diag.Unsupported(u.Feature, prov.StageIncluded, l.path, spanPtr(u.At.Span())).
 				WithMessage(u.What + " is not evaluated: the include is neither kept nor dropped")

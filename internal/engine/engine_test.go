@@ -295,6 +295,8 @@ func TestCrash(t *testing.T) {
 	for name, src := range map[string]string{
 		"header unknown key":     "spec: {" + bin + ": 1, é: 1}\n---\nj: {script: x}\n",
 		"spec:include URL":       "spec: {include: ['https://example.com/a b.yml']}\n---\nj: {script: x}\n",
+		"binary include URL":     "include: [!!binary aHR0cHM6Ly94L8OpLnltbA==]\nj: {script: x}\n",
+		"array input":            "spec: {inputs: {x: {type: array, default: [" + bin + ", é], options: [a]}}}\n---\nj: {script: x}\n",
 		"include:rules":          "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
 		"extends":                "j: {script: x, extends: [" + bin + ", é]}\n",
 		"entry error before":     "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
@@ -316,6 +318,41 @@ func TestCrash(t *testing.T) {
 			r = run(t, fs, engine.Options{Mode: include.ModeLint})
 			if r.Complete || r.ExitCode != diag.ExitIncomplete || strings.Contains(strings.Join(gitlabErrors(r), ""), "Undefined error") {
 				t.Errorf("lint: complete=%v exit=%d %v", r.Complete, r.ExitCode, r.Diags.All())
+			}
+		})
+	}
+}
+
+// TestNearCrash: the points beside the crashes of binary strings and of
+// `release` where the tool cannot tell, or no recording shows, what GitLab
+// answers.
+func TestNearCrash(t *testing.T) {
+	facts := evalctx.New()
+	facts.Variables = []evalctx.Variable{{Name: "V", Value: "é"}, {Name: "W", Value: "$V"},
+		{Name: "SECRET", Value: "ééééé", Masked: true}}
+	const release = "j:\n  script: x\n  release: "
+	exists := func(clause string) string {
+		return "include: [{local: a.yml, rules: [{exists: " + clause + "}]}]\nj: {script: x}\n"
+	}
+	for name, c := range map[string]struct {
+		src  string
+		exit int
+	}{
+		"exists, a value of its own":    {exists("[!!binary w6kkVg==]"), diag.ExitInvalid},    // é$V
+		"exists, through a variable":    {exists("[!!binary w6kkVw==]"), diag.ExitIncomplete}, // é$W
+		"exists, no variable":           {exists("[!!binary w6k=]"), diag.ExitIncomplete},
+		"exists, project first":         {exists("{project: p, paths: [!!binary w6kkVg==]}"), diag.ExitIncomplete},
+		"masked, address of a URL":      {"include: [{remote: !!binary w6kueW1s}]\nj: {script: x}\n", diag.ExitIncomplete},
+		"array input, one binary item":  {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitIncomplete},
+		"release, a string":             {release + "v1\n", diag.ExitIncomplete},
+		"release, a symbol ref":         {release + "\n    tag_name: v\n    description: d\n    ref: :main\n", diag.ExitIncomplete},
+		"release, a symbol SHA":         {release + "\n    tag_name: v\n    description: d\n    ref: :abcdef1\n", diag.ExitValid},
+		"release, a symbol released_at": {release + "\n    tag_name: v\n    description: d\n    released_at: :2020-01-01\n", diag.ExitIncomplete},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src), "a.yml": []byte("k: {script: x}\n")}, engine.Options{Context: &facts})
+			if r.ExitCode != c.exit {
+				t.Errorf("exit %d, want %d: %v", r.ExitCode, c.exit, r.Diags.All())
 			}
 		})
 	}

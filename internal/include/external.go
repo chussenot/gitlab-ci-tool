@@ -33,7 +33,7 @@ import (
 // URL after it. local: and project: locations are Strings already
 // (remove_leading_slashes calls to_s).
 func (p *processor) validateLocation(f *file, lvl *level) {
-	if feature, msg := p.unreproducible(f); msg != "" {
+	if feature, msg := p.unreproducible(f, lvl); msg != "" {
 		f.status = EdgeUnsupported
 		p.unsupported(feature, f.loc, msg)
 		return
@@ -65,7 +65,7 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 		f.errs = append(f.errs, p.fileDiag(diag.INCTemplateLocation, f, lvl,
 			fmt.Sprintf("Template file `%s` is not a valid location!", f.shown),
 			fmt.Sprintf("%s does not end in %s", f.shown, source.TemplateSuffix)))
-	case f.kind == source.KindRemote && (!isString || !validURL(f.location)):
+	case f.kind == source.KindRemote && (!isString || !validURL(tree.TextOf(f.loc.get("remote"), false))):
 		f.errs = append(f.errs, p.fileDiag(diag.INCRemoteAddress, f, lvl,
 			fmt.Sprintf("Remote file `%s` does not have a valid address!", f.shown),
 			fmt.Sprintf("%s is not a valid http or https URL", f.shown)))
@@ -74,7 +74,7 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 
 // unreproducible says why GitLab's answer for the location of f cannot be
 // told, "" when it can.
-func (p *processor) unreproducible(f *file) (feature, msg string) {
+func (p *processor) unreproducible(f *file, lvl *level) (feature, msg string) {
 	feature = "include." + f.kind.String()
 	keys := []string{f.kind.String()}
 	if f.kind == source.KindProject {
@@ -89,7 +89,14 @@ func (p *processor) unreproducible(f *file) (feature, msg string) {
 			return feature, fmt.Sprintf("a list or a hash holding a !reference in `include:%s`: GitLab refuses it with a message that holds a Ruby object address", key)
 		}
 		switch f.kind {
-		case source.KindProject, source.KindRemote, source.KindComponent:
+		case source.KindRemote:
+			// Refused by its address check or its extension, or a crash (readRemoteURL): the rest
+			// of GitLab's work on it is not reached. shortcut: no recorded case masks a variable.
+			url := tree.TextOf(v, false)
+			if slices.ContainsFunc(lvl.vars, func(m vars.Variable) bool { return m.Masked && joinRaises(url, m) }) {
+				return feature, "a non-ASCII !!binary URL in which GitLab masks the non-ASCII value of a variable"
+			}
+		case source.KindProject, source.KindComponent:
 			if tree.TextOf(v, false).IsBinary() {
 				return feature, fmt.Sprintf("the `include:%s` %s is a non-ASCII !!binary string, which GitLab compares and sends as binary", key, f.shown)
 			}

@@ -539,5 +539,53 @@
 {"url":"https://example.com/","pad":14980,"valid":true,"answer":"request"},
 {"url":"https://example.com/","pad":14981,"valid":true,"answer":"raises: URI::InvalidURIError"},
 {"url":"ssh://example.com/","pad":14983,"valid":true,"answer":"raises: URI::InvalidURIError"},
-{"url":"https://example.com/?","pad":20000,"valid":true,"answer":"raises: URI::InvalidURIError"}
+{"url":"https://example.com/?","pad":20000,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x /a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x y/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x:80 /a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https:// @x/a.yml","valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":" https://x/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https: ","valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://xy/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x:80/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://@x/a.yml","valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/a.yml","valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https:","valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"htétps://user:pw@example.com:8443/ci/a.yml?ref=main#top","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"httpsé://user:pw@example.com:8443/ci/a.yml?ref=main#top","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://uséer:pw@example.com:8443/ci/a.yml?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pwé@example.com:8443/ci/a.yml?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@exéample.com:8443/ci/a.yml?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.comé:8443/ci/a.yml?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:84é43/ci/a.yml?ref=main#top","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443é/ci/a.yml?ref=main#top","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/cié/a.yml?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/ci/a.ymlé?ref=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/ci/a.yml?reéf=main#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/ci/a.yml?ref=mainé#top","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/ci/a.yml?ref=main#toép","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://user:pw@example.com:8443/ci/a.yml?ref=main#topé","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://example.com/aéb.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"ssh://example.com/aéb.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"git:aéb.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://bücher.example/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://é/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://例え.jp/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x:٣/a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://[::1]:٣/a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/a b.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/?é%zz.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x /a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x y/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x:80 /a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https:// @x/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":" https://x/a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https: ","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://xy/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x:80/a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://@x/a.yml","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"},
+{"url":"https://x/a.yml","binary":true,"valid":false,"answer":"raises: URI::InvalidURIError"},
+{"url":"https:","binary":true,"valid":true,"answer":"raises: URI::InvalidURIError"}
 ]

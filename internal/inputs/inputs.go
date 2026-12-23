@@ -17,6 +17,7 @@ import (
 	"math"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -523,6 +524,9 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 	if isKind(v, tree.KindBytes) {
 		return nil, &Unsure{Feature: "inputs.types", What: "GitLab's JSON coercion of a binary String input value", Span: spanOf(v)}
 	}
+	if isKind(v, tree.KindSeq) && holdsBinary(v) {
+		return v, nil // its inspect has a \x escape, which Oj refuses
+	}
 	c, err := coerceJSON(v)
 	if err != nil {
 		return nil, &Unsure{Feature: "inputs.types", What: fmt.Sprintf("GitLab's JSON coercion of the %s input value", it.typ), Span: spanOf(v)}
@@ -551,6 +555,10 @@ func (it *input) runValidations(raw *tree.Node, isDefault bool, ruby34 bool) err
 	}
 	if err := it.validateOptions(v, raw, ruby34); err != nil {
 		return err
+	}
+	if isKind(v, tree.KindSeq) && holdsBinary(v) {
+		// shortcut: a Failure is text without its encoding: only the crash above is certain.
+		return &Unsure{Feature: "inputs.types", What: "an array input value holding a non-ASCII !!binary string", Span: spanOf(raw)}
 	}
 	return it.validateRegex(v, raw, which)
 }
@@ -714,6 +722,21 @@ func joined(items []*tree.Node, ruby34 bool) (texts []tree.RubyString, ok bool) 
 }
 
 func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
+
+// holdsBinary reports a non-ASCII !!binary String anywhere in n.
+func holdsBinary(n *tree.Node) bool {
+	switch n.Kind() {
+	case tree.KindSeq:
+		return slices.ContainsFunc(n.ItemSlice(), holdsBinary)
+	case tree.KindMap:
+		for k, v := range n.Map().All() {
+			if holdsBinary(k) || holdsBinary(v) {
+				return true
+			}
+		}
+	}
+	return tree.TextOf(n, false).IsBinary()
+}
 
 // isStr is is_a?(String).
 func isStr(n *tree.Node) bool { return isKind(n, tree.KindStr) || isKind(n, tree.KindBytes) }

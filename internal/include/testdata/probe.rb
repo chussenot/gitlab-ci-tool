@@ -7,7 +7,8 @@
 #
 # A row's answer is one of `request` (the lookup was reached), `blocked: <reason>`,
 # `scheme` (HTTParty::UnsupportedURIScheme, which File::Remote rescues) or `raises: <class>`
-# (nothing rescues it). `pad` is a number of "a" to append to the URL.
+# (nothing rescues it). `pad` is a number of "a" to append to the URL; `binary` is a URL
+# written `!!binary`.
 require_relative '../../../tools/oracle/lib/boot'
 OracleBoot.load!
 require File.join(ENV.fetch('GITLAB_DIR'), 'gems/gitlab-http/lib/gitlab-http')
@@ -76,8 +77,14 @@ urls.push('a.yml', '//x/a.yml', '', 'HTTPS://x/a.yml', 'Https://x/a.yml', 'ftp:/
 
 rows = urls.uniq.map { |u| [u, 0] }
 rows << ['https://example.com/', 14_980] << ['https://example.com/', 14_981] << ['ssh://example.com/', 14_983] << ['https://example.com/?', 20_000]
-rows.map! do |url, pad|
+rows.map! { |url, pad| [url, pad, false] }
+# White space outside ASCII, which is none in a !!binary URL.
+spaces = ["\u00a0", "\u0085"].flat_map { |s| ["https://x#{s}/a.yml", "https://x#{s}y/a.yml", "https://x:80#{s}/a.yml", "https://#{s}@x/a.yml", "#{s}https://x/a.yml", "https:#{s}"] }
+rows.concat(spaces.map { |url| [url, 0, false] })
+rows.concat((urls + spaces).uniq.reject(&:ascii_only?).map { |url| [url, 0, true] })
+rows.map! do |url, pad, binary|
   full = url + 'a' * pad
-  { url: url, pad: pad, valid: Gitlab::UrlSanitizer.valid?(full), answer: answer(full) }.reject { |k, v| k == :pad && v.zero? }
+  full = full.b if binary
+  { url: url, pad: pad, binary: binary, valid: Gitlab::UrlSanitizer.valid?(full), answer: answer(full) }.reject { |k, v| (k == :pad && v.zero?) || (k == :binary && !v) }
 end
 puts "[\n#{rows.map { |r| JSON.generate(r) }.join(",\n")}\n]"
