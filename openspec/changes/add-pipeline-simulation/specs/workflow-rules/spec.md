@@ -36,7 +36,7 @@ Workflow rules SHALL see the predefined, instance, group, project, pipeline and 
 
 #### Scenario: A user's own variable with that prefix
 - **WHEN** the root has `variables: {CI_JOB_X: y}` and a workflow rule has `if: $CI_JOB_X`
-- **THEN** the clause is false (no recorded case yet; `TestStates` in `internal/vars`)
+- **THEN** the clause is false (fixture `workflow-rules/user-variable-job-prefix`, with a pipeline and a project variable too)
 
 #### Scenario: Pipeline IID given
 - **WHEN** an entry gives `CI_PIPELINE_IID` the value `5`, and a workflow rule and a job rule read it
@@ -47,11 +47,11 @@ In `workflow:rules`, `CI_NODE_TOTAL` SHALL be `1`, whatever the `parallel` of th
 
 #### Scenario: Node total
 - **WHEN** a workflow rule has `if: $CI_NODE_TOTAL == "1"`
-- **THEN** the clause is true (no recorded case yet; `TestStates` in `internal/vars`)
+- **THEN** the clause is true (fixture `workflow-rules/node-total`, whose job has `parallel: 3`)
 
 #### Scenario: User not given
 - **WHEN** a workflow rule has `if: $GITLAB_USER_LOGIN` and no entry gives it
-- **THEN** the outcome is `undecided` and the diagnostic names `GITLAB_USER_LOGIN` (no recorded case yet; `TestStates` in `internal/vars`)
+- **THEN** the outcome is `undecided` and the diagnostic names `GITLAB_USER_LOGIN` (`TestStates` in `internal/vars`; GitLab reads the login of its user: fixture `workflow-rules/user-not-given`, and `workflow-rules/user-given` where an entry gives it)
 
 ### Requirement: The matching rule's variables reach every job
 The `variables` of the matching workflow rule SHALL be merged over the root `variables`, the rule winning, before jobs are evaluated, and each job SHALL receive them as its `inherit:variables` says.
