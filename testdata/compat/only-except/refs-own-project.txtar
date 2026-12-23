@@ -1,4 +1,4 @@
-`<ref>@<path>` in only and except, with the path of the project itself, and in another letter case.
+`<ref>@<path>` in only and except, with the path of the project itself: branches, regexps and sources match, another letter case, an empty path or a second `@` do not.
 area: only-except
 features: [simulate, only-except]
 source: hand-written
@@ -15,6 +15,12 @@ only-regexp: {script: x, only: ['/^ma/@gitlab-ci-tool/compat']}
 only-other-branch: {script: x, only: [dev@gitlab-ci-tool/compat]}
 only-other-case: {script: x, only: [main@GitLab-CI-Tool/compat]}
 except: {script: x, except: [main@gitlab-ci-tool/compat]}
+only-source: {script: x, only: [pushes@gitlab-ci-tool/compat]}
+only-empty-path: {script: x, only: ['main@']}
+only-path: {script: x, only: ['@gitlab-ci-tool/compat']}
+only-two-paths: {script: x, only: [main@gitlab-ci-tool/compat@x]}
+only-second-item: {script: x, only: [nope@gitlab-ci-tool/compat, main]}
+except-other-project: {script: x, except: [main@gitlab-ci-tool/other]}
 -- expected/gitlab-src@v19.7.0-ee.json --
 {
   "stamp": {
@@ -47,7 +53,7 @@ except: {script: x, except: [main@gitlab-ci-tool/compat]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T21:45:53Z"
+    "recorded_at": "2026-12-23T01:27:06Z"
   },
   "valid": true,
   "errors": [],
@@ -89,9 +95,46 @@ except: {script: x, except: [main@gitlab-ci-tool/compat]}
       "except": [
         "main@gitlab-ci-tool/compat"
       ]
+    },
+    "only-source": {
+      "script": "x",
+      "only": [
+        "pushes@gitlab-ci-tool/compat"
+      ]
+    },
+    "only-empty-path": {
+      "script": "x",
+      "only": [
+        "main@"
+      ]
+    },
+    "only-path": {
+      "script": "x",
+      "only": [
+        "@gitlab-ci-tool/compat"
+      ]
+    },
+    "only-two-paths": {
+      "script": "x",
+      "only": [
+        "main@gitlab-ci-tool/compat@x"
+      ]
+    },
+    "only-second-item": {
+      "script": "x",
+      "only": [
+        "nope@gitlab-ci-tool/compat",
+        "main"
+      ]
+    },
+    "except-other-project": {
+      "script": "x",
+      "except": [
+        "main@gitlab-ci-tool/other"
+      ]
     }
   },
-  "merged_yaml": "---\nonly-branch:\n  script: x\n  only:\n  - main@gitlab-ci-tool/compat\nonly-any-branch:\n  script: x\n  only:\n  - branches@gitlab-ci-tool/compat\nonly-regexp:\n  script: x\n  only:\n  - \"/^ma/@gitlab-ci-tool/compat\"\nonly-other-branch:\n  script: x\n  only:\n  - dev@gitlab-ci-tool/compat\nonly-other-case:\n  script: x\n  only:\n  - main@GitLab-CI-Tool/compat\nexcept:\n  script: x\n  except:\n  - main@gitlab-ci-tool/compat\n",
+  "merged_yaml": "---\nonly-branch:\n  script: x\n  only:\n  - main@gitlab-ci-tool/compat\nonly-any-branch:\n  script: x\n  only:\n  - branches@gitlab-ci-tool/compat\nonly-regexp:\n  script: x\n  only:\n  - \"/^ma/@gitlab-ci-tool/compat\"\nonly-other-branch:\n  script: x\n  only:\n  - dev@gitlab-ci-tool/compat\nonly-other-case:\n  script: x\n  only:\n  - main@GitLab-CI-Tool/compat\nexcept:\n  script: x\n  except:\n  - main@gitlab-ci-tool/compat\nonly-source:\n  script: x\n  only:\n  - pushes@gitlab-ci-tool/compat\nonly-empty-path:\n  script: x\n  only:\n  - main@\nonly-path:\n  script: x\n  only:\n  - \"@gitlab-ci-tool/compat\"\nonly-two-paths:\n  script: x\n  only:\n  - main@gitlab-ci-tool/compat@x\nonly-second-item:\n  script: x\n  only:\n  - nope@gitlab-ci-tool/compat\n  - main\nexcept-other-project:\n  script: x\n  except:\n  - main@gitlab-ci-tool/other\n",
   "stages": [
     ".pre",
     "build",
@@ -227,6 +270,145 @@ except: {script: x, except: [main@gitlab-ci-tool/compat]}
       "except": {
         "refs": [
           "main@gitlab-ci-tool/compat"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-source",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "pushes@gitlab-ci-tool/compat"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-empty-path",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "main@"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-path",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "@gitlab-ci-tool/compat"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-two-paths",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "main@gitlab-ci-tool/compat@x"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "only-second-item",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "nope@gitlab-ci-tool/compat",
+          "main"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "except-other-project",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "except": {
+        "refs": [
+          "main@gitlab-ci-tool/other"
         ]
       },
       "scheduling_type": {
@@ -373,6 +555,133 @@ except: {script: x, except: [main@gitlab-ci-tool/compat]}
         "scheduling_type": {
           "$sym": "stage"
         }
+      },
+      "only-source": {
+        "name": {
+          "$sym": "only-source"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "pushes@gitlab-ci-tool/compat"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only-empty-path": {
+        "name": {
+          "$sym": "only-empty-path"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "main@"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only-path": {
+        "name": {
+          "$sym": "only-path"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "@gitlab-ci-tool/compat"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only-two-paths": {
+        "name": {
+          "$sym": "only-two-paths"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "main@gitlab-ci-tool/compat@x"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "only-second-item": {
+        "name": {
+          "$sym": "only-second-item"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "nope@gitlab-ci-tool/compat",
+            "main"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "except-other-project": {
+        "name": {
+          "$sym": "except-other-project"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "except": {
+          "refs": [
+            "main@gitlab-ci-tool/other"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
       }
     }
   },
@@ -397,6 +706,27 @@ except: {script: x, except: [main@gitlab-ci-tool/compat]}
       },
       {
         "name": "only-regexp",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "only-source",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "only-second-item",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "except-other-project",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
