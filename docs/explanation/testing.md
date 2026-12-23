@@ -25,7 +25,8 @@ the provenance model that GitLab does not have.
 | Unit | Each algorithm is correct in isolation (merge, wildcard translation, expression lexer, duration parser, scalar resolution) | `*_test.go` next to the code | every PR |
 | Stage golden | Each stage's output tree (with provenance) for small inputs | `internal/<stage>/testdata/*.txtar` | every PR |
 | **Compatibility** | Our "GitLab view" equals recorded GitLab results | `testdata/compat/**/*.txtar` | every PR (offline replay) |
-| Provenance invariants | Every final value has a complete, well-formed derivation | property tests over all compat cases | every PR |
+| Provenance invariants | Every final value has a complete, well-formed derivation | property tests over compat and generated cases | every PR |
+| Invariants over the whole corpus | Every case, replayed with its context, lockfile, variables, flags and (`dry_run`) simulation, breaks only the listed invariants | `TestCompatCases` and `knownViolations` in `internal/invariants` | every PR |
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
 | Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
@@ -167,8 +168,12 @@ the `extends` or `<<` that carried it is kept) and the diagnostics' marking rule
 are: the sites of the operations on the way (an `extends` name, a `<<` key) are not where a
 value was written. A test per invariant breaks it on purpose and checks that it is caught.
 
-No invariant is skipped. An invariant the engine breaks would be reported as a skipped
-`known-gap/<name>` sub-test with its reason, never weakened. Two merge rules follow from
+No invariant is weakened or skipped as a whole. A defect the whole-corpus run finds and
+that is not fixed yet is one entry of `knownViolations` (`internal/invariants/known_test.go`):
+a case (or every case), the text of the violation and its bead. The list may only shrink: an
+entry that no longer occurs fails the test. The removal check (4) and the determinism and
+erasure tests run on fewer cases: those without variables or feature flags, without their
+context or lockfile. Two merge rules follow from
 the invariants:
 
 - a key present on both sides of a merge takes the winning side's key node, so a job's own

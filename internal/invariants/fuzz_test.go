@@ -12,8 +12,7 @@ import (
 // fuzzInvariants are the invariants FuzzEngine holds every input to: a
 // derivation on every node with a well-formed DAG (invariant 1) and the
 // diagnostics' marks, which include "no recovered panic". With
-// FUZZ_ALL_INVARIANTS=1 every invariant outside knownGaps is checked, to
-// explore.
+// FUZZ_ALL_INVARIANTS=1 every invariant is checked, to explore.
 var fuzzInvariants = map[string]bool{invariants.InvDerivation: true, invariants.InvDiag: true}
 
 // FuzzEngine runs the engine on an entry file and one included file
@@ -38,7 +37,7 @@ func FuzzEngine(f *testing.F) {
 			}
 		}
 		for _, v := range invariants.Check(res) {
-			if _, known := knownGaps[v.Invariant]; fuzzInvariants[v.Invariant] || all && !known {
+			if fuzzInvariants[v.Invariant] || all {
 				t.Error(v)
 			}
 		}

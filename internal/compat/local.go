@@ -86,24 +86,43 @@ func blockedFeatures(res *engine.Result) []string {
 
 // Run runs the engine on the case's files.
 func (LocalEngine) Run(c *Case) Observed {
-	unsupported := Observed{Unsupported: true}
-	external, cleanup, err := c.LockedSource()
-	if err != nil {
-		unsupported.Blocked = []string{"case.external"}
-		return unsupported
-	}
-	defer cleanup()
-	opts, why := c.engineOptions(external)
+	res, opts, why := c.Replay()
 	if why != "" {
-		unsupported.Blocked = []string{why}
-		return unsupported
+		return Observed{Unsupported: true, Blocked: []string{why}}
 	}
-	res := engine.Run(context.Background(), opts)
 	obs := observe(res, opts.Profile)
 	if c.Mode == ModeDryRun {
 		obs.simulate(res, opts)
 	}
 	return obs
+}
+
+// Replay runs the engine on the case: its files, settings, context and locked
+// external includes. why names what the case sets that the engine cannot take
+// (case.*), "" when nothing; res is nil otherwise. A dry_run case is not
+// simulated: see Simulate.
+func (c *Case) Replay() (res *engine.Result, opts engine.Options, why string) {
+	external, cleanup, err := c.LockedSource()
+	if err != nil {
+		return nil, opts, "case.external"
+	}
+	defer cleanup()
+	if opts, why = c.engineOptions(external); why != "" {
+		return nil, opts, why
+	}
+	return engine.Run(context.Background(), opts), opts, ""
+}
+
+// Simulate runs the simulation of a dry_run case on its Replay, adding the
+// simulation's diagnostics to res.
+func Simulate(res *engine.Result, opts engine.Options) *simulate.Plan {
+	files := opts.Context.ExistingFiles
+	if files == nil {
+		files, _ = opts.Resolver.(source.Lister).ListLocal(context.Background()) // MemFS has no error
+	}
+	return simulate.Run(res, simulate.Options{Context: *opts.Context, Label: "--context", Files: func() ([]string, error) {
+		return slices.Sorted(slices.Values(files)), nil
+	}})
 }
 
 // observe claims what the engine computed.
@@ -249,13 +268,7 @@ func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
 // `case.context.<fact>` for each fact context.json does not give.
 func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 	before := res.Diags.Len()
-	files := opts.Context.ExistingFiles
-	if files == nil {
-		files, _ = opts.Resolver.(source.Lister).ListLocal(context.Background()) // MemFS has no error
-	}
-	plan := simulate.Run(res, simulate.Options{Context: *opts.Context, Label: "--context", Files: func() ([]string, error) {
-		return slices.Sorted(slices.Values(files)), nil
-	}})
+	plan := Simulate(res, opts)
 	for _, name := range plan.Missing {
 		o.Blocked = append(slices.Clip(o.Blocked), "case.context."+name)
 	}
