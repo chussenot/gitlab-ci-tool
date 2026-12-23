@@ -8,6 +8,7 @@ audience: users, contributors
 
 > **Target:** GitLab `19.7.0-ee` (`e550935b1397`), pinned in `gitlab-pin.yaml`
 > ([ADR-0007](../explanation/decisions/0007-pin-upstream-gitlab-version.md)). Phase 0 research read `0f651619c804` (19.8.0-pre).
+> **v1.0.0 targets GitLab `19.7.0-ee`**, the latest stable release when it was prepared.
 > **Status: slice 4.** Composition (stages 1–5) with interpolation, every include form (external ones through
 > the [lockfile](lockfile.md)), the entries of every keyword (stage 6),
 > normalisation (stage 7), the logical checks (stage 8) and GitLab's `Result#builds` are implemented and
