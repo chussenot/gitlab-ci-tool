@@ -333,6 +333,7 @@ Rule evaluation and expressions. Stage: `simulate`.
 | `RUL006` | error | Null byte in a job | `<job>: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".` |
 | `RUL007` | warning | Fact the context does not give | – |
 | `RUL008` | warning | Workflow rule that cannot be evaluated | – |
+| `RUL009` | error | Pipeline variables GitLab refuses | `Duplicate variable name: <key>` |
 
 - **`RUL001`** (`diag.RULParse`): A clause of a job's rule fails while it is evaluated: `compare_to` names a ref that does not resolve, or a `regexp` is too long once its variables are expanded. GitLab refuses the pipeline when another job of the stage is created. When none is, it creates the job already failed (`rules_parse_failure`), which is not an error. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:275`.
 - **`RUL002`** (`diag.RULNeedMissing`): A created job needs a job that its `rules`, `only` or `except` leave out, and the need is not `optional`. GitLab reads the job's own `needs`, not those of the rule that matched. The related site is what left the other job out. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:185`.
@@ -342,6 +343,7 @@ Rule evaluation and expressions. Stage: `simulate`.
 - **`RUL006`** (`diag.RULNullByte`): A value or a key of a created job holds a null byte, which GitLab's database cannot store: usually a double-quoted YAML string with `\0`. Upstream: `lib/gitlab/ci/pipeline/seed/build.rb:222`.
 - **`RUL007`** (`diag.RULMissingFact`): A rule, or an include, reads something GitLab knows and the `--context` file does not give: a predefined variable, the changed paths, the diff against a ref. The message names the field to add. What reads it is undecided, neither kept nor dropped, and the result is incomplete. It is not `TOOL001`: the tool can decide once the fact is given. *Incomplete*: later diagnostics are uncertain.
 - **`RUL008`** (`diag.RULWorkflowParse`): A clause of `workflow:rules` fails while it is evaluated. GitLab does not say so: it filters the pipeline with the message it gives when no rule matches. Upstream: `lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb`.
+- **`RUL009`** (`diag.RULVariablesRefused`): Two pipeline variables of the `--context` file have the same key, or a key is blank, too long or holds another character than letters, digits and `_` (GitLab then says `Failed to build pipeline variables: Validation failed: <reasons>`). GitLab creates no pipeline, whatever the configuration, which it does not read: no other diagnostic is in the GitLab view. Only `simulate` and `explain --why-not` report it; in `pipeline` mode the other commands say with `TOOL001` that the pipeline is not created. Upstream: `lib/gitlab/ci/pipeline/chain/build/associations.rb`.
 
 ## `LINT`
 

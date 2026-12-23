@@ -42,14 +42,14 @@ func runSimulate(inv *invocation) (int, error) {
 	if format == "json" {
 		return exitFor(s), planEnvelope(inv, s, "simulate", s.planJSON(c.context))
 	}
-	fmt.Fprint(inv.stderr, render.Diagnostics(textDiagnostics(s.res.Diags.All(), s.plan.Outcome), s.names))
+	fmt.Fprint(inv.stderr, render.Diagnostics(textDiagnostics(s.res.Diags.All()), s.names))
 	fmt.Fprint(inv.stdout, s.planText(c.context))
 	return exitFor(s), nil
 }
 
 // textDiagnostics rewords, for the text of simulate only, two things that read
-// as more than they are; --format json keeps every diagnostic as it is.
-func textDiagnostics(diags []diag.Diagnostic, outcome string) []diag.Diagnostic {
+// as more than they are; --format json keeps every message as it is.
+func textDiagnostics(diags []diag.Diagnostic) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	// The missing facts of one reader make one line.
 	type group struct {
@@ -59,9 +59,8 @@ func textDiagnostics(diags []diag.Diagnostic, outcome string) []diag.Diagnostic 
 	const asVariable = " in `variables`, with the value null if GitLab does not set it"
 	groups := map[string]*group{}
 	for _, d := range diags {
-		// The only error of a filtered pipeline is check's, not the pipeline's.
-		if outcome == simulate.FilteredByRules && d.Code == diag.KEYInvalid && d.Severity == diag.SeverityError {
-			d.Severity = diag.SeverityInfo
+		// An error of check that simulate.Run found to be none of the pipeline.
+		if d.Code == diag.KEYInvalid && d.Severity == diag.SeverityInfo {
 			d.Message = "what `check` reports, not an error of this pipeline: " + d.Message
 		}
 		// The message is simulation.report's: "<lack>, read by <readers>: undecided; <give>".

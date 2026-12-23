@@ -1,0 +1,8 @@
+# The only include is left out, and GitLab may give another error, of what the tool does not check.
+include:
+  - local: left-out-jobs.yml
+    rules:
+      - if: $CI_COMMIT_TAG
+workflow:
+  rules:
+    - if: '"a" =~ true'

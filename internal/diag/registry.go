@@ -306,6 +306,8 @@ const (
 	// RULWorkflowParse: a rule of `workflow:rules` raises Clause::ParseError,
 	// which GitLab swallows.
 	RULWorkflowParse Code = "RUL008"
+	// RULVariablesRefused: GitLab refuses the pipeline variables of the context.
+	RULVariablesRefused Code = "RUL009"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -1200,6 +1202,13 @@ var registry = []Info{
 		Title:       "Workflow rule that cannot be evaluated",
 		Description: "A clause of `workflow:rules` fails while it is evaluated. GitLab does not say so: it filters the pipeline with the message it gives when no rule matches.",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb",
+	},
+	{
+		Code: RULVariablesRefused, Name: "RULVariablesRefused", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Pipeline variables GitLab refuses",
+		Description: "Two pipeline variables of the `--context` file have the same key, or a key is blank, too long or holds another character than letters, digits and `_` (GitLab then says `Failed to build pipeline variables: Validation failed: <reasons>`). GitLab creates no pipeline, whatever the configuration, which it does not read: no other diagnostic is in the GitLab view. Only `simulate` and `explain --why-not` report it; in `pipeline` mode the other commands say with `TOOL001` that the pipeline is not created.",
+		GitLab:      "Duplicate variable name: <key>",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/build/associations.rb",
 	},
 
 	// TOOL: the tool itself.

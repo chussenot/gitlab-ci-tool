@@ -132,3 +132,4 @@ RUL005 RULVariableExpansion
 RUL006 RULNullByte
 RUL007 RULMissingFact
 RUL008 RULWorkflowParse
+RUL009 RULVariablesRefused

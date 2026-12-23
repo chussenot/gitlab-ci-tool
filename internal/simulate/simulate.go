@@ -163,8 +163,9 @@ type reader struct {
 }
 
 // Run simulates the pipeline of opts.Context on res, the engine's result in
-// pipeline mode. It adds its diagnostics to res.Diags and updates
-// res.ExitCode: 0 when everything was decided.
+// pipeline mode. It adds its diagnostics to res.Diags, takes from it what is no
+// error of the pipeline, and updates res.Last, res.Complete and res.ExitCode (see
+// package engine): the exit code is 0 when everything was decided.
 func Run(res *engine.Result, opts Options) *Plan {
 	s := &simulation{res: res, opts: opts, plan: &Plan{Outcome: Undecided, Errors: []string{}, Stages: []string{}}}
 	for _, v := range opts.Context.Variables {
@@ -172,30 +173,42 @@ func Run(res *engine.Result, opts Options) *Plan {
 			s.secrets = append(s.secrets, vars.Variable{Key: v.Name, Value: v.Value, Masked: true})
 		}
 	}
-	if e := opts.Context.VariablesError; e != "" { // Build::Associations, before the configuration is read
-		s.fail([]string{e})
-		s.report()
-		res.ExitCode = diag.ExitInvalid
-		return s.plan
-	}
-	switch {
+	switch e := opts.Context.VariablesError; {
+	case e != "":
+		s.refused(e)
 	case res.ExitCode == diag.ExitInvalid:
-		if code, done := s.invalid(); done {
-			res.ExitCode = code
-			return s.plan
-		}
+		s.invalid()
 	case res.ExitCode == diag.ExitValid && res.Builds != nil:
 		s.pipeline()
 	}
 	s.report()
+	res.Last = prov.StageSimulate
+	res.Complete = res.Complete && !res.Diags.Incomplete()
 	res.ExitCode = res.Diags.ExitCode(res.Complete)
 	return s.plan
 }
 
+// refused is Build::Associations refusing the pipeline's variables, before the
+// configuration is read: its error comes first, so that nothing the engine found
+// is in the GitLab view, and replaces the engine's TOOL001 about the variables.
+func (s *simulation) refused(e string) {
+	found := s.res.Diags.All()
+	*s.res.Diags = diag.List{}
+	s.errs = []problem{{message: e, diag: diag.New(diag.RULVariablesRefused, prov.Path{}, nil)}}
+	s.fail([]string{e})
+	s.report()
+	s.errs, s.tools = nil, nil // recorded
+	for _, d := range found {
+		if d.Code != diag.TOOLUnsupported || d.Feature != "simulate" {
+			s.res.Diags.Add(d)
+		}
+	}
+}
+
 // invalid is Config::Process on a result with errors: GitLab keeps the first.
-// done says that the error may be no error of the pipeline, which is then only
-// filtered (empty_because_includes_filtered?), and exit is the exit code.
-func (s *simulation) invalid() (exit int, done bool) {
+// A missing visible job may be no error of the pipeline, which is then only
+// filtered (empty_because_includes_filtered?).
+func (s *simulation) invalid() {
 	var errs, certain []diag.Diagnostic
 	for _, d := range s.res.Diags.GitLabView() {
 		if d.IsError() {
@@ -207,14 +220,16 @@ func (s *simulation) invalid() (exit int, done bool) {
 	}
 	if len(certain) == 0 {
 		s.tool("simulate", "the configuration is invalid, and no certain error says why: the pipeline is not simulated", prov.Path{}, prov.Span{})
-		return 0, false
+		return
 	}
 	if len(certain) == 1 && s.res.IncludesFiltered && strings.HasSuffix(certain[0].GitLab, noVisibleJobs) {
 		if len(errs) > 1 || !s.res.Complete { // GitLab filters only when it has no other error
-			return diag.ExitIncomplete, true
+			s.recast(func(d *diag.Diagnostic) { d.Certain = false })
+			return
 		}
 		s.plan.Outcome, s.plan.Message = FilteredByRules, rulesMessage
-		return diag.ExitValid, true
+		s.recast(func(d *diag.Diagnostic) { d.Severity = diag.SeverityInfo })
+		return
 	}
 	s.plan.Outcome = ConfigError
 	// The entry stage collects its errors: what it did not check may have one before.
@@ -225,7 +240,19 @@ func (s *simulation) invalid() (exit int, done bool) {
 		}
 		s.fail([]string{text})
 	}
-	return 0, false
+}
+
+// recast changes the certain errors of the GitLab view, and records the list
+// again so that its marks follow.
+func (s *simulation) recast(change func(*diag.Diagnostic)) {
+	found := s.res.Diags.All()
+	*s.res.Diags = diag.List{}
+	for _, d := range found {
+		if d.Reported && d.Certain && d.IsError() {
+			change(&d)
+		}
+		s.res.Diags.Add(d)
+	}
 }
 
 // fail is Chain::Helpers#error with errs joined. What is undecided or not

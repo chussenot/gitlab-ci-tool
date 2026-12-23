@@ -142,8 +142,14 @@ keeps the need's record. In the text, a need that is not optional and names a jo
 created is written `needs a (not created)`.
 
 When `include:rules` leaves out every include that holds a job, `check` reports that there is
-no visible job, and `simulate` gives `filtered_by_rules`, as GitLab does. Its text output shows
-that error as an `info` line that says it is what `check` reports.
+no visible job, and `simulate` gives `filtered_by_rules`, as GitLab does. That error is then an
+`info` diagnostic (`KEY014`), in `--format json` too, and the text says that it is what `check`
+reports. When the configuration also has something that is not checked, the outcome is
+`undecided` and the error stays an error, but not a certain one.
+
+When GitLab refuses the pipeline variables of the context, `RUL009` gives its error. It is the
+only error of the GitLab view, as GitLab does not read the configuration then. `check` says with
+`TOOL001` that GitLab creates no pipeline, and exits 2.
 
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
