@@ -1,7 +1,8 @@
 # Tier-3 oracle access probe (ADR-0008, gct-sdk): one CI Lint call on gitlab.com with the
-# scratch project's token, to prove the access works before the slice 5 oracle is built on
-# it. Manual only. The token and project id live in the GitHub environment `gitlab`, which
-# should be restricted to the main branch so a pull request cannot read them.
+# scratch project's token, to prove the access works before the probe set is built on it
+# (with the first bump of the pin: ADR-0008, amendment of 2026-12-23). Manual only. The
+# token and project id live in the GitHub environment `gitlab`, which should be restricted
+# to the main branch so a pull request cannot read them.
 name: oracle-tier3
 
 on:

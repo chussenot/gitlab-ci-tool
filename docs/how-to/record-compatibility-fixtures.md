@@ -363,8 +363,10 @@ recording is 3.3.14's and they agree with no rule (2026-12-18: 1,486 cases, 1,48
 
 No licence is installed, as in tier 1, and a fresh instance has the same flag defaults, so
 neither is a rule. A new class of difference gets a rule and a line here, with its reason, or
-is fixed in the harness; never a silent tolerance. The tier-3 sentinel (gitlab.com) is not
-built yet: what it needs is in ADR-0008, "Access".
+is fixed in the harness; never a silent tolerance. The tier-3 probe set (gitlab.com) is not
+built: it waits for the first bump of the pinned version
+([ADR-0008, amendment of 2026-12-23](../explanation/decisions/0008-oracle-strategy.md#amendment-2026-12-23-the-tier-3-probe-set-waits-for-the-first-bump-of-the-pin-accepted-owner)).
+Its access is arranged and checked by hand: [Arrange tier-3 access](#arrange-tier-3-access-gitlabcom).
 
 ### Calibrate the pipeline creation cases
 
@@ -645,7 +647,8 @@ produced. Details the format page leaves open:
 ## Arrange tier-3 access (gitlab.com)
 
 Tier 3 is the gitlab.com probe of [ADR-0008](../explanation/decisions/0008-oracle-strategy.md).
-Nothing before slice 5 needs it. Only the repository owner can do this:
+Nothing needs it before the first bump of the pinned version, when the probe set is built; until
+then the workflow below only proves that the access works. Only the repository owner can do this:
 
 1. On gitlab.com, create a private, empty project to use as a scratch project.
 2. In that project, create a project access token with the `api` scope and the Developer
