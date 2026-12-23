@@ -480,3 +480,38 @@ func keyText(key string) string {
 	}
 	return key
 }
+
+// GitLab's CI Lint cannot write these jobs as JSON and answers HTTP 500
+// (gct-uvt). In pipeline mode the tool cannot write them either.
+func TestLintJobsNotUTF8(t *testing.T) {
+	for name, src := range map[string]string{
+		"script":                  "j:\n  script: !!binary \"//5B\"\n",
+		"name":                    "? !!binary \"//5B\"\n: {script: x}\n",
+		"script, after a warning": "j: {script: !!binary \"//5B\", rules: [{when: always}]}\n",
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".gitlab-ci.yml"), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, mode := range []string{"lint", "pipeline"} {
+			t.Run(name+", "+mode, func(t *testing.T) {
+				got := runIn(t, dir, "check", "--format", "gitlab", "--mode", mode)
+				var r lintResult
+				if got.code != 2 || json.Unmarshal([]byte(got.stdout), &r) != nil || r.Valid || r.Jobs != nil || r.NotChecked == nil {
+					t.Fatalf("want exit 2, not checked, no jobs\n%s", transcript(got))
+				}
+				nc := strings.Join(*r.NotChecked, "\n")
+				if !strings.Contains(nc, "not valid UTF-8") || !strings.Contains(nc, "as JSON") || strings.Contains(nc, "HTTP 500") != (mode == "lint") {
+					t.Errorf("not_checked: %q", nc)
+				}
+				// The HTTP 500 answer has no message; pipeline mode keeps them.
+				if want := mode == "pipeline" && strings.HasSuffix(name, "warning"); (len(r.Warnings) > 0) != want {
+					t.Errorf("warnings: %q", r.Warnings)
+				}
+				if all := runIn(t, dir, "check", "--format", "json", "--mode", mode); all.code != 0 {
+					t.Errorf("--format json must not change: %s", transcript(all))
+				}
+			})
+		}
+	}
+}
