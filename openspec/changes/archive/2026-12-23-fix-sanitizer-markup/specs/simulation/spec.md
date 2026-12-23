@@ -31,7 +31,7 @@
 - **THEN** the outcome is `config_error`, `errors` holds the missing need, `message` is null, and `simulate` exits 1 (golden `simulate-errors-beside-undecided-json`)
 
 #### Scenario: Job name that looks like a tag
-- **WHEN** the job `a<s>c` needs a job that is not created
+- **WHEN** the job `a<s x>c` needs a job that is not created
 - **THEN** `errors` holds the raw text, `message` is null, and `simulate` exits 1 (golden `simulate-error-with-markup-json`)
 
 #### Scenario: Tag with an attribute
