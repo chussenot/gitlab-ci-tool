@@ -373,20 +373,25 @@ func (r *run) stages() {
 	if !r.guard(prov.StageNormalized, func() { nr = normalize.Run(jobs, r.prof) }) {
 		return
 	}
-	if at := nr.Raised; at != nil {
+	msg, ok := nr.Message()
+	at := nr.Raised
+	if at == nil && !ok {
+		at = nr.Errors[0].At
+	}
+	if at != nil {
 		sp := at.Span()
 		res.Diags.Add(diag.Crash(diag.YAMLBinaryJoin, prov.StageNormalized, jobsEntry.Path(), &sp, "Encoding::CompatibilityError",
-			"a job name or need of parallel:matrix joins a non-ASCII !!binary string and other non-ASCII text"))
+			"a job name or need of parallel:matrix, or the error about one, joins a non-ASCII !!binary string and other non-ASCII text"))
 		return
 	}
 	res.Normalized = nr
-	if msg := nr.Message(); msg != "" {
+	if len(nr.Errors) > 0 {
 		seen := map[[2]string]bool{}
 		for _, e := range nr.Errors {
 			sp := e.At.Span()
 			// The jobs of one expansion share the expression: one diagnostic
 			// per message and place.
-			id := [2]string{e.Message, sp.String()}
+			id := [2]string{e.Message.String(), sp.String()}
 			if seen[id] {
 				continue
 			}
@@ -397,7 +402,7 @@ func (r *run) stages() {
 			if len(seen) == 1 {
 				gl = msg
 			}
-			res.Diags.Add(diag.New(diag.NRMMatrixVariable, jobsEntry.Path().Key(e.Job).Key("needs"), &sp).WithMessage(e.Message).WithGitLab(gl))
+			res.Diags.Add(diag.New(diag.NRMMatrixVariable, jobsEntry.Path().Key(e.Job).Key("needs"), &sp).WithMessage(e.Message.String()).WithGitLab(gl.String()))
 		}
 		return
 	}

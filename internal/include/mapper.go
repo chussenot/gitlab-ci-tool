@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
@@ -754,6 +755,10 @@ func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey,
 			f.shown = vars.Mask(fileLocation(l.view(), f.kind, ruby34), lvl.vars)
 			files = append(files, f)
 		case 0:
+			if !utf8.ValidString(l.json()) {
+				p.crash(diag.YAMLBinaryJoin, l, lvl, "JSON::GeneratorError", "the error about an include entry with no location shows it as JSON, and it holds a !!binary string that is not valid UTF-8")
+				return nil
+			}
 			loc := vars.Mask(l.view().json(), lvl.vars)
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
 				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", loc, includeType, validSubkeys).

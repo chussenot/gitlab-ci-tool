@@ -27,6 +27,9 @@ type Diagnostic struct {
 	// GitLab is the exact message GitLab emits for this occurrence, or ""
 	// when GitLab does not report the condition.
 	GitLab string
+	// GitLabBinary: GitLab holds this message as a binary (ASCII-8BIT) String, so
+	// joining it with other non-ASCII text raises (tree.Join).
+	GitLabBinary bool
 	// Reported tells whether the diagnostic is part of the GitLab view
 	// (reported_by_gitlab): GitLab reports the condition (GitLab != "", but for
 	// an error of internal/simulate whose text is not reproduced) and would get

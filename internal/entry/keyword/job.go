@@ -125,7 +125,7 @@ func jobInputsBuilt(v *entry.V) {
 			return
 		}
 		for _, f := range in.Errors() {
-			v.Add("inputs", strings.Replace(f.Text, " input:", ":", 1)) // error.sub(' input:', ':')
+			v.Add("inputs", strings.Replace(f.Text.String(), " input:", ":", 1)) // error.sub(' input:', ':')
 		}
 	}
 }

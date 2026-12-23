@@ -45,6 +45,14 @@ Where GitLab itself raises a Ruby error that nothing rescues, in any stage, the 
 - **WHEN** an array input with `options: [a]` is given `[!!binary "w6k=", ü]`
 - **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `inputs/binary-array-options-raises`)
 
+#### Scenario: Error of an included file named in another encoding
+- **WHEN** `é.yml` has an input with `options: [a]` and an include gives it `!!binary "w6k="`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `yaml/binary-input-utf8-location-raises`)
+
+#### Scenario: Input errors of two encodings
+- **WHEN** two inputs with `options: [a]` are given `!!binary "w6k="` and `é`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `inputs/binary-and-utf8-errors-raise`)
+
 ### Requirement: A message the CI Lint cannot write leaves its view empty
 In `lint` mode, when an error of the GitLab view or one of its first 25 warnings is not valid UTF-8, the GitLab view SHALL be empty and a `TOOL001` diagnostic SHALL say that the CI Lint answers HTTP 500, because its answer is JSON. In `pipeline` mode the message SHALL be reported with its bytes as they are.
 

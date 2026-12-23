@@ -275,23 +275,23 @@ func (v *V) AddBase(msg tree.RubyString) {
 var implementRE = regexp.MustCompile(`jobs ([a-z\t\n\v\f\r ]+) config should implement`)
 
 // format is Validator#messages for one error.
-func (n *Node) format(m message) string {
+func (n *Node) format(m message) tree.RubyString {
 	prefix := n.Location() + " "
 	if m.attr != "base" {
 		prefix += humanize(m.attr) + " "
 	}
 	enc, _ := tree.Join(append(n.keyTexts(), m.text), "") // addString checked it
-	s := downcaseText(enc.WithText(prefix + m.text.String())).String()
-	return implementRE.ReplaceAllStringFunc(s, func(x string) string {
+	s := downcaseText(enc.WithText(prefix + m.text.String()))
+	return s.WithText(implementRE.ReplaceAllStringFunc(s.String(), func(x string) string {
 		name := implementRE.FindStringSubmatch(x)[1]
 		return "jobs " + strings.ReplaceAll(name, " ", "_") + " config should implement"
-	})
+	}))
 }
 
 // report is one error or warning, as GitLab writes it, with its diagnostic
 // facts.
 type report struct {
-	text    string
+	text    tree.RubyString
 	code    diag.Code
 	certain bool
 	path    prov.Path
@@ -306,8 +306,9 @@ func (n *Node) reports(holders []*Node, fn func(report)) {
 	}
 	certain := !n.uncertain()
 	if n.def.Errors != nil {
+		enc, _ := tree.Join(n.keyTexts(), "") // they are "#{location} ..."
 		for _, s := range n.def.Errors(n) {
-			fn(report{text: s, code: diag.KEYUnknownShape, certain: certain, path: n.path, span: spanOf(n.config), holders: holders})
+			fn(report{text: enc.WithText(s), code: diag.KEYUnknownShape, certain: certain, path: n.path, span: spanOf(n.config), holders: holders})
 		}
 		return
 	}
@@ -330,7 +331,7 @@ func (n *Node) warningReports(holders []*Node, fn func(report)) {
 	}
 	certain := !n.uncertain()
 	for _, w := range n.warnings {
-		fn(report{text: w.text, code: diag.KEYWarning, certain: certain, path: w.path, holders: holders})
+		fn(report{text: tree.Text(w.text), code: diag.KEYWarning, certain: certain, path: w.path, holders: holders})
 	}
 	for _, e := range n.entries {
 		h := holders
@@ -342,7 +343,8 @@ func (n *Node) warningReports(holders []*Node, fn func(report)) {
 }
 
 func (r report) diagnostic() diag.Diagnostic {
-	d := diag.New(r.code, r.path, r.span).WithGitLab(r.text).WithMessage(r.text)
+	d := diag.New(r.code, r.path, r.span).WithGitLab(r.text.String()).WithMessage(r.text.String())
+	d.GitLabBinary = r.text.IsBinary()
 	d.Certain = r.certain
 	for _, h := range r.holders {
 		d = d.WithRelated(diag.Related{Label: fmt.Sprintf("inherited by %s", h.Location()), Span: h.spanOrZero(), Path: h.path})

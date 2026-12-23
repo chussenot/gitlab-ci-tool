@@ -75,7 +75,7 @@ type HeaderResult struct {
 	Inputs *tree.Node
 	// Err is the IncludeError message the processor raised, "" for none; Code
 	// is its diagnostic code.
-	Err  string
+	Err  tree.RubyString
 	Code diag.Code
 	// Unsure is set when the tool cannot tell what the processor does (an
 	// include it does not resolve): the file is not checked.
@@ -146,15 +146,15 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 		// header and the inputs are checked; a null include counts.
 		if spec, ok := hdr.Get("spec"); ok && isKind(spec, tree.KindMap) {
 			if _, ok := spec.Get("include"); ok {
-				return result{errs: []failure{{Code: diag.INCComponentSpecInclude, Text: fmt.Sprintf("Component `%s` cannot use `spec:include`. This keyword is not supported in components", a.ComponentAddress), Span: spanOf(spec)}}}
+				return result{errs: []failure{{Code: diag.INCComponentSpecInclude, Text: tree.Text(fmt.Sprintf("Component `%s` cannot use `spec:include`. This keyword is not supported in components", a.ComponentAddress)), Span: spanOf(spec)}}}
 			}
 		}
 	}
 	if args != nil && !isKind(args, tree.KindMap) {
-		return result{errs: []failure{{Code: diag.INPInputsNotHash, Text: "Given inputs must be a hash", Span: spanOf(args)}}}
+		return result{errs: []failure{{Code: diag.INPInputsNotHash, Text: tree.Text("Given inputs must be a hash"), Span: spanOf(args)}}}
 	}
 	if args != nil && args.Len() > 0 && hdr == nil {
-		return result{errs: []failure{{Code: diag.INPInputsWithoutHeader, Text: "Given inputs not defined in the `spec` section of the included configuration file", Span: spanOf(args)}}}
+		return result{errs: []failure{{Code: diag.INPInputsWithoutHeader, Text: tree.Text("Given inputs not defined in the `spec` section of the included configuration file"), Span: spanOf(args)}}}
 	}
 	if hdr == nil {
 		return result{root: content}
@@ -187,7 +187,7 @@ func interpolate(hdr, content *tree.Node, a Args, prof gitlabversion.Profile) re
 			return result{tools: []diag.Diagnostic{*hr.Cause}}
 		case hr.Unsure:
 			return result{tool: &unsure{Feature: "spec.include", What: "spec:include of a file the tool does not resolve", Span: spanOf(h.include)}}
-		case hr.Err != "":
+		case hr.Err != tree.RubyString{}:
 			specInputs, specErrs = nil, []failure{{Code: hr.Code, Text: hr.Err, Span: spanOf(h.include)}}
 		default:
 			specInputs = hr.Inputs
@@ -243,17 +243,26 @@ func hasRules(inputs *tree.Node) bool {
 
 // failureDiags turns the errors of the group that failed into diagnostics:
 // the GitLab view holds Interpolator#error_message (the first three joined
-// by ", ") on the first, the extended view every message.
+// by ", ") on the first, the extended view every message. Where that join raises
+// they are the crash alone.
 func failureDiags(fs []failure) []diag.Diagnostic {
-	texts := make([]string, 0, 3)
+	texts := make([]tree.RubyString, 0, 3)
 	for _, f := range fs[:min(3, len(fs))] {
 		texts = append(texts, f.Text)
 	}
+	joined, ok := tree.Join(texts, ", ")
+	if !ok {
+		d := diag.Crash(diag.YAMLBinaryJoin, prov.StageLoaded, prov.Path{}, fs[0].Span, "Encoding::CompatibilityError",
+			"the errors about the header and its inputs are joined, a non-ASCII !!binary string and other non-ASCII text among them")
+		d.Certain = !slices.ContainsFunc(fs[:len(texts)], func(f failure) bool { return f.Uncertain })
+		return []diag.Diagnostic{d}
+	}
 	out := make([]diag.Diagnostic, len(fs))
 	for i, f := range fs {
-		d := diag.New(f.Code, prov.Path{}, f.Span).WithMessage(f.Text)
+		d := diag.New(f.Code, prov.Path{}, f.Span).WithMessage(f.Text.String())
 		if i == 0 {
-			d = d.WithGitLab(strings.Join(texts, ", "))
+			d = d.WithGitLab(joined.String())
+			d.GitLabBinary = joined.IsBinary()
 		}
 		d.Certain = !f.Uncertain
 		out[i] = d

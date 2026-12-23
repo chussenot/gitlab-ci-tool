@@ -1,0 +1,139 @@
+A cycle of a job with a !!binary name and one with a non-ASCII name, which GitLab inspects.
+area: logic
+features: [yaml.tags]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+é: {script: x, needs: [!!binary "w6k="]}
+? !!binary "w6k="
+: {script: x, needs: [é]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:40:32Z"
+  },
+  "valid": false,
+  "errors": [
+    "The pipeline has circular dependencies: topological sort failed: [\"é\", \"\\xC3\\xA9\"]"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "é": {
+      "script": "x",
+      "needs": [
+        {
+          "$bytes": "w6k="
+        }
+      ]
+    },
+    "$bytes:w6k=": {
+      "script": "x",
+      "needs": [
+        "é"
+      ]
+    }
+  },
+  "merged_yaml": "---\né:\n  script: x\n  needs:\n  - !binary |-\n    w6k=\n!binary \"w6k=\":\n  script: x\n  needs:\n  - é\n",
+  "stages": null,
+  "jobs": null,
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "é": {
+        "name": {
+          "$sym": "é"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": {
+                "$bytes": "w6k="
+              },
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "$bytes:w6k=": {
+        "name": {
+          "$sym": "$bytes:w6k="
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "é",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": []
+}

@@ -22,7 +22,7 @@ var matrixExpr = regexp.MustCompile(`(\$\[\[\s*matrix\.([a-zA-Z0-9_-]+)\s*\]\])`
 func (nz *normalizer) interpolate(job tree.RubyString, vars, needs *tree.Node) *tree.Node {
 	var errs []Error
 	out := nz.interpolateValue(vars, needs, func(at *tree.Node, name string) {
-		errs = append(errs, Error{Job: job.String(), Message: fmt.Sprintf("%s job: '%s' does not exist in matrix configuration", job, name), At: at})
+		errs = append(errs, Error{Job: job.String(), Message: job.WithText(fmt.Sprintf("%s job: '%s' does not exist in matrix configuration", job, name)), At: at})
 	})
 	if len(errs) > 0 {
 		nz.res.Errors = append(nz.res.Errors, errs...)

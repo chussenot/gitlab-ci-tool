@@ -56,7 +56,7 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 			d.Related = nil
 			return interp.HeaderResult{Unsure: true, Cause: &d}
 		}
-		return interp.HeaderResult{Err: d.GitLab, Code: diag.INPHeaderInclude}
+		return interp.HeaderResult{Err: tree.TextIn(d.GitLab, d.GitLabBinary), Code: diag.INPHeaderInclude}
 	}
 	if hasErr || captured.Incomplete() {
 		return interp.HeaderResult{Unsure: true, Cause: cause}
@@ -92,12 +92,18 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	}
 	add(inline, inline != nil && inline.Kind() != tree.KindNull) // `inputs: null` is an unspecified entry
 	if dups := duplicateKeys(keys); len(dups) > 0 {
-		names := make([]string, len(dups))
+		texts := make([]tree.RubyString, len(dups))
 		for i, k := range dups {
-			names[i] = rubyToS(k, p.opts.Profile.RubyAtLeast("3.4"))
+			texts[i] = tree.TextOf(k, p.opts.Profile.RubyAtLeast("3.4"))
+		}
+		names, ok := tree.Join(texts, ", ")
+		if !ok {
+			d := diag.Crash(diag.YAMLBinaryJoin, prov.StageIncluded, prov.KeyPath("spec", "include"), spanPtr(spec.Span()), "Encoding::CompatibilityError",
+				"the error about duplicate inputs joins a non-ASCII !!binary name and another non-ASCII one")
+			return interp.HeaderResult{Unsure: true, Cause: &d}
 		}
 		return interp.HeaderResult{Code: diag.INPDuplicateInputs,
-			Err: fmt.Sprintf("Duplicate input keys found: %s. Input keys must be unique across all included files and inline specifications.", strings.Join(names, ", "))}
+			Err: names.WithText(fmt.Sprintf("Duplicate input keys found: %s. Input keys must be unique across all included files and inline specifications.", names))}
 	}
 	return interp.HeaderResult{Inputs: mapOrNil(merged)}
 }

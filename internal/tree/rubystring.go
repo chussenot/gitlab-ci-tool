@@ -21,6 +21,12 @@ type RubyString struct {
 // Text returns the UTF-8 String s.
 func Text(s string) RubyString { return RubyString{text: s} }
 
+// TextIn returns the String of the bytes s, which is ASCII-8BIT when binary is
+// set: the encoding of a String whose bytes were kept apart from it.
+func TextIn(s string, binary bool) RubyString {
+	return RubyString{text: s, binary: binary && !isASCII(s)}
+}
+
 // TextOf returns n.to_s, written for Ruby 3.4 when ruby34 is set (see
 // KeyStringRuby); "" for a nil n.
 func TextOf(n *Node, ruby34 bool) RubyString {
@@ -28,7 +34,7 @@ func TextOf(n *Node, ruby34 bool) RubyString {
 		return RubyString{}
 	}
 	s := KeyStringRuby(n, ruby34)
-	return RubyString{text: s, binary: n.IsBinary() && !isASCII(s)}
+	return TextIn(s, n.IsBinary())
 }
 
 // String returns the bytes of s, whatever its encoding.
@@ -43,7 +49,7 @@ func (s RubyString) ValidEncoding() bool { return s.binary || utf8.ValidString(s
 
 // WithText returns the String of the bytes text in the encoding of s.
 func (s RubyString) WithText(text string) RubyString {
-	return RubyString{text: text, binary: s.binary && !isASCII(text)}
+	return TextIn(text, s.binary)
 }
 
 // Len is String#length: the bytes of a binary String, else the characters.

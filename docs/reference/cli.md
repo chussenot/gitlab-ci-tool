@@ -522,8 +522,7 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   Everything else is decided as the RE2 of the pinned `re2` gem decides it, `\C` and the
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
-  the tool does not reproduce (a non-ASCII `!!binary` string in an array, unless GitLab crashes on it
-  (`YAML011`), or checked by a `regex`, given to an
+  the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
   interpolation function or inserted in a larger string, a `!reference`, a decimal of more
   than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with

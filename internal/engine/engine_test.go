@@ -304,10 +304,27 @@ func TestCrash(t *testing.T) {
 		"binary job and key":     "? " + bin + "\n: {script: x, " + bin + ": 1}\n",
 		"job inputs":             "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
 		"stage 7, matrix":        "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
+		"input error, location":  "include: [{local: é.yml, inputs: {x: " + bin + "}}]\nj: {script: x}\n",
+		"input errors":           "include: [{local: b.yml, inputs: {x: " + bin + ", y: é}}]\nj: {script: x}\n",
+		"number options":         "include: [{local: n.yml, inputs: {" + bin + ": é}}]\nj: {script: x}\n",
+		"header errors":          "spec: {inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}}\n---\nj: {script: x}\n",
+		"duplicate inputs":       "spec: {include: [d.yml, d.yml]}\n---\nj: {script: x}\n",
+		"spec:include error":     "include: h.yml\nj: {script: x}\n",
+		"subkey, not UTF-8":      "include: [{foo: !!binary \"/w==\"}]\nj: {script: x}\n",
+		"array key":              "j: {script: x, secrets: {? [" + bin + ", é] : {vault: 1}}}\n",
+		"stage 7, two errors": "? " + bin + "\n: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n" +
+			"é2: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n",
 		"stage 8, after warning": "a: {script: x, rules: [{when: always}], needs: []}\né: {script: x, needs: [" + bin + "]}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			fs := source.MemFS{".gitlab-ci.yml": []byte(src), "a.yml": []byte("k: {script: x}\n")}
+			fs := source.MemFS{".gitlab-ci.yml": []byte(src), "a.yml": []byte("k: {script: x}\n"),
+				"é.yml":  []byte("spec: {inputs: {x: {options: [a]}}}\n---\nk: {script: x}\n"),
+				"b.yml":  []byte("spec: {inputs: {x: {options: [a]}, y: {options: [a]}}}\n---\nk: {script: x}\n"),
+				"n.yml":  []byte("spec: {inputs: {" + bin + ": {type: number, options: [1]}}}\n---\nk: {script: x}\n"),
+				"d.yml":  []byte("inputs: {" + bin + ": , é: }\n"),
+				"h.yml":  []byte("spec: {include: [é2.yml]}\n---\nk: {script: x}\n"),
+				"é2.yml": []byte("inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}\n"),
+			}
 			r := run(t, fs, engine.Options{})
 			if view := r.Diags.GitLabView(); len(view) != 1 || view[0].GitLab != "Undefined error (00000000000000000000000000)" || !strings.Contains(view[0].Message, "GitLab itself crashes here") {
 				t.Errorf("GitLab view %v of %v", view, r.Diags.All())
@@ -328,8 +345,7 @@ func TestCrash(t *testing.T) {
 // answers.
 func TestNearCrash(t *testing.T) {
 	facts := evalctx.New()
-	facts.Variables = []evalctx.Variable{{Name: "V", Value: "é"}, {Name: "W", Value: "$V"},
-		{Name: "SECRET", Value: "ééééé", Masked: true}}
+	facts.Variables = []evalctx.Variable{{Name: "V", Value: "é"}, {Name: "W", Value: "$V"}}
 	const release = "j:\n  script: x\n  release: "
 	exists := func(clause string) string {
 		return "include: [{local: a.yml, rules: [{exists: " + clause + "}]}]\nj: {script: x}\n"
@@ -342,8 +358,7 @@ func TestNearCrash(t *testing.T) {
 		"exists, through a variable":    {exists("[!!binary w6kkVw==]"), diag.ExitIncomplete}, // é$W
 		"exists, no variable":           {exists("[!!binary w6k=]"), diag.ExitIncomplete},
 		"exists, project first":         {exists("{project: p, paths: [!!binary w6kkVg==]}"), diag.ExitIncomplete},
-		"masked, address of a URL":      {"include: [{remote: !!binary w6kueW1s}]\nj: {script: x}\n", diag.ExitIncomplete},
-		"array input, one binary item":  {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitIncomplete},
+		"array input, one binary item":  {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitInvalid},
 		"release, a string":             {release + "v1\n", diag.ExitIncomplete},
 		"release, a symbol ref":         {release + "\n    tag_name: v\n    description: d\n    ref: :main\n", diag.ExitIncomplete},
 		"release, a symbol SHA":         {release + "\n    tag_name: v\n    description: d\n    ref: :abcdef1\n", diag.ExitValid},
@@ -353,6 +368,49 @@ func TestNearCrash(t *testing.T) {
 			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src), "a.yml": []byte("k: {script: x}\n")}, engine.Options{Context: &facts})
 			if r.ExitCode != c.exit {
 				t.Errorf("exit %d, want %d: %v", r.ExitCode, c.exit, r.Diags.All())
+			}
+		})
+	}
+}
+
+// TestMaskedBinaryLocation: GitLab masks the variables in the location of each
+// message about an included file, which raises for a masked non-ASCII value and
+// a non-ASCII !!binary location. No case can record it: neither recorder nor
+// context file takes such a value, which GitLab masks when the variable is raw
+// (Ci::Maskable::MASK_AND_RAW_REGEX). The answers are those of GitLab's code run
+// by hand on the two pinned Rubies, with the variable marked masked.
+func TestMaskedBinaryLocation(t *testing.T) {
+	const crash = "Undefined error (00000000000000000000000000)"
+	for name, c := range map[string]struct{ include, value, masked, plain string }{
+		"local":            {"local: !!binary w6kueW1s", "secreté1", crash, "Local file `é.yml` does not exist!"},
+		"extension":        {"local: !!binary w6kudHh0", "secreté1", crash, "Included file `é.txt` does not have YAML extension!"},
+		"template":         {"template: !!binary w6kuZ2l0bGFiLWNpLnltbA==", "secreté1", crash, "Included file `é.gitlab-ci.yml` is empty or does not exist!"},
+		"template, suffix": {"template: !!binary w6kueW1s", "secreté1", crash, "Template file `é.yml` is not a valid location!"},
+		"remote, address":  {"remote: !!binary w6kueW1s", "secreté1", crash, "Remote file `é.yml` does not have a valid address!"},
+		"artifact":         {"artifact: !!binary w6kueW1s, job: j", "secreté1", "Including configs from artifacts is only allowed when triggering child pipelines", "Including configs from artifacts is only allowed when triggering child pipelines"},
+		"ASCII value":      {"local: !!binary w6kueW1s", "secret01", "Local file `é.yml` does not exist!", "Local file `é.yml` does not exist!"},
+		"UTF-8 location":   {"local: é2.yml", "secreté1", "Local file `é2.yml` does not exist!", "Local file `é2.yml` does not exist!"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fs := source.MemFS{".gitlab-ci.yml": []byte("include: [{" + c.include + "}]\nj: {script: x}\n")}
+			for _, masked := range []bool{true, false} {
+				facts := evalctx.New()
+				facts.Variables = []evalctx.Variable{{Name: "V", Value: c.value, Masked: masked}}
+				want := c.plain
+				if masked {
+					want = c.masked
+				}
+				r := run(t, fs, engine.Options{Context: &facts})
+				if got := gitlabErrors(r); !slices.Equal(got, []string{want}) || r.ExitCode != diag.ExitInvalid {
+					t.Errorf("masked=%v: exit=%d %q, want %q", masked, r.ExitCode, got, want)
+				}
+				r = run(t, fs, engine.Options{Context: &facts, Mode: include.ModeLint})
+				if (r.ExitCode == diag.ExitIncomplete) != (want == crash) {
+					t.Errorf("masked=%v: lint exit=%d %v", masked, r.ExitCode, r.Diags.All())
+				}
+				if s := fmt.Sprint(r.Diags.All()); strings.Contains(s, c.value) {
+					t.Errorf("the value is in %s", s)
+				}
 			}
 		})
 	}
