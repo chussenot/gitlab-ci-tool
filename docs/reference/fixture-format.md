@@ -53,7 +53,7 @@ One JSON object. Object key order is significant wherever GitLab's is.
 | `yaml_error` | object or null | For a YAML syntax error: `line`, `column` (both required), `problem`, `context` as Psych reports them |
 | `merged` | value or null | `Config#to_hash` with keys stringified, as an ordered JSON value; null when loading failed |
 | `merged_yaml` | string or null | GitLab's own `merged_yaml` text |
-| `stages` | string[] or null | `Result#stages`; a non-ASCII `!!binary` one is `{"$bytes": …}` |
+| `stages` | string[] or null | `Result#stages`; a symbol is `{"$sym": …}`, a non-ASCII `!!binary` one `{"$bytes": …}` |
 | `jobs` | object[] or null | `Result#builds`, in order |
 | `composed` | object or null | `{stages, jobs}`: `Config#stages` and `Config#jobs`, the entry stage's output (O2), whenever `Config` was built and is valid, even if logical validation then fails the result (`jobs` is null then); null otherwise. `jobs` here is a mapping of job name to the entry's value, not `Result#builds`. After `jobs` |
 | `includes` | object[] or null | GitLab's include metadata: `type`, `location`, `blob`, `raw`, `extra`, `context_project`, `context_sha` |
