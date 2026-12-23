@@ -231,5 +231,3 @@ layout) in D13, 5 (ADR-0015) in D10, 6 (parse failures, `rules:needs`) in D7. St
   `ref_protected` other than GitLab's default, a `default_branch` other than `main`,
   `kubernetes_active` and `event_type: merged_result`. A scenario whose context the recorder
   cannot create becomes a golden (task 3.3).
-- **A push to a branch that has an open merge request** cannot be recorded: the recorder refuses
-  a value of `CI_OPEN_MERGE_REQUESTS`. Its value comes from the context, or is not known.

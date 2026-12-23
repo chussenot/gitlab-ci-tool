@@ -165,13 +165,13 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (209 of 227 cases pass; 16 of 227 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
-| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (214 of 232 cases pass; 16 of 232 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 64 cases pass; 4 of 64 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (14 of 16 cases pass; 2 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (12 of 17 cases pass; 3 of 17 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
-| `workflow.rules` | `workflow:rules` | Partial (18 of 22 cases pass; 2 of 22 cases match so far, pipeline not compared) | slice 5 |
+| `workflow.rules` | `workflow:rules` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
 | `only-except` | `only` / `except` policies | Partial (22 of 22 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
 | `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
@@ -196,7 +196,7 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-18 of 227 recorded pipelines are not compared.
+18 of 232 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|

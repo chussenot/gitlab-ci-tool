@@ -214,7 +214,7 @@ row there when you change what either accepts.
 | `diffs` | Honoured, `null` included; reading a ref that is not given is an error. A key is the ref exactly as `compare_to` writes it after its variables are expanded. In the recorder `develop` and `refs/heads/develop` are one branch, so either key serves both and different lists are refused; the tool looks up the name as written, so give every name the configuration uses, with the same list |
 | `existing_files` | Refused unless it is the case's repository files: leave it out |
 | `inputs` | Honoured |
-| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs, belongs to a job (but for a `KUBECONFIG` of `null`: no agent is authorised) or names no predefined variable. `CI_PROJECT_DESCRIPTION` is honoured: it is the project's description, which has none otherwise. An invalid or repeated key of a `pipeline` variable is GitLab's to refuse: the outcome is `config_error` |
+| `variables` | Every entry needs an `origin`. `instance`, `group`, `project`, `pipeline` and `schedule` ones are honoured, with `protected`, `environment_scope`, `raw`, `file` and `masked`; `environment_scope` on a group variable is refused (it needs a licence). A `predefined` one is checked against the value GitLab computes, and refused when it differs, belongs to a job (but for a `KUBECONFIG` of `null`: no agent is authorised) or names no predefined variable. `CI_PROJECT_DESCRIPTION` is honoured: it is the project's description, which has none otherwise. `CI_OPEN_MERGE_REQUESTS` is honoured: see below. An invalid or repeated key of a `pipeline` variable is GitLab's to refuse: the outcome is `config_error` |
 
 Three things the recorder decides, which no field says:
 
@@ -227,6 +227,15 @@ Three things the recorder decides, which no field says:
   the job writes `deployment_tier` and `url`. In a real project GitLab falls back to those of the
   environment of that name.
 - `GITLAB_USER_EMAIL` is `admin@example.com`, the recorder's own value.
+
+A push to a branch that has open merge requests is a push whose context gives
+`CI_OPEN_MERGE_REQUESTS`: the recorder opens the merge requests it names, and GitLab's own code
+computes the variable from them. The value is what GitLab writes, `gitlab-ci-tool/compat!7`, or up to
+four of them joined with commas, the highest number first. Another project path, order or number of
+them is refused, and so is any value for a tag. In a merge request pipeline the value also names the
+merge request of the pipeline. The context cannot say the target branches: a rule that compares with
+one needs it in `diffs`. Without the entry no merge request is open but the pipeline's own; the tool
+calls that not known, so give the value, or `null`, when a rule reads it.
 
 The cases `variables/predefined-names-<kind>` show, for each kind of pipeline, which predefined
 variables are set, empty or absent, one job per name. `TestPredefinedVariablesInEachContextKind`
@@ -242,8 +251,7 @@ repository files in two contexts for which GitLab answers differently
 The table leaves these contexts unrecordable, so what they decide is tested by goldens or unit
 tests only: a merged results pipeline and the `environment_scope` of a group variable (both
 need a licence); another project path or instance URL (so a nested group, a port, a relative
-root, and capitals, `_` or `.` in the path slugs); a push to a branch with an open merge
-request.
+root, and capitals, `_` or `.` in the path slugs), also as the target of an open merge request.
 
 ### What may be read and committed from `ee/`
 
@@ -423,7 +431,8 @@ belongs to the whole instance is given to the runner's own process only:
 What it cannot be asked, or answers differently for a reason that is not a stand-in:
 
 - A case with `external.yaml` (the recorder fakes what is outside the repository), with `settings`,
-  or whose files name the recorder's own project path or commit is listed as not buildable.
+  or whose files name the recorder's own project path or commit is listed as not buildable. So is
+  one whose branch has open merge requests besides the pipeline's own (`CI_OPEN_MERGE_REQUESTS`).
 - Merged results pipelines and the environment scope of a group variable need a licence. The
   recorder refuses them, so no such case exists.
 - `GITLAB_USER_EMAIL` is the address of the instance's `root`, which GitLab generates; the

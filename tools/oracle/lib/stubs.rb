@@ -338,10 +338,11 @@ module OracleStubs
     Project.define_singleton_method(:find_by_full_path) { |path, **| world.call.find_project(path) }
 
     # Ability.allowed? (DeclarativePolicy over memberships and visibility): the answer the
-    # case declares for `download_code`; the pipeline's user may set variables, as they may push.
+    # case declares for `download_code`; the pipeline's user may set variables and read merge
+    # requests, as they may push.
     Object.const_set(:Ability, Module.new do
       define_singleton_method(:allowed?) do |_user, ability, subject|
-        next true if ability == :set_pipeline_variables
+        next true if %i[set_pipeline_variables read_merge_request].include?(ability)
         unless ability == :download_code && subject.is_a?(OracleFake::Project)
           raise NotImplementedError, "oracle: ability #{ability} on #{subject.class} is not modelled"
         end
