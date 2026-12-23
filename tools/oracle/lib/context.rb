@@ -121,7 +121,8 @@ class OracleContext
 
   # Refuses a comment and an escape JSON does not have, which JSON.parse takes, then a name given
   # twice in one object, at any depth, the first in the file's order. The text is read, which
-  # JSON.parse has accepted: the parsed Hash keeps only the last of a name, and the recorder's json gem builds it before any object_class hook sees the members.
+  # JSON.parse has accepted: the parsed Hash keeps only the last of a name, and
+  # the recorder's json gem builds it before any object_class hook sees the members.
   def once(raw)
     tokens = raw.b.scan(TOKEN)
     refuse(FILE, 'a comment is not JSON') if tokens.any? { |t| t.start_with?('/') }
