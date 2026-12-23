@@ -631,7 +631,11 @@ Two parts of the repository stand-in decide results, so they follow production c
   are listed in `ESCAPING_ERRORS` (`tools/oracle/lib/runner.rb`), such as the template
   finder's `PathTraversalAttackError` and the `Encoding::CompatibilityError` of a message that
   joins a non-ASCII `!!binary` string and other non-ASCII text, or the `ArgumentError` of
-  lowercasing one that is not valid UTF-8; any other exception fails the case.
+  lowercasing one that is not valid UTF-8; any other exception fails the case. A `TypeError`, a
+  `NoMethodError` or a `JSON::GeneratorError` may also be a gap of the oracle, so each is
+  accepted only when the first GitLab file of its backtrace is one where GitLab itself is known
+  to raise it: the `release` entry and the ref validator it calls, or GitLab's JSON encoder.
+  `tools/oracle/test/runner_test.rb` checks that the same error from another file fails the case.
 - **Not reachable** without the network or the database: `include:template` content
   beyond what the checkout holds, `rules:exists` against a real tree. Those are
   tier-2 (Docker) material ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)).

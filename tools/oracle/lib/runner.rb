@@ -22,15 +22,32 @@ module OracleRunner
     def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
   end
 
+  # An error of these classes GitLab's own code raises in one of these files, under the
+  # checkout: that file is the first one of GitLab in the backtrace.
+  def self.raised_in(files, *classes)
+    root = "#{ENV.fetch('GITLAB_DIR')}/"
+    Module.new do
+      define_singleton_method(:===) do |error|
+        frame = error.backtrace&.find { |line| line.start_with?(root) } if classes.any? { |c| c === error }
+        !frame.nil? && files.include?(frame.delete_prefix(root)[/\A[^:]+/])
+      end
+    end
+  end
+
   # Exceptions GitLab's own code lets escape YamlProcessor, which pipeline creation turns
   # into "Undefined error (<correlation id>)". Only these: anything else escaping is an
   # oracle gap and must fail the case. The template finder's check of `template:`
   # raises the first; the HTTP client the next two, on an include:remote URL that URI.parse
   # refuses or that has no path to request; joining a non-ASCII `!!binary` String and other
-  # non-ASCII text the next; and the last, lowering a validation message that holds a
-  # `!!binary` String which is not valid UTF-8.
+  # non-ASCII text the next; then lowering a validation message that holds a `!!binary`
+  # String which is not valid UTF-8, or writing it as JSON in the message about an include
+  # entry; and the last, a `release` that is not a hash, or whose `ref` or `released_at` is
+  # not a String. A gap of the recorder raises the classes of these last two just as well:
+  # each is accepted only from the files where GitLab raises it.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
-    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT].freeze
+    OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
+    raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
+    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError)].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 
