@@ -62,9 +62,9 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 9. Document the slice (gct-lsv)
 
-- [ ] 9.1 With the docs-curator agent: the context file reference, `simulate` and `--why-not` in the CLI reference, the JSON shape in the output formats, what is not simulated (design D11), and the regenerated matrix; verify `mise run check-docs` and `mise run docs-build` pass
-- [ ] 9.2 Write the `simulate` tutorial; verify its commands run in CI
-- [ ] 9.3 Update the architecture and provenance pages, which say that `simulate` does not exist; verify no page still says so
+- [x] 9.1 With the docs-curator agent: the context file reference, `simulate` and `--why-not` in the CLI reference, the JSON shape in the output formats, what is not simulated (design D11), and the regenerated matrix; verify `mise run check-docs` and `mise run docs-build` pass
+- [x] 9.2 Write the `simulate` tutorial; verify its commands run in CI
+- [x] 9.3 Update the architecture and provenance pages, which say that `simulate` does not exist; verify no page still says so
 
 ## Workflow follow-up
 
