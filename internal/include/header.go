@@ -34,6 +34,13 @@ func (p *processor) headerInclude(spec *tree.Node, lvl *level) interp.HeaderResu
 	p.opts.Diags = captured
 	files := p.headerFiles(spec, lvl, captured)
 	p.opts.Diags, p.failed, p.incomplete, p.aborted = main, failed, incomplete, aborted
+	if p.timedOut != nil {
+		// Context::TimeoutError is no IncludeError: Interpolator#spec does not
+		// rescue it, and it stops the whole tree.
+		p.aborted = true
+		p.add(*p.timedOut)
+		return interp.HeaderResult{Unsure: true}
+	}
 
 	hasErr := false
 	var cause *diag.Diagnostic

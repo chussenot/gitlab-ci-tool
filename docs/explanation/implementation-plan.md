@@ -224,6 +224,15 @@ recorded by `gct-k5b`: the CI Lint API answers HTTP 500 for each, a URL of exact
 characters is fetched, and the seven `remote-url-*` cases with a definite error get the
 recorded message. The two cases `gct-tzt` added were compared the same way by its worker.
 
+A `remote:` URL over `ssh` or `git` is refused three times, with waits of 1 and 2 seconds,
+one include after the other, so GitLab's 30 second limit on fetching is passed by the tenth
+such include, and it answers `Request timed out when fetching configuration files.`
+(`INC028`, bead `gct-pj3`). The recorder waits for real: `include-forms/remote-url-ssh-nine`
+took 27 seconds and `remote-url-ssh-ten` 30 on each Ruby. The tool counts these waits only,
+for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
+makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
+any configuration.
+
 The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
 GitLab crashes on as a certain error, as it already did for a template name that fails
 the path check (`INC022`). In `pipeline` mode the error is GitLab's catch-all message with the

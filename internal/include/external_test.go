@@ -297,3 +297,26 @@ func TestComponentDataPositions(t *testing.T) {
 		}
 	}
 }
+
+// TestRemoteFetchTimeout: the tenth refused URL passes GitLab's time limit,
+// in an include: list and in a spec:include, and no later include is read.
+func TestRemoteFetchTimeout(t *testing.T) {
+	const timeout = "Request timed out when fetching configuration files."
+	list := func(n int) string {
+		return "[" + strings.Repeat("'ssh://example.com/x.yml', ", n) + "missing.yml]"
+	}
+	for name, entry := range map[string]func(n int) string{
+		"include":      func(n int) string { return "include: " + list(n) + "\njob: {script: x}\n" },
+		"spec:include": func(n int) string { return "spec: {include: " + list(n) + "}\n---\njob: {script: x}\n" },
+	} {
+		for _, n := range []int{9, 12} {
+			for _, opts := range [][]runOpt{nil, {lint}} {
+				res := runInterp(t, map[string]string{".gitlab-ci.yml": entry(n)}, opts...)
+				got := gitlabErrors(res.Diags)
+				if timedOut := slices.Contains(got, timeout); timedOut != (n > 9) || n > 9 && (got[0] != timeout || res.Root != nil) {
+					t.Errorf("%s, %d, lint %t: errors %q, root %v\n%s", name, n, opts != nil, got, res.Root, dumpDiags(res.Diags))
+				}
+			}
+		}
+	}
+}

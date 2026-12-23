@@ -3,6 +3,7 @@
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:20-58
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:160-166
 // Upstream: lib/gitlab/ci/config/external/file/remote.rb:236-246
+// Upstream: lib/gitlab/ci/config/external/context.rb:128-130
 // Upstream: lib/gitlab/patch/uri.rb:7-11
 // Upstream: lib/gitlab/ci/config/external/file/component.rb
 // Upstream: lib/gitlab/ci/components/instance_path.rb:12-14
@@ -317,6 +318,27 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
+// refusalsToTimeout is the number of refused URLs at which GitLab has passed
+// its limit on fetching (Config::TIMEOUT_SECONDS, 30): each one sleeps 1 and
+// then 2 seconds between its three attempts, one include after the other, and
+// the deadline is checked before every attempt, so the third attempt of the
+// tenth raises. Recorded: testdata/compat/include-forms/remote-url-ssh-{nine,ten}.
+//
+// shortcut: the limit is 90 seconds for a project with the ops flag
+// ci_config_fetch_timeout_override (off by default), and an instance may set
+// another; read it from the profile if the tool ever takes either.
+const refusalsToTimeout = 10
+
+// timeOut is Context::TimeoutError: it stops the whole tree, and its message
+// replaces the errors the files have collected.
+func (p *processor) timeOut(f *file, lvl *level) {
+	const msg = "Request timed out when fetching configuration files."
+	d := p.fileDiag(diag.INCTimeout, f, lvl, msg,
+		fmt.Sprintf("GitLab waits 3 seconds on each of %d refused remote URLs, past its 30 second limit at %s", p.refused, f.shown))
+	p.aborted, p.timedOut = true, &d
+	p.add(d)
+}
+
 // fetchRemote is File::Remote#content and validate_content_presence! on the
 // locked body: the recorded HTTP failure, the integrity check, then Base's
 // presence check. cache: has no effect offline.
@@ -339,8 +361,10 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.fileCrash(diag.INCRemoteURI, f, lvl, u.raises, what)
 		return nil, false
 	case u.scheme:
-		// shortcut: GitLab waits 3 seconds over the attempts, so some ten such includes reach its
-		// time limit on fetching, another error; model it if a configuration ever has them.
+		if p.refused++; p.refused == refusalsToTimeout {
+			p.timeOut(f, lvl)
+			return nil, false
+		}
 		return refuse(diag.INCRemoteScheme, fmt.Sprintf("Remote file `%s` could not be fetched after 3 attempts because of HTTP error!", f.shown))
 	case u.blocked != "":
 		return refuse(diag.INCRemoteBlocked, "Remote file could not be fetched because URL is blocked: "+u.blocked+"!")

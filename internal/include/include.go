@@ -166,7 +166,7 @@ type Result struct {
 	// failing includes, so that later stages can report extended
 	// diagnostics; Failed says GitLab would have stopped. Root is nil only
 	// when there is nothing to merge: the entry file could not be loaded, or
-	// processing stopped at the include limit.
+	// processing stopped at the include or fetch time limit, or at a crash.
 	Root *tree.Node
 	// Graph holds the documents and the include edges.
 	Graph *Graph
@@ -279,6 +279,9 @@ func (p *processor) lintRoot() *tree.Node {
 	var ds []diag.Diagnostic
 	if al, ok := p.opts.Loader.(ArgsLoader); ok {
 		node, ds = al.LoadArgs(doc, p.args(nil, lvl, lvl))
+		if p.aborted {
+			return nil
+		}
 	} else {
 		node, ds = p.opts.Loader.Load(doc)
 	}

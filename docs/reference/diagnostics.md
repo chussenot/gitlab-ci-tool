@@ -162,6 +162,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC025` | error | Component uses `spec:include` | `` Component `<address>` cannot use `spec:include`. This keyword is not supported in components `` |
 | `INC026` | error | `include:rules` cannot be evaluated | `include:rules:changes:compare_to is not a valid ref` |
 | `INC027` | error | GitLab crashes on the URL of a remote include | `Undefined error (<correlation id>)` |
+| `INC028` | error | Fetching the configuration takes too long | `Request timed out when fetching configuration files.` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -190,6 +191,7 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC025`** (`diag.INCComponentSpecInclude`): The header of the file a `component:` include names has the key `spec:include`, whatever its value. GitLab refuses the component before it checks the rest of the header or the include's `inputs:`. A file the component includes with `local:` may use `spec:include`. Upstream: `lib/gitlab/ci/config/external/file/component.rb:85`.
 - **`INC026`** (`diag.INCRulesParse`): A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`, or a `regexp`, once its variables are expanded, is longer than 255 characters, repeats an item more than 1000 times or calls a group with `\g`. Upstream: `lib/gitlab/ci/config/external/rules.rb`.
 - **`INC027`** (`diag.INCRemoteURI`): This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
+- **`INC028`** (`diag.INCTimeout`): GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported. Upstream: `lib/gitlab/ci/config/external/context.rb:129`.
 
 ## `EXT`
 

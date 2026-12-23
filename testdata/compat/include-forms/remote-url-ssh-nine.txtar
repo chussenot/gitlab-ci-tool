@@ -1,0 +1,57 @@
+Nine remote URLs over ssh wait 27 seconds in all, under GitLab's 30 second limit on fetching: it answers the first include's error.
+area: include-forms
+features: [include.remote]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+include:
+  - remote: ssh://example.com/1.yml
+  - remote: ssh://example.com/2.yml
+  - remote: ssh://example.com/3.yml
+  - remote: ssh://example.com/4.yml
+  - remote: ssh://example.com/5.yml
+  - remote: ssh://example.com/6.yml
+  - remote: ssh://example.com/7.yml
+  - remote: ssh://example.com/8.yml
+  - remote: ssh://example.com/9.yml
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T10:13:30Z"
+  },
+  "valid": false,
+  "errors": [
+    "Remote file `ssh://example.com/1.yml` could not be fetched after 3 attempts because of HTTP error!"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}
