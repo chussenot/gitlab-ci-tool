@@ -108,8 +108,11 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity"
-run = "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/, at warning severity, then the self-test of scripts/trim.sh"
+run = [
+  "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup",
+  "scripts/trim_test.sh",
+]
 
 [tasks."oracle-tier2-test"]
 description = "The oracle's Ruby unit tests: the tier-2 comparison, the case archive, the spec miner and the context of a dry_run case (no GitLab checkout; Ruby 3.3 or later with its bundled gems; not in `check`: Ruby is not a pinned tool)"

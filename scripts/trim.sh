@@ -1,7 +1,9 @@
 #!/bin/bash
 # Free the disk a session of many worktrees fills (bead gct-gh8): Go build cache
 # entries unused for 120 minutes, and finished git worktrees. Prints only, unless
-# --apply. Never `go clean -cache`: it removes entries that running builds use.
+# --apply. Never `go clean -cache`: it removes entries that running builds use. Of the
+# cache, only its entries (the two-hex-digit directories) are touched: the fuzz
+# corpus in fuzz/ and any other file stay.
 #
 # usage: trim.sh [--apply] [--cache-only] [--hours N] [--branch NAME]
 #   --hours N      a worktree touched in the last N hours is kept (default 6)
@@ -24,14 +26,22 @@ case "$hours" in "" | *[!0-9]*) echo "trim.sh: --hours needs a whole number" >&2
 # Go refreshes the mtime of an entry it uses at most hourly, so 120 minutes
 # keeps everything a running build needs.
 cache="$(go env GOCACHE)"
-if [ -d "$cache" ]; then
+entries=("$cache"/[0-9a-f][0-9a-f])
+# With no match the pattern stays as it is, and is not a directory.
+[ -d "${entries[0]}" ] || entries=()
+old=0
+if [ "${#entries[@]}" -gt 0 ]; then
   if [ "$apply" = 1 ]; then
     # A concurrent trim or build may remove a file first; that is not a failure.
-    find "$cache" -type f -mmin +120 -delete || true
-    echo "build cache $cache: removed entries unused for 120 minutes"
+    find "${entries[@]}" -type f -mmin +120 -delete || true
   else
-    echo "build cache $cache: would remove $(find "$cache" -type f -mmin +120 | wc -l) entries unused for 120 minutes"
+    old="$(find "${entries[@]}" -type f -mmin +120 | wc -l)"
   fi
+fi
+if [ "$apply" = 1 ]; then
+  echo "build cache $cache: removed entries unused for 120 minutes"
+else
+  echo "build cache $cache: would remove $old entries unused for 120 minutes"
 fi
 
 worktrees() {

@@ -16,7 +16,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `fmt-check` | Fails if a Go file is not `gofmt`-clean | `ci` |
 | `fmt` | Formats the Go code | |
 | `lint` | `go vet`, then `golangci-lint` ([`.golangci.yml`](../../.golangci.yml)) | `ci` |
-| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh` and `.claude/hooks/*.sh` | `ci` |
+| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh` and `.claude/hooks/*.sh`, then the self-test of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)) | `ci` |
 | `test` | `go test -race` on every package | `ci` |
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
@@ -160,8 +160,9 @@ the workflow syntax itself.
     changed for 6 hours (`--hours N`). Ignored files of a removed worktree go with it;
     branches are kept.
 
-  By hand, safe while builds run:
-  `find "$(go env GOCACHE)" -type f -mmin +120 -delete`. Never `go clean -cache` while
+  Only the cache's entries, in its two-hex-digit directories, are removed: the fuzz
+  corpus (`fuzz/`) and any other file there are left alone. By hand, safe while builds
+  run: `find "$(go env GOCACHE)"/[0-9a-f][0-9a-f] -type f -mmin +120 -delete`. Never `go clean -cache` while
   anything builds.
 - **Restart.** The machine can restart in the middle of a session. The checkout,
   worktrees, scratch directory, caches and subagents survive. Running commands stop,
