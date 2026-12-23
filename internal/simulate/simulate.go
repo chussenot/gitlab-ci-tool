@@ -23,6 +23,7 @@ package simulate
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -67,10 +68,12 @@ type Options struct {
 type Plan struct {
 	Outcome string
 	// Message is the pipeline's error in GitLab, for every outcome but created;
-	// "" when the outcome is undecided, or when GitLab's text is not reproduced
-	// (a TOOL diagnostic says so) or not certain.
+	// "" when the outcome is undecided, when GitLab's text is not reproduced
+	// (a TOOL diagnostic says so), or when it is not certain: something else is
+	// undecided or not checked, and may add an error to it.
 	Message string
-	// Errors are the errors joined in Message, in GitLab's order.
+	// Errors are the certain errors Message joins, in GitLab's order; GitLab may
+	// have others when Message is "" because it is not certain.
 	Errors []string
 	// Workflow is the decision of workflow:rules, nil when it was not made.
 	Workflow *prov.Decision
@@ -173,8 +176,8 @@ func Run(res *engine.Result, opts Options) *Plan {
 	}
 	switch {
 	case res.ExitCode == diag.ExitInvalid:
-		if s.invalid() {
-			res.ExitCode = diag.ExitValid
+		if code, done := s.invalid(); done {
+			res.ExitCode = code
 			return s.plan
 		}
 	case res.ExitCode == diag.ExitValid && res.Builds != nil:
@@ -186,27 +189,39 @@ func Run(res *engine.Result, opts Options) *Plan {
 }
 
 // invalid is Config::Process on a result with errors: GitLab keeps the first.
-// It reports whether the pipeline is only filtered (empty_because_includes_filtered?).
-func (s *simulation) invalid() (filtered bool) {
-	var errs []diag.Diagnostic
+// done says that the error may be no error of the pipeline, which is then only
+// filtered (empty_because_includes_filtered?), and exit is the exit code.
+func (s *simulation) invalid() (exit int, done bool) {
+	var errs, certain []diag.Diagnostic
 	for _, d := range s.res.Diags.GitLabView() {
 		if d.IsError() {
 			errs = append(errs, d)
+			if d.Certain {
+				certain = append(certain, d)
+			}
 		}
 	}
-	first := errs[0]
-	if len(errs) == 1 && s.res.Complete && s.res.IncludesFiltered && strings.HasSuffix(first.GitLab, noVisibleJobs) {
+	if len(certain) == 0 {
+		s.tool("simulate", "the configuration is invalid, and no certain error says why: the pipeline is not simulated", prov.Path{}, prov.Span{})
+		return 0, false
+	}
+	if len(certain) == 1 && s.res.IncludesFiltered && strings.HasSuffix(certain[0].GitLab, noVisibleJobs) {
+		if len(errs) > 1 || !s.res.Complete { // GitLab filters only when it has no other error
+			return diag.ExitIncomplete, true
+		}
 		s.plan.Outcome, s.plan.Message = FilteredByRules, rulesMessage
-		return true
+		return diag.ExitValid, true
 	}
 	s.plan.Outcome = ConfigError
-	if first.Certain {
+	// The entry stage collects its errors: what it did not check may have one before.
+	if first := errs[0]; first.Certain && (first.Fatal() || s.res.Complete) {
 		s.fail([]string{first.GitLab})
 	}
-	return false
+	return 0, false
 }
 
-// fail is Chain::Helpers#error with errs joined.
+// fail is Chain::Helpers#error with errs joined. What is undecided or not
+// simulated may have an error too, so the joined text is then not certain.
 func (s *simulation) fail(errs []string) {
 	s.plan.Outcome = ConfigError
 	for _, e := range errs {
@@ -216,7 +231,9 @@ func (s *simulation) fail(errs []string) {
 	if !ok {
 		s.tool("simulate", "GitLab removes what looks like HTML from the pipeline's error: its text is not reproduced", prov.Path{}, prov.Span{})
 	}
-	s.plan.Message = s.scrub(msg)
+	if len(s.facts)+len(s.tools) == 0 {
+		s.plan.Message = s.scrub(msg) // a masked value holds nothing sanitize escapes
+	}
 }
 
 func (s *simulation) pipeline() {
@@ -309,7 +326,10 @@ func (s *simulation) open(err error, what string, path prov.Path) {
 		return
 	}
 	var m *rules.UndecidedError
-	errors.As(err, &m) // the only other error of an undecided decision
+	if !errors.As(err, &m) {
+		s.tool("simulate", fmt.Sprintf("%s is undecided for a reason the tool does not know: %v", what, err), path, prov.Span{})
+		return
+	}
 	if m.Need == vars.NeedBinary {
 		s.tool("expr", "$"+m.Fact+" is a non-ASCII !!binary string: "+what+" is undecided", path, m.At.Span())
 		return
@@ -348,11 +368,14 @@ func (s *simulation) tool(feature, message string, path prov.Path, pos prov.Span
 func (s *simulation) report() {
 	add := s.res.Diags.Add
 	for i, e := range s.errs {
-		gitlab := s.scrub(e.message)
+		gitlab, ok := sanitize(e.message)
+		if !ok {
+			gitlab = e.message
+		}
 		if i == 0 && s.plan.Message != "" { // GitLab's one error; the List leaves the others to the extended view
 			gitlab = s.plan.Message
 		}
-		add(e.diag.WithMessage(s.scrub(e.message)).WithGitLab(gitlab))
+		add(e.diag.WithMessage(s.scrub(e.message)).WithGitLab(s.scrub(gitlab)))
 	}
 	if w := s.plan.Workflow; s.swallowed != nil {
 		c := w.Clauses[len(w.Clauses)-1]

@@ -122,6 +122,10 @@ not created
 | `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)). Or GitLab refuses the pipeline variables of the context, before it reads the configuration | 1 |
 | `undecided` | A decision reads a fact the context does not give (`RUL007` names it and says how to give it), or something the tool does not check (`TOOL001`). The jobs that are decided are still listed | 2 |
 
+An error of the decided jobs makes the outcome `config_error` even when another job is
+undecided. GitLab joins its errors in one message, which may then hold more: the output lists
+the certain errors and gives no `GitLab:` message.
+
 A job that GitLab creates already failed, because its rule cannot be parsed and no other job
 of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
 a job that is not created is said to be dropped.

@@ -119,8 +119,14 @@ func (s *session) planText(context string) string {
 	p := s.plan
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "pipeline: %s\n", p.Outcome)
-	if p.Message != "" {
+	switch {
+	case p.Message != "":
 		fmt.Fprintf(&sb, "  GitLab: %s\n", strings.ReplaceAll(p.Message, "\n", "\n          "))
+	case len(p.Errors) > 0:
+		sb.WriteString("  certain errors (GitLab's message is not certain: it may hold more, or differ):\n")
+		for _, e := range p.Errors {
+			fmt.Fprintf(&sb, "    %s\n", strings.ReplaceAll(e, "\n", "\n    "))
+		}
 	}
 	fmt.Fprintf(&sb, "context:  %s: %s, %s\n", context, s.ectx.Pipeline.Source, refText(s.ectx.Pipeline))
 	if p.Workflow != nil {

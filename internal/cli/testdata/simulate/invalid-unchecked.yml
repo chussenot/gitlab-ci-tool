@@ -1,0 +1,3 @@
+# The tool does not check the secret of a, and GitLab gives an error of it, if any, first.
+a: {script: x, secrets: {DB: {gitlab_secrets_manager: {name: x}}}}
+b: {script: x, retry: nope}

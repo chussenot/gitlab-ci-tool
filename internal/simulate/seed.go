@@ -140,7 +140,9 @@ func (s *simulation) needs(j *job, byName map[string]*job) {
 		name := textOf(get(n, "name"))
 		path, pos := prov.KeyPath(j.Name, "needs").Index(i), get(n, "name").Span()
 		switch needed := byName[name]; {
-		case needed == nil || needed.Created == nil: // undecided, as the pipeline is
+		case needed == nil: // the logical checks refuse it
+			s.tool("simulate", "the job "+j.Name+" needs "+name+", which is no job of the configuration: the need is not simulated", path, pos)
+		case needed.Created == nil: // undecided, as the pipeline is
 		case !*needed.Created:
 			s.problem(diag.RULNeedMissing, path, pos, "'"+j.Name+"' job needs '"+name+"' job, but '"+name+"' does not exist in the pipeline. "+
 				"This might be because of the only, except, or rules keywords. "+
@@ -320,6 +322,8 @@ func (s *simulation) attributes(j *job, byName map[string]*job) {
 		need.Optional, _ = boolOf(get(n, "optional"))
 		if needed := byName[need.Job]; needed != nil {
 			need.Created = needed.Created
+		} else if need.Optional { // no job of the configuration
+			need.Created = boolPtr(false)
 		}
 		if need.Optional && need.Created != nil && !*need.Created {
 			j.Dropped = append(j.Dropped, need)
