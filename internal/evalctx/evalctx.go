@@ -540,9 +540,8 @@ func (c *Context) parseDiffs(f file) error {
 }
 
 // resolvingRefs maps each name of a ref that diffs cannot say is gone to why.
-// GitLab creates no pipeline for a ref that does not resolve (Validate::Repository),
-// and the recorder refuses these too (tools/oracle/lib/dry_run.rb). No branch is
-// assumed to be the default one: without project.default_branch only HEAD is it.
+// GitLab creates no pipeline for a ref that does not resolve (Validate::Repository).
+// No branch is assumed to be the default one: without project.default_branch only HEAD is it.
 func (c *Context) resolvingRefs() map[string]string {
 	must := map[string]string{}
 	add := func(why string, refs ...string) {
@@ -560,8 +559,6 @@ func (c *Context) resolvingRefs() map[string]string {
 		}
 		if m := p.MergeRequest; m != nil {
 			add(own, fmt.Sprintf("refs/merge-requests/%d/head", m.IID))
-			add("a merge request's branches are taken to resolve",
-				m.SourceBranch, "refs/heads/"+m.SourceBranch, m.TargetBranch, "refs/heads/"+m.TargetBranch)
 		}
 	}
 	const def = "the default branch always resolves"

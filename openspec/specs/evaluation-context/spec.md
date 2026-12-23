@@ -166,7 +166,7 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 - **THEN** the tool names `changed_paths` and exits 3
 
 ### Requirement: diffs gives the changes against other refs
-`diffs` (object, optional) SHALL map a ref, as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the files changed since the merge base with it, or `null` when it does not resolve. A ref not listed SHALL be not known. `null` SHALL be a usage error for `HEAD`, a given `project.default_branch`, the pipeline's branch or tag, and a merge request's branches and `refs/merge-requests/<iid>/head`.
+`diffs` (object, optional) SHALL map a ref, as `compare_to` writes it after expansion (`develop` and `refs/heads/develop` are two keys), to the files changed since the merge base with it, or `null` when it does not resolve. A ref not listed SHALL be not known. `null` SHALL be a usage error for `HEAD`, a given `project.default_branch`, the pipeline's branch or tag, and `refs/merge-requests/<iid>/head`.
 
 #### Scenario: Unresolved ref
 - **WHEN** `diffs` is `{"nope": null}` and a job rule has `changes: {paths: [a], compare_to: nope}`
@@ -187,6 +187,10 @@ With a `pipeline`, an array SHALL be the pipeline's changed files and `null` SHA
 #### Scenario: No default branch given
 - **WHEN** the context has no `project.default_branch`, the branch is `feature` and `diffs` is `{"main": null}`
 - **THEN** the context is read, though the recorder, which assumes `main`, cannot record it
+
+#### Scenario: A merge request's branch that is gone
+- **WHEN** `diffs` is `null` for a merge request's source or target branch, not the default one
+- **THEN** the context is read and the ref does not resolve, though the recorder cannot record it
 
 ### Requirement: Existing files default to the working tree
 `existing_files` (array of strings, optional) SHALL be the repository's files at the pipeline's commit, for `exists`. Without it, the files under the root SHALL be used, as for `include:rules`.
