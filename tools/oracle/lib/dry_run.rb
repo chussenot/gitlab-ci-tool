@@ -574,9 +574,32 @@ module OracleDryRun
   # The project the context describes, for OracleFake::World.
   def project(context, files, entry) = Project.new(context, Repository.new(files, context), entry)
 
-  # Runs the chain on the world's project. Returns YamlProcessor's result (nil when it raised)
+  # Returns YamlProcessor's result (nil when it raised)
   # and the recording's `pipeline`.
   def run(project)
+    command, pipeline = create(project)
+    [command.yaml_processor_result, answer(pipeline)]
+  end
+
+  # The variables GitLab gives a job of the case's pipeline that adds none of its own, as the job's
+  # environment has them: Ci::Build#scoped_variables, expanded, with "" for null and a path for a
+  # file. Not those that need a saved job (its id, its token), nor the runner's.
+  def job_environment(project)
+    _, pipeline = create(project)
+    pipeline.iid = 1 # numbered by then
+    with_pipeline_model do
+      job = Job.new(name: 'record-context', stage: '.pre', options: {}, yaml_variables: [], tag_list: [], user: pipeline.user,
+        project: project, pipeline: pipeline, protected: pipeline.protected_ref?)
+      job.define_singleton_method(:runner) { nil }
+      job.scoped_variables(environment: nil).sort_and_expand_all(keep_undefined: true, expand_file_refs: false, expand_raw_refs: false)
+         .to_runner_variables.to_h do |v|
+        [v[:key], v[:file] ? "/builds/#{OracleFake::PROJECT_PATH}.tmp/#{v[:key]}" : v[:value].to_s]
+      end
+    end
+  end
+
+  # Runs the chain on the world's project: the command and the pipeline it built.
+  def create(project)
     context = project.context
     # Without this flag of the instance, no cluster is ever active.
     OracleStubs::STATE.flag_overrides['certificate_based_clusters'] = true if context.kubernetes_active
@@ -587,7 +610,7 @@ module OracleDryRun
       Gitlab::Ci::Pipeline::Chain::Sequence.new(pipeline, command, steps).build!
       check_predefined(context, project, pipeline)
     end
-    [command.yaml_processor_result, answer(pipeline)]
+    [command, pipeline]
   end
 
   def command(project, context)

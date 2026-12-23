@@ -10,6 +10,8 @@
 #   oracle record --check <path>...  write nothing; exit 1, naming the case and the
 #                                  field, when a committed recording differs from
 #                                  what GitLab's code answers now (or is missing)
+#   oracle job-env <path>...       print, as JSON, the environment GitLab gives a job of each
+#                                  dry_run case's pipeline (OracleDryRun.job_environment)
 #
 # gitlab-pin.yaml `ruby` lists the Rubies of the pin, default first (ADR-0011). Under the
 # default, a case's answer is expected/gitlab-src@<tag>.json; under another, it is
@@ -29,7 +31,7 @@ require 'yaml'
 ROOT = File.expand_path('../..', __dir__)
 opts = { gitlab: ENV.fetch('GITLAB_DIR', nil), allow_unpinned: false, check: false, this_ruby: false }
 parser = OptionParser.new do |o|
-  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>...)"
+  o.banner = "usage: #{File.basename($PROGRAM_NAME)} [--gitlab DIR] (run <case.txtar> | record [--check] <path>... | job-env <path>...)"
   o.on('--gitlab DIR', 'GitLab checkout at the pinned commit (default: $GITLAB_DIR)') { |v| opts[:gitlab] = v }
   o.on('--check', 'with record: compare, never write; fails on any difference') { opts[:check] = true }
   o.on('--allow-unpinned', 'Run against a checkout that is not at the pinned commit') { opts[:allow_unpinned] = true }
@@ -37,7 +39,7 @@ parser = OptionParser.new do |o|
 end
 args = parser.parse(ARGV)
 command = args.shift
-abort(parser.banner) unless %w[run record].include?(command) && !args.empty?
+abort(parser.banner) unless %w[run record job-env].include?(command) && !args.empty?
 abort("#{parser.banner}\nrun takes exactly one archive") if command == 'run' && args.size != 1
 abort('set GITLAB_DIR or pass --gitlab DIR') unless opts[:gitlab]
 
@@ -175,14 +177,22 @@ def check_archive(path)
   problems
 end
 
+def archives(args)
+  args.flat_map { |p| File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p] }
+end
+
 case command
 when 'run'
   _, result = run_archive(args.first)
   $stdout.write(to_json(result))
+when 'job-env'
+  envs = archives(args).to_h { |path| [path, OracleRunner.job_environment(Txtar.parse(File.binread(path)).files)] }.compact
+  common = envs.values.map(&:to_a).reduce(:&).to_h
+  # The cases by environment, without what all of them have.
+  by_env = envs.keys.group_by { |path| envs[path].reject { |k, _| common.key?(k) } }
+  $stdout.write(to_json('common' => common, 'environments' => by_env.map { |env, cases| { 'cases' => cases, 'env' => env } }))
 when 'record'
-  paths = args.flat_map do |p|
-    File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p]
-  end
+  paths = archives(args)
   failed = 0
   if opts[:check]
     paths.each do |path|

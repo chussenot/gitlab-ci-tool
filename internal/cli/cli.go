@@ -25,6 +25,8 @@ type Env struct {
 	// a transport of the standard library's, restricted as the http source
 	// requires.
 	Transport http.RoundTripper
+	// Environ is the environment record-context reads; nil is the process's.
+	Environ []string
 }
 
 // ExitUsage is the exit code of a usage or internal error.
@@ -50,6 +52,7 @@ Commands:
   diff A B              Compare two composed configurations, job by job, with the
                         origin of each changed value (--rev A..B [FILE]: two git
                         revisions, without the working tree)
+  record-context        In a CI job: print the context file of its pipeline, for --context
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
@@ -79,6 +82,11 @@ Flags of lock (no other command uses the network):
   --update              resolve every request again
   --token-env NAME      environment variable holding the GitLab token
                         (default GITLAB_TOKEN; never written anywhere)
+
+Flags of record-context (it reads the job's environment, and takes no other flag but -C):
+  --value NAME          record the value of a variable that is not predefined (repeatable);
+                        without it, only its name is recorded
+  --masked-value NAME   the same, marked masked: no command prints the value (repeatable)
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
             dump, trace, explain: stages 1-6; lock: every request
@@ -149,6 +157,7 @@ var commands = []command{
 	{"where-used", runWhereUsed},
 	{"lock", runLock},
 	{"diff", runDiff},
+	{"record-context", runRecordContext},
 	{"version", runVersion},
 }
 

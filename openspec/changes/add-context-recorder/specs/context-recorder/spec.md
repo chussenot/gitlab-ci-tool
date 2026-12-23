@@ -1,0 +1,70 @@
+# Spec Delta
+
+## Purpose
+
+Defines `record-context`, which writes a `--context` file from the environment of a CI job: what it
+records, what it never records, and what it says it left out.
+
+## ADDED Requirements
+
+### Requirement: record-context prints a context file from the job's environment
+`record-context` SHALL read the environment it runs in and print on standard output a context file that `--context` accepts unchanged, and nothing else. It SHALL use no network. An environment without `GITLAB_CI`, `CI_JOB_ID` and `CI_PIPELINE_SOURCE`, one with `CI_ENVIRONMENT_NAME`, or one whose pipeline is not simulated SHALL be an error (exit 3) with nothing on standard output.
+
+#### Scenario: A push to a branch
+- **WHEN** it runs in a job of a push to `feature`
+- **THEN** the file has `"pipeline": {"source": "push", "branch": "feature"}` with the protection of the ref, and exit code 0
+
+#### Scenario: Outside a job
+- **WHEN** it runs where `CI_JOB_ID` is not set
+- **THEN** it says that this is not the environment of a GitLab CI job and exits 3
+
+### Requirement: Only what exists at pipeline creation is recorded
+A predefined variable SHALL be recorded with its value only when it is in the tool's table of predefined names and GitLab sets it for the whole pipeline, or names the pipeline's user. Such a pipeline variable that the job does not have SHALL be recorded as null. A variable GitLab or the runner adds for a job SHALL be left out.
+
+#### Scenario: No open merge request
+- **WHEN** the job has no `CI_OPEN_MERGE_REQUESTS`
+- **THEN** the file has that key with the value null
+
+#### Scenario: A variable of the job
+- **WHEN** the job has `CI_JOB_NAME` and `CI_RUNNER_ID`
+- **THEN** neither name is in the file
+
+### Requirement: A credential is never recorded
+The names of a fixed list of credentials SHALL NOT be in the file, and naming one in `--value` or `--masked-value` SHALL be a usage error. A value that contains the value of one of them, of 8 characters or more, SHALL NOT be recorded, wherever it comes from. No message SHALL hold a value of the environment that was refused.
+
+#### Scenario: The job token
+- **WHEN** the job has `CI_JOB_TOKEN`, and `CI_REPOSITORY_URL` that holds it
+- **THEN** neither the names nor the token are in the file
+
+#### Scenario: A token in a commit message
+- **WHEN** the value of `CI_COMMIT_MESSAGE` contains the job token
+- **THEN** `CI_COMMIT_MESSAGE` is not in the file, and standard error names it
+
+### Requirement: Any other variable is recorded by name
+A variable that is neither predefined nor added for a job SHALL be recorded as an entry with only its `key`. `--value NAME` (repeatable) SHALL record its value, and `--masked-value NAME` SHALL record it with `"masked": true`. A name the job does not have, a file variable, a value that cannot be masked or one that holds that of a variable recorded by name SHALL be an error without the value. A text people write that contains the value of a variable recorded by name SHALL be left out.
+
+#### Scenario: A project variable
+- **WHEN** the job has `DEPLOY=production` and no flag names it
+- **THEN** the file has `{"key": "DEPLOY"}` and `production` is nowhere in it
+
+#### Scenario: A value asked for
+- **WHEN** the command has `--value DEPLOY`
+- **THEN** the entry has the value `production`
+
+### Requirement: A fact the job cannot see is not known
+A fact that the environment does not determine SHALL be left out of the file, and never guessed. Of these, `changed_paths`, a predefined value that may be null or empty, a value refused, the inputs and environment-scoped variables SHALL be named on standard error.
+
+#### Scenario: A shallow clone
+- **WHEN** the clone does not have the commit `CI_COMMIT_BEFORE_SHA`
+- **THEN** the file has no `changed_paths`, and standard error says why
+
+#### Scenario: The first push of a branch
+- **WHEN** `CI_COMMIT_BEFORE_SHA` is zeros in a push to a branch
+- **THEN** `changed_paths` is null: GitLab has no diff
+
+### Requirement: A recorded context gives GitLab's pipeline
+On the recorded pipelines, `simulate` with the context recorded from the environment GitLab gives a job SHALL give the recorded pipeline when every value and the diffs are given, and otherwise the recorded pipeline or an undecided one, never another. A case that depends on what no job sees SHALL be listed with its reason.
+
+#### Scenario: Values left out
+- **WHEN** a case's rules read a project variable that is recorded by name
+- **THEN** the simulated pipeline is undecided and names the variable

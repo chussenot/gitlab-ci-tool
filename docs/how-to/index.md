@@ -21,6 +21,8 @@ Using the tool:
   codes, and decide what to do when something was not checked.
 - **[Lock external includes](lock-external-includes.md)**: pin `remote`, `project` and
   `component` includes in a committed lockfile, check offline in CI, update it.
+- **[Record a context file from a pipeline](record-a-context-file.md)**: a job that writes
+  the context `simulate` needs, and what to check in it.
 
 Working on the project:
 

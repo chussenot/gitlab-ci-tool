@@ -256,6 +256,7 @@ var goldenCases = []goldenCase{
 	{"simulate-workflow-raises", "../simulate", []string{"simulate", "--context", "gone.json", "workflow-raises.yml"}, 0},
 	{"simulate-refused-variables", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml"}, 1},
 	{"simulate-refused-variables-json", "../simulate", []string{"simulate", "--context", "refused.json", "branch.yml", "--format", "json"}, 1},
+	{"simulate-undecided-key-alone", "../simulate", []string{"simulate", "--context", "key-alone.json", "key-alone.yml"}, 2},
 	{"simulate-undecided-labels", "../simulate", []string{"simulate", "--context", "mr.json", "labels.yml"}, 2},
 	{"simulate-undecided-label-order", "../simulate", []string{"simulate", "--context", "mr-labels.json", "labels.yml"}, 2},
 	{"simulate-branch", "../simulate", []string{"simulate", "--context", "main.json", "branch.yml"}, 0},

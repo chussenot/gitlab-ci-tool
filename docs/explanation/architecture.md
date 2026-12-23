@@ -468,6 +468,7 @@ accept `--format text|json`. JSON output is versioned (`"schema": "gitlab-ci-too
 | `lock` | Resolve external includes (with `--allow-network`) and write `.gitlab-ci-tool.lock`. |
 | `simulate --context FILE` | Evaluate `workflow:rules`, job rules, `only`/`except` and `needs` against an explicit context: which jobs GitLab would create and why. |
 | `explain --why-not JOB --context FILE` | The whole decision that leaves one job out of that pipeline, or keeps it in. |
+| `record-context` | In a CI job: write the context file of its pipeline from the job's environment. The only command that reads the environment, but for the token of `lock`. |
 | `version` | Tool version and the pinned GitLab version, edition and feature-flag profile. |
 
 Global flags: `--mode pipeline|lint`, `--context FILE`, `--feature-flag NAME=BOOL`,

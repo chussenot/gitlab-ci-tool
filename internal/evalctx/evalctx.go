@@ -7,8 +7,9 @@
 // that GitLab consults while composing a configuration. It is layer L0.
 //
 // The facts come from the `--context` file (Parse), never from the
-// environment: the variables, the pipeline inputs, the project, the simulated
-// pipeline and its diffs. A fact is given, absent or unknown (Fact); Variable
+// environment (Record writes such a file from that of a CI job): the
+// variables, the pipeline inputs, the project, the simulated pipeline and its
+// diffs. A fact is given, absent or unknown (Fact); Variable
 // and IncludeVariables answer for what include locations and include:rules
 // read (GitLab's config_variables).
 package evalctx
@@ -20,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -123,6 +125,8 @@ type Context struct {
 	VariablesError string
 	// nulls are the names an entry says are not set.
 	nulls map[string]bool
+	// unknown are the names an entry gives without a value (NotGiven).
+	unknown []string
 	// fqdnGiven: the file gives server_fqdn, so CI_SERVER_FQDN is derived.
 	fqdnGiven bool
 }
@@ -486,8 +490,12 @@ func (c *Context) parseDiffs(f file) error {
 // the variable is not set.
 func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 	var value *string
+	if v.Key != nil && reflect.DeepEqual(v, fileVariable{Key: v.Key}) {
+		c.unknown = append(c.unknown, *v.Key)
+		return "", nil
+	}
 	if v.Key == nil || len(v.Value) == 0 || json.Unmarshal(v.Value, &value) != nil {
-		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value", i)
+		return "", fmt.Errorf("field \"variables[%d]\": want a string key and value (or only a key: the value is then not known)", i)
 	}
 	key := *v.Key
 	at := fmt.Sprintf("field \"variables[%d]\": %s", i, key)

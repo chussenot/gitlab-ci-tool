@@ -1,0 +1,15 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  key-alone.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    test: when on_success, no rules, only or except
+
+undecided
+  deploy: rules[0] at key-alone.yml:4:11: if: $DEPLOY is undecided (DEPLOY is not given)
+--- stderr ---
+key-alone.yml:4:11: warning RUL007: the context does not give DEPLOY, read by rules[0] of the job deploy: undecided; give `DEPLOY`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -242,11 +242,15 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			}
 			c = append(c, out)
 		}
-		if origin == "pipeline" {
-			for _, name := range b.Context.NotGiven() {
-				c = append(c, Variable{Key: name, Source: "trigger API", Need: "variables"})
-			}
+	}
+	// Last, so that they win: those the trigger API adds are pipeline variables,
+	// and a pipeline it creates has no schedule ones.
+	for _, name := range b.Context.NotGiven() {
+		source := "trigger API"
+		if name != "TRIGGER_PAYLOAD" && name != "TRIGGER_REQUEST_BODY" {
+			source = b.entry(evalctx.Variable{Origin: "value not given"}).Source
 		}
+		c = append(c, Variable{Key: name, Source: source, Need: "variables"})
 	}
 	return append(c, release...)
 }

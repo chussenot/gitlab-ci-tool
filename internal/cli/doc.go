@@ -19,6 +19,7 @@
 //	version   the tool and pinned GitLab versions
 //	lock      pin the external includes in the lockfile
 //	diff      two composed configurations, compared
+//	record-context  the context file of a CI job's pipeline, from its environment
 //	simulate  not implemented in this slice (exit 3)
 //
 // # Output and exit codes

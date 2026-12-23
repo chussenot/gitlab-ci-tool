@@ -99,6 +99,24 @@ module OracleRunner
 
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
     def run(files)
+      in_case(files) do |kase, repo, world|
+        case kase['mode']
+        when 'lint' then build(lint(world.project, repo, kase))
+        when 'pipeline' then build(pipeline(world.project, world))
+        else dry_run(world.project)
+        end
+      end
+    end
+
+    # The environment of a job of a dry_run case's pipeline; nil for a case of another mode.
+    def job_environment(files)
+      in_case(files) { |kase, _, world| OracleDryRun.job_environment(world.project) if kase['mode'] == 'dry_run' }
+    end
+
+    private
+
+    # Yields the case, its repository files and its world, with GitLab's state set to them.
+    def in_case(files)
       kase = read_case(files)
       repo = files.reject { |name, _| [CASE_FILE, EXTERNAL_FILE, OracleContext::FILE].include?(name) || name.start_with?('expected/') || name.match?(Txtar::LOCK_MEMBER) }
                   .to_h { |name, data| [name, data.dup.force_encoding(Encoding::UTF_8)] }
@@ -117,17 +135,11 @@ module OracleRunner
       Thread.current[:oracle_world] = world
       BatchLoader::Executor.clear_current
 
-      case kase['mode']
-      when 'lint' then build(lint(world.project, repo, kase))
-      when 'pipeline' then build(pipeline(world.project, world))
-      else dry_run(world.project)
-      end
+      yield kase, repo, world
     ensure
       Thread.current[:oracle_case_variables] = nil
       Thread.current[:oracle_world] = nil
     end
-
-    private
 
     def read_external(files)
       raw = files.find { |name, _| name == EXTERNAL_FILE }&.last or return
