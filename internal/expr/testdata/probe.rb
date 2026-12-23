@@ -12,6 +12,7 @@ require 'json'
 require 'strscan'
 require 'active_support'
 require 'active_support/core_ext'
+require 'fast_blank' # String#blank? is this gem's in GitLab (tools/oracle/lib/boot.rb)
 require 're2'
 
 g = ARGV.fetch(0)

@@ -86,6 +86,26 @@
     },
     {
       "cases": [
+        "testdata/compat/include-forms/variables-masked-nbsp.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "web",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "V": "        "
+      }
+    },
+    {
+      "cases": [
         "testdata/compat/include-forms/variables-masked-raw.txtar",
         "testdata/compat/yaml/binary-include-masked-artifact.txtar",
         "testdata/compat/yaml/binary-include-masked-extension-raises.txtar",
@@ -140,7 +160,9 @@
         "testdata/compat/rules/expr-null.txtar",
         "testdata/compat/rules/expr-pattern-null-left.txtar",
         "testdata/compat/rules/first-match-unset.txtar",
+        "testdata/compat/rules/if-nbsp-value.txtar",
         "testdata/compat/rules/if-not-expanded.txtar",
+        "testdata/compat/rules/if-null-byte-value.txtar",
         "testdata/compat/rules/manual-blocks.txtar",
         "testdata/compat/rules/no-match.txtar",
         "testdata/compat/rules/pattern-variables-circular.txtar",
@@ -211,6 +233,9 @@
         "testdata/compat/simulate/rules-needs-replaced-by-dropped.txtar",
         "testdata/compat/simulate/when-and-allow-failure.txtar",
         "testdata/compat/variables/cycle-job-dropped.txtar",
+        "testdata/compat/variables/environment-expands-to-nbsp.txtar",
+        "testdata/compat/variables/environment-expands-to-null-byte.txtar",
+        "testdata/compat/variables/environment-expands-to-space.txtar",
         "testdata/compat/variables/expand-chain.txtar",
         "testdata/compat/variables/expand-raw.txtar",
         "testdata/compat/variables/expand-size-limit.txtar",
@@ -666,6 +691,8 @@
         "testdata/compat/simulate/variables-invalid-key-invalid-config.txtar",
         "testdata/compat/simulate/variables-invalid-key.txtar",
         "testdata/compat/simulate/variables-long-key.txtar",
+        "testdata/compat/simulate/variables-nbsp-key.txtar",
+        "testdata/compat/simulate/variables-null-byte-key.txtar",
         "testdata/compat/simulate/variables-repeated-key-element.txtar",
         "testdata/compat/simulate/variables-repeated-key-html.txtar",
         "testdata/compat/simulate/variables-repeated-key.txtar",

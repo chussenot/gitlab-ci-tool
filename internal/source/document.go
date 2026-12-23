@@ -29,10 +29,9 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"math"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Kind is the origin of a document. The zero value is not a kind.
@@ -191,16 +190,6 @@ func (r *Registry) Docs() []*Document { return append([]*Document(nil), r.docs..
 // Len returns the number of registered documents.
 func (r *Registry) Len() int { return len(r.docs) }
 
-// Blank reports whether b is empty or only white space, as Ruby's blank?
-// decides it for a String: GitLab reports such an include:local file as
-// empty (diag.SRCEmpty). Invalid UTF-8 bytes are not white space.
-func Blank(b []byte) bool {
-	for len(b) > 0 {
-		r, n := utf8.DecodeRune(b)
-		if r == utf8.RuneError && n <= 1 || !unicode.IsSpace(r) {
-			return false
-		}
-		b = b[n:]
-	}
-	return true
-}
+// Blank is String#blank? on a file's content: GitLab reports such an
+// include:local file as empty (diag.SRCEmpty).
+func Blank(b []byte) bool { return rstr.Blank(string(b)) }

@@ -135,6 +135,12 @@ var fixtureInputs = map[string]func() *tree.Node{
 	"invalid-scalar-form.txtar": func() *tree.Node {
 		return m(".t", m("script", seq("a")), "job", m("script", seq(refOf(str(".t")))))
 	},
+	"invalid-scalar-nbsp.txtar": func() *tree.Node {
+		return m("job", m("script", refOf(str("\u00a0"))))
+	},
+	"invalid-scalar-null-byte.txtar": func() *tree.Node {
+		return m("job", m("script", refOf(str("\x00"))))
+	},
 	"missing-job.txtar": func() *tree.Node {
 		return m("job", m("script", seq(ref(".absent", "script"))))
 	},
@@ -370,7 +376,7 @@ func TestErrors(t *testing.T) {
 			diag.REFInvalid, `!reference {"job"=>".t", "key"=>"script"} is not valid`},
 		{"empty map payload", m("job", m("script", refOf(m()))), diag.REFInvalid, `!reference [] is not valid`},
 		{"bare tag", m("job", m("script", refOf(str("")))), diag.REFInvalid, `!reference [] is not valid`},
-		{"blank scalar", m("job", m("script", refOf(str(" \u00a0")))), diag.REFInvalid, `!reference [] is not valid`},
+		{"blank scalar", m("job", m("script", refOf(str(" \t\x00")))), diag.REFInvalid, `!reference [] is not valid`},
 		{"null payload", m("job", m("script", refOf(null()))), diag.REFInvalid, `!reference [] is not valid`},
 		{"nested sequence item", m("job", m("script", ref(seq("x")))), diag.REFInvalid, `!reference [["x"]] is not valid`},
 		{"mixed items", m("job", m("script", ref(".a", "s", 0))), diag.REFInvalid, `!reference [".a", "s", 0] is not valid`},

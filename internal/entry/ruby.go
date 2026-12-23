@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
@@ -29,11 +30,11 @@ func isString(n *tree.Node) bool {
 
 func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
 
-// Blank is ActiveSupport's Object#blank? (see blank), for entry classes.
+// Blank is Object#blank? (see blank), for entry classes.
 func Blank(n *tree.Node) bool { return blank(n) }
 
-// blank is ActiveSupport's Object#blank?: nil, false, a String of only
-// whitespace ([[:space:]]), an empty Symbol, Array or Hash.
+// blank is Object#blank?: nil, false, a String that String#blank? calls blank
+// (rstr.Blank), an empty Symbol, Array or Hash.
 func blank(n *tree.Node) bool {
 	if isNil(n) {
 		return true
@@ -44,7 +45,7 @@ func blank(n *tree.Node) bool {
 		return !v
 	case tree.KindStr, tree.KindTmpl, tree.KindBytes:
 		s, _ := n.Text()
-		return strings.TrimFunc(s, unicode.IsSpace) == ""
+		return rstr.Blank(s)
 	case tree.KindSym:
 		s, _ := n.Sym()
 		return s == ""

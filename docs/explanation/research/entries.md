@@ -330,7 +330,7 @@ Messages are the raw ActiveModel message; the final string is `"<location> <huma
 | `include_cache` | 583-628 | include `cache:` only with `remote:`; `true` or duration ≥ 60 s (`Gitlab::Ci::Build::DurationParser`) | `cache can only be specified for remote includes`; `cache must be a boolean or a duration string`; `cache contains an invalid duration`; `cache duration must be at least 1 minute` (all on `:config` → `config cache …`) |
 
 ActiveModel built-ins used (Rails 8.0 `en` defaults, confirmed by specs/harness): presence `can't be blank` (note: `{}`,
-`[]`, `""`, whitespace-only strings and `false` are *blank*), absence `must be blank`, inclusion `is not included in the
+`[]`, `""`, strings of only ASCII white space and null bytes, and `false` are *blank*), absence `must be blank`, inclusion `is not included in the
 list`, format `is invalid`, length `is too long (maximum is %{count} characters)` / `is too short (minimum is %{count}
 characters)` (the word "characters" is used even for arrays unless `too_long:` is overridden), numericality `is not a
 number` / `must be an integer` / `must be greater than or equal to %{count}` / `must be less than or equal to %{count}`.

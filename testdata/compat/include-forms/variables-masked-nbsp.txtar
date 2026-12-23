@@ -1,0 +1,62 @@
+A masked value of no-break spaces is present, so it is masked in the location.
+area: include-forms
+features: [include.variables, include.local, simulate]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "web", "branch": "main"},
+ "variables": [{"key": "V", "value": "\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0", "origin": "project", "raw": true, "masked": true}]}
+-- .gitlab-ci.yml --
+include: "ci/\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0.txt"
+job: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "certificate_based_clusters": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T17:44:04Z"
+  },
+  "valid": false,
+  "errors": [
+    "Included file `ci/[MASKED]xxxxxxxx.txt` does not have YAML extension!"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null,
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "Included file `ci/[MASKED]xxxxxxxx.txt` does not have YAML extension!"
+    ],
+    "jobs": []
+  }
+}

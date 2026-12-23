@@ -18,9 +18,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/untrusted"
 )
 
@@ -332,9 +332,8 @@ func toS(v Value, off int) (string, error) {
 	return "", nil
 }
 
-// present is ActiveSupport's present?: nil, false, "" and whitespace-only
-// strings are blank. Go's unicode.IsSpace is the White_Space set Ruby's
-// [[:space:]] is (checked over every code point).
+// present is present?: nil, false and a String that String#blank? calls blank
+// (rstr.Blank) are not.
 func present(v Value, off int) (bool, error) {
 	switch v.kind {
 	case Nil:
@@ -346,7 +345,7 @@ func present(v Value, off int) (bool, error) {
 			// String#blank? raises ArgumentError on a broken string.
 			return false, &UnsupportedError{Construct: "a string that is not valid UTF-8", Offset: off}
 		}
-		return strings.TrimFunc(v.s, unicode.IsSpace) != "", nil
+		return !rstr.Blank(v.s), nil
 	}
 	return true, nil
 }

@@ -443,7 +443,7 @@ var registry = []Info{
 	{
 		Code: SRCEmpty, Name: "SRCEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "File is empty",
-		Description: "The file is empty or contains only whitespace.",
+		Description: "The file is empty or contains only ASCII white space and null bytes.",
 		GitLab:      "Local file `<location>` is empty!",
 		Upstream:    "lib/gitlab/ci/config/external/file/local.rb:50",
 	},
@@ -585,7 +585,7 @@ var registry = []Info{
 	{
 		Code: INCProjectFileEmpty, Name: "INCProjectFileEmpty", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Included project file is empty",
-		Description: "The file of a `project:` include is empty or holds only whitespace.",
+		Description: "The file of a `project:` include is empty or holds only ASCII white space and null bytes.",
 		GitLab:      "Project `<project>` file `<file>` is empty!",
 		Upstream:    "lib/gitlab/ci/config/external/file/project.rb:65",
 	},
@@ -991,7 +991,7 @@ var registry = []Info{
 	{
 		Code: KEYBlank, Name: "KEYBlank", Severity: SeverityError, Stage: prov.StageComposed,
 		Title:       "Blank value",
-		Description: "A value that must be present is nil, false, empty or whitespace (ActiveModel presence).",
+		Description: "A value that must be present is nil, false, empty or a string of only ASCII white space and null bytes (ActiveModel presence).",
 		GitLab:      "<location> <attribute> can't be blank",
 		Upstream:    "lib/gitlab/config/entry/validator.rb:7",
 	},

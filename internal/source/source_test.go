@@ -359,7 +359,7 @@ func TestRegistry(t *testing.T) {
 
 func TestBlank(t *testing.T) {
 	for in, want := range map[string]bool{
-		"": true, " \n\t\r": true, "\u00a0\u3000": true, "a": false, " # c": false, "\xff": false,
+		"": true, " \n\t\r": true, " \x00\n": true, "\u00a0\u3000": false, "a": false, " # c": false, "\xff": false,
 	} {
 		if got := Blank([]byte(in)); got != want {
 			t.Errorf("Blank(%q) = %v", in, got)
