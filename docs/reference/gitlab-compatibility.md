@@ -165,7 +165,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Partial (188 of 205 cases pass; 15 of 205 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason` (O4) | Partial (190 of 207 cases pass; 15 of 207 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared yet) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 63 cases pass; 3 of 63 cases match so far, pipeline not compared yet) | slice 5 |
@@ -173,7 +173,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (11 of 15 cases pass; 2 of 15 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Partial (15 of 18 cases pass; 1 of 18 cases match so far, pipeline not compared yet) | slice 5 |
 | `only-except` | `only` / `except` policies | Partial (23 of 23 cases pass; needs a valid and an invalid case) | slice 5 |
-| `variables.precedence` | Variable sources, precedence, expansion order | Partial (39 of 49 cases pass; 10 of 49 cases match so far, pipeline not compared yet) | slice 5 |
+| `variables.precedence` | Variable sources, precedence, expansion order | Partial (41 of 51 cases pass; 10 of 51 cases match so far, pipeline not compared yet) | slice 5 |
 | `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (34 of 34 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
 | `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |

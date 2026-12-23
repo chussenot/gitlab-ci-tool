@@ -48,6 +48,7 @@ module Tier2DryRun
       'variables' => ORIGINS.to_h { |origin| [origin, context.variables_of(origin)] }.merge('pipeline' => context.pipeline_variables),
       'merge_request' => context.merge_request
     }
+    plan['description'] = context.project_description if context.project_description
     # In the path, so that a changed case gets a new project and an unchanged one its old project.
     digest = Digest::SHA256.hexdigest(JSON.generate(plan.merge('refs' => repo[:refs])))[0, 8]
     slug = kase.name.delete_suffix('.txtar').downcase.gsub(/[^a-z0-9]+/, '-')
