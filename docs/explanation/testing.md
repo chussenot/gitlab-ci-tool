@@ -32,7 +32,7 @@ the provenance model that GitLab does not have.
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
 | Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | `tools/difffuzz` (needs oracle container) | nightly |
 | Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
-| Benchmarks | Provenance stays cheap on large configurations | `*_bench_test.go` | nightly, tracked |
+| Benchmarks | The tool stays within its budgets, and provenance cheap, on large configurations (§ 7) | `internal/bench` | nightly, tracked |
 
 Go CI on pull requests never needs Ruby, Docker, network access or credentials.
 
@@ -223,13 +223,61 @@ Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
 
 Benchmarks on: the GitLab monorepo CI configuration (many local includes), the largest
 templates (Auto-DevOps), a synthetic 1,000-job configuration with 3-level `extends`, and a
-200-instance `parallel:matrix`. Budgets are set in Phase 5 after a baseline. The design
-target is that full provenance costs under 2× the time of a provenance-free run of the same
+200-instance `parallel:matrix`. The design target is that full provenance costs under 2× the time of a provenance-free run of the same
 engine (measured with a build tag that stubs derivations, used only for this benchmark).
 
-### 7.1 Baseline (slice 1)
+### 7.1 Budgets
 
-The benchmarks are in [`internal/bench`](https://github.com/chussenot/gitlab-ci-tool/tree/main/internal/bench);
+`mise run bench-budgets` runs each workload below and fails when one passes a budget.
+[`bench.yml`](https://github.com/chussenot/gitlab-ci-tool/blob/main/.github/workflows/bench.yml)
+runs it every night and keeps the numbers; `mise run check` does not, as the load of the
+machine would decide. One operation is `engine.Run` with every stage, up to `Result#builds`.
+
+| Workload | Baseline time | Time budget | Baseline allocations | Allocation budget |
+|---|---:|---:|---:|---:|
+| `auto-devops` | 68 ms | 204 ms | 240150 | 300187 |
+| `synthetic-1000` | 306 ms | 918 ms | 1680860 | 2101075 |
+| `matrix-200` | 9 ms | 27 ms | 48545 | 60681 |
+
+- **Workloads.** `auto-devops` includes the bundled `Auto-DevOps.gitlab-ci.yml` (64 jobs);
+  `synthetic-1000` is described in § 7.2; `matrix-200` is one job with a 10 × 20
+  `parallel:matrix`, GitLab's limit, and a job that needs it.
+- **Baseline.** The minimum of 27 runs of one second or more, on a 4-vCPU Xeon 2.1 GHz
+  container (Go 1.27.5) that other processes were loading (load average 10 to 24): the
+  minimum, because load only ever adds time. An idle machine should be faster. The runs are in
+  `internal/bench/baseline-budgets.txt`.
+- **Rule.** Time: 3 × the baseline, room for a slower or a loaded runner, so it catches a
+  change of order and not a slow drift. Allocations: 1.25 × the baseline; they vary by less
+  than 0.1 % between runs, so this is the budget that catches a regression. The nightly run
+  compares the fastest of five.
+- **Changing one.** The values are in `workloads` in `internal/bench/bench_test.go`; a test of
+  `mise run test` fails when this table differs. Raise a budget only with a new baseline.
+
+GitLab's own configuration has a benchmark and no budget. It is not in this repository:
+`GITLAB_MONOREPO_DIR=DIR go test -run '^$' -bench Monorepo -benchmem ./internal/bench` reads it
+from a checkout with `.gitlab-ci.yml` and `.gitlab/ci/`, and skips when the variable is unset.
+It has not been measured yet.
+
+To see where the time of one configuration goes, use
+[`--debug-stages`](../reference/cli.md#flags).
+
+**Provenance.** `mise run bench-overhead` on the same workloads, medians of 27 interleaved
+runs with derivations and with the stub of § 7.2:
+
+| Workload | with derivations | stub | time ratio | allocation ratio |
+|---|---:|---:|---:|---:|
+| `auto-devops` | 99 ms | 89 ms | 1.11 | 1.19 |
+| `synthetic-1000` | 508 ms | 415 ms | 1.23 | 1.22 |
+| `matrix-200` | 14.4 ms | 12.9 ms | 1.12 | 1.40 |
+
+All are inside the 2× target. The time ratios are noisy, as the machine was loaded; the
+allocation ratios are not. The stub is a lower bound (§ 7.2), and the ratio is recorded
+every night but no gate fails on it.
+
+### 7.2 Baseline (slice 1)
+
+These numbers are the history of slice 1, whose engine stopped at stage 5; the `Jobs/SAST`
+benchmark has since given way to Auto-DevOps. The benchmarks are in [`internal/bench`](https://github.com/chussenot/gitlab-ci-tool/tree/main/internal/bench);
 `mise run bench` runs them (five runs each, for `benchstat`) and
 `mise run bench-overhead` the with/without-derivations pair. The raw numbers are
 committed in `internal/bench/baseline.txt`; the table is the median of five runs on a 4-vCPU
@@ -252,8 +300,8 @@ costs of loading, includes, `extends`, `!reference` and the edge stages, plus re
 The synthetic configuration has 20 local include files, ten hidden `.mid-k` jobs extending
 one `.base` (so every job is a three-level chain), and a `!reference` in every fourth job.
 `Jobs/Dependency-Scanning.v2` is larger (29 KB) but starts with a `spec:` header, which the
-engine does not implement yet, so `Jobs/SAST` stands for "the largest template". Per-stage
-numbers for 500 and 1,000 jobs are in the baseline file. No budget is set yet (Phase 5).
+engine did not implement then, so `Jobs/SAST` stood for "the largest template". Per-stage
+numbers for 500 and 1,000 jobs are in the baseline file.
 
 **Scaling.** Time and allocations grow linearly with the job count: 34 → 63 → 124 ms for
 500 → 1,000 → 2,000 jobs (×1.9, ×2.0), allocations ×1.97 and ×2.00, and every stage
@@ -271,7 +319,7 @@ shared derivation (`internal/prov/new_stub.go`; the build is wrong on purpose). 
 | synthetic 2,000 jobs | 123.9 ms | 108.9 ms | 1.14 | 1,037,837 / 707,690 |
 
 Derivations cost about 14 % time and 33 % allocations on the large inputs, well inside the 2×
-target, which is reported here and not yet enforced. The stub removes the derivation objects
+target. The stub removes the derivation objects
 only, not the spans and metadata nodes keep, so it is a lower bound of the cost of
 provenance; the small configuration (0.2 ms) is too short to measure a difference above the noise.
 

@@ -262,7 +262,7 @@ just how users name things.
 
 Recording is not optional — there is no "fast mode" without provenance — because two
 code paths would drift and the derivation DAG is cheap: one small struct per *changed* node.
-Phase 5 benchmarks must confirm that a large real-world configuration (hundreds of jobs,
+The [benchmarks](testing.md#71-budgets) must confirm that a large real-world configuration (hundreds of jobs,
 tens of includes) resolves with full provenance in well under a second; if not, the
 optimisation target is allocation in merge operations, not dropping provenance.
 

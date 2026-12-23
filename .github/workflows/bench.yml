@@ -1,0 +1,38 @@
+# Fails when a workload of internal/bench passes its budget (testing.md §7), every night,
+# and keeps the numbers of the run, with what provenance costs, as an artifact. Not on a
+# pull request: a time depends on the runner's load.
+name: bench
+
+on:
+  schedule:
+    - cron: "43 2 * * *" # every night, 02:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MISE_VERSION: "2026.12.10" # keep in step with ci.yml
+
+jobs:
+  budgets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - run: mise run bench-budgets
+      - name: The numbers, also when a budget is passed
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mise run bench-overhead | tee bench.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: bench
+          path: bench.txt
+          retention-days: 90
+          if-no-files-found: error

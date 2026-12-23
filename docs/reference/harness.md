@@ -28,7 +28,8 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `upstream-check` | Fail if a mapped Go path is missing or a `// Upstream:` header is unmapped; with `GITLAB_DIR` set to a checkout at the pin, also check the upstream files and the entry-class inventory (`tools/upstream`, [§ below](#upstream-map)) | `go` (no checkout); `oracle-recheck` (with one) |
 | `openspec-check` | `openspec validate --all --strict`: every spec of `openspec/specs/` and every open change; a requirement over 500 characters fails, archived changes are not checked | `go` |
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
-| `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
+| `bench-budgets` | Fails when a workload of `internal/bench` passes its time or allocation [budget](../explanation/testing.md#71-budgets); not in `check`, where the load of the machine would decide | `bench` (nightly) |
+| `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | `bench` (nightly) |
 | `docs-serve` | Local preview with live reload | |
 | `trim` | Prints what would free disk; `-- --apply` removes it ([Cloud session limits](#cloud-session-limits), [`scripts/trim.sh`](../../scripts/trim.sh)) | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
@@ -65,6 +66,7 @@ workflow), and the Ponytail plugin (its marketplace tag in
 | [`docs.yml`](../../.github/workflows/docs.yml) | pull requests, pushes to `main` | `build`: check-docs, strict build. `deploy`: GitHub Pages, from `main` only |
 | [`oracle-test.yml`](../../.github/workflows/oracle-test.yml) | pull requests touching `tools/oracle/` or `testdata/compat/keywords/`, by hand | `test`: `tier2_test.rb`, `txtar_test.rb`, `minispec_test.rb` and `context_test.rb` of `tools/oracle/test/`, in the pinned Ruby 3.3 image. No GitLab container, so the test of `context_test.rb` that needs a checkout is skipped |
 | [`oracle-recheck.yml`](../../.github/workflows/oracle-recheck.yml) | weekly, by hand | `record-check`, on each pinned Ruby in the oracle image: `bundle_test.rb`, `runner_test.rb`, `record --check`, and `context_test.rb` with Ruby's default json and with the bundle's (a skip fails it). On Ruby 3.3 also `upstream-check` and the spec miner |
+| [`bench.yml`](../../.github/workflows/bench.yml) | nightly, by hand | `budgets`: `bench-budgets`, then `bench-overhead`, whose numbers are kept 90 days as the artifact `bench` |
 | [`release.yml`](../../.github/workflows/release.yml) | tags `vX.Y.Z` and `vX.Y.Z-*` | `verify`: tag on `main`, changelog section exists. `build`: six targets, archives, `SHA256SUMS`. `publish`: provenance attestation (public repositories), GitHub release |
 
 Actions are pinned to commit SHAs; Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml))
