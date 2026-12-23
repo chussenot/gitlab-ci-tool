@@ -639,7 +639,10 @@ func (c *checker) diags() {
 		if !d.Stage.IsValid() || d.Stage > res.Last {
 			add("diagnostic of stage %s from a run that ended at %s: %s", d.Stage, res.Last, d)
 		}
-		if d.Reported && d.GitLab == "" && info.GitLab != "" { // else GitLab says nothing: RUL010
+		// A code without a GitLab text is one where GitLab says nothing (RUL010); and
+		// simulate leaves the text out when it says that it does not know it.
+		unknown := d.Stage == prov.StageSimulate && res.Diags.Incomplete()
+		if d.Reported && d.GitLab == "" && info.GitLab != "" && !unknown {
 			add("reported without a GitLab message: %s", d)
 		}
 		if d.Reported && stopped {
