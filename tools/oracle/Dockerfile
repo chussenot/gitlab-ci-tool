@@ -24,7 +24,7 @@ FROM ruby-${RUBY_VERSION}
 ARG GITLAB_COMMIT=e550935b1397d0dc9aac49ed0f18e585e5732e27
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git build-essential ca-certificates \
+ && apt-get install -y --no-install-recommends git build-essential ca-certificates libssl-dev zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
 ENV GITLAB_DIR=/opt/gitlab \

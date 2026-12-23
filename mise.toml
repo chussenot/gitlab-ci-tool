@@ -117,11 +117,12 @@ run = [
 ]
 
 [tasks."oracle-check"]
-description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and run `record --check` on testdata/compat in each (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
+description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and, in each, check the versions of the libraries it loads (tools/oracle/test/bundle_test.rb) and run `record --check` on testdata/compat (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."
 run = """
 set -eu
 for v in $(sed -n 's/^ruby: *"\\(.*\\)"$/\\1/p' gitlab-pin.yaml); do
   docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION="$v" -t "gitlab-ci-tool-oracle:ruby-$v" .
+  docker run --rm -v "$PWD:/work" --entrypoint ruby "gitlab-ci-tool-oracle:ruby-$v" tools/oracle/test/bundle_test.rb
   docker run --rm -v "$PWD:/work" "gitlab-ci-tool-oracle:ruby-$v" record --check testdata/compat
 done
 """

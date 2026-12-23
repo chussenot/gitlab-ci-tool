@@ -3,7 +3,7 @@
 # lexemes, parser, statement, UntrustedRegexp) with ActiveSupport and the re2
 # gem, and writes testdata/recorded.json, which TestRecorded replays.
 #
-#   GEM_PATH=/root/oracle/gems/bundle/ruby/3.3.0 ruby internal/expr/testdata/probe.rb \
+#   GEM_PATH=$ORACLE_BUNDLE_PATH/ruby/3.3.0 ruby internal/expr/testdata/probe.rb \
 #     /root/oracle/gitlab > internal/expr/testdata/recorded.json
 #
 # A case with "tool": true is one the Go port reports as not supported even

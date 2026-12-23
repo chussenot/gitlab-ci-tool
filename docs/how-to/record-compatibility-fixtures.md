@@ -39,10 +39,24 @@ checkout, refuses a checkout at another commit, and runs `bundle install` into
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
-GitLab's version (68 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
+GitLab's version (81 gems at v19.7.0). GitLab's in-tree gems (`gitlab-utils`,
 `gitlab-ci-config`, `gitlab-safe_request_store`) are loaded straight from the checkout.
-Psych is Ruby's own, not in GitLab's lock: Psych 5.1.2 on Ruby 3.3.14 (what the omnibus
-image runs) and Psych 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
+
+GitLab's lock also pins libraries that ship with Ruby at another version. Those the
+recorder loads come from GitLab's lock too: among them `date`, `strscan`, `cgi`,
+`net-http`, `timeout`, `resolv`, `openssl` and `zlib`, which the Gemfile names because no
+other gem brings them in. `openssl` and `zlib` are compiled against the system's OpenSSL
+and zlib headers (Debian: `libssl-dev`, `zlib1g-dev`). `tools/oracle/test/bundle_test.rb`
+runs a case of each mode and fails with the list of loaded libraries that are not at
+GitLab's version; run it under each Ruby after a change to the Gemfile or a re-pin:
+
+```sh
+for v in 3.3.14 3.4.13; do mise exec ruby@$v -- ruby tools/oracle/test/bundle_test.rb; done
+```
+
+What GitLab's lock does not pin is Ruby's own, at the version of the running Ruby: Psych,
+`stringio`, `digest`, `set`, `time` and other default gems. Psych is 5.1.2 on Ruby 3.3.14
+(what the omnibus image runs) and 5.2.2 on Ruby 3.4.13, both with libyaml 0.2.5.
 
 Without a local Ruby, use the container, one image per Ruby (built from the repository
 root; `RUBY_VERSION` defaults to 3.3.14). An image has one Ruby, so it records or checks
