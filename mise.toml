@@ -68,6 +68,10 @@ _.file = ".env"
 MKDOCS_MATERIAL = "mkdocs-material==9.8.3"
 # No cgo: a static binary that runs on any Linux, and the build CI releases.
 CGO_ENABLED = "0"
+# No directory in the build cache key, so git worktrees share entries instead of
+# keeping one copy each (a full disk, bead gct-gh8). Appended to the caller's
+# GOFLAGS; test failures and panics name files by module path.
+GOFLAGS = "{{ env.GOFLAGS | default(value='') | replace(from='-trimpath', to='') | trim }} -trimpath"
 
 [tasks.build]
 description = "Build the gitlab-ci-tool binary into dist/"
@@ -163,6 +167,10 @@ run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs build"
 [tasks."docs-serve"]
 description = "Serve the documentation site locally with live reload"
 run = "uvx --with \"$MKDOCS_MATERIAL\" mkdocs serve"
+
+[tasks.trim]
+description = "Print what would free disk (old Go build cache entries, finished git worktrees); mise run trim -- --apply does it"
+run = "scripts/trim.sh"
 
 [tasks."commits-check"]
 description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
