@@ -150,7 +150,7 @@ An entry of origin `schedule` SHALL be a usage error unless the source is `sched
 - **THEN** the tool names the entry's key and exits 3
 
 ### Requirement: Pipeline variables GitLab refuses are reported
-GitLab creates no pipeline when two pipeline variables have the same key as written, or a key is blank, longer than 255 characters or not made of letters, digits and `_` once stripped. The tool SHALL then report the result as not checked, with GitLab's error, and SHALL NOT call the file a usage error or the configuration valid. `--mode lint` has no pipeline variables, so it SHALL NOT report them.
+GitLab creates no pipeline when two pipeline variables have the same key as written, or a key is blank, longer than 255 characters or not made of letters, digits and `_` once stripped. `check` SHALL then report the result as not checked, with GitLab's error, and SHALL NOT call the file a usage error or the configuration valid. `--mode lint` has no pipeline variables, so it SHALL NOT report them.
 
 #### Scenario: Invalid key
 - **WHEN** an entry of origin `pipeline` has the key `MY-VAR`
@@ -159,6 +159,13 @@ GitLab creates no pipeline when two pipeline variables have the same key as writ
 #### Scenario: Repeated key
 - **WHEN** two entries of origin `pipeline` have the key `A`
 - **THEN** `check` exits 2 with `Duplicate variable name: A` (golden `check-repeated-variable-key`, fixture `simulate/variables-repeated-key`)
+
+### Requirement: simulate reports refused variables as an error
+When GitLab refuses the pipeline variables, `simulate` SHALL give GitLab's error as a certain error (`RUL009`), the only one of the GitLab view, because GitLab does not read the configuration. It SHALL NOT report the refusal as not checked.
+
+#### Scenario: Invalid key in simulate
+- **WHEN** an entry of origin `pipeline` has the key `MY-VAR`
+- **THEN** the outcome is `config_error`, `RUL009` holds GitLab's message, and `simulate` exits 1 (golden `simulate-refused-variables-json`)
 
 ### Requirement: The draft state agrees with the title
 GitLab reads `draft` from the title. When the merge request gives both, they SHALL agree, or the file is a usage error.

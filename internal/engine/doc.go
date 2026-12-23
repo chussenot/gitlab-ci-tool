@@ -52,6 +52,21 @@
 // SRC…) was recorded, and after an internal error. A panic in a stage is
 // recovered and recorded as TOOL002 (diag.Internal); Run then stops.
 //
+// # After a simulation
+//
+// simulate.Run works on the Result of Run and updates three of its fields:
+//
+//   - Last is prov.StageSimulate, whatever it could decide.
+//   - Complete is also false when the simulation recorded an Incomplete
+//     diagnostic: a fact the context does not give (RUL007), or something it does
+//     not simulate (TOOL001). A false from Run stays, also when GitLab refuses the
+//     context's variables and the answer is certain.
+//   - ExitCode is still Diags.ExitCode(Complete), now the verdict on the pipeline.
+//     Diags then holds what is an error of the pipeline: when GitLab refuses the
+//     variables, that error (RUL009) comes first, in place of the TOOL001 of Run,
+//     and is the whole GitLab view; when include:rules leave out every job, the
+//     error about it is only an info, or uncertain when something is not checked.
+//
 // # What a Result says about GitLab's verdict
 //
 //   - When a stage 1–5 error is in the GitLab view, or stage 6 raised (an

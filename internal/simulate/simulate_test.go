@@ -131,7 +131,7 @@ func TestRun(t *testing.T) {
 			[]diag.Code{diag.RULParse}},
 		"markup in the message": {"<b>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<b> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
 		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
-			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", nil},
+			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.RULVariablesRefused}},
 		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
 		"invalid":           {"a: {script: x, stage: nope}", "", "config_error", 1, "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post", nil},
 		"not checked":       {"include: {remote: 'https://example.com/a.yml'}\na: {script: x}", "", "undecided", 2, "", nil},
@@ -206,8 +206,8 @@ func TestInvalidMessage(t *testing.T) {
 		"filtered":             {filtered, FilteredByRules, rulesMessage, 0},
 		"filtered, or invalid": {filtered + `workflow: {rules: [{if: '"a" =~ true'}]}`, Undecided, "", 2},
 	} {
-		if p, res := run(t, c.ci, ""); p.Outcome != c.outcome || p.Message != c.message || res.ExitCode != c.exit {
-			t.Errorf("%s: %s, message %q, exit %d", name, p.Outcome, p.Message, res.ExitCode)
+		if p, res := run(t, c.ci, ""); p.Outcome != c.outcome || p.Message != c.message || res.ExitCode != c.exit || res.Diags.ExitCode(res.Complete) != c.exit || res.Last != prov.StageSimulate {
+			t.Errorf("%s: %s, message %q, exit %d, last stage %s, %v", name, p.Outcome, p.Message, res.ExitCode, res.Last, res.Diags.All())
 		}
 	}
 }
