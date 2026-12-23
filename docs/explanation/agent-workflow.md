@@ -34,6 +34,11 @@ task gets one bead, and the bead id is written next to the task.
 When they disagree, `tasks.md` is right about scope and beads is right about status.
 A task added during implementation is added to both.
 
+How the plan is laid out in beads, which model and effort each bead names, and how
+its estimates convert to elapsed time are in the
+[implementation plan](implementation-plan.md), §7 and §5. An OpenSpec task that an
+existing bead already covers is mapped onto that bead, not given a new one.
+
 ## Why issues travel as a committed export
 
 beads stores issues in a local Dolt database. Its own sync pushes that database to
@@ -48,6 +53,13 @@ work they describe. The session hook rebuilds the
 database from that file in every new container (`bd bootstrap`). The cost is that
 two branches editing the same issue conflict in the JSONL file like any other file.
 The `pact` repository uses the same arrangement.
+
+A `bd remember` memory does not travel: it stays in one clone's local database,
+because bd leaves memories out of its exports. Write a fact that every clone needs
+in `docs/`; `bd remember` is still useful as a local note. Exporting with
+`--include-memories` was tried and is not used: bd's own exports then refused to
+overwrite the file (the shrink guard), so issue changes stopped reaching commits, and
+once dropped the memories.
 
 ## Why one lockfile instead of per-environment pins
 
