@@ -13,6 +13,7 @@
 package inputs
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"math/big"
@@ -538,6 +539,17 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 	if isKind(v, tree.KindSeq) && holdsBinary(v) {
 		return v, nil // its inspect has a \x escape, which Oj refuses
 	}
+	if isKind(v, tree.KindSeq) && holds(v, func(n *tree.Node) bool { return isKind(n, tree.KindBytes) }) {
+		// Every !!binary String left is ASCII only.
+		if holds(v, func(n *tree.Node) bool { return isKind(n, tree.KindMap) && n.Len() > 0 }) {
+			return v, nil // a Hash's inspect is not JSON: the Strings stay binary
+		}
+		// Else the parsed JSON holds text Strings. An inspect that is not JSON
+		// (nil, "#{", a control character) stays not checked below.
+		if t := asText(v); isJSON(t) {
+			v = t
+		}
+	}
 	c, err := coerceJSON(v)
 	if err != nil {
 		return nil, &Unsure{Feature: "inputs.types", What: fmt.Sprintf("GitLab's JSON coercion of the %s input value", it.typ), Span: spanOf(v)}
@@ -729,17 +741,48 @@ func isKind(n *tree.Node, k tree.Kind) bool { return n != nil && n.Kind() == k }
 
 // holdsBinary reports a non-ASCII !!binary String anywhere in n.
 func holdsBinary(n *tree.Node) bool {
+	return holds(n, func(n *tree.Node) bool { return tree.TextOf(n, false).IsBinary() })
+}
+
+// holds reports whether f is true of n or of anything in it.
+func holds(n *tree.Node, f func(*tree.Node) bool) bool {
 	switch n.Kind() {
 	case tree.KindSeq:
-		return slices.ContainsFunc(n.ItemSlice(), holdsBinary)
+		if slices.ContainsFunc(n.ItemSlice(), func(it *tree.Node) bool { return holds(it, f) }) {
+			return true
+		}
 	case tree.KindMap:
 		for k, v := range n.Map().All() {
-			if holdsBinary(k) || holdsBinary(v) {
+			if holds(k, f) || holds(v, f) {
 				return true
 			}
 		}
 	}
-	return tree.TextOf(n, false).IsBinary()
+	return f(n)
+}
+
+// asText is n, an Array with no non-empty Hash in it, with its !!binary
+// Strings as text ones.
+func asText(n *tree.Node) *tree.Node {
+	m := tree.Meta{Span: n.Span(), Deriv: n.Derivation()}
+	switch n.Kind() {
+	case tree.KindBytes:
+		b, _ := n.Bytes()
+		return tree.NewStr(string(b), m)
+	case tree.KindSeq:
+		items := n.ItemSlice()
+		for i, it := range items {
+			items[i] = asText(it)
+		}
+		return tree.NewSeq(items, m)
+	}
+	return n
+}
+
+// isJSON reports whether n's inspect is a JSON text.
+func isJSON(n *tree.Node) bool {
+	s, ok := inspect.ToS(n, false)
+	return ok && json.Valid([]byte(s))
 }
 
 // isStr is is_a?(String).
