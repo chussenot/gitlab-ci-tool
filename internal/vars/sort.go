@@ -71,6 +71,40 @@ func (c Collection) SortAndExpand() (Collection, string) {
 	return out, ""
 }
 
+// Exceeds is the key of the variable at which SortAndExpand passes its limit when
+// the text of each variable has longest bytes more than Value; "" when it does
+// not. A variable that may not exist counts where it makes the result longer. c
+// has no circle. It counts lengths: no text is built.
+func (c Collection) Exceeds(longest func(Variable) int) string {
+	lengths := map[string]int{}
+	size := 0
+	for _, comp := range c.components() {
+		v := c[comp[0]]
+		length := len(v.Value) + longest(v)
+		if expandable(v) {
+			for i := 0; i < len(v.Value); {
+				name, n := token(v.Value[i:])
+				if n > 0 {
+					replacement := n // $$, %% and ${}
+					if name != "" {
+						replacement = lengths[name]
+					}
+					if size += replacement; size > maxExpandedSize {
+						return v.Key
+					}
+					length += replacement - n
+				}
+				i += max(n, 1)
+			}
+		}
+		if v.MayExist() {
+			length = max(length, lengths[v.Key])
+		}
+		lengths[v.Key] = length
+	}
+	return ""
+}
+
 // From are the first n variables and all that they lead to, in c's order: what
 // SortAndExpand is done with before it takes the next one.
 func (c Collection) From(n int) Collection {

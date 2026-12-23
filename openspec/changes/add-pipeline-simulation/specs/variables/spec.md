@@ -156,7 +156,7 @@ A cycle of two or more variables SHALL fail a created job with `<job>: circular 
 - **THEN** no error is reported (fixture `variables/cycle-job-dropped`)
 
 ### Requirement: The names in an expansion error are GitLab's or withheld
-The names in an expansion error SHALL be those GitLab gives, in its order, which follows the order of its variables. When a variable that may not exist, or a text that is not given and can hold a reference, could change them, the outcome and the exit code SHALL be kept, the names and `message` withheld, and a diagnostic SHALL name each such variable and the circle.
+The names in an expansion error SHALL be those GitLab gives, in its order, which follows the order of its variables. When a variable that may not exist, or a text that is not given, could change them, the outcome and the exit code SHALL be kept, the names and `message` withheld, and a diagnostic SHALL name each such variable and the circle.
 
 #### Scenario: Order of the names
 - **WHEN** the branch is `b$A`, a created job has `variables: {A: "$CI_COMMIT_REF_NAME"}` and the context gives the project's texts

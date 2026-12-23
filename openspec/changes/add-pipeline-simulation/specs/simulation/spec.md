@@ -93,6 +93,17 @@ When a variable of a created job refers to a text the context does not give, and
 - **WHEN** a created job has `variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}` and the context gives neither
 - **THEN** the outcome is `created` (no recorded case: what is unknown is the tool's own state; `TestRun` in `internal/simulate`)
 
+### Requirement: An unknown text that could pass the size limit is undecided
+When a variable of a created job refers to a text the context does not give, that text SHALL count for the longest one GitLab accepts. If the expanded variables could then pass 10 MiB, the outcome SHALL be `undecided`, and the diagnostic SHALL name the text and its bound, or say that no bound is known. If they could not, the text SHALL change nothing.
+
+#### Scenario: Commit message, many times
+- **WHEN** a created job refers 11 times to `$CI_COMMIT_MESSAGE`, which GitLab cuts at 1,000,000 bytes at most, and the context does not give it
+- **THEN** the outcome is `undecided` and the diagnostic names `CI_COMMIT_MESSAGE`; with 10 references it is `created` (`TestSizeOfAnUnknownText` in `internal/simulate`)
+
+#### Scenario: No known bound
+- **WHEN** a created job has `variables: {A: $CI_COMMIT_AUTHOR}` and the context does not give the author
+- **THEN** the outcome is `undecided` and the diagnostic says that no bound is known (`TestSizeOfAnUnknownText` in `internal/simulate`)
+
 ### Requirement: A pipeline GitLab can crash on is not simulated
 When GitLab can raise an error it does not rescue while it creates a job the rules keep, because the job holds a `!!binary` string that is not valid UTF-8 where GitLab writes the job's definition, `simulate` SHALL report it as not checked, naming the job, the keyword and the cause, SHALL NOT list the job as created, and SHALL exit 2. An error of the jobs that GitLab reports before that crash SHALL still be reported. A job the rules leave out SHALL change nothing.
 

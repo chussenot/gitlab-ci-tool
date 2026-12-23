@@ -158,7 +158,23 @@ only error of the GitLab view, as GitLab does not read the configuration then. `
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
 which is an error. The pipeline is then `undecided`. A [lazy variable](#variables), such as
-`$CI_COMMIT_MESSAGE`, closes no circle, so it leaves the pipeline decided.
+`$CI_COMMIT_MESSAGE`, closes no circle, so it leaves the pipeline decided, unless its length matters.
+
+GitLab refuses a job whose expanded variables pass 10 MiB. A text the context does not give
+counts for the longest one GitLab accepts, each time a variable refers to it. When that could
+pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
+
+| Text not given | Counted as |
+|---|---|
+| `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION` | 1,000,000 bytes: 11 references are too many |
+| `CI_COMMIT_TAG_MESSAGE` | 30 MiB: one reference is too many |
+| `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES` | no known bound: one reference is too many |
+| `CI_MERGE_REQUEST_ASSIGNEES` | 51,200 bytes |
+| Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
+| Numbers, SHAs, slugs and flags | 64 bytes |
+
+A text that no variable of the job refers to is not counted, although it could hold references
+of its own.
 
 GitLab's error lists the variables of a circle from the first one that its order of the
 variables leads to. The tool gives them in that order when it is certain. When something the
@@ -177,7 +193,8 @@ reader on one line; `--format json` keeps one diagnostic for each:
   adds its own. For a circle of project, group or pipeline variables, `GITLAB_USER_EMAIL` and
   `GITLAB_USER_NAME` count too.
 
-The same holds for the variable named by the error on expanded values beyond 10 MiB.
+The same holds for the variable named by the error on expanded values beyond 10 MiB, which the
+length of a text that is not given can change too.
 
 `explain --why-not JOB --context FILE` prints every clause GitLab evaluates for one job, with
 the comparisons of its expressions and the variables it reads. It exits 0 when the job's
