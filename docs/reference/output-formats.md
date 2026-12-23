@@ -364,6 +364,12 @@ set, `start_in`, each `{"value", "position"}` with a `null` position for a value
 created, each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
 (`rules_parse_failure`) when GitLab creates it already failed.
 
+Only part of this is compared with GitLab. A recorded pipeline holds its outcome, its error,
+and for each created job the name, `stage`, `when`, `allow_failure` and `failure_reason`; the
+[compatibility cases](fixture-format.md) compare those. `start_in`, `needs`, `dropped_needs`,
+every position and every decision record come from reading GitLab's code and are checked by the
+tool's own tests only, as is what a matching rule does to a job's variables.
+
 A **decision** is:
 
 | Member | Meaning |

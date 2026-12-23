@@ -270,7 +270,7 @@ func (s *session) clause(c prov.ClauseTrace, outcome string, short bool) string 
 	if !short {
 		text += s.at(c.Pos)
 	}
-	if outcome == prov.OutcomeFailed && c.Result == prov.ResultUndecided {
+	if outcome != prov.OutcomeUndecided && c.Result == prov.ResultUndecided { // GitLab raised
 		text += " is an error"
 	} else {
 		text += " is " + c.Result.String()

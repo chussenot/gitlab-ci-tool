@@ -124,16 +124,17 @@ type Need struct {
 
 // simulation is one run.
 type simulation struct {
-	res     *engine.Result
-	opts    Options
-	plan    *Plan
-	secrets vars.Collection // the masked variables
-	ctx     rules.Context
-	jobs    []*job
-	unset   []string
-	errs    []problem
-	facts   []fact
-	tools   []diag.Diagnostic
+	res       *engine.Result
+	opts      Options
+	plan      *Plan
+	secrets   vars.Collection // the masked variables
+	ctx       rules.Context
+	jobs      []*job
+	unset     []string
+	errs      []problem
+	swallowed *rules.ParseError // workflow:rules raised, and GitLab does not say so
+	facts     []fact
+	tools     []diag.Diagnostic
 }
 
 // problem is one of GitLab's errors while it seeds the jobs.
@@ -232,6 +233,7 @@ func (s *simulation) pipeline() {
 	s.ctx.Variables = b.Workflow(root)
 	w := rules.Workflow(workflow, s.ctx)
 	s.plan.Workflow = s.decision(w)
+	errors.As(w.Err, &s.swallowed)
 	s.listJobs(get(composed, "stages"))
 	defer func() { // the plan's, once each job is filled in
 		for _, j := range s.jobs {
@@ -346,10 +348,10 @@ func (s *simulation) report() {
 		}
 		add(e.diag.WithMessage(s.scrub(e.message)).WithGitLab(gitlab))
 	}
-	if w := s.plan.Workflow; w != nil && w.Outcome == prov.OutcomeFailed {
+	if w := s.plan.Workflow; s.swallowed != nil {
 		c := w.Clauses[len(w.Clauses)-1]
 		add(diag.New(diag.RULWorkflowParse, prov.KeyPath("workflow", "rules").Index(c.Rule), spanPtr(c.Pos)).
-			WithMessagef("%s cannot be evaluated: %s; GitLab filters the pipeline and does not say why", By(w), c.Reason))
+			WithMessagef("workflow:rules[%d] cannot be evaluated: %s; GitLab filters the pipeline and does not say why", c.Rule, c.Reason))
 	}
 	if len(s.unset) > 0 {
 		add(diag.New(diag.LINTUnsetVariables, prov.Path{}, nil).WithStage(prov.StageSimulate).
