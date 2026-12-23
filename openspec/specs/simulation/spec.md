@@ -57,7 +57,7 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **THEN** the outcome is `filtered_by_rules` (fixture `simulate/only-failed-job-and-pre`)
 
 ### Requirement: message is the text GitLab stores and errors are its parts
-`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` removes U+FFFE and U+FFFF, and drops the tags `<b>` and `<i>`, keeping what they hold.
+`pipeline.errors` SHALL hold each error as GitLab words it. For a `config_error`, `pipeline.message` SHALL be the text GitLab stores for the pipeline: the errors joined by a line break and passed through its HTML sanitizer, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;`, removes U+FFFE and U+FFFF, reads character references, and drops tags, keeping what they hold.
 
 #### Scenario: Characters of HTML
 - **WHEN** the job `a & b <> c` needs a job that is not created
@@ -71,19 +71,31 @@ A job GitLab creates already failed (`failure_reason`) SHALL NOT count when GitL
 - **WHEN** the context repeats the pipeline variable key `a<b>&`
 - **THEN** `message` is `Duplicate variable name: a&amp;` (fixture `simulate/variables-repeated-key-html`)
 
+#### Scenario: Character references
+- **WHEN** the names of such jobs hold `a&amp;b`, `x&#60;y` and `a&b;c`
+- **THEN** `message` holds `a&amp;b`, `x&lt;y` and `a&amp;b;c` (fixture `simulate/error-markup-references`)
+
+#### Scenario: Any tag without attributes
+- **WHEN** the names of such jobs hold `x<B>y`, `deploy <env>` and `<<b>b>`
+- **THEN** `message` holds `xy`, `deploy ` and `&lt;b&gt;` (fixture `simulate/error-markup-tags`)
+
 ### Requirement: message is null when GitLab's text is not known
-`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds what GitLab's sanitizer could read as markup, which the tool does not reproduce. The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
+`pipeline.message` SHALL be null when an error is certain but the whole text is not known: a job is undecided or something was not checked, so that GitLab could report more errors, the names in an error are withheld, or an error holds markup the tool does not reproduce (a tag with an attribute, a comment, an entity such as `&copy;`). The outcome, the listed `errors` and the exit code SHALL stay those of the certain errors.
 
 #### Scenario: Certain error beside an undecided job
 - **WHEN** a created job needs a job that is not created, and another job is undecided
 - **THEN** the outcome is `config_error`, `errors` holds the missing need, `message` is null, and `simulate` exits 1 (golden `simulate-errors-beside-undecided-json`)
 
 #### Scenario: Job name that looks like a tag
-- **WHEN** the job `a<s>c` needs a job that is not created
+- **WHEN** the job `a<s x>c` needs a job that is not created
 - **THEN** `errors` holds the raw text, `message` is null, and `simulate` exits 1 (golden `simulate-error-with-markup-json`)
 
+#### Scenario: Tag with an attribute
+- **WHEN** the name of a job that needs a missing job holds `a<b c>d`
+- **THEN** the outcome is `config_error` and `message` is null (recorded in `simulate/error-markup-attribute`)
+
 ### Requirement: An unknown text that could close a circle is undecided
-When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec), or a predefined one whose value cannot hold a reference (a number, a slug, a host), SHALL NOT make the outcome undecided for that reason.
+When a variable of a created job refers to a text the context does not give, and GitLab follows the references in that text, the outcome SHALL be `undecided` and the diagnostic SHALL name the text. A lazy variable (a predefined variable whose text GitLab takes as written, such as `CI_COMMIT_MESSAGE`; `variables` spec), or a predefined one whose value cannot hold a reference (a number, a slug, a host, the name of the project), SHALL NOT make the outcome undecided for that reason.
 
 #### Scenario: Description
 - **WHEN** a created job has `variables: {A: $CI_PROJECT_DESCRIPTION}` and the context does not give the description
@@ -96,6 +108,10 @@ When a variable of a created job refers to a text the context does not give, and
 #### Scenario: Number
 - **WHEN** a created job has `variables: {A: $CI_PIPELINE_IID-$CI_PROJECT_ID}` and the context gives neither
 - **THEN** the outcome is `created` (no recorded case: what is unknown is the tool's own state; `TestRun` in `internal/simulate`)
+
+#### Scenario: Name of the project
+- **WHEN** a created job has `variables: {A: $CI_PROJECT_TITLE}` and the context does not give the title, in which GitLab accepts neither `$` nor `%`
+- **THEN** the outcome is `created` (`TestSizeOfAnUnknownText` in `internal/simulate`)
 
 ### Requirement: An unknown text that could pass the size limit is undecided
 When a variable of a created job refers to a text the context does not give, that text SHALL count for the longest one GitLab accepts. If the expanded variables could then pass 10 MiB, the outcome SHALL be `undecided`, and the diagnostic SHALL name the text and its bound, or say that no bound is known. If they could not, the text SHALL change nothing.

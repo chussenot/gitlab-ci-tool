@@ -82,7 +82,7 @@ A URL GitLab refuses before it looks the host up SHALL need no lock entry, and `
 - **THEN** the GitLab view holds ``Remote file `ssh://example.com/x.yml` could not be fetched after 3 attempts because of HTTP error!``, `check` exits 1 and `lock --allow-network` makes no request (fixture `include-forms/remote-url-ssh`)
 
 ### Requirement: The waits on refused remote URLs count against GitLab's limit on fetching
-GitLab waits 3 seconds on each `remote:` URL over `ssh` or `git`, one include after the other, and gives the fetching of all includes 30 seconds. From the tenth such URL that GitLab reaches, in an `include:` list or a `spec:include`, the GitLab view SHALL hold only `Request timed out when fetching configuration files.` (`INC028`). A URL that follows an error GitLab raises on the spot SHALL NOT count.
+GitLab waits 3 seconds on each `remote:` URL over `ssh` or `git`, one include after the other, and gives the fetching of all includes 30 seconds, or 90 with the feature flag `ci_config_fetch_timeout_override`. From the tenth such URL that GitLab reaches, or the thirtieth with the flag, in an `include:` list or a `spec:include`, the GitLab view SHALL hold only `Request timed out when fetching configuration files.` (`INC028`). A URL that follows an error GitLab raises on the spot SHALL NOT count.
 
 #### Scenario: Nine refused URLs
 - **WHEN** nine `remote:` includes name `ssh://` URLs
@@ -99,6 +99,10 @@ GitLab waits 3 seconds on each `remote:` URL over `ssh` or `git`, one include af
 #### Scenario: A nested list fails first
 - **WHEN** a nested include list fails after four refused URLs and six more follow in the includer
 - **THEN** the GitLab view holds the nested list's first error and no diagnostic names the limit (fixture `include-forms/remote-url-ssh-nested-first`, `TestRemoteFetchTimeout` in `internal/include`)
+
+#### Scenario: The flag's limit
+- **WHEN** 29 `remote:` includes name `ssh://` URLs and the flag is on
+- **THEN** the GitLab view holds the first include's error, and with 30 the timeout (fixtures `include-forms/remote-url-ssh-override-twenty-nine`, `include-forms/remote-url-ssh-override-thirty`)
 
 ### Requirement: A remote URL GitLab's HTTP client raises on is a crash of GitLab
 A `remote:` URL on which GitLab's HTTP client raises SHALL be reported as a crash of GitLab (`INC027`) in `pipeline` mode, and as not checked (`TOOL001`, `include.remote`) in `lint` mode. `lock` SHALL NOT request it.

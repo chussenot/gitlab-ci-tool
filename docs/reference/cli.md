@@ -231,7 +231,7 @@ When GitLab refuses the pipeline variables of the context, `RUL009` gives its er
 only error of the GitLab view, as GitLab does not read the configuration then. `check` says with
 `TOOL001` that GitLab creates no pipeline, and exits 2. Both quote the error as GitLab shows it,
 through its HTML sanitizer: the repeated key `a<b>&` reads `a&amp;`. When the tool does not
-reproduce the sanitized text, `check` quotes the error as it is before that and says so, and
+reproduce the sanitized text (a tag with an attribute, a comment, an entity such as `&copy;`), `check` quotes the error as it is before that and says so, and
 `simulate` gives no `GitLab:` message.
 
 A text the context does not give can still matter: when a variable of a created job refers to
@@ -248,7 +248,7 @@ pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
 | `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION` | 1,000,000 bytes: 11 references are too many |
 | `CI_COMMIT_TAG_MESSAGE` | 30 MiB: one reference is too many |
 | `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES`, `CI_MERGE_REQUEST_ASSIGNEES` | no known bound: one reference is too many |
-| Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
+| Paths, the name of the project, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
 | Numbers, SHAs, slugs and flags | 64 bytes |
 
 GitLab also expands the references in a text that no variable refers to. A lazy text and a `raw`
@@ -288,7 +288,7 @@ reader on one line; `--format json` keeps one diagnostic for each:
 - whether a variable exists (`ref_protected` is not given);
 - a text that people write, that GitLab reads before it reaches the circle and in which it
   follows references: a project description that holds `$B` makes GitLab start with `B`. For a
-  circle of the configuration's variables in a push, they are `CI_PROJECT_TITLE`,
+  circle of the configuration's variables in a push, they are
   `CI_PROJECT_DESCRIPTION`, `CI_PROJECT_TOPICS`, `CI_PROJECT_CLASSIFICATION_LABEL`,
   `CI_CONFIG_PATH` and `KUBECONFIG`, as [`variables`](#variables) entries (`null` for one GitLab
   does not set), and `project.default_branch`. A schedule, a merge request or an `environment`
@@ -825,7 +825,9 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   names of `\p{...}` included, which are not those of Go's `regexp`;
 - the few input values, of `spec:inputs` or of a job's `inputs:` keyword, whose coercion
   the tool does not reproduce (a non-ASCII `!!binary` string checked by a `regex`, given to an
-  interpolation function or inserted in a larger string, a `!reference`, a decimal of more
+  interpolation function or inserted in a larger string, a string that GitLab's JSON parser
+  accepts although it is not JSON, such as `01` or one that starts with a comment, a `!!binary`
+  string of JSON that is not valid UTF-8, a `!reference`, a decimal of more
   than 15 digits, a `regex` RE2 may treat differently) (`inputs.types`); interpolation with the feature flags
   `ci_limit_interpolated_config_size` or `ci_validate_spec_input_rules` turned on, and with
   `ci_inputs_default_interpolation` turned on, inputs whose defaults read each other in a

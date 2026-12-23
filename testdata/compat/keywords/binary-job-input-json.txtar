@@ -1,0 +1,251 @@
+A job's inputs whose defaults are !!binary Strings that Oj reads, and arrays that hold one, are of their types.
+area: keywords
+features: [yaml.tags, keyword.inputs, inputs.types]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+job:
+  script: echo
+  inputs:
+    a: {type: array, default: !!binary "WyLDqSJd"}
+    b: {type: array, default: !!binary "DFsxXQ=="}
+    c: {type: number, default: !!binary "MTI="}
+    d: {type: boolean, default: !!binary "dHJ1ZQ=="}
+    e: {type: array, default: [1, !!binary "YWJj"]}
+    f: {type: array, default: [.nan, !!binary "YWJj"]}
+    g: {type: array, default: [null, !!binary "YWJj"]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T19:28:55Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "echo",
+      "inputs": {
+        "a": {
+          "type": "array",
+          "default": {
+            "$bytes": "WyLDqSJd"
+          }
+        },
+        "b": {
+          "type": "array",
+          "default": "\f[1]"
+        },
+        "c": {
+          "type": "number",
+          "default": "12"
+        },
+        "d": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "e": {
+          "type": "array",
+          "default": [
+            1,
+            "abc"
+          ]
+        },
+        "f": {
+          "type": "array",
+          "default": [
+            {
+              "$float": "nan"
+            },
+            "abc"
+          ]
+        },
+        "g": {
+          "type": "array",
+          "default": [
+            null,
+            "abc"
+          ]
+        }
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: echo\n  inputs:\n    a:\n      type: array\n      default: !binary |-\n        WyLDqSJd\n    b:\n      type: array\n      default: \"\\f[1]\"\n    c:\n      type: number\n      default: '12'\n    d:\n      type: boolean\n      default: 'true'\n    e:\n      type: array\n      default:\n      - 1\n      - abc\n    f:\n      type: array\n      default:\n      - .nan\n      - abc\n    g:\n      type: array\n      default:\n      -\n      - abc\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "job",
+      "allow_failure": false,
+      "when": "on_success",
+      "inputs": {
+        "a": {
+          "type": "array",
+          "default": {
+            "$bytes": "WyLDqSJd"
+          }
+        },
+        "b": {
+          "type": "array",
+          "default": "\f[1]"
+        },
+        "c": {
+          "type": "number",
+          "default": "12"
+        },
+        "d": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "e": {
+          "type": "array",
+          "default": [
+            1,
+            "abc"
+          ]
+        },
+        "f": {
+          "type": "array",
+          "default": [
+            {
+              "$float": "nan"
+            },
+            "abc"
+          ]
+        },
+        "g": {
+          "type": "array",
+          "default": [
+            null,
+            "abc"
+          ]
+        }
+      },
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "echo"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "job": {
+        "name": {
+          "$sym": "job"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "echo"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        },
+        "inputs": {
+          "a": {
+            "type": "array",
+            "default": {
+              "$bytes": "WyLDqSJd"
+            }
+          },
+          "b": {
+            "type": "array",
+            "default": "\f[1]"
+          },
+          "c": {
+            "type": "number",
+            "default": "12"
+          },
+          "d": {
+            "type": "boolean",
+            "default": "true"
+          },
+          "e": {
+            "type": "array",
+            "default": [
+              1,
+              "abc"
+            ]
+          },
+          "f": {
+            "type": "array",
+            "default": [
+              {
+                "$float": "nan"
+              },
+              "abc"
+            ]
+          },
+          "g": {
+            "type": "array",
+            "default": [
+              null,
+              "abc"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "includes": []
+}

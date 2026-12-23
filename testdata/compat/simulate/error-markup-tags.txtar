@@ -1,0 +1,666 @@
+Job names that hold tags of other kinds than <b>: the sanitizer removes each and keeps what is around it.
+area: simulate
+features: [simulate, needs.pruning]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+gone: {script: x, rules: [{when: never}]}
+'x<s>y</s>': {script: x, needs: [gone]}
+'deploy <env>': {script: x, needs: [gone]}
+'x<B>y': {script: x, needs: [gone]}
+'x<b >y': {script: x, needs: [gone]}
+'<b/>x': {script: x, needs: [gone]}
+'<<b>b>': {script: x, needs: [gone]}
+'&<b>amp;': {script: x, needs: [gone]}
+'a<foo-bar /><p>b': {script: x, needs: [gone]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T19:39:59Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "gone": {
+      "script": "x",
+      "rules": [
+        {
+          "when": "never"
+        }
+      ]
+    },
+    "x<s>y</s>": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "deploy <env>": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "x<B>y": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "x<b >y": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "<b/>x": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "<<b>b>": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "&<b>amp;": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    },
+    "a<foo-bar /><p>b": {
+      "script": "x",
+      "needs": [
+        "gone"
+      ]
+    }
+  },
+  "merged_yaml": "---\ngone:\n  script: x\n  rules:\n  - when: never\nx<s>y</s>:\n  script: x\n  needs:\n  - gone\ndeploy <env>:\n  script: x\n  needs:\n  - gone\nx<B>y:\n  script: x\n  needs:\n  - gone\nx<b >y:\n  script: x\n  needs:\n  - gone\n\"<b/>x\":\n  script: x\n  needs:\n  - gone\n\"<<b>b>\":\n  script: x\n  needs:\n  - gone\n\"&<b>amp;\":\n  script: x\n  needs:\n  - gone\na<foo-bar /><p>b:\n  script: x\n  needs:\n  - gone\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "gone",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "never"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "x<s>y</s>",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "deploy <env>",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "x<B>y",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "x<b >y",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "<b/>x",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "<<b>b>",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "&<b>amp;",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "a<foo-bar /><p>b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "gone",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "gone": {
+        "name": {
+          "$sym": "gone"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "x<s>y</s>": {
+        "name": {
+          "$sym": "x<s>y</s>"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "deploy <env>": {
+        "name": {
+          "$sym": "deploy <env>"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "x<B>y": {
+        "name": {
+          "$sym": "x<B>y"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "x<b >y": {
+        "name": {
+          "$sym": "x<b >y"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "<b/>x": {
+        "name": {
+          "$sym": "<b/>x"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "<<b>b>": {
+        "name": {
+          "$sym": "<<b>b>"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "&<b>amp;": {
+        "name": {
+          "$sym": "&<b>amp;"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "a<foo-bar /><p>b": {
+        "name": {
+          "$sym": "a<foo-bar /><p>b"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "gone",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "'xy' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'deploy ' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'xy' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'xy' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'x' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'&lt;b&gt;' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'&amp;amp;' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.\n'ab' job needs 'gone' job, but 'gone' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    ],
+    "jobs": []
+  }
+}

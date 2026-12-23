@@ -9,6 +9,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
+	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
@@ -317,6 +318,16 @@ func TestRemoteFetchTimeout(t *testing.T) {
 					t.Errorf("%s, %d, lint %t: errors %q, root %v\n%s", name, n, opts != nil, got, res.Root, dumpDiags(res.Diags))
 				}
 			}
+		}
+	}
+	// The flag makes the limit 90 seconds: the thirtieth URL passes it.
+	flag := func(o *include.Options) {
+		o.Profile = gitlabversion.DefaultProfile().WithFeatureFlag("ci_config_fetch_timeout_override", true)
+	}
+	for _, n := range []int{10, 29, 30} {
+		res := runInterp(t, map[string]string{".gitlab-ci.yml": "include: " + list(n) + "\njob: {script: x}\n"}, flag)
+		if got := gitlabErrors(res.Diags); slices.Contains(got, timeout) != (n > 29) {
+			t.Errorf("flag on, %d: errors %q", n, got)
 		}
 	}
 	// A nested list that fails stops GitLab before it waits on the tenth URL

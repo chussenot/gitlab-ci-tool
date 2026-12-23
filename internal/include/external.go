@@ -323,23 +323,33 @@ func (p *processor) fetchProject(f *file, lvl *level) (*source.Fetched, bool) {
 		Project: project, Ref: mRef, SHA: sha, Bytes: b}, true
 }
 
-// refusalsToTimeout is the number of refused URLs at which GitLab has passed
-// its limit on fetching (Config::TIMEOUT_SECONDS, 30): each one sleeps 1 and
-// then 2 seconds between its three attempts, one include after the other, and
-// the deadline is checked before every attempt, so the third attempt of the
-// tenth raises. Recorded: testdata/compat/include-forms/remote-url-ssh-{nine,ten}.
+// fetchLimit is GitLab's limit on fetching, in seconds (Config#fetch_timeout,
+// lib/gitlab/ci/config.rb:303-311).
 //
-// shortcut: the limit is 90 seconds for a project with the ops flag
-// ci_config_fetch_timeout_override (off by default), and an instance may set
-// another; read it from the profile if the tool ever takes either.
-const refusalsToTimeout = 10
+// shortcut: 30 is the default of Config::TIMEOUT_SECONDS (config.rb:13). An
+// instance may set 0 to 60 with the environment variable
+// GITLAB_CI_CONFIG_FETCH_TIMEOUT_SECONDS, which the tool cannot know; read it from
+// the profile if that ever takes it.
+func (p *processor) fetchLimit() int {
+	if p.opts.Profile.FeatureFlag("ci_config_fetch_timeout_override") {
+		return 90 // Config::OVERRIDE_TIMEOUT_SECONDS
+	}
+	return 30
+}
+
+// refusalWait is how long GitLab waits on a refused URL: it sleeps 1 and then 2
+// seconds between its three attempts, one include after the other. The deadline is
+// checked before every attempt, so the third attempt at the URL that takes the
+// waits to the limit raises. Recorded: testdata/compat/include-forms/
+// remote-url-ssh-{nine,ten,override-twenty-nine,override-thirty}.
+const refusalWait = 3
 
 // timeOut is Context::TimeoutError: it stops the whole tree, and its message
 // replaces the errors the files have collected.
 func (p *processor) timeOut(f *file, lvl *level) {
 	const msg = "Request timed out when fetching configuration files."
 	d := p.fileDiag(diag.INCTimeout, f, lvl, msg,
-		fmt.Sprintf("GitLab waits 3 seconds on each of %d refused remote URLs, past its 30 second limit at %s", p.refused, f.shown))
+		fmt.Sprintf("GitLab waits %d seconds on each of %d refused remote URLs, past its %d second limit at %s", refusalWait, p.refused, p.fetchLimit(), f.shown))
 	p.aborted, p.timedOut = true, &d
 	p.add(d)
 }
@@ -368,7 +378,7 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 	case u.scheme:
 		// Counted while GitLab still runs: a nested list that failed has stopped it.
 		if !p.failed {
-			if p.refused++; p.refused == refusalsToTimeout {
+			if p.refused++; p.refused*refusalWait >= p.fetchLimit() {
 				p.timeOut(f, lvl)
 				return nil, false
 			}

@@ -233,9 +233,10 @@ as with real waits. A GitLab 19.7.0-ee answered the first include's error for ni
 includes after 27.2 seconds and the timeout for ten after 30.2, in an `include:` list and in
 a `spec:include`. A nested list that fails stops GitLab, which then waits on no later
 include (`remote-url-ssh-nested-first`). The tool counts these waits only,
-for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
-makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
-any configuration.
+for the default limit, or for the 90 seconds of the ops flag `ci_config_fetch_timeout_override`
+(`--feature-flag`, off by default; `include-forms/remote-url-ssh-override-*`, bead `gct-q3fx`). An
+instance may set another limit, of 0 to 60 seconds, with an environment variable that is no setting of
+the profile, and a slow server can time GitLab out on any configuration.
 
 The owner decided on 2026-12-22 (bead `gct-gs2`) that the tool reports a configuration
 GitLab crashes on as a certain error, as it already did for a template name that fails
@@ -261,6 +262,13 @@ Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
   `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`).
   Bead `gct-05u` made the messages keep their encoding, so an array that holds such an item and
   causes no crash is checked too (`inputs/binary-array-valid`).
+  GitLab parses an input value that is not a string input's as JSON, with Oj. Bead `gct-x2mq` decided
+  a `!!binary` string of non-ASCII JSON, an array that holds a `!!binary` item beside `.nan` or a
+  symbol, a form feed or a null byte around the JSON, and the same values in a job's `inputs:`. These
+  stay not checked: a number Oj reads leniently, a comment or `NaN`, as in
+  `inputs/binary-value-json-lenient-numbers`, a form feed inside the JSON, and JSON that is not valid
+  UTF-8 (GitLab parses it to text with the invalid byte, and raises an `ArgumentError` when it builds
+  the configuration, which the recorder does not record).
 - A `release` on which GitLab crashes is `KEY018` (`keywords/release-*-raises*`, bead `gct-u6h`). A
   GitLab 19.7.0-ee instance does crash on these 18 configurations (2026-12-23, HTTP 500, and the
   catch-all error with `dry_run`). The tier-1 recorder accepts the `TypeError` and the

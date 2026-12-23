@@ -3,6 +3,7 @@ package sanitize
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -37,12 +38,14 @@ func TestSanitize(t *testing.T) {
 		"(<unknown>): did not": "(): did not", "q \"d\" 'e' `f`": "q \"d\" 'e' `f`", "a\nb\tc": "a\nb\tc", "&copy 1": "&amp;copy 1", "é\u00a0&é": "é\u00a0&amp;é",
 		"a\ufffeb\uffffc\U0001fffe": "abc\U0001fffe", "a<\ufffeb>": "a&lt;b&gt;", "&\ufffelt;": "&amp;lt;", // once the tags are found
 		"a<b>&": "a&amp;", "<i>x</i>y": "xy", "</b>x": "x", "<b><i>y": "y",
+		"x <a> y": "x  y", "<name>x": "x", "</foo >x": "x", "a<foo-bar />b": "ab", "a<b\n>c": "ac", "a<b ": "a", "a</foo": "a", "a<<b": "a&lt;", "<<unknown>b>": "&lt;b&gt;", "<1b>x": "&lt;1b&gt;x",
+		"x &amp; y": "x &amp; y", "&#65;": "A", "&#X3C;b": "&lt;b", "&lt;b&gt;x": "&lt;b&gt;x", "&amp;lt;": "&amp;lt;", "&quot;": "\"", "&foo;": "&amp;foo;", "& amp;": "&amp; amp;", "&;": "&amp;;",
 	} {
 		if got, ok := Sanitize(in); !ok || got != want {
 			t.Errorf("%q: %q %v, want %q", in, got, ok, want)
 		}
 	}
-	for _, in := range []string{"x <a> y", "a <b", "<B>", "<b c>", "<<b>b>", "<<unknown>b>", "<b<unknown>>", "&<b>amp;", "a <!-- c --> d", "x &amp; y", "&#65;", "a\x00b", "\xff", "<unk\ufffenown>"} {
+	for _, in := range []string{"<b c>", "a<b c", "<b<unknown>>", "a <!-- c --> d", "</ b>", "<b:c>", "x</body>y", "<HTML>x", "<script>&lt;", "&copy;", "&#233;", "&#0;", "&#;", "&#65", "a\x00b", "\xff", "<unk\ufffenown>", strings.Repeat("<b>", 256) + "x"} {
 		if got, ok := Sanitize(in); ok {
 			t.Errorf("%q: %q, want not reproduced", in, got)
 		}

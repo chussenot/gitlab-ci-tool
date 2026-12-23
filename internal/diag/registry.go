@@ -687,7 +687,7 @@ var registry = []Info{
 	{
 		Code: INCTimeout, Name: "INCTimeout", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "Fetching the configuration takes too long",
-		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
+		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. With the feature flag `ci_config_fetch_timeout_override` the limit is 90 seconds, and the thirtieth passes it. An instance can set another limit, of 0 to 60 seconds, with the environment variable `GITLAB_CI_CONFIG_FETCH_TIMEOUT_SECONDS`: the tool cannot know it, and answers for the default. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
 		GitLab:      "Request timed out when fetching configuration files.",
 		Upstream:    "lib/gitlab/ci/config/external/context.rb:129",
 	}, {

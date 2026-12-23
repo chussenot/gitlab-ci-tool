@@ -1,0 +1,53 @@
+A !!binary String of non-ASCII JSON given to an array input with options: the parsed item is equal to a text option, and joins the message as text.
+area: inputs
+features: [yaml.tags, inputs.types]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+spec:
+  inputs:
+    a: {type: array, default: !!binary "WyLDqSJd", options: [é]}
+    b: {type: array, default: !!binary "WyLDqSIsICLDvCIsICLDqCJd", options: [é]}
+---
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_inputs_default_interpolation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T19:28:55Z"
+  },
+  "valid": false,
+  "errors": [
+    "`.gitlab-ci.yml`: `b` input: ü, è cannot be used because it is not in the list of allowed options"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}

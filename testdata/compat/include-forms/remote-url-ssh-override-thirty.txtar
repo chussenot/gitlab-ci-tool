@@ -1,0 +1,79 @@
+The thirtieth refused remote URL passes the 90 second limit of the flag ci_config_fetch_timeout_override.
+area: include-forms
+features: [include.remote]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+feature_flags: {ci_config_fetch_timeout_override: true}
+-- .gitlab-ci.yml --
+include:
+  - remote: ssh://example.com/1.yml
+  - remote: ssh://example.com/2.yml
+  - remote: ssh://example.com/3.yml
+  - remote: ssh://example.com/4.yml
+  - remote: ssh://example.com/5.yml
+  - remote: ssh://example.com/6.yml
+  - remote: ssh://example.com/7.yml
+  - remote: ssh://example.com/8.yml
+  - remote: ssh://example.com/9.yml
+  - remote: ssh://example.com/10.yml
+  - remote: ssh://example.com/11.yml
+  - remote: ssh://example.com/12.yml
+  - remote: ssh://example.com/13.yml
+  - remote: ssh://example.com/14.yml
+  - remote: ssh://example.com/15.yml
+  - remote: ssh://example.com/16.yml
+  - remote: ssh://example.com/17.yml
+  - remote: ssh://example.com/18.yml
+  - remote: ssh://example.com/19.yml
+  - remote: ssh://example.com/20.yml
+  - remote: ssh://example.com/21.yml
+  - remote: ssh://example.com/22.yml
+  - remote: ssh://example.com/23.yml
+  - remote: ssh://example.com/24.yml
+  - remote: ssh://example.com/25.yml
+  - remote: ssh://example.com/26.yml
+  - remote: ssh://example.com/27.yml
+  - remote: ssh://example.com/28.yml
+  - remote: ssh://example.com/29.yml
+  - remote: ssh://example.com/30.yml
+job:
+  script: echo
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": true,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T19:44:59Z"
+  },
+  "valid": false,
+  "errors": [
+    "Request timed out when fetching configuration files."
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": null,
+  "merged_yaml": null,
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": null
+}
