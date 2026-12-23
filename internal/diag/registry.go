@@ -400,7 +400,7 @@ var registry = []Info{
 	{
 		Code: YAMLInvalidUTF8, Name: "YAMLInvalidUTF8", Severity: SeverityError, Stage: prov.StageLoaded,
 		Title:       "Content is not valid UTF-8",
-		Description: "A file is not valid UTF-8, which the tool does not check: the analysis is incomplete and there is no GitLab message. GitLab converts a file of a repository to UTF-8 before it parses it, from an encoding it guesses with the ICU library, which the tool does not reproduce. What it does with a remote file depends on the `charset` of the response, which the lockfile does not hold. Save the file as UTF-8.",
+		Description: "A file is not valid UTF-8, which the tool does not check; the message names the file and the byte offset of the first invalid sequence. The analysis is incomplete and there is no GitLab message. GitLab converts a file of a repository to UTF-8 before it parses it, from an encoding it guesses with the ICU library, which the tool does not reproduce. What it does with a remote file depends on the `charset` of the response, which the lockfile does not hold. Save the file as UTF-8.",
 		Upstream:    "lib/gitlab/encoding_helper.rb:20-41",
 		Incomplete:  true,
 	},

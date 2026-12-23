@@ -149,7 +149,7 @@ A syntax error SHALL read `(<unknown>): <problem> <context> at line <L> column <
 - **THEN** its content is `{}` and no error is reported
 
 ### Requirement: Encoding is handled as GitLab does
-A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. A file that is not valid UTF-8, which GitLab converts from an encoding it guesses (a remote file: reads by its `charset`), SHALL NOT be converted: it SHALL give `YAML010`, which has no GitLab message and makes the result incomplete.
+A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL behave as LF. A file that is not valid UTF-8, which GitLab converts from an encoding it guesses (a remote file: reads by its `charset`), SHALL NOT be converted: it SHALL give `YAML010`, which has no GitLab message and makes the result incomplete. Its message and position SHALL name the file, and the message SHALL give the byte offset of the first invalid sequence.
 
 #### Scenario: Byte-order mark
 - **WHEN** a file starts with a UTF-8 byte-order mark
@@ -157,7 +157,7 @@ A leading byte-order mark SHALL be stripped per piece. CRLF line ends SHALL beha
 
 #### Scenario: Invalid UTF-8
 - **WHEN** the entry file, or a local, project, component or remote include, contains the byte 0xFF
-- **THEN** loading stops with `YAML010` (not valid UTF-8), without a GitLab message, and the result is incomplete
+- **THEN** loading stops with `YAML010` (not valid UTF-8), naming that file and the byte offset of the 0xFF byte, without a GitLab message, and the result is incomplete
 
 ### Requirement: A blank document or file holds only ASCII white space and null bytes
 A document whose value is a string SHALL be dropped as blank only when the string holds nothing but ASCII white space and null bytes. The content of a file SHALL be empty for GitLab by the same rule. A Unicode space SHALL NOT be blank in either.

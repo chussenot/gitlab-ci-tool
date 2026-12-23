@@ -53,8 +53,10 @@ func TestLoadUninterpolated(t *testing.T) {
 	if len(ds) != 1 || ds[0].GitLab != "Invalid configuration format" {
 		t.Errorf("not a hash: %v", ds)
 	}
-	_, ds = loadFile("a: \xff\n")
-	if len(ds) != 1 || ds[0].Code != diag.YAMLInvalidUTF8 {
+	// A U+FFFD written in the file is valid; the offset counts bytes, the BOM included.
+	_, ds = loadFile("\ufeffa: \ufffd\nb: é\xff\n")
+	if len(ds) != 1 || ds[0].Code != diag.YAMLInvalidUTF8 || ds[0].Span == nil || ds[0].Span.Start.Offset != 15 ||
+		ds[0].Span.Start.Line != 2 || ds[0].Span.Start.Col != 5 {
 		t.Errorf("invalid UTF-8: %v", ds)
 	}
 }

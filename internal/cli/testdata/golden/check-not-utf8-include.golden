@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+GitLab view
+-----------
+  nothing reported
+
+Extended view
+-------------
+  ci/latin1.yml:3:19: error YAML010: ci/latin1.yml is not valid UTF-8: the first invalid sequence is at byte offset 30
+  -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
+
+Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
+  - ci/latin1.yml is not valid UTF-8: the first invalid sequence is at byte offset 30
+--- stderr ---

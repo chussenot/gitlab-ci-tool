@@ -204,6 +204,8 @@ var goldenCases = []goldenCase{
 	// Design D8: an error after an unsupported point is not in errors.
 	{"check-gitlab-uncertain", "unsupported-remote", []string{"check", "--format", "gitlab"}, 2},
 	{"check-gitlab-invalid-utf8", "invalid-utf8", []string{"check", "--format", "gitlab"}, 2},
+	{"check-not-utf8-entry", "not-utf8-entry", []string{"check"}, 2},
+	{"check-not-utf8-include", "not-utf8-include", []string{"check"}, 2},
 
 	// The CI Lint answers HTTP 500: no error in the GitLab view, the one of
 	// b.yml included.
