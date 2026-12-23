@@ -2,9 +2,10 @@
 
 # Infrastructure stand-ins for what GitLab gets from Rails, the database, Redis, Gitaly
 # and its logging stack. Nothing here replaces CI configuration code: every class under
-# lib/gitlab/ci and lib/gitlab/config runs as shipped. Where a stub carries data
-# (settings defaults, enum values, model constants), the data is read from the
-# checkout's own source at boot, never copied by hand.
+# lib/gitlab/ci and lib/gitlab/config runs as shipped, but for the wait between two attempts
+# at a remote file, which moves the clock below instead (OracleRunner::RemoteWait). Where a
+# stub carries data (settings defaults, enum values, model constants), the data is read from
+# the checkout's own source at boot, never copied by hand.
 #
 # The full list, with the reason for each, is in docs/how-to/record-compatibility-fixtures.md.
 
@@ -14,7 +15,7 @@ require 'yaml'
 module OracleStubs
   # Everything a recording depends on that is not in the case's files: reset per case.
   class State
-    attr_accessor :settings_overrides, :flag_overrides, :settings_read, :flags_read, :exceptions
+    attr_accessor :settings_overrides, :flag_overrides, :settings_read, :flags_read, :exceptions, :waited
 
     def initialize
       reset!
@@ -26,6 +27,7 @@ module OracleStubs
       @settings_read = {}
       @flags_read = {}
       @exceptions = []
+      @waited = 0.0 # seconds GitLab asked to sleep, which the monotonic clock has moved by instead
     end
   end
 
@@ -180,13 +182,16 @@ module OracleStubs
     ::Labkit.const_set(:Fields, Module.new { const_set(:CLASS_NAME, 'class_name') }) unless defined?(::Labkit::Fields)
 
     # Prometheus metrics (lib/gitlab/metrics.rb needs gitlab-labkit): no-ops, except the
-    # monotonic clock the pipeline logger and include deadlines read.
+    # monotonic clock the pipeline logger and include deadlines read, which is ahead by the
+    # waits the recorder did not make.
     null_metric = Object.new
     def null_metric.method_missing(*) = self
     def null_metric.respond_to_missing?(*) = true
     Gitlab.const_set(:Metrics, Module.new do
       const_set(:System, Module.new do
-        define_singleton_method(:monotonic_time) { Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_second) }
+        define_singleton_method(:monotonic_time) do
+          Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_second) + OracleStubs::STATE.waited
+        end
         define_singleton_method(:real_time) { Process.clock_gettime(Process::CLOCK_REALTIME, :float_second) }
       end)
       define_singleton_method(:method_missing) { |*| null_metric }

@@ -62,6 +62,17 @@ module OracleRunner
     end
   end
 
+  # The wait between two attempts at a remote file (File::Remote#fetch_with_error_handling,
+  # 1 then 2 seconds): the clock GitLab's fetch deadline reads moves by it, and the recording
+  # does not wait. Ten refused URLs pass the 30 second limit as they do on a server.
+  module RemoteWait
+    private
+
+    def sleep(seconds)
+      OracleStubs::STATE.waited += seconds
+    end
+  end
+
   class << self
     attr_accessor :syntax_errors, :pin
 
@@ -69,6 +80,7 @@ module OracleRunner
       @pin = pin
       @syntax_errors = []
       Gitlab::Config::Loader::Yaml.prepend(PsychErrorObserver)
+      Gitlab::Ci::Config::External::File::Remote.prepend(RemoteWait)
       OracleDryRun.install!
     end
 

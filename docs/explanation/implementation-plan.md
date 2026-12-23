@@ -227,8 +227,12 @@ recorded message. The two cases `gct-tzt` added were compared the same way by it
 A `remote:` URL over `ssh` or `git` is refused three times, with waits of 1 and 2 seconds,
 one include after the other, so GitLab's 30 second limit on fetching is passed by the tenth
 such include, and it answers `Request timed out when fetching configuration files.`
-(`INC028`, bead `gct-pj3`). The recorder waits for real: `include-forms/remote-url-ssh-nine`
-took 27 seconds and `remote-url-ssh-ten` 30 on each Ruby. The tool counts these waits only,
+(`INC028`, bead `gct-pj3`). The recorder does not wait: each wait moves the clock that the
+limit reads, and the recordings `include-forms/remote-url-ssh-nine` and `-ten` are the same
+as with real waits. A GitLab 19.7.0-ee answered the first include's error for nine such
+includes after 27.2 seconds and the timeout for ten after 30.2, in an `include:` list and in
+a `spec:include`. A nested list that fails stops GitLab, which then waits on no later
+include (`remote-url-ssh-nested-first`). The tool counts these waits only,
 for the default limit: the ops flag `ci_config_fetch_timeout_override` (off by default)
 makes it 90 seconds, an instance may set another, and a slow server can time GitLab out on
 any configuration.

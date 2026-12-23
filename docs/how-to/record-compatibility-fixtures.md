@@ -510,7 +510,8 @@ ActiveModel, the in-tree gems, then `spec/rails_autoload.rb`, which sets up Zeit
 `lib/` and `ee/lib/` with GitLab's inflections and `config/initializers/0_inject_enterprise_edition_module.rb`.
 EE modules are therefore prepended as on a real EE instance. Every file under
 `lib/gitlab/ci/` and `lib/gitlab/config/` runs as shipped, and so do the EE overrides
-(`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts).
+(`ConfigEE`, the EE `YamlProcessor` and `Result`, the policy contexts). The one exception
+is the wait between two attempts at a remote file, in the table below.
 One addition to `fast_spec_helper`: `active_support/ordered_hash` is required, because a
 production server eager-loads it and it registers a global YAML `!!omap` handler that
 changes what the loader returns for `!!omap` (`Invalid YAML syntax`, as GitLab's own
@@ -566,6 +567,7 @@ carries data, the data is read from the pinned checkout, not copied by hand.
 | `Feature` | Needs Flipper and the database | `default_enabled` from `config/feature_flags` and `ee/config/feature_flags`, then `case.yaml` `feature_flags`; one value per flag, actors ignored. An undefined flag raises |
 | `Gitlab::AppLogger`, `Gitlab::AppJsonLogger` | Write log files | No-ops; `Labkit::Fields::CLASS_NAME`, read while a log line is built, is defined |
 | `Gitlab::Metrics` | Needs `gitlab-labkit` and Prometheus | No-ops, except `System.monotonic_time` (the include deadline and pipeline logger) |
+| `sleep` in `External::File::Remote` | GitLab waits 1 and 2 seconds between its three attempts at a remote file: ten refused URLs are 30 seconds for each Ruby | No wait: `System.monotonic_time` moves by the same seconds, so the include deadline passes where it does on a server. The only method of a CI configuration class that is replaced |
 | `Gitlab::ErrorTracking` | Sentry | Records the exception. The case then fails to record, unless GitLab surfaced the exception's message as an error of the result: `Config#expand_config` tracks a `DataTooLargeError` (`The provided YAML is too big`, `The parsed YAML is too big`) and raises it again as a `ConfigError`, which `YamlProcessor` returns as the user-visible error |
 | `Gitlab::Routing.url_helpers` | Rails routes | `project_blob_url` and `project_raw_url` for an instance at `http://localhost` (`config/gitlab.yml.example`) |
 | `Ci::Build.failure_reasons` | ActiveRecord enum | `Enums::Ci::CommitStatus.failure_reasons`, the file the model's enum is built from |
