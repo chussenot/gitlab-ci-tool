@@ -62,9 +62,10 @@ func textDiagnostics(diags []diag.Diagnostic, outcome string) []diag.Diagnostic 
 		// The only error of a filtered pipeline is check's, not the pipeline's.
 		if outcome == simulate.FilteredByRules && d.Code == diag.KEYInvalid && d.Severity == diag.SeverityError {
 			d.Severity = diag.SeverityInfo
-			d.Message = "what check reports, not an error of this pipeline: " + d.Message
+			d.Message = "what `check` reports, not an error of this pipeline: " + d.Message
 		}
 		// The message is simulation.report's: "<lack>, read by <readers>: undecided; <give>".
+		// shortcut: the parts are read back out of that text, upgrade when a diagnostic carries its fact as a field.
 		lack, rest, ok := strings.Cut(d.Message, ", read by ")
 		i := strings.LastIndex(rest, ": undecided; ")
 		if d.Code != diag.RULMissingFact || d.Stage != prov.StageSimulate || !ok || i < 0 {
