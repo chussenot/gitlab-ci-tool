@@ -275,6 +275,8 @@ var goldenCases = []goldenCase{
 	{"simulate-needs-missing-json", "../simulate", []string{"simulate", "--context", "main.json", "needs-missing.yml", "--format", "json"}, 1},
 	{"simulate-errors-beside-undecided", "../simulate", []string{"simulate", "--context", "main.json", "needs-undecided.yml"}, 1},
 	{"simulate-errors-beside-undecided-json", "../simulate", []string{"simulate", "--context", "main.json", "needs-undecided.yml", "--format", "json"}, 1},
+	{"simulate-crash", "../simulate", []string{"simulate", "--context", "main.json", "environment-null-byte.yml"}, 1},
+	{"simulate-crash-json", "../simulate", []string{"simulate", "--context", "main.json", "environment-null-byte.yml", "--format", "json"}, 1},
 	{"simulate-errors-all-decided", "../simulate", []string{"simulate", "--context", "deploy-now.json", "needs-undecided.yml"}, 1},
 	{"simulate-error-with-markup-json", "../simulate", []string{"simulate", "--context", "main.json", "markup.yml", "--format", "json"}, 1},
 	{"simulate-invalid-not-checked", "../simulate", []string{"simulate", "--context", "main.json", "invalid-unchecked.yml"}, 1},

@@ -53,11 +53,13 @@ func summary(p *Plan) string {
 }
 
 const (
-	drop    = "{script: x, rules: [{if: $NOPE}]}"
-	open    = "{script: x, rules: [{if: $CI_COMMIT_MESSAGE}]}"
-	invalid = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
-	commits = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
-	noDiff  = `"diffs": {"nope": null}`
+	drop = "{script: x, rules: [{if: $NOPE}]}"
+	open = "{script: x, rules: [{if: $CI_COMMIT_MESSAGE}]}"
+	// nullName defines $E, a name for an environment that holds a null byte.
+	nullName = "variables: {E: \"a\\0b\"}\n"
+	invalid  = "{script: x, rules: [{changes: {paths: [x], compare_to: nope}}]}"
+	commits  = `j: {script: x, cache: [{paths: [x]}, {key: {files_commits: [y, "a\0b"]}, paths: [x]}]`
+	noDiff   = `"diffs": {"nope": null}`
 	// texts are the ones GitLab follows references in and a push does not give,
 	// but for the project's description.
 	texts = `{"key": "CI_PROJECT_TITLE", "value": "p"}, {"key": "CI_PROJECT_TOPICS", "value": ""}, {"key": "CI_PROJECT_CLASSIFICATION_LABEL", "value": null},
@@ -127,6 +129,16 @@ func TestRun(t *testing.T) {
 		"files_commits, failed":        {"b: {stage: deploy, script: x}\n" + commits + ", rules: [{changes: {paths: [x], compare_to: nope}}]}", noDiff, "undecided ?j +b", 2, "", []diag.Code{diag.TOOLUnsupported}},
 		"null byte replaced by a rule": {`a: {script: x, variables: {A: "x\0"}, rules: [{when: always, variables: {A: y}}]}`, "", "created +a", 0, "", nil},
 		"null byte of a rule":          {`a: {script: x, rules: [{when: always, variables: {A: "\0"}}]}`, "", "config_error +a", 1, `a: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`, []diag.Code{diag.RULNullByte}},
+		// Beside what is undecided or an error, and when the job's own decision is open.
+		"null byte in an environment": {nullName + "a: {script: x, environment: $E}\nb: " + drop + "\nc: {script: x, needs: [b]}\nd: " + open, "", "crash +a -b +c ?d", 1, "",
+			[]diag.Code{diag.RULEnvironmentNullByte, diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"null byte in an environment, undecided if": {nullName + "a: {script: x, environment: $E, rules: [{if: $CI_COMMIT_MESSAGE}]}", "", "crash ?a", 1, "",
+			[]diag.Code{diag.RULEnvironmentNullByte, diag.RULMissingFact}},
+		"null byte in an environment, undecided changes": {nullName + "a: {script: x, environment: $E, rules: [{changes: [x]}]}\nb: " + drop + "\nc: {script: x, needs: [b]}", "", "undecided ?a -b +c", 2, "",
+			[]diag.Code{diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"null byte in an environment, may be replaced": {nullName + "a: {script: x, environment: $E}", `"variables": [{"key": "E", "value": "x", "origin": "project", "protected": true}]`, "undecided +a", 2, "",
+			[]diag.Code{diag.TOOLUnsupported}},
+		"null byte in an environment, replaced": {nullName + "a: {script: x, environment: $E, inherit: {variables: false}}", `"variables": [{"key": "E", "value": "x", "origin": "project"}]`, "created +a", 0, "", nil},
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
 			[]diag.Code{diag.RULParse}},
 		"markup in the message": {"<s>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},

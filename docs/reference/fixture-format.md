@@ -72,8 +72,9 @@ A `dry_run` recording holds the fields above for the same configuration, and `pi
 }
 ```
 
-`outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules` or `config_error`;
-`errors` holds the pipeline's messages, in order; `jobs` the created jobs, in order, and none
+`outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules`, `config_error` or
+`crash`; `errors` holds the pipeline's messages, in order, or for a `crash`, where GitLab raises while it seeds the
+jobs and creates no pipeline, the Ruby error (`<class>: <message>`); `jobs` the created jobs, in order, and none
 unless the outcome is `created`. `failure_reason` is null, or why GitLab creates the job already
 failed (`rules_parse_failure`). `needs` and `start_in` are always there:
 

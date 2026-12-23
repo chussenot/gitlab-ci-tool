@@ -287,6 +287,15 @@ class Tier2DryRunTest < Minitest::Test
     assert_equal ['recording'], fields.call({}, kase(recording: {}))
   end
 
+  def test_a_recorded_crash_is_the_error_the_service_raised
+    crash = { 'outcome' => 'crash', 'errors' => ['ArgumentError: string contains null byte'], 'jobs' => [] }
+    k = kase(recording: { 'pipeline' => crash })
+    assert_equal crash, Tier2DryRun.crash(k, 'ArgumentError: string contains null byte (app/models/concerns/has_environment_scope.rb:47)')
+    assert_nil Tier2DryRun.crash(k, 'ArgumentError: other (app/models/concerns/has_environment_scope.rb:47)')
+    assert_nil Tier2DryRun.crash(kase, 'ArgumentError: string contains null byte (app/models/concerns/has_environment_scope.rb:47)')
+    assert_equal %w[outcome errors], Tier2DryRun.compare(k, crash.merge('outcome' => 'config_error', 'errors' => ['x'])).map(&:field)
+  end
+
   def test_only_the_id_of_the_catch_all_error_is_not_compared
     crash = { 'outcome' => 'config_error', 'errors' => ["Undefined error (#{'0' * 26})"], 'jobs' => [] }
     fields = ->(error) { Tier2DryRun.compare(kase(recording: { 'pipeline' => crash }), crash.merge('errors' => [error])).map(&:field) }

@@ -2,6 +2,8 @@
 // Upstream: lib/gitlab/ci/pipeline/seed/stage.rb
 // Upstream: lib/gitlab/ci/build/cache.rb
 // Upstream: lib/gitlab/ci/pipeline/seed/build/cache.rb
+// Upstream: lib/gitlab/ci/build/context/build.rb
+// Upstream: app/models/concerns/has_environment_scope.rb
 
 package simulate
 
@@ -31,6 +33,9 @@ type job struct {
 	yaml   []vars.Variable
 	vars   vars.Collection
 	result rules.JobResult
+	// nullName: the expanded name of its environment holds a null byte;
+	// mayNullName: it may, for what is known.
+	nullName, mayNullName bool
 }
 
 func (j *job) failed() bool { return j.result.Decision.Outcome == prov.OutcomeFailed }
@@ -92,6 +97,7 @@ func (s *simulation) seed() {
 			j.Created, j.FailureReason = nil, ""
 		}
 	}
+	s.environments()
 	if s.raises {
 		s.errs = nil
 	}
@@ -107,6 +113,59 @@ func (s *simulation) seed() {
 			s.attributes(j, byName)
 		}
 	}
+}
+
+// environments is HasEnvironmentScope.on_environment on a name that holds a null
+// byte. Building the variables of a job reads the group's and the project's by
+// scope, whether they have any or not, and nothing rescues the ArgumentError of
+// binding that name into the query. GitLab decides on every job first, then
+// asks each for its errors, then reads the tags of the jobs created failed.
+func (s *simulation) environments() {
+	if s.raises { // which error comes first is not checked
+		return
+	}
+	for _, built := range []func(*job) bool{
+		(*job).built,
+		func(j *job) bool { return j.Created != nil && *j.Created && !j.failed() },
+		func(j *job) bool {
+			return len(s.errs) == 0 && j.FailureReason != "" && slices.ContainsFunc(items(get(j.build, "tag_list")), func(tag *tree.Node) bool {
+				_, refs := vars.ExpandExisting(textOf(tag), nil)
+				return len(refs) > 0
+			})
+		},
+	} {
+		for _, j := range s.jobs {
+			if !built(j) || !j.mayNullName {
+				continue
+			}
+			path, pos := prov.KeyPath(j.Name, "environment"), get(j.build, "environment").Span()
+			if !j.nullName {
+				s.raises = true
+				s.tool("simulate", "whether the name of the environment of the job "+j.Name+" holds a null byte, on which GitLab crashes, is not known: the pipeline is not simulated", path, pos)
+				return
+			}
+			s.crash, s.errs = "ArgumentError: string contains null byte", nil
+			s.problem(diag.RULEnvironmentNullByte, path, pos, "the name of the environment of the job "+j.Name+
+				" holds a null byte once its variables are expanded: GitLab itself crashes here ("+s.crash+"), and creates no pipeline")
+			return
+		}
+	}
+	// An undecided job could be one of them, and GitLab then gives no error.
+	s.raises = slices.ContainsFunc(s.jobs, func(j *job) bool { return j.Created == nil && j.mayNullName })
+}
+
+// built reports that deciding on j certainly built its variables: an
+// expression always does, a glob, a pattern or a ref only when it refers to one.
+func (j *job) built() bool {
+	return slices.ContainsFunc(j.result.Decision.Clauses, func(c prov.ClauseTrace) bool {
+		switch c.Kind {
+		case prov.ClauseIf:
+			return true
+		case prov.ClauseOnly, prov.ClauseExcept:
+			return strings.HasPrefix(c.Expr, "variables:")
+		}
+		return slices.ContainsFunc(c.Vars, func(r prov.VarRead) bool { return !strings.Contains(r.Name, ".") }) // not a field of the context
+	})
 }
 
 // reader says what of j's rules was undecided.

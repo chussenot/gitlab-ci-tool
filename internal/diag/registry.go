@@ -320,6 +320,8 @@ const (
 	RULWorkflowParse Code = "RUL008"
 	// RULVariablesRefused: GitLab refuses the pipeline variables of the context.
 	RULVariablesRefused Code = "RUL009"
+	// RULEnvironmentNullByte: GitLab crashes on the name of a job's environment.
+	RULEnvironmentNullByte Code = "RUL010"
 
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
@@ -1266,6 +1268,13 @@ var registry = []Info{
 		Description: "Two pipeline variables of the `--context` file have the same key, or a key is blank, too long or holds another character than letters, digits and `_` (GitLab then says `Failed to build pipeline variables: Validation failed: <reasons>`). GitLab creates no pipeline, whatever the configuration, which it does not read: no other diagnostic is in the GitLab view. Only `simulate` and `explain --why-not` report it; in `pipeline` mode the other commands say with `TOOL001` that the pipeline is not created.",
 		GitLab:      "Duplicate variable name: <key>",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/build/associations.rb",
+	},
+	{
+		Code: RULEnvironmentNullByte, Name: "RULEnvironmentNullByte", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "GitLab crashes on a null byte in an environment name",
+		Description: "This is a crash of GitLab, not a validation. The name of a job's environment holds a null byte once its variables are expanded, and GitLab binds it into the query for the scoped variables of the group and of the project, whether they have any or not: Ruby raises an `ArgumentError` (`string contains null byte`) that nothing rescues, and no pipeline is created, not even a failed one, so GitLab gives no message. It replaces the errors of every job. A job the rules leave out counts only when they read variables: any `if` or `only:variables`, or a reference in `changes` or `exists`.",
+		Upstream:    "app/models/concerns/has_environment_scope.rb:47",
+		Crash:       "simulate",
 	},
 
 	// TOOL: the tool itself.

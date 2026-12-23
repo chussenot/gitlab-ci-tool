@@ -236,6 +236,16 @@
         "testdata/compat/variables/environment-expands-to-nbsp.txtar",
         "testdata/compat/variables/environment-expands-to-null-byte.txtar",
         "testdata/compat/variables/environment-expands-to-space.txtar",
+        "testdata/compat/variables/environment-null-byte-beside-error.txtar",
+        "testdata/compat/variables/environment-null-byte-changes-reference.txtar",
+        "testdata/compat/variables/environment-null-byte-failed-job-tag.txtar",
+        "testdata/compat/variables/environment-null-byte-failed-job.txtar",
+        "testdata/compat/variables/environment-null-byte-if-false.txtar",
+        "testdata/compat/variables/environment-null-byte-inside.txtar",
+        "testdata/compat/variables/environment-null-byte-not-read.txtar",
+        "testdata/compat/variables/environment-null-byte-only-variables.txtar",
+        "testdata/compat/variables/environment-null-byte-project-variable.txtar",
+        "testdata/compat/variables/environment-null-byte-workflow.txtar",
         "testdata/compat/variables/expand-chain.txtar",
         "testdata/compat/variables/expand-raw.txtar",
         "testdata/compat/variables/expand-size-limit.txtar",
@@ -1293,6 +1303,26 @@
         "CI_COMMIT_BRANCH": "main",
         "CI_COMMIT_REF_PROTECTED": "true",
         "RUN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/environment-null-byte-group-variable.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "G": "g"
       }
     },
     {

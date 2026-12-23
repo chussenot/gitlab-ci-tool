@@ -281,7 +281,7 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 			o.Blocked = append(slices.Clip(o.Blocked), d.Feature)
 		}
 	}
-	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Message == "" {
+	if plan.Outcome == simulate.Undecided || plan.Outcome != simulate.Created && plan.Outcome != simulate.Crash && plan.Message == "" {
 		return
 	}
 	if opts.Context.VariablesError != "" { // the configuration is not read
@@ -291,7 +291,10 @@ func (o *Observed) simulate(res *engine.Result, opts engine.Options) {
 		}
 	}
 	p := &Pipeline{Outcome: plan.Outcome}
-	if plan.Message != "" {
+	switch {
+	case plan.Outcome == simulate.Crash:
+		p.Errors = plan.Errors
+	case plan.Message != "":
 		p.Errors = []string{plan.Message}
 	}
 	for _, j := range plan.Jobs {

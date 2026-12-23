@@ -1,0 +1,410 @@
+A job left out by clauses that read no variable never has its environment name bound: GitLab does not crash.
+area: variables
+features: [simulate, rules.changes, rules.exists, only-except]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "changed_paths": ["a.txt"],
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+variables: {E: "a\0b"}
+never: {script: x, environment: $E, rules: [{when: never}]}
+changes: {script: x, environment: $E, rules: [{changes: [nope]}]}
+exists: {script: x, environment: $E, rules: [{exists: [nope]}]}
+refs: {script: x, environment: $E, only: [tags]}
+other: {script: x, inherit: {variables: false}}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T18:43:06Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "variables": {
+      "E": "a\u0000b"
+    },
+    "never": {
+      "script": "x",
+      "environment": "$E",
+      "rules": [
+        {
+          "when": "never"
+        }
+      ]
+    },
+    "changes": {
+      "script": "x",
+      "environment": "$E",
+      "rules": [
+        {
+          "changes": [
+            "nope"
+          ]
+        }
+      ]
+    },
+    "exists": {
+      "script": "x",
+      "environment": "$E",
+      "rules": [
+        {
+          "exists": [
+            "nope"
+          ]
+        }
+      ]
+    },
+    "refs": {
+      "script": "x",
+      "environment": "$E",
+      "only": [
+        "tags"
+      ]
+    },
+    "other": {
+      "script": "x",
+      "inherit": {
+        "variables": false
+      }
+    }
+  },
+  "merged_yaml": "---\nvariables:\n  E: \"a\\0b\"\nnever:\n  script: x\n  environment: \"$E\"\n  rules:\n  - when: never\nchanges:\n  script: x\n  environment: \"$E\"\n  rules:\n  - changes:\n    - nope\nexists:\n  script: x\n  environment: \"$E\"\n  rules:\n  - exists:\n    - nope\nrefs:\n  script: x\n  environment: \"$E\"\n  only:\n  - tags\nother:\n  script: x\n  inherit:\n    variables: false\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "never",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "never"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "changes",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "nope"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "exists",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "paths": [
+              "nope"
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "refs",
+      "allow_failure": false,
+      "when": "on_success",
+      "environment": "$E",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "other",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": false,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "never": {
+        "name": {
+          "$sym": "never"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "when": "never"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "changes": {
+        "name": {
+          "$sym": "changes"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "nope"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "exists": {
+        "name": {
+          "$sym": "exists"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "paths": [
+                "nope"
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "refs": {
+        "name": {
+          "$sym": "refs"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "tags"
+          ]
+        },
+        "environment": {
+          "name": "$E",
+          "action": "start"
+        },
+        "environment_name": "$E",
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "other": {
+        "name": {
+          "$sym": "other"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": false,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "other",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}

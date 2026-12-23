@@ -203,6 +203,8 @@ func (s *session) planText(context string) string {
 	switch {
 	case p.Message != "":
 		fmt.Fprintf(&sb, "  GitLab: %s\n", strings.ReplaceAll(p.Message, "\n", "\n          "))
+	case p.Outcome == simulate.Crash:
+		fmt.Fprintf(&sb, "  GitLab raises %s, and gives no message\n", p.Errors[0])
 	case len(p.Errors) > 0:
 		sb.WriteString("  certain errors (GitLab's message is not certain: it may hold more, or differ):\n")
 		for _, e := range p.Errors {
@@ -220,7 +222,7 @@ func (s *session) planText(context string) string {
 		fmt.Fprintf(&sb, "\nno job was evaluated: %s\n", strings.Join(jobNames(p.Jobs), ", "))
 		return sb.String()
 	}
-	if p.Outcome == simulate.ConfigError || p.Outcome == simulate.FilteredByRules {
+	if p.Outcome == simulate.ConfigError || p.Outcome == simulate.Crash || p.Outcome == simulate.FilteredByRules {
 		sb.WriteString("\nGitLab creates no pipeline. What the rules decide:\n")
 	}
 	if len(p.Stages) > 0 {

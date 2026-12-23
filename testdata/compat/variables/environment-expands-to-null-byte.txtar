@@ -1,4 +1,4 @@
-An environment name that expands to a null byte is blank: only `unset` is created, and the error about the byte names it.
+GitLab crashes on an environment name that expands to a null byte, which is blank but still bound into the query for the scoped variables.
 area: variables
 features: [simulate, expr]
 source: hand-written
@@ -44,7 +44,7 @@ unset: {script: x, environment: $E, rules: [{if: $CI_ENVIRONMENT_NAME == null}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T17:44:20Z"
+    "recorded_at": "2026-12-23T18:43:06Z"
   },
   "valid": true,
   "errors": [],
@@ -200,9 +200,9 @@ unset: {script: x, environment: $E, rules: [{if: $CI_ENVIRONMENT_NAME == null}]}
   },
   "includes": [],
   "pipeline": {
-    "outcome": "config_error",
+    "outcome": "crash",
     "errors": [
-      "unset: contains a null byte. For escape codes, use \"\\e\" or \"\\\\033\" instead of \"\\033\"."
+      "ArgumentError: string contains null byte"
     ],
     "jobs": []
   }
