@@ -1,0 +1,4 @@
+include:
+  - local: left-out-jobs.yml
+    rules:
+      - if: $CI_COMMIT_TAG

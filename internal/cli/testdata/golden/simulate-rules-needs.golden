@@ -1,0 +1,13 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    b: when on_success, needs a (not created), by rules[0] at rules-needs.yml:8:7
+
+not created
+  a: rules[0] at rules-needs.yml:4:7: when: never
+--- stderr ---

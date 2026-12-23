@@ -138,7 +138,12 @@ the certain errors and gives no `GitLab:` message.
 A job that GitLab creates already failed, because its rule cannot be parsed and no other job
 of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
 a job that is not created is said to be dropped: GitLab gives no error for it, and still
-keeps the need's record.
+keeps the need's record. In the text, a need that is not optional and names a job that is not
+created is written `needs a (not created)`.
+
+When `include:rules` leaves out every include that holds a job, `check` reports that there is
+no visible job, and `simulate` gives `filtered_by_rules`, as GitLab does. Its text output shows
+that error as an `info` line that says it is what `check` reports.
 
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
@@ -149,7 +154,8 @@ GitLab's error lists the variables of a circle from the first one that its order
 variables leads to. The tool gives them in that order when it is certain. When something the
 context does not give could change it, the outcome is still `config_error` (exit 1), but the
 error is given without the names and there is no `GitLab:` message. A `RUL007` for each such
-fact shows the circle and says what to give:
+fact shows the circle and says what to give. The text output puts the `RUL007` facts of one
+reader on one line; `--format json` keeps one diagnostic for each:
 
 - whether a variable exists (`ref_protected` is not given);
 - a text that people write, that GitLab reads before it reaches the circle and in which it

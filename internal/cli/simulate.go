@@ -11,6 +11,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -41,9 +42,79 @@ func runSimulate(inv *invocation) (int, error) {
 	if format == "json" {
 		return exitFor(s), planEnvelope(inv, s, "simulate", s.planJSON(c.context))
 	}
-	emitDiagnostics(inv, s)
+	fmt.Fprint(inv.stderr, render.Diagnostics(textDiagnostics(s.res.Diags.All(), s.plan.Outcome), s.names))
 	fmt.Fprint(inv.stdout, s.planText(c.context))
 	return exitFor(s), nil
+}
+
+// textDiagnostics rewords, for the text of simulate only, two things that read
+// as more than they are; --format json keeps every diagnostic as it is.
+func textDiagnostics(diags []diag.Diagnostic, outcome string) []diag.Diagnostic {
+	var out []diag.Diagnostic
+	// The missing facts of one reader make one line.
+	type group struct {
+		at          int
+		lacks, gets []string // does not give, does not determine; to give in variables, other
+	}
+	const asVariable = " in `variables`, with the value null if GitLab does not set it"
+	groups := map[string]*group{}
+	for _, d := range diags {
+		// The only error of a filtered pipeline is check's, not the pipeline's.
+		if outcome == simulate.FilteredByRules && d.Code == diag.KEYInvalid && d.Severity == diag.SeverityError {
+			d.Severity = diag.SeverityInfo
+			d.Message = "what check reports, not an error of this pipeline: " + d.Message
+		}
+		// The message is simulation.report's: "<lack>, read by <readers>: undecided; <give>".
+		lack, rest, ok := strings.Cut(d.Message, ", read by ")
+		i := strings.LastIndex(rest, ": undecided; ")
+		if d.Code != diag.RULMissingFact || d.Stage != prov.StageSimulate || !ok || i < 0 {
+			out = append(out, d)
+			continue
+		}
+		readers, give := rest[:i], rest[i+len(": undecided; "):]
+		g := groups[readers]
+		if g == nil {
+			g = &group{at: len(out), lacks: make([]string, 2), gets: make([]string, 2)}
+			groups[readers] = g
+			out = append(out, d)
+		} else {
+			for _, r := range d.Related {
+				if !slices.ContainsFunc(out[g.at].Related, func(x diag.Related) bool { return x.Label == r.Label && x.Span == r.Span }) {
+					out[g.at] = out[g.at].WithRelated(r)
+				}
+			}
+		}
+		add := func(list *string, item string) {
+			if *list != "" {
+				*list += ", "
+			}
+			*list += item
+		}
+		if fact, ok := strings.CutPrefix(lack, "the context does not give "); ok {
+			add(&g.lacks[0], fact)
+		} else {
+			add(&g.lacks[1], strings.TrimPrefix(lack, "the context does not determine "))
+		}
+		if name, ok := strings.CutSuffix(strings.TrimPrefix(give, "give "), asVariable); ok {
+			add(&g.gets[0], name)
+		} else {
+			add(&g.gets[1], strings.TrimPrefix(give, "give "))
+		}
+		var lacks, gets []string
+		for k, verb := range []string{"give ", "determine "} {
+			if g.lacks[k] != "" {
+				lacks = append(lacks, "does not "+verb+g.lacks[k])
+			}
+		}
+		if g.gets[0] != "" {
+			gets = append(gets, "give "+g.gets[0]+asVariable)
+		}
+		if g.gets[1] != "" {
+			gets = append(gets, "give "+g.gets[1])
+		}
+		out[g.at].Message = "the context " + strings.Join(lacks, " and ") + ", read by " + readers + ": undecided; " + strings.Join(gets, "; ")
+	}
+	return out
 }
 
 // runWhyNot is explain --why-not JOB.
@@ -191,7 +262,11 @@ func attributes(j simulate.Job) string {
 	names := func(needs []simulate.Need) string {
 		var out []string
 		for _, n := range needs {
-			out = append(out, n.Job)
+			name := n.Job
+			if n.Created != nil && !*n.Created {
+				name += " (not created)"
+			}
+			out = append(out, name)
 		}
 		return strings.Join(out, ", ")
 	}
@@ -211,8 +286,12 @@ func attributes(j simulate.Job) string {
 	case j.Needs != nil:
 		out += ", needs no job of the pipeline"
 	}
-	if len(j.Dropped) > 0 {
-		out += ", optional needs dropped: " + names(j.Dropped)
+	if len(j.Dropped) > 0 { // the heading says they are not created
+		var dropped []string
+		for _, n := range j.Dropped {
+			dropped = append(dropped, n.Job)
+		}
+		out += ", optional needs dropped: " + strings.Join(dropped, ", ")
 	}
 	return out
 }
