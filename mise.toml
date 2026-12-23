@@ -122,7 +122,12 @@ run = [
   "ruby tools/oracle/test/txtar_test.rb",
   "ruby tools/oracle/test/minispec_test.rb",
   "ruby tools/oracle/test/context_test.rb",
+  "ruby tools/oracle/test/drift_test.rb",
 ]
+
+[tasks.drift]
+description = "What a newer GitLab would change (testing.md §6): mise run drift -- <step|all> --ref vX.Y.Z-ee (docs/how-to/move-the-gitlab-pin.md). `all`, `prepare` and `record` need a Ruby of gitlab-pin.yaml, which `mise run` does not choose: run tools/oracle/drift under it"
+run = "ruby tools/oracle/drift"
 
 [tasks."oracle-check"]
 description = "Slow, not in `check`: build the oracle container once per Ruby of gitlab-pin.yaml and, in each, check the versions of the libraries it loads (tools/oracle/test/bundle_test.rb) and the Ruby errors it takes for a crash of GitLab (runner_test.rb), and run `record --check` on testdata/compat (scheduled in .github/workflows/oracle-recheck.yml). Needs docker."

@@ -1,6 +1,6 @@
 # The Ruby unit tests of the oracle tools (tools/oracle/test/), on a pull request that
 # touches them or the cases the spec miner generates. No GitLab container and no checkout of GitLab: oracle-tier2.yml does that.
-# Runs tier2_test.rb, txtar_test.rb, minispec_test.rb and context_test.rb, whose test against
+# Runs tier2_test.rb, txtar_test.rb, minispec_test.rb, drift_test.rb and context_test.rb, whose test against
 # GitLab's answers is skipped here; oracle-recheck.yml runs it, with bundle_test.rb and runner_test.rb.
 name: oracle-test
 
@@ -31,3 +31,4 @@ jobs:
           ruby tools/oracle/test/txtar_test.rb
           ruby tools/oracle/test/minispec_test.rb
           ruby tools/oracle/test/context_test.rb
+          ruby tools/oracle/test/drift_test.rb

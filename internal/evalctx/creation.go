@@ -63,8 +63,7 @@ func variablesError(keys []string) string {
 // generated are the pipeline variables Ci::PipelineTriggerService adds from
 // the request: the first to every pipeline of the trigger API, the second when
 // a feature flag is on and the request has a JSON body
-// (app/services/ci/pipeline_trigger_service.rb, which upstream-map.yaml cannot
-// list: the sparse checkout has no app/services).
+// (app/services/ci/pipeline_trigger_service.rb).
 var generated = []string{"TRIGGER_PAYLOAD", "TRIGGER_REQUEST_BODY"}
 
 // sourcesOfTriggerAPI are the sources of the pipelines it creates: pipeline is

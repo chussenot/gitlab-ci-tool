@@ -38,5 +38,6 @@ Setup, recording, the stubs and their limits:
 | `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs these four |
 | `test/bundle_test.rb` | Every library the recorder loads that GitLab's `Gemfile.lock` pins is at GitLab's version. Needs `GITLAB_DIR` and the installed gems, so `mise run oracle-check` runs it: `ruby tools/oracle/test/bundle_test.rb` |
 | `test/runner_test.rb` | Which Ruby errors the recorder takes for a crash of GitLab, and which for a gap of its own. Needs the same, and `mise run oracle-check` runs it too: `ruby tools/oracle/test/runner_test.rb` |
+| `drift`, `lib/drift.rb` | What a candidate GitLab release would change against the pin ([how-to](../../docs/how-to/move-the-gitlab-pin.md)); tests: `ruby tools/oracle/test/drift_test.rb` |
 | `Dockerfile` | The same, pinned, as a container |
 | `spike-o4/` | What stays of the spike behind `lib/dry_run.rb`: its results ([README](spike-o4/README.md)) |

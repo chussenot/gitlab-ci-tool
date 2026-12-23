@@ -432,11 +432,12 @@ entries:
       - path: app/models/ci/pipeline.rb
       - path: app/models/merge_request.rb
   - go: internal/evalctx/creation.go
-    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (app/services/ci/pipeline_trigger_service.rb, outside the sparse checkout); not the count, size and permission checks"
+    note: "the errors of Build::Associations on the keys of pipeline variables, and the names the trigger API adds (PipelineTriggerService); not the count, size and permission checks"
     upstream:
       - path: lib/gitlab/ci/pipeline/chain/build/associations.rb
       - path: lib/gitlab/ci/pipeline/build/pipeline_variables_artifact_builder.rb
       - path: app/models/ci/pipeline_variable_item.rb
+      - path: app/services/ci/pipeline_trigger_service.rb
   - go: internal/evalctx/record.go
     note: "only the names of the variables a job has once it exists, and which of them are credentials; those the runner adds are not in GitLab's code"
     upstream:

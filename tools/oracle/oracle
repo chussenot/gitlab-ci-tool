@@ -26,6 +26,8 @@
 require 'optparse'
 require 'rbconfig'
 require 'yaml'
+# diff_fields (the recorded_at stamp is not compared: a re-record does not change it either).
+require_relative 'lib/diff'
 # json is required after Bundler has activated GitLab's locked version (lib/boot.rb).
 
 ROOT = File.expand_path('../..', __dir__)
@@ -112,18 +114,6 @@ end
 # 100 by default, plus the result's own levels), deeper than the JSON gem's default 100.
 def to_json(result)
   "#{JSON.pretty_generate(result, max_nesting: false)}\n"
-end
-
-# Field paths where two decoded results differ (the recorded_at stamp is not compared:
-# a re-record does not change it either).
-def diff_fields(old, new, path = '')
-  if old.is_a?(Hash) && new.is_a?(Hash)
-    (old.keys | new.keys).flat_map { |k| diff_fields(old[k], new[k], "#{path}/#{k}") }
-  elsif old.is_a?(Array) && new.is_a?(Array) && old.size == new.size
-    old.each_index.flat_map { |i| diff_fields(old[i], new[i], "#{path}/#{i}") }
-  else
-    old == new ? [] : [path.empty? ? '/' : path]
-  end
 end
 
 # The answer without the stamp, which names the Ruby and the time of recording.

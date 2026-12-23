@@ -199,25 +199,31 @@ the invariants:
 
 ## 6. Drift and re-recording
 
-Scheduled pipeline (weekly, on every GitLab release tag, and when re-pinning):
+`tools/oracle/drift` (`mise run drift -- <step> --ref <tag>`) reports what a candidate GitLab
+release tag would change against the pin, without changing the repository.
+`.github/workflows/oracle-drift.yml` runs it weekly against the highest `vX.Y.Z-ee` tag, and on
+demand for a given tag. It writes the summary to the job summary and uploads the results; it
+opens no pull request. A difference does not fail the run. How to read the results:
+[Move the GitLab pin](../how-to/move-the-gitlab-pin.md).
 
-1. Build the tier-1 oracle at the target tag and re-record all goldens under a new oracle id.
-2. Diff against the previous goldens; open a merge request summarising semantic changes per
-   feature area.
-3. **Upstream source watch**: diff the Ruby files listed in `docs/upstream-map.yaml`
-   between the pinned commit and the new tag. Any change to a mapped file is flagged even
-   if no golden changed, because that points to a coverage gap.
-4. **Feature-flag watch**: diff `config/feature_flags/**` for flags the engine consults; a
-   `default_enabled` flip or a removal triggers re-recording with the new default.
-5. **Message catalogue**: extract every literal error and warning template from the mapped
-   Ruby files; report added, removed or reworded messages.
-6. Calibrate tier 1 against tier 2 (Docker) on the full corpus; any difference is a
-   harness bug and blocks re-pinning. Two comparisons, both weekly
-   (`.github/workflows/oracle-tier2.yml`): `tools/oracle/tier2 compare` sends the `lint` and
-   `pipeline` cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline
-   creation service which jobs each `dry_run` case has. How to run them on a container of your
-   own, and how to remove what they leave there:
-   [Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2).
+1. **Re-record** (`record`): build the tier-1 oracle at the candidate and record the cases, in a
+   copy, under the oracle id of the candidate tag.
+2. **Diff per feature area** (`cases`): compare each case's recorded answers at the two ids.
+3. **Upstream source watch** (`upstream`): the files of `docs/upstream-map.yaml` that differ or
+   are gone, and new files of the CI configuration code and templates. A change to a mapped
+   file matters even if no recording changed, because that points to a coverage gap.
+4. **Feature-flag watch** (`flags`): flags the configuration code starts or stops consulting,
+   and `default_enabled` flips or removals in `config/feature_flags`. EE flags show in step 2,
+   in the flag values each recording lists.
+5. **Message catalogue** (`messages`): the string literals added, removed or reworded in the
+   mapped Ruby files and the new ones.
+6. **Calibrate tier 1 against tier 2** (Docker) on the full corpus; any difference is a harness
+   bug and blocks re-pinning. The drift job does not repeat it:
+   `.github/workflows/oracle-tier2.yml` compares weekly at the pin, and runs on the pull request
+   that changes the image digest. `tools/oracle/tier2 compare` sends the `lint` and `pipeline`
+   cases to the CI Lint API, and `tools/oracle/tier2 calibrate` asks GitLab's pipeline creation
+   service which jobs each `dry_run` case has
+   ([Calibrate against a real GitLab](../how-to/record-compatibility-fixtures.md#calibrate-against-a-real-gitlab-tier-2)).
 
 ## 7. Performance
 
