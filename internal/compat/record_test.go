@@ -2,7 +2,9 @@ package compat
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -48,6 +50,43 @@ func jobEnvironments(t *testing.T) map[string]map[string]string {
 		}
 	}
 	return out
+}
+
+// job-env.json is generated: it must list exactly the dry_run cases. Its values
+// are checked by `oracle record --check testdata/compat` only, which needs Ruby.
+func TestJobEnvironmentsCoverTheDryRunCases(t *testing.T) {
+	envs := jobEnvironments(t)
+	opts, err := DefaultOptions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, err := ParsePin(mustRead(t, opts.PinFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const regenerate = "regenerate: tools/oracle/oracle job-env testdata/compat > internal/compat/testdata/job-env.json"
+	err = filepath.WalkDir(opts.Root, func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(file) != ".txtar" {
+			return err
+		}
+		c, err := LoadCase(opts.Root, file, pin)
+		if err != nil || c.Mode != ModeDryRun {
+			return err
+		}
+		rel, err := filepath.Rel(opts.Root, file)
+		name := path.Join("testdata/compat", filepath.ToSlash(rel))
+		if _, ok := envs[name]; !ok {
+			t.Errorf("%s: a dry_run case without an entry in job-env.json; %s", name, regenerate)
+		}
+		delete(envs, name)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range envs {
+		t.Errorf("%s: in job-env.json, but no dry_run case; %s", name, regenerate)
+	}
 }
 
 // complete is the recorded file data as a user completes it: with the case's
