@@ -2,16 +2,17 @@ package rstr
 
 import "testing"
 
-// The right column is what `require "fast_blank"; p left.blank?` prints with
-// fast_blank 1.0.1, the version GitLab 19.7 locks.
+// What `require "fast_blank"; p s.blank?` prints with fast_blank 1.0.1, the
+// version GitLab 19.7 locks.
 func TestBlank(t *testing.T) {
-	cases := map[string]bool{
-		"": true, "\x00": true, " \x00\t": true, "\v\f": true, "\r\n": true,
-		"a\x00": false, "\u00a0": false, "\u0085": false, "\u2028": false, "\u180e": false, "\ufeff": false, "\x1c": false,
+	for _, s := range []string{"", "\x00", " \x00\t", "\v\f", "\r\n"} {
+		if !Blank(s) {
+			t.Errorf("Blank(%q) = false, want true", s)
+		}
 	}
-	for s, want := range cases {
-		if got := Blank(s); got != want {
-			t.Errorf("Blank(%q) = %v, want %v", s, got, want)
+	for _, s := range []string{"a\x00", "\u00a0", "\u0085", "\u2028", "\u180e", "\ufeff", "\x1c"} {
+		if Blank(s) {
+			t.Errorf("Blank(%q) = true, want false", s)
 		}
 	}
 }
