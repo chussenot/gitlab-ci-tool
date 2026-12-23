@@ -28,8 +28,9 @@ type Diagnostic struct {
 	// when GitLab does not report the condition.
 	GitLab string
 	// Reported tells whether the diagnostic is part of the GitLab view
-	// (reported_by_gitlab): GitLab reports the condition (GitLab != "") and
-	// would get that far given its stop-at-first-fatal behaviour. List.Add
+	// (reported_by_gitlab): GitLab reports the condition (GitLab != "", but for
+	// an error of internal/simulate whose text is not reproduced) and would get
+	// that far given its stop-at-first-fatal behaviour. List.Add
 	// clears it for a diagnostic recorded after a fatal GitLab-view error.
 	Reported bool
 	// Certain is false when an unsupported feature or an unavailable source

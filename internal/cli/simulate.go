@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -11,6 +12,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
 
 func runSimulate(inv *invocation) (int, error) {
@@ -58,7 +60,12 @@ func runWhyNot(inv *invocation, q *query, name string) (int, error) {
 			job = &p.Jobs[i]
 		}
 	}
-	if job == nil && (p.Jobs != nil || p.Outcome == simulate.FilteredByRules) { // the latter: rules leave every include out
+	isJob := func(b *tree.Node) bool {
+		n, _ := b.Get("name")
+		return tree.TextOf(n, false).String() == name
+	}
+	if p.Outcome == simulate.FilteredByRules && job == nil || // rules can leave every include out
+		s.res.Builds != nil && !slices.ContainsFunc(s.res.Builds.ItemSlice(), isJob) {
 		return 0, failf("no such job: %s (the jobs of the configuration after parallel; a hidden job is not one)", name)
 	}
 	code := exitFor(s)

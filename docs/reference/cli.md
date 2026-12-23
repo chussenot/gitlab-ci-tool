@@ -150,7 +150,7 @@ Neither accepts `--mode lint` or `--format gitlab`. Not simulated: child pipelin
 policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
 `rules:exists:project` is reported not checked (`TOOL001`).
 
-Nor is a pipeline that GitLab can crash on while it creates it, because of a `!!binary` string.
+Nor is a pipeline that GitLab can crash on while it creates it, because of a `!!binary` string or a null byte.
 The outcome is `undecided` and `TOOL001` names the job, the keyword and the cause (exit 2),
 unless GitLab gives an error of the jobs first. That is the case when:
 
@@ -160,7 +160,9 @@ unless GitLab gives an error of the jobs first. That is the case when:
   The job is listed as undecided. When its rules leave it out, it changes nothing;
 - the configuration has a `workflow:name` and a global variable that is not valid UTF-8;
 - non-ASCII `!!binary` text, valid or not, can meet other non-ASCII text: in a tag or a variable
-  that refers to another variable, or among the files of a `cache:key:files`.
+  that refers to another variable, or among the files of a `cache:key:files`;
+- a job the rules keep has a null byte in its `cache:key:files_commits`. GitLab crashes before it
+  gives the errors of the other jobs.
 
 ## Exit codes
 

@@ -1,0 +1,5 @@
+exit: 1
+--- stdout ---
+build: not evaluated, the pipeline is config_error
+--- stderr ---
+-: warning TOOL001: GitLab creates no pipeline with the variables of this context, whatever the configuration: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.

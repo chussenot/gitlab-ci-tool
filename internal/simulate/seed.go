@@ -252,6 +252,10 @@ func (s *simulation) expansion(j *job) {
 // nullBytes is Seed::Build#null_byte_errors, on the attributes the job has
 // once its rules are applied.
 func (s *simulation) nullBytes(j *job) {
+	if s.filesCommits(j, get(j.result.Attributes, "cache")) {
+		s.raises = true
+		return
+	}
 	var at *tree.Node
 	for k, v := range j.result.Attributes.Map().All() {
 		switch tree.KeyString(k) {

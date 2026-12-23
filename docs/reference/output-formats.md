@@ -47,7 +47,7 @@ the envelope, so standard output holds the whole result.
 | `severity` | `error`, `warning` or `info` |
 | `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized`, `logic` or `simulate` |
 | `message` | The tool's wording |
-| `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition |
+| `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition, or when `simulate` does not know the text of the pipeline's error (`reported` is then `true`) |
 | `reported` | `true` when it is part of the GitLab view |
 | `certain` | `false` when an unsupported feature or an unreadable source comes before it in GitLab's order, so GitLab might report something else |
 | `path` | The dotted path of the offending value, `""` for the whole document |

@@ -375,14 +375,16 @@ func (s *simulation) tool(feature, message string, path prov.Path, pos prov.Span
 func (s *simulation) report() {
 	add := s.res.Diags.Add
 	for i, e := range s.errs {
-		gitlab, ok := sanitize(e.message)
-		if !ok {
-			gitlab = e.message
+		d := e.diag.WithMessage(s.scrub(e.message))
+		if s.plan.Message != "" { // else GitLab's text is not known, nor what is left in it of each error
+			own, _ := sanitize(e.message)
+			d = d.WithGitLab(s.scrub(own))
+			if i == 0 { // GitLab's one error; the List leaves the others to the extended view
+				d = d.WithGitLab(s.plan.Message)
+			}
 		}
-		if i == 0 && s.plan.Message != "" { // GitLab's one error; the List leaves the others to the extended view
-			gitlab = s.plan.Message
-		}
-		add(e.diag.WithMessage(s.scrub(e.message)).WithGitLab(s.scrub(gitlab)))
+		d.Reported = true
+		add(d)
 	}
 	if w := s.plan.Workflow; s.swallowed != nil {
 		c := w.Clauses[len(w.Clauses)-1]
