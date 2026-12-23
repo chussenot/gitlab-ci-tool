@@ -13,6 +13,10 @@ class OracleContext
 
   # A JSON string, a comment or a mark: all that says where a name is.
   TOKEN = %r{"(?:[^"\\]++|\\.)*+"|//[^\n]*|/\*.*?\*/|[{}\[\],:]}m
+  # A string JSON allows: the older default json gems also take any other escape.
+  STRING = %r{\A"(?:[^"\\]++|\\["\\/bfnrt]|\\u\h{4})*+"\z}n
+  # A \u escape of a surrogate pair, an escaped backslash, or (captured) a surrogate alone.
+  SURROGATE = /\\\\|\\u[dD][89abAB]\h\h\\u[dD][c-fC-F]\h\h|(\\u[dD][89a-fA-F]\h\h)/
   FILE = 'context.json'
   SCHEMA = 'gitlab-ci-tool/context/v1'
   BOOLEAN = ->(v) { [true, false].include?(v) }
@@ -52,6 +56,9 @@ class OracleContext
   # instance: what the recorder's GitLab always is (server_fqdn, full_path, sha); files: the
   # repository files of the case.
   def initialize(raw, instance:, files:)
+    # As the tool's encoding/json reads them: U+FFFD for a byte that is not UTF-8 and for a lone
+    # surrogate, which the json gems keep or refuse.
+    raw = raw.scrub { |bytes| "\uFFFD" * bytes.bytesize }.gsub(SURROGATE) { Regexp.last_match(1) ? '\ufffd' : Regexp.last_match(0) }
     doc = JSON.parse(raw)
     once(raw)
     refuse(FILE, 'want an object') unless doc.is_a?(Hash)
@@ -104,14 +111,22 @@ class OracleContext
   private
 
   def refuse(field, why)
-    raise Refused, "field #{field.inspect}: #{why}"
+    # The tool's %q writes a letter as it is; inspect escapes it when the locale is not UTF-8.
+    name = field.inspect.gsub(/\\\\|\\u(\h{4})|\\u\{(\h+)\}/) do |escape|
+      char = (Regexp.last_match(1) || Regexp.last_match(2))&.hex&.chr(Encoding::UTF_8)
+      char&.match?(/[\p{L}\p{M}\p{N}\p{P}\p{S}]/) ? char : escape
+    end
+    raise Refused, "field #{name}: #{why}"
   end
 
-  # Refuses a name given twice in one object, at any depth, the first in the file's order. The
-  # text is read, which JSON.parse has accepted: the parsed Hash keeps only the last of a name,
-  # and the recorder's json gem builds it before any object_class hook sees the members.
+  # Refuses a comment and an escape JSON does not have, which JSON.parse takes, then a name given
+  # twice in one object, at any depth, the first in the file's order. The text is read, which
+  # JSON.parse has accepted: the parsed Hash keeps only the last of a name, and
+  # the recorder's json gem builds it before any object_class hook sees the members.
   def once(raw)
-    tokens = raw.b.scan(TOKEN).grep_v(%r{\A/})
+    tokens = raw.b.scan(TOKEN)
+    refuse(FILE, 'a comment is not JSON') if tokens.any? { |t| t.start_with?('/') }
+    refuse(FILE, 'a string holds an escape JSON does not have') if tokens.any? { |t| t.start_with?('"') && !STRING.match?(t) }
     open = [] # one [path, names seen or last index, path of the value being read] a level
     tokens.each_with_index do |token, i|
       at, seen, child = open.last

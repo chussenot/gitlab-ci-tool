@@ -211,6 +211,7 @@ func TestSharedContexts(t *testing.T) {
 		Name, Refused string
 		Context       json.RawMessage
 		Raw           string // a context the table cannot hold as an object
+		Syntax        bool   // not JSON: both refuse, each in its parser's words
 	}
 	if err := json.Unmarshal(data, &rows); err != nil || len(rows) < 100 {
 		t.Fatalf("%d rows, %v", len(rows), err)
@@ -220,9 +221,19 @@ func TestSharedContexts(t *testing.T) {
 			r.Context = json.RawMessage(r.Raw)
 		}
 		_, err := Parse(r.Context)
-		if (err != nil) != (r.Refused != "") || err != nil && !strings.Contains(err.Error(), r.Refused) {
+		if (err != nil) != (r.Refused != "" || r.Syntax) || err != nil && !strings.Contains(err.Error(), r.Refused) {
 			t.Errorf("%s: want an error with %q, got %v", r.Name, r.Refused, err)
 		}
+	}
+}
+
+// The table is UTF-8 text, so it cannot hold these bytes: one U+FFFD each, as the
+// recorder's reader is tested to read them (test_bytes_that_are_not_utf8 in
+// tools/oracle/test/context_test.rb).
+func TestBytesThatAreNotUTF8(t *testing.T) {
+	c, err := Parse([]byte(head + "\"variables\": [{\"key\": \"A\", \"value\": \"x\xE2\x82y\", \"origin\": \"project\"}]}"))
+	if v, _ := c.Variable("A").Get(); err != nil || v != "x\uFFFD\uFFFDy" {
+		t.Errorf("A is %q, %v", v, err)
 	}
 }
 

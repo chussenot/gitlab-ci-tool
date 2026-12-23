@@ -1,13 +1,16 @@
 package include_test
 
 import (
+	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
@@ -195,5 +198,102 @@ projects:
 	res = runInterp(t, files, ext, withName(true))
 	if out := dumpDiags(res.Diags); res.Complete || !strings.Contains(out, "masked variable NAME") || strings.Contains(out, "g/lib") {
 		t.Errorf("masked: complete %v\n%s", res.Complete, out)
+	}
+}
+
+// TestComponentDataPositions: a component context value is a parse of the
+// lockfile, at the place it is written, or, when the entry is in no file yet
+// (lock) or its text is not where the value came from (a field name in another
+// case, which encoding/json reads), of the entry as lock writes it. The
+// lockfile is a document of the run, once, only when a header reads it.
+func TestComponentDataPositions(t *testing.T) {
+	const comp = "spec:\n  component: [name, version, sha]\n---\nj%s:\n  script: $[[ component.%s ]]\n"
+	src, err := (&compat.Case{External: "projects:\n  g/p:\n    refs: {main: '" + strings.Repeat("a", 40) + "'}\n    commits:\n      '" + strings.Repeat("a", 40) + "':\n" +
+		"        templates/a.yml: " + strconv.Quote(fmt.Sprintf(comp, "a", "name")) + "\n" +
+		"        templates/b.yml: " + strconv.Quote(fmt.Sprintf(comp, "b", "version")) + "\n" +
+		"        templates/c.yml: 'jc: {script: c}'\n"}).ExternalSource()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ci := func(names ...string) map[string]string {
+		text := "include:\n"
+		for _, n := range names {
+			text += "  - component: localhost/g/p/" + n + "@main\n"
+		}
+		return map[string]string{".gitlab-ci.yml": text}
+	}
+	from := func(s lock.Source) runOpt { return func(o *include.Options) { o.External = s } }
+	fresh := runInterp(t, ci("a", "b", "c"), from(src))
+
+	sess := src.(*lock.Session)
+	written := sess.File(lock.File{Tool: "t", GeneratedAt: "1970-01-01T00:00:00Z",
+		GitLab: lock.GitLab{Version: "19.7.0", Edition: "ee", Commit: strings.Repeat("e", 40)}}, false)
+	read := func(text string) lock.Source {
+		dir := t.TempDir()
+		if _, err := lock.Write(dir, written, nil, sess.Objects()); err != nil {
+			t.Fatal(err)
+		}
+		f, err := lock.Parse([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return lock.NewReader(dir, f, false)
+	}
+	text := string(written.Marshal())
+	// An entry as lock writes it is not the file on disk: its document says so.
+	alone := func(display string) bool {
+		return strings.HasPrefix(display, "lock entry \"component ") && strings.HasSuffix(display, "\" as lock writes it")
+	}
+	for name, tc := range map[string]struct {
+		res          *include.Result
+		files, alone int // the documents: the lockfile on disk, an entry as lock writes it
+		onDisk       bool
+	}{
+		"fresh":      {fresh, 0, 2, false},
+		"read":       {runInterp(t, ci("a", "b", "c"), from(read(text))), 1, 0, true},
+		"other case": {runInterp(t, ci("a", "b", "c"), from(read(strings.ReplaceAll(text, `"resolved":`, `"Resolved":`)))), 1, 2, false},
+		"not read":   {runInterp(t, ci("c"), from(read(text))), 0, 0, false},
+	} {
+		files, entries := 0, 0
+		for _, d := range tc.res.Graph.Docs {
+			switch {
+			case d.Display == lock.FileName:
+				files++
+			case alone(d.Display):
+				entries++
+			}
+		}
+		if files != tc.files || entries != tc.alone {
+			t.Errorf("%s: %d lockfile and %d entry documents, want %d and %d", name, files, entries, tc.files, tc.alone)
+		}
+		for job, want := range map[string]string{"ja": `"a"`, "jb": `""`} {
+			if tc.files+tc.alone == 0 {
+				continue
+			}
+			j, ok := tc.res.Root.Map().Get(job)
+			if !ok {
+				t.Fatalf("%s: no job %s\n%s", name, job, dumpDiags(tc.res.Diags))
+			}
+			script, _ := j.Map().Get("script")
+			found := false
+			for _, o := range script.Derivation().Origins() {
+				if err := o.Check(); err != nil {
+					t.Errorf("%s: %s: %v", name, job, err)
+				}
+				sp, _ := o.Pos()
+				if d := tc.res.Graph.Docs[sp.Doc()]; d.Display == lock.FileName || alone(d.Display) {
+					found = true
+					if (d.Display == lock.FileName) != tc.onDisk {
+						t.Errorf("%s: %s is positioned in %s", name, job, d.Display)
+					}
+					if got := string(d.Bytes[sp.Start.Offset:sp.End.Offset]); got != want {
+						t.Errorf("%s: %s is written %s, want %s", name, job, got, want)
+					}
+				}
+			}
+			if !found {
+				t.Errorf("%s: %s has no origin in the lockfile", name, job)
+			}
+		}
 	}
 }

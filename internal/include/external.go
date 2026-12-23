@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
@@ -25,6 +26,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
+	"github.com/chussenot/gitlab-ci-tool/internal/yamlx"
 )
 
 // validateLocation is File::<Type>#validate_location!, the Verifier's first
@@ -112,7 +114,8 @@ func (p *processor) childLevel(f *file, lvl *level, fetched *source.Fetched) *le
 		child.noProject, child.project, child.sha, child.component = false, fetched.Project, fetched.SHA, nil
 	case source.KindComponent:
 		child.noProject, child.project, child.sha = false, fetched.Project, fetched.SHA
-		child.component = componentData(p.graph.Edges[f.edge].Lock)
+		e := p.graph.Edges[f.edge].Lock
+		child.component = sync.OnceValue(func() *tree.Node { return p.componentData(e) })
 	}
 	return child
 }
@@ -438,17 +441,71 @@ func (p *processor) badOutcome(f *file, e *lock.Entry) (*source.Fetched, bool) {
 
 // componentData is the component data of a locked component
 // (File::Component#component_attrs, sliced to Header::Component's values):
-// name, sha, version (nil without a catalog version) and reference.
-func componentData(e *lock.Entry) *tree.Node {
-	meta := tree.Meta{Deriv: prov.Inject(prov.StageIncluded, prov.InjectDetail{
-		Reason: "component data of lock entry " + e.Key, Upstream: "lib/gitlab/ci/config/external/file/component.rb:154-162"})}
-	b := tree.NewMapBuilder(4)
-	for _, k := range []string{"name", "sha", "version", "reference"} {
-		v := tree.NewStr(e.Resolved[k], meta)
-		if k == "version" && e.Resolved[k] == "" {
-			v = tree.NewNull(meta)
+// name, sha, version (nil without a catalog version) and reference. Each value
+// is a parse of the lockfile it is read from. An entry lock has just resolved
+// is in no file yet: its values are positioned in a lockfile that holds it
+// alone, written as lock writes one. So are the values of an entry the file
+// does not write under their names. That text is not the file on disk, and its
+// document is named after the entry, so that no position claims a line there.
+func (p *processor) componentData(e *lock.Entry) *tree.Node {
+	if e.File != nil {
+		if n := p.componentIn(e.File, lock.FileName, e); n != nil {
+			return n
 		}
-		b.Set(tree.NewSym(k, meta), v)
 	}
-	return tree.NewMap(b.Freeze(), meta)
+	return p.componentIn((&lock.File{Entries: []*lock.Entry{e}}).Marshal(), fmt.Sprintf("lock entry %q as lock writes it", e.Key), e)
+}
+
+// componentIn is e's component data as the lockfile text writes it; nil when
+// a value is not found there (encoding/json, which read the entry, also takes
+// a field name in another case).
+func (p *processor) componentIn(text []byte, name string, e *lock.Entry) *tree.Node {
+	for _, it := range p.lockEntries(text, name) {
+		if it.Kind() != tree.KindMap {
+			continue
+		}
+		key, _ := it.Map().Get("key")
+		resolved, _ := it.Map().Get("resolved")
+		if key == nil || resolved == nil || resolved.Kind() != tree.KindMap {
+			continue
+		}
+		if s, _ := key.Text(); s != e.Key {
+			continue
+		}
+		b := tree.NewMapBuilder(4)
+		for k, v := range resolved.Map().All() {
+			name, _ := k.Sym()
+			if !slices.Contains([]string{"name", "sha", "version", "reference"}, name) {
+				continue
+			}
+			if name == "version" && e.Resolved[name] == "" {
+				v = tree.NewNull(tree.Meta{Span: v.Span(), Deriv: v.Derivation()})
+			}
+			b.Set(k, v)
+		}
+		if m := b.Freeze(); m.Len() == 4 {
+			return tree.NewMap(m, tree.Meta{Span: resolved.Span(), Deriv: resolved.Derivation()})
+		}
+	}
+	return nil
+}
+
+// lockEntries reads the entries of the lockfile text, a document of the run
+// from then on. The entries of one file share their text, which is read once.
+func (p *processor) lockEntries(text []byte, name string) []*tree.Node {
+	if es, ok := p.lockItems[&text[0]]; ok {
+		return es
+	}
+	doc := p.opts.Registry.Register(source.Document{Kind: source.KindInline, Location: name, Display: name, Bytes: text})
+	var items []*tree.Node
+	if root, err := yamlx.JSON(text, 0, yamlx.NewLocator(doc.ID, text)); err == nil {
+		if es, _ := root.Map().Get("entries"); es != nil {
+			items = es.ItemSlice()
+		}
+	}
+	if p.lockItems == nil {
+		p.lockItems = map[*byte][]*tree.Node{}
+	}
+	p.lockItems[&text[0]] = items
+	return items
 }

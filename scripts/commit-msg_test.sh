@@ -9,12 +9,15 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 command -v cog >/dev/null || { echo "commit-msg_test.sh: cog is not on PATH (mise install)" >&2; exit 1; }
 unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git init -q -b main "$tmp/repo"
 cd "$tmp/repo"
+# In the repository's config, where cog reads it: an identity from the environment is enough
+# for git and not for cog, which stops without one (a hosted runner has no other).
+git config user.name t
+git config user.email t@t
 cp "$root/.beads/hooks/commit-msg" .git/hooks/commit-msg
 cp "$root/cog.toml" .
 
@@ -46,3 +49,14 @@ accepted 'test: on main'
 git merge -q --no-ff --no-edit side 2>/dev/null || { echo 'FAIL refused: a merge commit' >&2; exit 1; }
 echo 'ok   accepted: a merge commit'
 [ "$(git log --oneline | wc -l)" = 5 ] || { echo 'FAIL: not the five commits expected' >&2; exit 1; }
+
+# A cog that stops says nothing of the message: the hook lets the commit through and says so.
+mkdir "$tmp/bin"
+printf '#!/bin/sh\necho stopped\nexit 134\n' >"$tmp/bin/cog"
+chmod +x "$tmp/bin/cog"
+echo 'some words' >"$tmp/msg"
+note="$(PATH="$tmp/bin:$PATH" .git/hooks/commit-msg "$tmp/msg" 2>&1)" || { echo 'FAIL refused: a message cog could not check' >&2; exit 1; }
+case "$note" in
+*'not checked'*) echo 'ok   accepted, with a notice: a message cog could not check' ;;
+*) echo 'FAIL: no notice that the message is not checked' >&2; exit 1 ;;
+esac
