@@ -153,7 +153,7 @@ write the value, so `Derivation.Origins` does not follow it.
 
 A pipeline input given by the `--context` file is a fact the user wrote, not a value GitLab
 synthesises: it is a `parse`, positioned in that file, and so is each value inside an array or
-an object. The file is registered before the root document, so the root's ID is then 1. The
+an object. The root document keeps ID 0; the context file is 1, before the included documents. The
 lexeme of a JSON string written with escapes is not recorded (it is empty, with style `none`):
 a masked value spelled with escapes would not be recognised, and masked, in an output.
 

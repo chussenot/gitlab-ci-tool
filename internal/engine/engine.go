@@ -234,7 +234,12 @@ func (r *run) stages() {
 	// Stages 1 and 2: the include stage loads every document itself.
 	var root *tree.Node
 	loaded := map[prov.DocID]*tree.Node{}
+	var ctxFile *source.Document // the context file, when it gives inputs
 	loader := include.ArgsLoaderFunc(func(doc *source.Document, args interp.Args) (*tree.Node, []diag.Diagnostic) {
+		if ctxFile != nil { // doc is the root: its includes come after
+			res.Registry.Register(*ctxFile)
+			ctxFile = nil
+		}
 		n, ds := interp.Load(doc, args, r.prof)
 		if _, seen := loaded[doc.ID]; !seen {
 			loaded[doc.ID] = n
@@ -255,11 +260,11 @@ func (r *run) stages() {
 			io.Variables = vars.Builder{Context: facts}.Include()
 			io.Facts = &facts
 			if r.opts.Mode != include.ModeLint { // CI Lint takes none
-				in, err := pipelineInputs(c, res.Registry)
+				in, file, err := pipelineInputs(c)
 				if err != nil {
 					panic(err) // evalctx.Parse accepted it as JSON: an internal error
 				}
-				io.Inputs = in
+				io.Inputs, ctxFile = in, file
 			}
 		}
 		inc := include.Process(r.ctx, io)

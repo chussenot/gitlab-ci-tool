@@ -1,6 +1,7 @@
 package invariants_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
@@ -25,7 +26,7 @@ func TestContextInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := input{opts: engine.Options{Context: &ctx}, files: map[string]string{".gitlab-ci.yml": `spec:
+	in := input{opts: engine.Options{Context: &ctx}, files: map[string]string{"a.yml": "other:\n  script: echo\n", ".gitlab-ci.yml": `spec:
   inputs:
     image:
     stage:
@@ -36,6 +37,7 @@ func TestContextInputs(t *testing.T) {
     tags: {type: array}
     rules: {type: array}
 ---
+include: a.yml
 job:
   script: echo
   image: $[[ inputs.image ]]
@@ -51,6 +53,13 @@ job:
 		t.Fatalf("no merged snapshot: %v", res.Diags.All())
 	}
 	report(t, invariants.Check(res))
+	var docs []string
+	for _, d := range res.Registry.Docs() {
+		docs = append(docs, d.Location)
+	}
+	if got := strings.Join(docs, " "); got != ".gitlab-ci.yml --context a.yml" {
+		t.Errorf("documents %q: want the root first, then the context file", got)
+	}
 
 	for path, want := range map[string]string{
 		"job.image":                   "4:12",

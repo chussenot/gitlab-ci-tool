@@ -126,6 +126,7 @@ var goldenCases = []goldenCase{
 	{"explain-context-input-item", "context-inputs", []string{"explain", "build.tags[1]", "--context", "ctx.json"}, 0},
 	{"where-used-context-input", "context-inputs", []string{"where-used", "ctx.json:5", "--context", "ctx.json"}, 0},
 	{"check-context-input-type", "context-inputs", []string{"check", "--context", "wrong-type.json"}, 1},
+	{"includes-context-input-json", "context-inputs", []string{"includes", "--format", "json", "--context", "ctx.json"}, 0},
 	{"includes-context-input-dot", "context-inputs", []string{"includes", "--format", "dot", "--context", "ctx.json"}, 0},
 	{"context-missing-file", "include-rules", []string{"check", "--context", "nope.json"}, 3},
 
