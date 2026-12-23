@@ -1,0 +1,8 @@
+exit: 1
+--- stdout ---
+pipeline: config_error
+  GitLab: Duplicate variable names: a&amp;, k_[MASKED]xxxxxxx
+context:  repeated-key-markup.json: web, branch main
+--- stderr ---
+-: error RUL009: Duplicate variable names: a<b>&, k_[MASKED]xxxxxxx
+-: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD

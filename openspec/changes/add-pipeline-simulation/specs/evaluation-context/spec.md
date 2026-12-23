@@ -160,6 +160,11 @@ GitLab creates no pipeline when two pipeline variables have the same key as writ
 - **WHEN** two entries of origin `pipeline` have the key `A`
 - **THEN** `check` exits 2 with `Duplicate variable name: A` (golden `check-repeated-variable-key`, fixture `simulate/variables-repeated-key`)
 
+#### Scenario: Repeated key with markup
+- **WHEN** two entries of origin `pipeline` have the key `a<b>&`
+- **THEN** `check` quotes `Duplicate variable name: a&amp;`, as `simulate` shows it (goldens `check-repeated-key-markup`, `simulate-repeated-key-markup`)
+- **AND** for a key whose sanitized text the tool does not reproduce, `check` says that GitLab shows it sanitized (golden `check-repeated-key-element`)
+
 ### Requirement: simulate reports refused variables as an error
 When GitLab refuses the pipeline variables, `simulate` SHALL give GitLab's error as a certain error (`RUL009`), the only one of the GitLab view, because GitLab does not read the configuration. It SHALL NOT report the refusal as not checked.
 
