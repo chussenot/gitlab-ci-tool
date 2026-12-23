@@ -472,7 +472,8 @@ accept `--format text|json`. JSON output is versioned (`"schema": "gitlab-ci-too
 | `version` | Tool version and the pinned GitLab version, edition and feature-flag profile. |
 
 Global flags: `--mode pipeline|lint`, `--context FILE`, `--feature-flag NAME=BOOL`,
-`--setting NAME=VALUE`, `--allow-network`, `--locked`, `--offline`, `--format`.
+`--setting NAME=VALUE`, `--allow-network`, `--locked`, `--offline`, `--format`,
+`--debug-stages`.
 
 Exit codes for `check`:
 

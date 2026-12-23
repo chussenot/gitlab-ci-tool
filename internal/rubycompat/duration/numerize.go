@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
@@ -68,41 +69,54 @@ const (
 
 func lastTwo(w string) string { return w[len(w)-2:] }
 
+// patterns holds the compiled patterns of numerize: a fixed set, built from the
+// word tables, that costs most of a Parse to compile.
+var patterns sync.Map
+
+func compiled(pattern string) *regexp.Regexp {
+	if re, ok := patterns.Load(pattern); ok {
+		return re.(*regexp.Regexp)
+	}
+	re := regexp.MustCompile(pattern)
+	patterns.Store(pattern, re)
+	return re
+}
+
 func numerize(s string) string {
 	s = hyphen.ReplaceAllString(s, "${1} ${2}")
 
 	for _, dn := range directNums {
-		s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+dn.word+la), func(m []string) string { return m[1] + "<num>" + dn.val })
+		s = gsubLA(s, compiled(`(?im)(^|\W)`+dn.word+la), func(m []string) string { return m[1] + "<num>" + dn.val })
 	}
 	for _, dn := range singleNums {
-		s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+dn.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(dn.val) })
+		s = gsubLA(s, compiled(`(?im)(^|\W)`+dn.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(dn.val) })
 	}
 
 	for _, tp := range tenPrefix {
 		for _, dn := range singleNums {
-			s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+tp.word+dn.word+la), func(m []string) string {
+			s = gsubLA(s, compiled(`(?im)(^|\W)`+tp.word+dn.word+la), func(m []string) string {
 				return m[1] + "<num>" + strconv.Itoa(tp.val+dn.val)
 			})
 		}
 		for _, dn := range singleOrdinals {
-			s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+tp.word+`(`+ws+`)?`+dn.word+la), func(m []string) string {
+			s = gsubLA(s, compiled(`(?im)(^|\W)`+tp.word+`(`+ws+`)?`+dn.word+la), func(m []string) string {
 				return m[1] + "<num>" + strconv.Itoa(tp.val+dn.val) + lastTwo(dn.word)
 			})
 		}
-		s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+tp.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(tp.val) })
+		s = gsubLA(s, compiled(`(?im)(^|\W)`+tp.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(tp.val) })
 	}
 
 	for _, tp := range fractions {
 		d := strconv.Itoa(tp.val)
-		s = gsubLA(s, regexp.MustCompile(`(?im)a `+tp.word+la), func([]string) string { return "<num>1/" + d })
-		s = gsubLA(s, regexp.MustCompile(`(?im)`+ws+tp.word+la), func([]string) string { return "/" + d })
+		s = gsubLA(s, compiled(`(?im)a `+tp.word+la), func([]string) string { return "<num>1/" + d })
+		s = gsubLA(s, compiled(`(?im)`+ws+tp.word+la), func([]string) string { return "/" + d })
 	}
 
 	for _, on := range directOrdinals {
-		s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+on.word+la), func(m []string) string { return m[1] + "<num>" + on.val + lastTwo(on.word) })
+		s = gsubLA(s, compiled(`(?im)(^|\W)`+on.word+la), func(m []string) string { return m[1] + "<num>" + on.val + lastTwo(on.word) })
 	}
 	for _, on := range singleOrdinals {
-		s = gsubLA(s, regexp.MustCompile(`(?im)(^|\W)`+on.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(on.val) + lastTwo(on.word) })
+		s = gsubLA(s, compiled(`(?im)(^|\W)`+on.word+la), func(m []string) string { return m[1] + "<num>" + strconv.Itoa(on.val) + lastTwo(on.word) })
 	}
 
 	// Fractions preceded by another number: "1 and 1/2" is 1.5.
@@ -111,7 +125,7 @@ func numerize(s string) string {
 	})
 
 	for _, bp := range bigPrefix {
-		re := regexp.MustCompile(`(?i)(?:<num>)?(\d*) *` + bp.word)
+		re := compiled(`(?i)(?:<num>)?(\d*) *` + bp.word)
 		s = replaceFunc(re, s, func(m []string) string {
 			if m[1] == "" {
 				return bp.val.String()

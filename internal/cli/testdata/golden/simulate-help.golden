@@ -42,6 +42,8 @@ Flags of the configuration commands:
                         checked against GitLab
   --locked              a stale lockfile is an error (exit 2), not a warning
   --offline             use no network: the default of every command
+  --debug-stages        print the wall time and the node count of each stage to
+                        standard error
 
 Flags of lock (no other command uses the network):
   --allow-network       resolve requests not locked over the network

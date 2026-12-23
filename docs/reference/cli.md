@@ -49,6 +49,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--injections FILE` | [Recorded server-side injections](#recorded-injections), applied after stage 5 |
 | `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
+| `--debug-stages` | Print to standard error one line per stage that ran, `stage NAME  TIME ms  COUNT nodes`: its wall time and the number of values (collections and scalars, not keys) in the tree it left, `-` when it left none. `loaded` has the time of loading every document but counts the entry document, as `dump --stage loaded` prints it; `included` has the rest of the include stage; `logic` counts the build attributes of the jobs. `diff` starts each line with its side, `a:` or `b:`. The times differ from run to run; standard output and the exit code do not change |
 
 Standard output carries only the result. In text mode the diagnostics of every command
 but `check` go to standard error. JSON output is one object with `"schema":

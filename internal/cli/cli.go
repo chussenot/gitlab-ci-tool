@@ -19,7 +19,8 @@ import (
 type Env struct {
 	// Version is the tool version printed by `version`.
 	Version string
-	// Now is the clock of the lockfile's timestamps; nil is time.Now.
+	// Now is the clock of the lockfile's timestamps and of --debug-stages;
+	// nil is time.Now.
 	Now func() time.Time
 	// Transport carries lock --allow-network's HTTP requests (tests); nil is
 	// a transport of the standard library's, restricted as the http source
@@ -74,6 +75,8 @@ Flags of the configuration commands:
                         checked against GitLab
   --locked              a stale lockfile is an error (exit 2), not a warning
   --offline             use no network: the default of every command
+  --debug-stages        print the wall time and the node count of each stage to
+                        standard error
 
 Flags of lock (no other command uses the network):
   --allow-network       resolve requests not locked over the network
