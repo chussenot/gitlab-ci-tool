@@ -22,6 +22,20 @@ does not change: every new field is optional, and a file without `pipeline` mean
 - **WHEN** `source` is `parent_pipeline`
 - **THEN** the tool says that pipelines of this source are not simulated and exits 3 (golden `context-source-not-simulated`)
 
+### Requirement: Field names are matched with their case
+Every field name of the context file SHALL be matched exactly as this spec writes it. A name that differs only in its case SHALL be a usage error naming the field, as any field this spec does not define.
+
+#### Scenario: Capitalised name
+- **WHEN** `pipeline` holds `"Source": "push"`
+- **THEN** the tool names `pipeline.Source` and exits 3 (golden `context-name-case`)
+
+### Requirement: A list of strings holds no null
+`null` as an item of `changed_paths`, `existing_files`, `pipeline.merge_request.labels` or a list of `diffs` SHALL be a usage error naming the field and the item's index. It SHALL NOT be read as an empty string.
+
+#### Scenario: Null path
+- **WHEN** `changed_paths` is `[null]`
+- **THEN** the tool names `changed_paths[0]` and exits 3 (golden `context-null-item`)
+
 ### Requirement: The source webide simulates the configuration
 The pipeline GitLab creates for the Web IDE holds a single terminal job and does not come from `.gitlab-ci.yml`. With the source `webide` the tool SHALL still simulate the configuration, as GitLab's creation chain does when it is given that source, so its answer SHALL NOT be read as the pipeline the Web IDE creates.
 

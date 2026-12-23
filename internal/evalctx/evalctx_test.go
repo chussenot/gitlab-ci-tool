@@ -77,14 +77,14 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
-// TestInputsAt: InputsAt is where Inputs is written, whatever the case of the
-// field's name, and the last field of the name wins.
+// TestInputsAt: InputsAt is where Inputs is written, and the last field of the
+// name wins.
 func TestInputsAt(t *testing.T) {
 	for _, fields := range []string{
 		`"inputs":{"a":1}}`,
 		`"variables": [{"key": "inputs", "value": "{}"}], "existing_files": ["inputs"], "inputs" :   {"a": "é"} , "server_fqdn": "x"}`,
-		`"INPUTS": {"b": 2}, "inputs": {"a": 1}}`,
-		`"inputs": {"a": 1}, "Inputs": { "b": 2 } }`,
+		`"inputs": {"b": 2}, "inputs": {"a": 1}}`,
+		`"inputs": {"a": 1}, "inputs": { "b": 2 } }`,
 	} {
 		data := []byte(head + fields)
 		c, err := Parse(data)
@@ -93,6 +93,32 @@ func TestInputsAt(t *testing.T) {
 		}
 		if got := string(c.File[c.InputsAt:][:len(c.Inputs)]); got != string(c.Inputs) || got[0] != '{' {
 			t.Errorf("%s: %q at %d, inputs %q", fields, got, c.InputsAt, c.Inputs)
+		}
+	}
+}
+
+// A null in a list of strings is a usage error naming the item, and a field
+// name is matched with its case. What is no field name is free: a key of inputs
+// or diffs, a value.
+func TestNullItemAndNameCase(t *testing.T) {
+	const push, mr = `"pipeline": {"source": "push", "branch": "m"}`, `{"iid": 1, "source_branch": "f", "target_branch": "m"`
+	for fields, want := range map[string]string{
+		push + `, "changed_paths": ["a", null]`:                                                                 `field "changed_paths[1]": want a string, got null`,
+		`"existing_files": [null]`:                                                                              `field "existing_files[0]": want a string, got null`,
+		`"diffs": {"z": [null], "b": null, "a": ["x", null]}`:                                                   `field "diffs.a[1]": want a string, got null`,
+		`"diffs": {"a": [null]}, "diffs": {"b": []}`:                                                            `field "diffs.a[0]": want a string, got null`,
+		`"pipeline": {"source": "merge_request_event", "merge_request": ` + mr + `, "labels": [null]}}`:         `field "pipeline.merge_request.labels[0]": want a string, got null`,
+		`"Pipeline": {"source": "push", "branch": "m"}`:                                                         `field "Pipeline": unknown name`,
+		`"pipeline": {"Source": "push"}, "pipeline": {"branch": "m"}`:                                           `field "pipeline.Source": unknown name`,
+		`"pipeline": {"\u017fource": "push", "branch": "m"}`:                                                    `field "pipeline.ſource": unknown name`,
+		`"pipeline": {"source": "merge_request_event", "merge_request": ` + mr + `, "Title": "t"}}`:             `field "pipeline.merge_request.Title": unknown name`,
+		`"project": {"SHA": "a"}`:                                                                               `field "project.SHA": unknown name`,
+		`"project": null, "variables": [{"key": "A", "value": "1"}, {"key": "B", "Value": "2", "value": "3"}]`:  `field "variables[1].Value": unknown name`,
+		`"inputs": {"A": [null, {"B": 1}]}, "diffs": {"DEV": ["A"]}, "variables": [{"key": "A", "value": "B"}]`: "",
+	} {
+		_, err := Parse([]byte(head + fields + "}"))
+		if (err != nil) != (want != "") || err != nil && !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", fields, err, want)
 		}
 	}
 }

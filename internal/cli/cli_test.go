@@ -110,6 +110,8 @@ var goldenCases = []goldenCase{
 	{"context-unknown-predefined", "context-simulate", []string{"check", "--context", "unknown-predefined.json"}, 3},
 	{"context-contradiction", "context-simulate", []string{"check", "--context", "contradiction.json"}, 3},
 	{"context-scope-origin", "context-simulate", []string{"check", "--context", "scope-origin.json"}, 3},
+	{"context-null-item", "context-simulate", []string{"check", "--context", "null-item.json"}, 3},
+	{"context-name-case", "context-simulate", []string{"check", "--context", "name-case.json"}, 3},
 	{"check-undecided-include", "context-simulate", []string{"check", "--context", "undecided.json"}, 2},
 	{"includes-compare-to", "context-simulate", []string{"includes", "--context", "compare-to.json", "-f", "compare.yml"}, 0},
 	{"check-compare-to-not-given", "context-simulate", []string{"check", "--context", "undecided.json", "-f", "compare.yml"}, 2},

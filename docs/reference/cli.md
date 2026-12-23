@@ -205,8 +205,11 @@ the merged configuration and exits 1.
 ## Context file
 
 `--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
-usage error naming the file and the field (exit 3). The tool reads no environment variable
-but the token variable of `lock --allow-network`.
+usage error naming the file and the field (exit 3). Field names are matched with their case, all
+in lower case: `Pipeline` is not a field. A `null` inside a list of strings (`changed_paths`,
+`existing_files`, a list of `diffs`, `labels`) is a usage error too, naming the item
+(`changed_paths[0]`). The tool reads no environment variable but the token variable of
+`lock --allow-network`.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
