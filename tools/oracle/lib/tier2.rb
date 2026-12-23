@@ -163,10 +163,10 @@ module Tier2
       end
     end
 
-    # Rule rails-env-key-tag: a real instance sometimes dumps a string equal to its Rails
-    # environment name (a job named `production`) with the tag of Rails.env's class. Seen on
-    # some runs only, for the same cases; tier 1 runs in no such environment. Only the tag
-    # is left out, the string is compared.
+    # Rule rails-env-key-tag: in some GitLab processes the symbol :production was made from
+    # Rails.env and keeps that string, class included; the dump of merged_yaml then tags each
+    # key `production` (runner_test.rb shows it; docs/explanation/research/yaml-and-interpolation.md,
+    # A10). Tier 1 has no Rails.env. Only the tag is left out, the string is compared.
     if b['merged_yaml'].is_a?(String) && b['merged_yaml'].include?(RAILS_ENV_TAG)
       rules << 'rails-env-key-tag'
       b['merged_yaml'] = b['merged_yaml'].gsub(RAILS_ENV_TAG, '')
