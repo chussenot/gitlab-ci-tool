@@ -1,0 +1,218 @@
+With another job in its stage, the job whose rule cannot be evaluated is an error and does not exist for the job that needs it.
+area: simulate
+features: [simulate, needs.pruning, rules.changes]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"},
+ "diffs": {"nope": null}}
+-- .gitlab-ci.yml --
+stages: [a]
+f: {stage: a, script: x, rules: [{changes: {paths: [a], compare_to: nope}}]}
+b: {stage: a, script: x, needs: [f]}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:22:49Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "a",
+      ".post"
+    ],
+    "f": {
+      "stage": "a",
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ]
+    },
+    "b": {
+      "stage": "a",
+      "script": "x",
+      "needs": [
+        "f"
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- a\n- \".post\"\nf:\n  stage: a\n  script: x\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: nope\nb:\n  stage: a\n  script: x\n  needs:\n  - f\n",
+  "stages": [
+    ".pre",
+    "a",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "f",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "paths": [
+              "a"
+            ],
+            "compare_to": "nope"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "f",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      ".post"
+    ],
+    "jobs": {
+      "f": {
+        "name": {
+          "$sym": "f"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "changes": {
+              "paths": [
+                "a"
+              ],
+              "compare_to": "nope"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "a",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "f",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "config_error",
+    "errors": [
+      "Failed to parse rule for f: rules:changes:compare_to is not a valid ref\n'b' job needs 'f' job, but 'f' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    ],
+    "jobs": []
+  }
+}

@@ -1,0 +1,661 @@
+`when` and `allow_failure` of the job and of its matching rule, in every combination that changes them.
+area: simulate
+features: [simulate, rules.job]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+stages: [a, b]
+m: {stage: a, script: x, when: manual}
+d: {stage: a, script: x, when: delayed, start_in: 5 minutes}
+r: {stage: a, script: x, rules: [{when: manual, allow_failure: false}]}
+r2: {stage: a, script: x, allow_failure: true, rules: [{when: delayed, start_in: 1 day}]}
+r3: {stage: b, script: x, allow_failure: {exit_codes: [3]}, rules: [{allow_failure: false}]}
+r4: {stage: b, script: x, allow_failure: {exit_codes: [3]}, rules: [{when: always}]}
+r5: {stage: b, script: x, when: manual, rules: [{when: on_failure}]}
+r6: {stage: b, script: x, when: manual, rules: [{if: $CI}]}
+r7: {stage: b, script: x, when: manual, allow_failure: false}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_duration_validator_parse_once": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T03:22:50Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "jobs:r4 may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action",
+    "jobs:r5 may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action"
+  ],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "m": {
+      "stage": "a",
+      "script": "x",
+      "when": "manual"
+    },
+    "d": {
+      "stage": "a",
+      "script": "x",
+      "when": "delayed",
+      "start_in": "5 minutes"
+    },
+    "r": {
+      "stage": "a",
+      "script": "x",
+      "rules": [
+        {
+          "when": "manual",
+          "allow_failure": false
+        }
+      ]
+    },
+    "r2": {
+      "stage": "a",
+      "script": "x",
+      "allow_failure": true,
+      "rules": [
+        {
+          "when": "delayed",
+          "start_in": "1 day"
+        }
+      ]
+    },
+    "r3": {
+      "stage": "b",
+      "script": "x",
+      "allow_failure": {
+        "exit_codes": [
+          3
+        ]
+      },
+      "rules": [
+        {
+          "allow_failure": false
+        }
+      ]
+    },
+    "r4": {
+      "stage": "b",
+      "script": "x",
+      "allow_failure": {
+        "exit_codes": [
+          3
+        ]
+      },
+      "rules": [
+        {
+          "when": "always"
+        }
+      ]
+    },
+    "r5": {
+      "stage": "b",
+      "script": "x",
+      "when": "manual",
+      "rules": [
+        {
+          "when": "on_failure"
+        }
+      ]
+    },
+    "r6": {
+      "stage": "b",
+      "script": "x",
+      "when": "manual",
+      "rules": [
+        {
+          "if": "$CI"
+        }
+      ]
+    },
+    "r7": {
+      "stage": "b",
+      "script": "x",
+      "when": "manual",
+      "allow_failure": false
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- a\n- b\n- \".post\"\nm:\n  stage: a\n  script: x\n  when: manual\nd:\n  stage: a\n  script: x\n  when: delayed\n  start_in: 5 minutes\nr:\n  stage: a\n  script: x\n  rules:\n  - when: manual\n    allow_failure: false\nr2:\n  stage: a\n  script: x\n  allow_failure: true\n  rules:\n  - when: delayed\n    start_in: 1 day\nr3:\n  stage: b\n  script: x\n  allow_failure:\n    exit_codes:\n    - 3\n  rules:\n  - allow_failure: false\nr4:\n  stage: b\n  script: x\n  allow_failure:\n    exit_codes:\n    - 3\n  rules:\n  - when: always\nr5:\n  stage: b\n  script: x\n  when: manual\n  rules:\n  - when: on_failure\nr6:\n  stage: b\n  script: x\n  when: manual\n  rules:\n  - if: \"$CI\"\nr7:\n  stage: b\n  script: x\n  when: manual\n  allow_failure: false\n",
+  "stages": [
+    ".pre",
+    "a",
+    "b",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "m",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "d",
+      "allow_failure": false,
+      "when": "delayed",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ],
+        "start_in": "5 minutes"
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "r",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "manual",
+          "allow_failure": false
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "a",
+      "name": "r2",
+      "allow_failure": true,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "delayed",
+          "start_in": "1 day"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "r3",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "allow_failure": false
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "allow_failure_criteria": {
+          "exit_codes": [
+            3
+          ]
+        },
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "r4",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "always"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "allow_failure_criteria": {
+          "exit_codes": [
+            3
+          ]
+        },
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "r5",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "when": "on_failure"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "r6",
+      "allow_failure": true,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "b",
+      "name": "r7",
+      "allow_failure": false,
+      "when": "manual",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "a",
+      "b",
+      ".post"
+    ],
+    "jobs": {
+      "m": {
+        "name": {
+          "$sym": "m"
+        },
+        "stage": "a",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "when": "manual",
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "d": {
+        "name": {
+          "$sym": "d"
+        },
+        "stage": "a",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "when": "delayed",
+        "start_in": "5 minutes",
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r": {
+        "name": {
+          "$sym": "r"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "when": "manual",
+            "allow_failure": false
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r2": {
+        "name": {
+          "$sym": "r2"
+        },
+        "stage": "a",
+        "rules": [
+          {
+            "when": "delayed",
+            "start_in": "1 day"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r3": {
+        "name": {
+          "$sym": "r3"
+        },
+        "stage": "b",
+        "rules": [
+          {
+            "allow_failure": false
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "allow_failure_criteria": {
+          "exit_codes": [
+            3
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r4": {
+        "name": {
+          "$sym": "r4"
+        },
+        "stage": "b",
+        "rules": [
+          {
+            "when": "always"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "allow_failure_criteria": {
+          "exit_codes": [
+            3
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r5": {
+        "name": {
+          "$sym": "r5"
+        },
+        "stage": "b",
+        "rules": [
+          {
+            "when": "on_failure"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "when": "manual",
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r6": {
+        "name": {
+          "$sym": "r6"
+        },
+        "stage": "b",
+        "rules": [
+          {
+            "if": "$CI"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "when": "manual",
+        "ignore": true,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "r7": {
+        "name": {
+          "$sym": "r7"
+        },
+        "stage": "b",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "when": "manual",
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "m",
+        "stage": "a",
+        "when": "manual",
+        "allow_failure": true,
+        "failure_reason": null
+      },
+      {
+        "name": "d",
+        "stage": "a",
+        "when": "delayed",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "r",
+        "stage": "a",
+        "when": "manual",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "r2",
+        "stage": "a",
+        "when": "delayed",
+        "allow_failure": true,
+        "failure_reason": null
+      },
+      {
+        "name": "r3",
+        "stage": "b",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "r4",
+        "stage": "b",
+        "when": "always",
+        "allow_failure": false,
+        "failure_reason": null
+      },
+      {
+        "name": "r5",
+        "stage": "b",
+        "when": "on_failure",
+        "allow_failure": true,
+        "failure_reason": null
+      },
+      {
+        "name": "r6",
+        "stage": "b",
+        "when": "manual",
+        "allow_failure": true,
+        "failure_reason": null
+      },
+      {
+        "name": "r7",
+        "stage": "b",
+        "when": "manual",
+        "allow_failure": false,
+        "failure_reason": null
+      }
+    ]
+  }
+}
