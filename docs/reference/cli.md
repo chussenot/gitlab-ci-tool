@@ -464,6 +464,10 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   catch-all error (`YAML011`), unless the tool cannot tell whether GitLab gets that far.
   Everywhere else such a string is compared as Ruby compares it: it is never equal to the
   text with the same bytes, so `needs: [!!binary "w6k="]` does not name the job `é`;
+- in `lint` mode, any other configuration with an error, or one of its first 25 warnings, that
+  holds a `!!binary` string that is not valid UTF-8 (`yaml.tags`): the CI Lint API cannot write
+  its answer as JSON and answers HTTP 500, so no message is in the GitLab view; in `pipeline`
+  mode the message is reported, with the bytes as they are;
 - a header's `spec:include` of a file the tool does not resolve, such as one whose location
   uses a masked variable (`spec.include`). A `spec:include` file with no lock entry, or whose
   stored content is missing or altered, reports the same code as any include (`SRC007`, `SRC008`) at the

@@ -2,6 +2,7 @@ package diag
 
 import (
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 )
@@ -36,7 +37,7 @@ const (
 //     itself stays certain.
 //   - Crash: when GitLab crashes (Info.Crash), its catch-all error is the only
 //     one: what was recorded before it leaves the GitLab view too. With Lint
-//     set the crash is recorded as TOOLUnsupported.
+//     set the crash is recorded as TOOLUnsupported. See also CheckLintAnswer.
 //
 // The zero List is empty and ready to use. A List is not safe for concurrent
 // use.
@@ -104,6 +105,34 @@ func (l *List) Add(d Diagnostic) Diagnostic {
 func (l *List) AddAll(ds ...Diagnostic) {
 	for _, d := range ds {
 		l.Add(d)
+	}
+}
+
+// CheckLintAnswer ends the list of a CI Lint run, once every stage has recorded
+// its diagnostics. The API's answer is JSON, so one message in it that is not
+// valid UTF-8 (it holds a !!binary string) makes GitLab answer HTTP 500 and
+// none of its messages: they all leave the GitLab view, and a TOOLUnsupported
+// is recorded. The answer holds every error and the first maxWarnings warnings.
+func (l *List) CheckLintAnswer(maxWarnings int) {
+	warnings := 0
+	for _, d := range l.GitLabView() {
+		if !d.IsError() {
+			if warnings++; warnings > maxWarnings {
+				continue
+			}
+		}
+		if utf8.ValidString(d.GitLab) {
+			continue
+		}
+		for i := range l.diags {
+			l.diags[i].Reported = false
+		}
+		if l.hasFatal { // its message is not GitLab's answer either
+			l.fatal = len(l.diags)
+		}
+		l.Add(Unsupported("yaml.tags", d.Stage, d.Path, d.Span).WithSeverity(SeverityError).
+			WithMessage("a message holds a !!binary string that is not valid UTF-8: the CI Lint answers HTTP 500, because it cannot write its answer as JSON"))
+		return
 	}
 }
 
