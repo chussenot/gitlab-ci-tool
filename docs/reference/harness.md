@@ -12,7 +12,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 
 | Task | Does | In CI |
 |---|---|---|
-| `check` | Every gate below except `commits-check`, serially, in this order | `ci`, `docs` |
+| `check` | `commits-check`, then every gate below it, serially, in this order | `ci`, `docs` |
 | `fmt-check` | Fails if a Go file is not `gofmt`-clean | `ci` |
 | `fmt` | Formats the Go code | |
 | `lint` | `go vet`, then `golangci-lint` ([`.golangci.yml`](../../.golangci.yml)) | `ci` |
@@ -34,7 +34,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `difffuzz` | The differential fuzzer (`tools/difffuzz`): `mise run difffuzz -- -seed 1 -count 5000`. Needs the oracle; [how to run it and read a run](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle) | `difffuzz` (nightly) |
 | `docs-serve` | Local preview with live reload | |
 | `trim` | Prints what would free disk; `-- --apply` removes it ([Cloud session limits](#cloud-session-limits), [`scripts/trim.sh`](../../scripts/trim.sh)) | |
-| `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
+| `commits-check` | `cog check` on the commits since `origin/main`, merge commits aside; in a clone without `origin/main` it says it was skipped and passes. The first step of `check` | `ci` (pull requests, the pull request's commits) |
 
 ## Pinned tools
 

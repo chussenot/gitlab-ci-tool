@@ -9,7 +9,8 @@
 #                                  are walked for *.txtar), once per pinned Ruby
 #   oracle record --check <path>...  write nothing; exit 1, naming the case and the
 #                                  field, when a committed recording differs from
-#                                  what GitLab's code answers now (or is missing)
+#                                  what GitLab's code answers now (or is missing). Given the whole
+#                                  testdata/compat, also when job-env.json is stale
 #   oracle job-env <path>...       print, as JSON, the environment GitLab gives a job of each
 #                                  dry_run case's pipeline (OracleDryRun.job_environment)
 #
@@ -171,16 +172,37 @@ def archives(args)
   args.flat_map { |p| File.directory?(p) ? Dir.glob(File.join(p, '**', '*.txtar')).sort : [p] }
 end
 
+# What `job-env` prints for the archives.
+def job_env_json(paths)
+  envs = paths.to_h { |path| [path, OracleRunner.job_environment(Txtar.parse(File.binread(path)).files)] }.compact
+  common = envs.values.map(&:to_a).reduce(:&).to_h
+  # The cases by environment, without what all of them have.
+  by_env = envs.keys.group_by { |path| envs[path].reject { |k, _| common.key?(k) } }
+  to_json('common' => common, 'environments' => by_env.map { |env, cases| { 'cases' => cases, 'env' => env } })
+end
+
+# Whether the committed job-env.json of dir's repository is what `job-env testdata/compat`
+# prints now. Only for the whole corpus: `common` depends on every case.
+def job_env_current?(dir)
+  Dir.chdir(File.expand_path('../..', dir)) do
+    committed = 'internal/compat/testdata/job-env.json'
+    next true if File.file?(committed) && File.binread(committed) == job_env_json(archives(['testdata/compat'])).b
+
+    warn "DIFFERS   #{committed} is stale under Ruby #{RUBY_VERSION}; regenerate: " \
+         "tools/oracle/oracle job-env testdata/compat > #{committed}"
+    false
+  end
+rescue StandardError, NotImplementedError => e
+  warn "error     job-env: #{e.class}: #{e.message}"
+  false
+end
+
 case command
 when 'run'
   _, result = run_archive(args.first)
   $stdout.write(to_json(result))
 when 'job-env'
-  envs = archives(args).to_h { |path| [path, OracleRunner.job_environment(Txtar.parse(File.binread(path)).files)] }.compact
-  common = envs.values.map(&:to_a).reduce(:&).to_h
-  # The cases by environment, without what all of them have.
-  by_env = envs.keys.group_by { |path| envs[path].reject { |k, _| common.key?(k) } }
-  $stdout.write(to_json('common' => common, 'environments' => by_env.map { |env, cases| { 'cases' => cases, 'env' => env } }))
+  $stdout.write(job_env_json(archives(args)))
 when 'record'
   paths = archives(args)
   failed = 0
@@ -194,7 +216,9 @@ when 'record'
       warn "error     #{path}: #{e.class}: #{e.message}"
     end
     warn "record --check (Ruby #{RUBY_VERSION}): #{paths.size - failed} of #{paths.size} recordings match"
-    exit(failed.zero? ? 0 : 1)
+    corpus = args.find { |a| File.directory?(a) && File.expand_path(a).end_with?('/testdata/compat') }
+    current = corpus.nil? || job_env_current?(corpus)
+    exit(failed.zero? && current ? 0 : 1)
   end
   name = OracleRunner.expected_name
   paths.each do |path|

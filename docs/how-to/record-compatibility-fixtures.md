@@ -310,7 +310,10 @@ it prints `DIFFERS <case>: ... differs from GitLab's answer at <field path>` and
 command exits 1; a case with no recording for the pin also fails. It checks under each
 pinned Ruby it finds, and says which one it could not: under 3.4.13 a case with no second
 recording must answer as the default one does, and a second recording equal to the default
-fails too. It passes on the
+fails too. Given the whole
+`testdata/compat`, it also builds what `job-env` would print and fails when
+`internal/compat/testdata/job-env.json` differs (`go test`, in `mise run check`, only
+checks that the file lists exactly the `dry_run` cases). It passes on the
 committed corpus. It needs the oracle environment, so it is not in `mise run check`: the
 weekly workflow `.github/workflows/oracle-recheck.yml` builds the container
 (`tools/oracle/Dockerfile`) once per Ruby and runs it in each, and `mise run oracle-check`
