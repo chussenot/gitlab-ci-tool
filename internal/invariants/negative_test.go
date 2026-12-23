@@ -7,6 +7,7 @@ import (
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/engine"
+	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
@@ -215,6 +216,23 @@ func TestTwoRoutesClean(t *testing.T) {
 		in := input{files: map[string]string{".gitlab-ci.yml": src}}
 		if vs := invariants.Check(in.run()); len(vs) != 0 {
 			t.Errorf("%q breaks invariants: %v", src, vs)
+		}
+	}
+}
+
+// TestRefusedVariablesClean: the diagnostic the engine adds for a context whose
+// variables GitLab refuses belongs to a stage the run reached, wherever it ended.
+func TestRefusedVariablesClean(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"},
+		"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]}`))
+	if err != nil || ectx.VariablesError == "" {
+		t.Fatal(ectx.VariablesError, err)
+	}
+	for _, src := range []string{"a: {script: x}", "a: {script: 1, stage: nope}", "a: {extends: b}", "a: [", ""} {
+		in := input{files: map[string]string{".gitlab-ci.yml": src}, opts: engine.Options{Context: &ectx}}
+		res := in.run()
+		if vs := invariants.Check(res); len(vs) != 0 || !res.Diags.Incomplete() {
+			t.Errorf("%q: %v\n%v", src, vs, res.Diags.All())
 		}
 	}
 }

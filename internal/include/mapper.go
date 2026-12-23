@@ -444,7 +444,7 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 		var invalid *rules.ParseError
 		switch {
 		case errors.As(decided.Err, &undecided):
-			p.undecided(l, lvl, undecided.Fact, spanPtr(undecided.At.Span()))
+			p.undecided(l, lvl, undecided.Fact, undecided.Need, spanPtr(undecided.At.Span()))
 			continue
 		case errors.As(decided.Err, &invalid):
 			// External::Rules#evaluate: InvalidIncludeRulesError.
@@ -475,16 +475,19 @@ func (p *processor) filter(locs []*location, lvl *level) []*location {
 
 // undecided reports an include left neither kept nor dropped because the
 // context does not give fact: a diagnostic and an unsupported edge.
-func (p *processor) undecided(l *location, lvl *level, fact string, span *prov.Span) {
-	feature := "include.rules"
-	if l.undecided != "" {
-		feature = "include.variables"
-	}
-	// shortcut: TOOL001 until the RUL code for a missing fact is registered
-	// (tasks.md 8.2).
-	p.add(diag.Unsupported(feature, prov.StageIncluded, l.path, span).WithRelated(chainRelated(lvl.chain)...).
-		WithMessagef("the context does not give %s, which this include reads: it is neither kept nor dropped", fact))
+func (p *processor) undecided(l *location, lvl *level, fact, need string, span *prov.Span) {
+	p.missingFact(l.path, span, lvl, fact, need, "this include reads: it is neither kept nor dropped")
 	p.leftEdge(l, -1, lvl, EdgeUnsupported)
+}
+
+// missingFact reports what reads a fact the context does not give.
+func (p *processor) missingFact(path prov.Path, span *prov.Span, lvl *level, fact, need, reader string) {
+	if need == "" {
+		_, need = p.opts.Facts.Derived(fact)
+	}
+	lack, give := evalctx.Missing(fact, need)
+	p.add(diag.New(diag.RULMissingFact, path, span).WithStage(prov.StageIncluded).WithRelated(chainRelated(lvl.chain)...).
+		WithMessagef("%s, which %s; %s", lack, reader, give))
 }
 
 // listFiles lists the repository's files, sorted, for rules:exists.
@@ -662,7 +665,7 @@ func (p *processor) expandVariables(locs []*location, lvl *level) []*location {
 		}
 		l.params = params
 		if l.undecided != "" {
-			p.undecided(l, lvl, l.undecided, spanPtr(l.span))
+			p.undecided(l, lvl, l.undecided, "", spanPtr(l.span))
 			continue
 		}
 		out = append(out, l)

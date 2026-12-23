@@ -1,0 +1,12 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  gone.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  build
+    a: when on_success, allowed to fail, already failed (rules_parse_failure), by rules[0] at parse-failure.yml:5:16: changes: x is an error (rules:changes:compare_to is not a valid ref)
+  test
+    b: when on_success, no rules, only or except
+--- stderr ---

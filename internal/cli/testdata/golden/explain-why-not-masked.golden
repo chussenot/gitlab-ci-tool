@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+a is created: when on_success
+  decided by rules[0]
+  the rule is at masked.yml:4:7
+  rules[0] if: $TOKEN == "other" || $TOKEN == "[MASKED]xxxx" at masked.yml:4:11 is true
+    "[MASKED]" == "other" is false
+    "[MASKED]" == "[MASKED]xxxx" is true
+    TOKEN="[MASKED]" from --context masked.json: project
+--- stderr ---

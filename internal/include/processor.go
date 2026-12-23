@@ -513,8 +513,7 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 			// expand_vars read it: the content and its errors rest on a
 			// guess, so none is reported.
 			f.status = EdgeUnsupported
-			p.add(diag.Unsupported("include.variables", prov.StageIncluded, f.loc.path, spanPtr(f.loc.span)).WithRelated(chainRelated(lvl.chain)...).
-				WithMessagef("the context does not give %s, which expand_vars reads in %s: it was not merged", unknown, f.shown))
+			p.missingFact(f.loc.path, spanPtr(f.loc.span), lvl, unknown, "", "expand_vars reads in "+f.shown+": it was not merged")
 			return 0, false
 		}
 	} else {

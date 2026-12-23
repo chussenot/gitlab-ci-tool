@@ -1,0 +1,33 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: always
+
+build:
+  stage: build
+  script: make
+
+test:
+  script: make test
+  needs: [build, {job: lint, optional: true}]
+  parallel: 2
+
+lint:
+  stage: build
+  script: make lint
+  rules:
+    - if: $CI_COMMIT_TAG
+
+deploy:
+  stage: deploy
+  script: make deploy
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "production"
+      when: manual
+
+release:
+  stage: deploy
+  script: make release
+  only: [tags]

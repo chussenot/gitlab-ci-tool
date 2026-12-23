@@ -1,0 +1,10 @@
+exit: 0
+--- stdout ---
+pipeline: created
+context:  pages.json: push, branch main
+workflow: included, no workflow:rules
+
+created
+  test
+    a: when on_success, by rules[0] at pages.yml:4:7: if: $CI_PAGES_DOMAIN is true (CI_PAGES_DOMAIN="pages.example.com" from --context pages.json: variables)
+--- stderr ---

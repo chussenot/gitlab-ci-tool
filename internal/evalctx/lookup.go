@@ -289,6 +289,27 @@ func (c Context) IncludeVariables() []Variable {
 	return out
 }
 
+// Missing says that the context does not give a fact, a variable or a field,
+// and how to give it. field is what determines the variable
+// (vars.Variable.Need): a context field, or "" or "variables" when only an
+// entry does.
+func Missing(fact, field string) (lack, give string) {
+	lack = "the context does not give " + fact
+	switch {
+	case field != "" && field != "variables" && field != fact:
+		lack = "the context does not determine " + fact
+		if strings.Contains(field, " ") { // not a field: vars.NeedEnvironment
+			return lack, "give what determines " + field
+		}
+		return lack, "give `" + field + "`"
+	case slices.Contains(generated, fact):
+		return lack, "give `" + fact + "` in `variables`"
+	case !IsPredefined(fact):
+		return lack, "give `" + fact + "`"
+	}
+	return lack, "give `" + fact + "` in `variables`, with the value null if GitLab does not set it"
+}
+
 // Diff is the changes against ref, as compare_to names it after expansion:
 // Absent when the ref does not resolve, Unknown when the context does not
 // list it (Absent then too, when RefsComplete).

@@ -1,0 +1,7 @@
+exit: 1
+--- stdout ---
+pipeline: config_error
+  GitLab: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.
+context:  refused.json: push, branch main
+--- stderr ---
+-: warning TOOL001: GitLab creates no pipeline with the variables of this context, whatever the configuration: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.

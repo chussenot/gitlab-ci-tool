@@ -1,0 +1,6 @@
+a:
+  script: x
+  only: ['main@group/app']
+
+b:
+  script: x

@@ -1,0 +1,10 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+undecided
+  a: rules[0] at compare-to.yml:4:16: changes: src/* is undecided (diffs["main"] is not given)
+--- stderr ---
+compare-to.yml:4:16: warning RUL007: the context does not give diffs["main"], read by rules[0] of the job a: undecided; give `diffs["main"]`

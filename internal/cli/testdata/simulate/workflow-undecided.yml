@@ -1,0 +1,11 @@
+workflow:
+  rules:
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - when: always
+
+a:
+  script: x
+
+b:
+  script: x

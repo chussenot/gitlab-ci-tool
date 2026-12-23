@@ -1,0 +1,6 @@
+a:
+  script: x
+  only: {kubernetes: active}
+
+b:
+  script: x

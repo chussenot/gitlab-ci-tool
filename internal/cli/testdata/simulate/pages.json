@@ -1,0 +1,5 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "push", "branch": "main"},
+  "variables": [{"key": "CI_PAGES_DOMAIN", "value": "pages.example.com"}]
+}
