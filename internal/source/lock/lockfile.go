@@ -177,6 +177,9 @@ type Entry struct {
 	Assumptions []string
 	// ResolvedAt is the RFC 3339 UTC time of the resolution; never compared.
 	ResolvedAt string
+	// File is the text of the lockfile the entry was read from, nil for an
+	// entry that is not written yet; never compared.
+	File []byte
 }
 
 // GitLab identifies the pinned GitLab profile entries were resolved for.
@@ -337,6 +340,7 @@ func Parse(data []byte) (*File, error) {
 			return nil, fmt.Errorf("entries[%d]: the key %q is repeated", i, e.Key)
 		}
 		seen[e.Key] = true
+		e.File = data
 		f.Entries = append(f.Entries, e)
 	}
 	slices.SortFunc(f.Entries, func(a, b *Entry) int { return strings.Compare(a.Key, b.Key) })

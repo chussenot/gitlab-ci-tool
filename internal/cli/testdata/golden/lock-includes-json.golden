@@ -137,6 +137,12 @@ exit: 0
         "kind": "component",
         "display": "component:gitlab.com/group/comp/build@1.2 (1.2.3, step catalog, group/comp@2222222222222222222222222222222222222222:templates/build.yml)",
         "location": "gitlab.com/group/comp/build@1.2"
+      },
+      {
+        "id": 4,
+        "kind": "inline",
+        "display": ".gitlab-ci-tool.lock",
+        "location": ".gitlab-ci-tool.lock"
       }
     ],
     "edges": [

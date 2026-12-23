@@ -56,7 +56,7 @@ const (
 	// KindArtifact is an include:artifact of a parent pipeline's job.
 	KindArtifact
 	// KindInline is content given directly, that no include names (CI Lint
-	// content, standard input, the --context file).
+	// content, standard input, the --context file, the lockfile).
 	KindInline
 	// KindInjected is server-side configuration recorded in an injection
 	// file (pipeline execution policies, required templates).

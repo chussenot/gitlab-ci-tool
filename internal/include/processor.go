@@ -52,6 +52,9 @@ type processor struct {
 	// unset lists, once each in first-read order, the variables read but
 	// not set.
 	unset []string
+	// lockItems are the entries of each lockfile text read for its positions,
+	// by the text's first byte (lockEntries).
+	lockItems map[*byte][]*tree.Node
 }
 
 // level is the Context of one include list: the file whose include: is being
@@ -88,7 +91,7 @@ type level struct {
 	project, sha string
 	// component is the component data of a component file and its local
 	// includes (Context#component_data), nil elsewhere.
-	component *tree.Node
+	component func() *tree.Node
 	// vars are the context's variables: the run's at the top and in local,
 	// project and component files, none in a template or remote file (whose
 	// expand_context_attrs pass none to mutate).
