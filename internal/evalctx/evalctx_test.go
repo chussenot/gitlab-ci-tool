@@ -211,6 +211,7 @@ func TestSharedContexts(t *testing.T) {
 		Name, Refused string
 		Context       json.RawMessage
 		Raw           string // a context the table cannot hold as an object
+		Syntax        bool   // not JSON: both refuse, each in its parser's words
 	}
 	if err := json.Unmarshal(data, &rows); err != nil || len(rows) < 100 {
 		t.Fatalf("%d rows, %v", len(rows), err)
@@ -220,7 +221,7 @@ func TestSharedContexts(t *testing.T) {
 			r.Context = json.RawMessage(r.Raw)
 		}
 		_, err := Parse(r.Context)
-		if (err != nil) != (r.Refused != "") || err != nil && !strings.Contains(err.Error(), r.Refused) {
+		if (err != nil) != (r.Refused != "" || r.Syntax) || err != nil && !strings.Contains(err.Error(), r.Refused) {
 			t.Errorf("%s: want an error with %q, got %v", r.Name, r.Refused, err)
 		}
 	}

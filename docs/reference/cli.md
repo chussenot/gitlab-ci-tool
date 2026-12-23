@@ -228,8 +228,9 @@ the merged configuration and exits 1.
 ## Context file
 
 `--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
-usage error naming the file and the field (exit 3). Field names are matched with their case, all
-in lower case: `Pipeline` is not a field. A name written twice in one object, at any depth
+usage error naming the file and the field (exit 3). The file is plain JSON, without comments:
+a comment, a trailing comma or anything after the object is a usage error too (exit 3). Field
+names are matched with their case, all in lower case: `Pipeline` is not a field. A name written twice in one object, at any depth
 (`inputs` and `diffs` included), is a usage error too. A `null` inside a list of strings (`changed_paths`,
 `existing_files`, a list of `diffs`, `labels`) is a usage error too, naming the item
 (`changed_paths[0]`). The tool reads no environment variable but the token variable of

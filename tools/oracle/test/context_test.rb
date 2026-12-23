@@ -59,10 +59,17 @@ class ContextTest < Minitest::Test
       rescue OracleContext::Refused => e
         e
       end
-      refused = row['recorder'] == 'refuses' || row['refused'] && row['recorder'] != 'later'
+      refused = row['recorder'] == 'refuses' || row['syntax'] || row['refused'] && row['recorder'] != 'later'
       assert_equal !!refused, !error.nil?, "#{row['name']}: #{error&.message}"
       assert_includes error.message, row['refused'], row['name'] if error && row['refused']
     end
+  end
+
+  # The table is UTF-8 text, so it cannot hold these bytes: one U+FFFD each, as the tool reads them.
+  def test_bytes_that_are_not_utf8
+    raw = JSON.generate('schema' => OracleContext::SCHEMA, 'pipeline' => PUSH, 'inputs' => { 'a' => 'x?y' }).sub('?', "\xE2\x82".b.force_encoding('UTF-8'))
+    c = OracleContext.new(raw, instance: INSTANCE, files: [])
+    assert_equal "x\uFFFD\uFFFDy", c.inputs['a']
   end
 
   # What only GitLab's code can tell the recorder: with a checkout, its command refuses the case.
