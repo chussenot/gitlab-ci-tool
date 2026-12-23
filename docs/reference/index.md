@@ -10,7 +10,7 @@ A reference page states facts in a repeatable shape, one entry per thing, with n
 argument. The reasons behind them are in [Explanation](../explanation/index.md).
 
 - **[Command line](cli.md)**: commands, flags, exit codes, how the binary reports its
-  version.
+  version, and the context file of `--context`.
 - **[Output formats](output-formats.md)**: the JSON envelope `gitlab-ci-tool/v1`, the
   provenance table of `dump --provenance`, and the data of each command.
 - **[Lockfile format](lockfile.md)**: the fields of `.gitlab-ci-tool.lock`, its entry

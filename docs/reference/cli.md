@@ -7,7 +7,8 @@ audience: users
 # Command line
 
 `gitlab-ci-tool` composes a GitLab CI configuration, its local, template and locked
-external includes, and explains where every value comes from. It never runs a pipeline,
+external includes, explains where every value comes from and says which jobs GitLab would
+create. It never runs a pipeline,
 and no command but [`lock --allow-network`](#lock) uses the network.
 `check` runs GitLab's stages 1 to 8, validates the keywords it supports and exits 0 only
 when it checked everything ([What `check` does not check](#what-check-does-not-check)).
@@ -54,7 +55,8 @@ fixed key order. The same files and arguments always give the same bytes.
 
 The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
-[first tutorial](../tutorials/first-provenance.md).
+[first tutorial](../tutorials/first-provenance.md), and of `simulate` in the
+[second](../tutorials/first-simulation.md).
 
 ## check --format gitlab
 
@@ -135,7 +137,8 @@ the certain errors and gives no `GitLab:` message.
 
 A job that GitLab creates already failed, because its rule cannot be parsed and no other job
 of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
-a job that is not created is said to be dropped.
+a job that is not created is said to be dropped: GitLab ignores it when the pipeline runs,
+but still keeps the need's record.
 
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
@@ -152,7 +155,8 @@ to one of them: the tool does not say so.
 `explain --why-not JOB --context FILE` prints every clause GitLab evaluates for one job, with
 the comparisons of its expressions and the variables it reads. It exits 0 when the job's
 decision is made, whatever it is; 2 when it is not; 1 when the configuration is invalid; and
-3 when the configuration has no such job after `parallel`. It takes no `PATH`.
+3 when the configuration has no such job after `parallel`. It takes no `PATH`: `-f` gives the
+entry file.
 
 Neither accepts `--mode lint` or `--format gitlab`. Not simulated: child pipelines, security
 policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
@@ -207,7 +211,7 @@ but the token variable of `lock --allow-network`.
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
  "server_fqdn": "gitlab.com",
- "project": {"full_path": "group/app", "sha": "…",
+ "project": {"full_path": "group/app", "sha": "6e1a5c3f9b2d4e8a7c0f1b2a3d4e5f60718293a4",
              "default_branch": "main", "kubernetes_active": false},
  "pipeline": {"source": "merge_request_event", "ref_protected": false,
               "merge_request": {"iid": 7, "source_branch": "feature", "target_branch": "main",
@@ -223,14 +227,27 @@ but the token variable of `lock --allow-network`.
    {"key": "CI_OPEN_MERGE_REQUESTS", "value": null}]}
 ```
 
-Every field but `schema` is optional.
+Every field but `schema` is optional. A fact left out is not guessed: a decision that reads it
+is undecided, unless this table or the sections below say what leaving it out means.
+
+| Left out | What it means |
+|---|---|
+| `server_fqdn` | `lock` calls `gitlab.com`. `CI_SERVER_FQDN`, `CI_SERVER_HOST` and `CI_SERVER_PORT` are not set without a `pipeline`, and not known with one |
+| `project.full_path`, `project.sha`, `project.default_branch`, `project.kubernetes_active` | The variables [derived](#pipeline) from the field are not known |
+| `pipeline` | No variable is derived. `simulate` and `explain --why-not` refuse to run (exit 3) |
+| `pipeline.ref_protected` | `CI_COMMIT_REF_PROTECTED` and every `protected` variable are not known |
+| `pipeline.merge_request.event_type`, `title`, `draft`, `labels` | The matching `CI_MERGE_REQUEST_*` variable is not known |
+| `changed_paths`, `diffs`, `existing_files` | [Below](#changed_paths-diffs-and-existing_files) |
+| `inputs` | No pipeline input is given |
+| `variables` | Only the derived variables are known ([below](#pipeline)) |
 
 `inputs` are the pipeline inputs given to the entry's `spec:inputs` in `pipeline` mode, with
 their JSON types (a number stays a number); `--mode lint` ignores them, as CI Lint takes none.
 The context file is then a document of the run: `explain`, `trace` and diagnostics give the
 place of an input's value in it (`written at  ctx.json:4:14`), and `where-used ctx.json:4` lists
 the values that come from that line.
-`variables` are the configuration variables include locations and `include:rules` read.
+`variables` are the configuration variables that include locations and `include:rules` read,
+and that `simulate` evaluates rules with.
 Each fact is given, known to be absent, or not known. An include that reads a fact the context
 does not know is neither kept nor dropped: a `RUL007` diagnostic names the fact, `includes`
 lists it as not followed, and the exit code is 2.
@@ -341,8 +358,8 @@ as it is about the pipeline and not about the configuration. `--mode lint` does 
 its relative URL root. When the file gives it, it is also the value of the predefined
 variable `CI_SERVER_FQDN`, so `$CI_SERVER_FQDN/group/project/component@1.0` resolves; an
 entry of `variables` with that key wins (with a `pipeline` it must agree). When the file does not give it, `gitlab.com` is the
-server `lock` talks to but `CI_SERVER_FQDN` stays unset. Set `CI_SERVER_HOST`,
-`CI_PROJECT_PATH` and the like in `variables`. A
+server `lock` talks to, but it does not become the value of `CI_SERVER_FQDN`. Without a
+`pipeline`, set `CI_SERVER_HOST`, `CI_PROJECT_PATH` and the like in `variables`. A
 `masked` value never appears in an output or a file the tool writes, in any form: an
 external include (remote, project, component, template, or a local file of another project) whose
 location, project, ref or address uses a masked variable is never requested nor locked and

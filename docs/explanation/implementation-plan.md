@@ -6,7 +6,7 @@ audience: contributors
 
 # Implementation plan
 
-> Status: **slices 0 to 3 are built and closed; slice 4 is built, its exit review open**.
+> Status: **slices 0 to 4 are built and closed; slice 5 is built, its exit review open**.
 > See [section 3.7](#37-status) and [section 4](#4-later-slices). The rest is proposed. Architecture: [architecture.md](architecture.md).
 > Testing: [testing.md](testing.md). Compatibility status: [gitlab-compatibility.md](../reference/gitlab-compatibility.md).
 

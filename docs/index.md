@@ -11,11 +11,12 @@ audience: everyone
 value: which include, `extends` ancestor, `!reference`, anchor or `default:` block
 produced it, and what it overrode. It never runs a pipeline.
 
-**Status:** the Phase 0 study and design are done, and slice 4 works: the binary
+**Status:** the Phase 0 study and design are done, and slice 5 works: the binary
 composes configurations (local, template and locked external includes, `spec:` inputs,
 `extends`, `!reference`), validates
 every keyword, expands `parallel`, runs the logical checks and explains where every value
-comes from. `check` reports a
+comes from, and `simulate` says which jobs GitLab would create in a given
+context. `check` reports a
 configuration as valid only when it checked everything. See the [command line](reference/cli.md) and the
 [GitLab compatibility matrix](reference/gitlab-compatibility.md).
 
