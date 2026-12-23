@@ -77,7 +77,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `include.modes` | Lint (raw content) vs pipeline (synthetic wrapper include) | Implemented | slice 1 |
 | `include.local.wildcard` | `*`, `**` in local paths (GitLab's regexp translation, not `File.fnmatch`) | Implemented | slice 1 |
 | `include.variables` | `$VAR` expansion in locations | Implemented | slice 4 |
-| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (69 of 76 cases pass) | slice 4 |
+| `include.rules` | `include:rules` (`if`, `exists`, `changes`) | Partial (70 of 77 cases pass) | slice 4 |
 | `include.inputs` | `include:inputs` | Implemented | slice 4 |
 | `include.template` | `template:` from the pinned version's bundle | Implemented | slice 4 |
 | `include.project` | `project:` / `file:` / `ref:` through the lockfile | Implemented | slice 4 |
@@ -165,12 +165,12 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (221 of 239 cases pass; 16 of 239 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (224 of 242 cases pass; 16 of 242 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (65 of 69 cases pass; 4 of 69 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (69 of 73 cases pass; 4 of 73 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (14 of 16 cases pass; 2 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (16 of 21 cases pass; 3 of 21 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (17 of 22 cases pass; 3 of 22 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
 | `only-except` | `only` / `except` policies | Partial (22 of 22 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
@@ -196,7 +196,7 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-18 of 239 recorded pipelines are not compared.
+18 of 242 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|
