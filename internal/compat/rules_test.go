@@ -94,7 +94,7 @@ func checkRules(t *testing.T, c *Case) int {
 	case prov.OutcomeUndecided:
 		t.Logf("left out: the workflow is undecided: %v", w.Err)
 		return 0
-	case prov.OutcomeExcluded, prov.OutcomeFailed:
+	case prov.OutcomeExcluded:
 		if want.Outcome != "filtered_by_workflow_rules" {
 			t.Errorf("the workflow is %s, GitLab's outcome is %s", w.Decision.Outcome, want.Outcome)
 		}
@@ -197,9 +197,16 @@ func checkDecision(t *testing.T, name string, r rules.Result, ctx rules.Context)
 	if d.Subject.String() == "" || d.Context.Label != ctx.Label {
 		bad("subject %q, label %q", d.Subject, d.Context.Label)
 	}
-	open := d.Outcome == prov.OutcomeUndecided || d.Outcome == prov.OutcomeFailed
+	open := r.Err != nil // the last clause gave no result
 	var parse *rules.ParseError
-	if open != (r.Err != nil) || errors.As(r.Err, &parse) != (d.Outcome == prov.OutcomeFailed) {
+	want := prov.OutcomeUndecided
+	if errors.As(r.Err, &parse) {
+		want = prov.OutcomeFailed
+		if name == "workflow" {
+			want = prov.OutcomeExcluded // GitLab filters the pipeline
+		}
+	}
+	if open && d.Outcome != want || !open && (d.Outcome == prov.OutcomeUndecided || d.Outcome == prov.OutcomeFailed) {
 		bad("the error is %v", r.Err)
 	}
 	last := len(d.Clauses) - 1
