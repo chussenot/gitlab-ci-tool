@@ -239,6 +239,46 @@ These messages surface through `Gitlab::Ci::Config::RESCUE_ERRORS` (`lib/gitlab/
 
 ---
 
+### A10. A tagged key in `merged_yaml`
+
+In one run against a GitLab 19.7.0-ee container (2026-12-23), the CI Lint's `merged_yaml` had
+the key `!ruby/string:ActiveSupport::EnvironmentInquirer production:` where other runs had
+`production:`. Each link below was run on Ruby 3.3.14 and 3.4.13 with the gem versions GitLab
+pins; `tools/oracle/test/runner_test.rb` keeps the first three, through GitLab's own code.
+
+1. **A symbol keeps the string it was first made from.** `Rails.env.to_sym`, when no symbol
+   `:production` exists yet, makes one whose `Symbol#name` is an
+   `ActiveSupport::EnvironmentInquirer`, the class of `Rails.env`. A later
+   `"production".to_sym` or literal `:production` gives that same symbol.
+2. **The key of the dump is that string.** `merged_yaml` is
+   `@config.deep_stringify_keys.to_yaml` (`lib/gitlab/ci/config.rb:193`). The keys of `@config`
+   are symbols, and ActiveSupport 8.0.5.2 turns a symbol into a string with `Symbol#name`.
+   Psych writes the class of a string that is not a plain `String` as a tag.
+3. **Nothing else changes.** `Symbol#to_s`, which gives the name of a job
+   (`lib/gitlab/ci/yaml_processor.rb:211`), returns a plain `String`; the tagged string is
+   equal to the plain one and has the same hash. Only keys are tagged, at any depth; a value
+   (`needs: [production]`) is not.
+4. **GitLab makes the symbol that way when it starts.** `config/application.rb:26` calls
+   `Bundler.require(*Rails.groups)`: `Rails.groups` holds `Rails.env`, and Bundler calls `to_sym`
+   on each group. With the recorder's gems, no `:production` existed before that call, and the
+   symbol was the tagged one after it.
+5. **Garbage collection decides whether it stays.** Such a symbol is collected once nothing
+   refers to it, and the next `:production` is then made from a plain string. If code with a
+   literal `:production` is loaded first (`config/initializers/900_gem_gitlab-utils.rb:7`, for
+   example), the symbol is kept as it is until the process ends. Both outcomes were produced,
+   with a collection and without one before the literal.
+
+So a process either tags every key `production` or none. The run agrees. Five compared cases
+have such a key: three were reported as different, and the other two (`OpenShift`,
+`Auto-DevOps`) fall under the rule `predefined-variables`, which hides a difference. That rule
+applied to 3 cases in this run and to 1 in the runs around it.
+
+Not proven: that the boot of a real GitLab takes this path. It was not traced, so what kept the
+symbol alive in that one run is inferred.
+
+It is not Ruby's table of frozen strings: a frozen `EnvironmentInquirer`, `-Rails.env` and
+`Rails.env` as a hash key each left the next plain `"production"` key plain.
+
 ## B. `!reference` tags and the Resolver
 
 ### B1. Construction at load time
