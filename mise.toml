@@ -191,8 +191,15 @@ description = "Print what would free disk (old Go build cache entries, finished 
 run = "scripts/trim.sh"
 
 [tasks."commits-check"]
-description = "Check that every commit since main is a conventional commit, as CI does on a pull request"
-run = "cog check --ignore-merge-commits \"$(git merge-base origin/main HEAD)..HEAD\""
+description = "Check that every commit since main is a conventional commit, as CI does on a pull request; skipped, saying so, without origin/main"
+run = """
+if ! git rev-parse --verify --quiet origin/main >/dev/null; then
+  echo "commits-check: skipped, this clone has no origin/main to compare with (git fetch origin main)"
+  exit 0
+fi
+base="$(git merge-base origin/main HEAD)" || { echo "commits-check: no common ancestor with origin/main (shallow clone?)"; exit 1; }
+cog check --ignore-merge-commits "$base..HEAD"
+"""
 
 [tasks."compat-matrix"]
 description = "Replay the compatibility cases and regenerate the matrix in docs/reference/gitlab-compatibility.md"
@@ -221,6 +228,7 @@ run = "go run ./tools/diaggen -check"
 [tasks.check]
 description = "Run the full CI gate locally, serially, as CI does"
 run = [
+  "mise run commits-check",
   "mise run fmt-check",
   "mise run lint",
   "mise run lint-scripts",
