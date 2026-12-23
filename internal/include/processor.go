@@ -35,8 +35,13 @@ type processor struct {
 	// edgeOfDoc maps every included document to the edge that loaded it.
 	edgeOfDoc map[prov.DocID]int
 	// aborted is set when GitLab stops the whole tree at once (the include
-	// limit): nothing more is fetched, merged or reported.
+	// limit, the fetch time limit, a crash): nothing more is fetched, merged
+	// or reported.
 	aborted bool
+	// refused counts the remote URLs GitLab's HTTP client refused for their
+	// scheme; timedOut is the error once their waits pass the fetch limit.
+	refused  int
+	timedOut *diag.Diagnostic
 	// failed: a GitLab-view error was recorded. incomplete: an unsupported
 	// or unreadable point was recorded.
 	failed, incomplete bool
@@ -527,6 +532,9 @@ func (p *processor) loadFile(f *file, lvl *level) (int, bool) {
 		outer := p.loadUnknown
 		p.loadUnknown = ""
 		node, ds = al.LoadArgs(doc, args)
+		if p.aborted { // the time limit passed in its spec:include
+			return 0, false
+		}
 		unknown := p.loadUnknown
 		p.loadUnknown = outer
 		if unknown != "" {

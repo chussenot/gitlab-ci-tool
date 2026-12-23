@@ -133,6 +133,8 @@ const (
 	INCRulesParse Code = "INC026"
 	// INCRemoteURI: GitLab's HTTP client crashes on a remote include's URL.
 	INCRemoteURI Code = "INC027"
+	// INCTimeout: GitLab passes its time limit on fetching the configuration.
+	INCTimeout Code = "INC028"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -667,6 +669,13 @@ var registry = []Info{
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "include.remote",
+	},
+	{
+		Code: INCTimeout, Name: "INCTimeout", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "Fetching the configuration takes too long",
+		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
+		GitLab:      "Request timed out when fetching configuration files.",
+		Upstream:    "lib/gitlab/ci/config/external/context.rb:129",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
