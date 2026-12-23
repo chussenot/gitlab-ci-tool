@@ -361,9 +361,12 @@ func (p *processor) fetchRemote(f *file, lvl *level) (*source.Fetched, bool) {
 		p.fileCrash(diag.INCRemoteURI, f, lvl, u.raises, what)
 		return nil, false
 	case u.scheme:
-		if p.refused++; p.refused == refusalsToTimeout {
-			p.timeOut(f, lvl)
-			return nil, false
+		// Counted while GitLab still runs: a nested list that failed has stopped it.
+		if !p.failed {
+			if p.refused++; p.refused == refusalsToTimeout {
+				p.timeOut(f, lvl)
+				return nil, false
+			}
 		}
 		return refuse(diag.INCRemoteScheme, fmt.Sprintf("Remote file `%s` could not be fetched after 3 attempts because of HTTP error!", f.shown))
 	case u.blocked != "":

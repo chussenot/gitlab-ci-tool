@@ -319,4 +319,13 @@ func TestRemoteFetchTimeout(t *testing.T) {
 			}
 		}
 	}
+	// A nested list that fails stops GitLab before it waits on the tenth URL
+	// (testdata/compat/include-forms/remote-url-ssh-nested-first).
+	res := runInterp(t, map[string]string{
+		".gitlab-ci.yml": "include: [more.yml, " + strings.Repeat("'ssh://example.com/x.yml', ", 6) + "]\njob: {script: x}\n",
+		"more.yml":       "include: [" + strings.Repeat("'git://example.com/x.yml', ", 4) + "]\n",
+	})
+	if got := gitlabErrors(res.Diags); len(got) != 1 || !strings.Contains(got[0], "git://example.com/x.yml") || strings.Contains(dumpDiags(res.Diags), "INC028") {
+		t.Errorf("nested list first: errors %q\n%s", got, dumpDiags(res.Diags))
+	}
 }
