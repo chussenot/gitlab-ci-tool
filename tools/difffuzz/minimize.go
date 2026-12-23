@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/compat"
@@ -22,7 +23,7 @@ type shrinking struct {
 	split     map[int]bool // the members whose lines can go
 	units     []unit       // what is left
 	parts     int          // how many chunks the units are cut in
-	best      string       // the smallest archive that shows the divergence, recorded
+	best      string       // the smallest archive that shows the divergence, recorded unless the oracle refuses it
 	done      bool
 }
 
@@ -132,14 +133,14 @@ func (z *fuzzer) minimize(findings []*finding) error {
 		shrunk := map[*shrinking]bool{}
 		for i, rec := range recs {
 			s := tries[i].s
-			if shrunk[s] || rec.refused != "" {
+			if shrunk[s] {
 				continue
 			}
-			if v, err := judge(rec.archive, z.pin, z.engine); err != nil || v.signature != s.signature {
+			if v, err := z.verdictOf(archives[i], rec); err != nil || v.signature != s.signature {
 				continue
 			}
 			shrunk[s] = true
-			s.units, s.best = tries[i].left, rec.archive
+			s.units, s.best = tries[i].left, cmp.Or(rec.archive, archives[i])
 			s.parts = max(s.parts-1, 2)
 			s.done = len(s.units) == 0
 		}

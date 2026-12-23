@@ -136,3 +136,7 @@ RUL009 RULVariablesRefused
 INC028 INCTimeout
 TOOL003 TOOLInjections
 LOG017 LOGTriggerJobCrash
+INC029 INCNullByte
+INC030 INCNullRule
+INP017 INPOptionsCrash
+KEY019 KEYInputOptionsCrash

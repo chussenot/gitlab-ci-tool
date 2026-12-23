@@ -135,6 +135,10 @@ const (
 	INCRemoteURI Code = "INC027"
 	// INCTimeout: GitLab passes its time limit on fetching the configuration.
 	INCTimeout Code = "INC028"
+	// INCNullByte: GitLab crashes on an include location that holds a null byte.
+	INCNullByte Code = "INC029"
+	// INCNullRule: GitLab crashes on a null rule of `include:rules`.
+	INCNullRule Code = "INC030"
 
 	// EXTUnknownBase: extends names a key that does not exist.
 	EXTUnknownBase Code = "EXT001"
@@ -214,6 +218,8 @@ const (
 	// INPDuplicateInputs: an input is declared more than once across the
 	// `spec:include` files and `spec:inputs`.
 	INPDuplicateInputs Code = "INP016"
+	// INPOptionsCrash: GitLab crashes on the `options` of a `spec:inputs` input.
+	INPOptionsCrash Code = "INP017"
 
 	// KEYUnknownKeys: an entry has keys it does not allow (allowed_keys).
 	KEYUnknownKeys Code = "KEY001"
@@ -251,6 +257,8 @@ const (
 	KEYInheritConflict Code = "KEY017"
 	// KEYReleaseCrash: GitLab crashes on the value of a `release`.
 	KEYReleaseCrash Code = "KEY018"
+	// KEYInputOptionsCrash: GitLab crashes on the `options` of a job input.
+	KEYInputOptionsCrash Code = "KEY019"
 
 	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
 	NRMMatrixVariable Code = "NRM001"
@@ -680,6 +688,20 @@ var registry = []Info{
 		Description: "GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported.",
 		GitLab:      "Request timed out when fetching configuration files.",
 		Upstream:    "lib/gitlab/ci/config/external/context.rb:129",
+	}, {
+		Code: INCNullByte, Name: "INCNullByte", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on a null byte in an include location",
+		Description: "This is a crash of GitLab, not a validation. The location of an include (any type but `component`) holds a null byte, `\\0` in a double-quoted YAML string, and the check of its extension raises an `ArgumentError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.local`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/external/file/base.rb:40",
+		Crash:       "include.local",
+	}, {
+		Code: INCNullRule, Name: "INCNullRule", Severity: SeverityError, Stage: prov.StageIncluded,
+		Title:       "GitLab crashes on a null rule of `include:rules`",
+		Description: "This is a crash of GitLab, not a validation. An item of an include's `rules` is null (`rules: [null]`, or a `-` with nothing after it), which the validation of the rules accepts, and reading it raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, even when a rule before it matches. An error in the rules of the same or an earlier include is reported instead. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.rules`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/build/rules/rule.rb:17",
+		Crash:       "include.rules",
 	},
 
 	// EXT: stage 3. GitLab raises on the first and stops.
@@ -907,6 +929,13 @@ var registry = []Info{
 		Title:    "Input declared more than once",
 		GitLab:   "Duplicate input keys found: <names>. Input keys must be unique across all included files and inline specifications.",
 		Upstream: "lib/gitlab/ci/config/external/header/processor.rb:35",
+	}, {
+		Code: INPOptionsCrash, Name: "INPOptionsCrash", Severity: SeverityError, Stage: prov.StageLoaded,
+		Title:       "GitLab crashes on the `options` of an input",
+		Description: "This is a crash of GitLab, not a validation. The `options` of an input of the header is a number with a decimal point, `true`, `false` or a `!reference`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the file is reported as not checked (`TOOL001`, `inputs.types`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/entry/base_input.rb:31",
+		Crash:       "inputs.types",
 	},
 
 	// KEY: stage 6, the entries. GitLab collects every error, in its own order.
@@ -1036,6 +1065,13 @@ var registry = []Info{
 		GitLab:      "Undefined error (<correlation id>)",
 		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
 		Crash:       "keyword.release",
+	}, {
+		Code: KEYInputOptionsCrash, Name: "KEYInputOptionsCrash", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "GitLab crashes on the `options` of a job input",
+		Description: "This is a crash of GitLab, not a validation. The `options` of an input of a job is a number with a decimal point, `true`, `false`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.inputs`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/config/entry/base_input.rb:31",
+		Crash:       "keyword.inputs",
 	},
 
 	// NRM: stage 7, normalisation. GitLab joins its errors into one.

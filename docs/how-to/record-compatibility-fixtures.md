@@ -339,7 +339,7 @@ mise run difffuzz -- -seed 1 -count 5000 -oracle "mise exec ruby@3.3.14 -- tools
 
 `-count` or `-duration` (such as `20m`) is the budget. About 100 inputs per second are compared
 on a 4-vCPU container. The exit status is 0 without an unknown divergence, and not 0 with one
-or when the run itself failed.
+or a [crash of GitLab](#read-the-refused-inputs) that is not listed, or when the run itself failed.
 
 **Read the run.** `dist/difffuzz/summary.txt` has the counts, then each divergence with the number
 of inputs that show it. Beside it, per divergence:
@@ -357,6 +357,25 @@ of inputs that show it. Beside it, per divergence:
 | `error-differs` | both say invalid, with other errors |
 | `value-differs` | a value of the result (`merged`, `jobs`, ...) differs |
 | `tool-panic` | the tool panicked |
+
+#### Read the refused inputs
+
+The oracle records nothing for some inputs. The summary lists them under `refused by the oracle`,
+one group per reason and place (`<file>:<line>`, in GitLab's checkout or in the oracle), with one
+minimised input each. Such a `.txtar` has no recording; its `.txt` holds the oracle's reason and
+the tool's answer.
+
+| Class | Meaning | Fails the run |
+|---|---|---|
+| `gitlab-crash` | GitLab's own code raised an exception the recorder does not accept. The signature ends with what the tool does: `answers normally` is a wrong answer if a real GitLab gets there | unless `known.txt` lists it |
+| `refused` | A limit of the oracle: text that is not valid UTF-8 (GitLab replaces it before it reads it), something the case does not declare, a crash in mode `lint` that the recorder accepts in mode `pipeline` | no |
+
+For a new `gitlab-crash`, read GitLab's code at that place:
+
+- GitLab can get there, and the tool answers normally: add the exception to `ESCAPING_ERRORS`, as
+  narrowly as the others, record a case in mode `pipeline`, and give the tool a crash diagnostic.
+- Only the oracle can get there, or the tool already says it does not check the input: add the
+  signature and the reason to `known.txt`.
 
 The nightly run's files are in the `difffuzz-findings` artifact of
 [`difffuzz.yml`](../../.github/workflows/difffuzz.yml), which commits nothing. Its summary names the
@@ -699,9 +718,12 @@ Two parts of the repository stand-in decide results, so they follow production c
   lowercasing one that is not valid UTF-8; any other exception fails the case. A `TypeError`, a
   `NoMethodError` or a `JSON::GeneratorError` may also be a gap of the oracle, so each is
   accepted only when the first GitLab file of its backtrace is one where GitLab itself is known
-  to raise it: the `release` entry and the ref validator it calls, GitLab's JSON encoder, or,
-  for a `NoMethodError` alone, the logical checks of `yaml_processor.rb` (a `trigger:include`
-  `job` that is not a string).
+  to raise it: the `release` entry and the ref validator it calls, GitLab's JSON encoder,
+  for a `NoMethodError` alone the logical checks of `yaml_processor.rb` (a `trigger:include`
+  `job` that is not a string), for a call of `size` alone `base_input.rb` (the `options` of an
+  input), or, for a call of `each` alone, `build/rules/rule.rb` (a null rule of `include:rules`). The `ArgumentError` of a null byte in an include location is accepted from
+  `external/file/base.rb` in the same way. In mode `lint` the CI Lint API answers HTTP 500
+  instead, so there is nothing to record and the case fails.
   `tools/oracle/test/runner_test.rb` checks that the same error from another file fails the case.
 - **Not reachable** without the network or the database: `include:template` content
   beyond what the checkout holds, `rules:exists` against a real tree. Those are

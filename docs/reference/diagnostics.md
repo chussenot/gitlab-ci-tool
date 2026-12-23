@@ -77,6 +77,7 @@ Interpolation: `spec:` headers, inputs and `$[[ ]]` blocks. Stage: `loaded`.
 | `INP014` | error | String too large to interpolate | `config node too large` |
 | `INP015` | error | Invalid `spec:include` | `` Header include file `<location>` contains unknown keys: [:<key>] `` |
 | `INP016` | error | Input declared more than once | `Duplicate input keys found: <names>. Input keys must be unique across all included files and inline specifications.` |
+| `INP017` | error | GitLab crashes on the `options` of an input | `Undefined error (<correlation id>)` |
 
 - **`INP001`** (`diag.INPHeader`): The header document fails a check of GitLab's `Header::Root`, `Spec`, `Inputs`, `Input`, `Rules`, `Rule` or `Component` entry: an unknown key, a value of the wrong type, `rules` with `options` or `default`, a rule without a default. The file is not interpolated. Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:51`.
 - **`INP002`** (`diag.INPInputsNotHash`): Upstream: `lib/gitlab/ci/config/interpolation/interpolator.rb:42`.
@@ -94,6 +95,7 @@ Interpolation: `spec:` headers, inputs and `$[[ ]]` blocks. Stage: `loaded`.
 - **`INP014`** (`diag.INPNodeTooLarge`): Upstream: `lib/gitlab/ci/config/interpolation/config.rb:77`.
 - **`INP015`** (`diag.INPHeaderInclude`): A location of the header's `spec:include` is not a `local`, `remote` or `project` include, or the file it names fails as an include fails, or holds a key other than `inputs`. The message is the include's own. Upstream: `lib/gitlab/ci/config/external/file/base.rb:133`.
 - **`INP016`** (`diag.INPDuplicateInputs`): Upstream: `lib/gitlab/ci/config/external/header/processor.rb:35`.
+- **`INP017`** (`diag.INPOptionsCrash`): This is a crash of GitLab, not a validation. The `options` of an input of the header is a number with a decimal point, `true`, `false` or a `!reference`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the file is reported as not checked (`TOOL001`, `inputs.types`). Upstream: `lib/gitlab/ci/config/entry/base_input.rb:31`.
 
 ## `SRC`
 
@@ -163,6 +165,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 | `INC026` | error | `include:rules` cannot be evaluated | `include:rules:changes:compare_to is not a valid ref` |
 | `INC027` | error | GitLab crashes on the URL of a remote include | `Undefined error (<correlation id>)` |
 | `INC028` | error | Fetching the configuration takes too long | `Request timed out when fetching configuration files.` |
+| `INC029` | error | GitLab crashes on a null byte in an include location | `Undefined error (<correlation id>)` |
+| `INC030` | error | GitLab crashes on a null rule of `include:rules` | `Undefined error (<correlation id>)` |
 
 - **`INC001`** (`diag.INCInvalidEntry`): Upstream: `lib/gitlab/ci/config/external/mapper/normalizer.rb:31`.
 - **`INC002`** (`diag.INCNoSubkey`): Upstream: `lib/gitlab/ci/config/external/mapper/matcher.rb:23-25`.
@@ -192,6 +196,8 @@ Includes: include entries, limits and merging. Stage: `included`.
 - **`INC026`** (`diag.INCRulesParse`): A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`, or a `regexp`, once its variables are expanded, is longer than 255 characters, repeats an item more than 1000 times or calls a group with `\g`. Upstream: `lib/gitlab/ci/config/external/rules.rb`.
 - **`INC027`** (`diag.INCRemoteURI`): This is a crash of GitLab, not a validation. Its address check accepts the URL of a `remote:` include, but its HTTP client raises a Ruby error that nothing in the configuration code rescues: `URI::InvalidURIError` when the URL has more than 15,000 characters or is not a valid RFC 3986 URI (a space, a character outside ASCII, a stray `%` or bracket, ...), `ArgumentError` when no slash follows `http:` or `https:`. Pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the include is reported as not checked (`TOOL001`, `include.remote`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
 - **`INC028`** (`diag.INCTimeout`): GitLab gives all the includes of a configuration 30 seconds. Each `remote:` URL over `ssh` or `git` (`INC023`) is tried three times, after waits of 1 and 2 seconds, one include after the other: the tenth passes the limit, and this error replaces every other one. The tool counts only these waits: a slow server can time GitLab out on any configuration, which is not reported. Upstream: `lib/gitlab/ci/config/external/context.rb:129`.
+- **`INC029`** (`diag.INCNullByte`): This is a crash of GitLab, not a validation. The location of an include (any type but `component`) holds a null byte, `\0` in a double-quoted YAML string, and the check of its extension raises an `ArgumentError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.local`). Upstream: `lib/gitlab/ci/config/external/file/base.rb:40`.
+- **`INC030`** (`diag.INCNullRule`): This is a crash of GitLab, not a validation. An item of an include's `rules` is null (`rules: [null]`, or a `-` with nothing after it), which the validation of the rules accepts, and reading it raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, even when a rule before it matches. An error in the rules of the same or an earlier include is reported instead. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `include.rules`). Upstream: `lib/gitlab/ci/build/rules/rule.rb:17`.
 
 ## `EXT`
 
@@ -251,6 +257,7 @@ Entries: keys, types and values of the composed configuration. Stage: `composed`
 | `KEY016` | warning | Entry warning | `<location> <message>` |
 | `KEY017` | error | Key in both top level and default: | `` <key> is defined in top-level and `default:` entry `` |
 | `KEY018` | error | GitLab crashes on the value of a `release` | `Undefined error (<correlation id>)` |
+| `KEY019` | error | GitLab crashes on the `options` of a job input | `Undefined error (<correlation id>)` |
 
 - **`KEY001`** (`diag.KEYUnknownKeys`): An entry has keys it does not know, listed in configuration order. The entry is invalid, so none of its children is created and none of their errors is reported. Upstream: `lib/gitlab/config/entry/validators.rb:14`.
 - **`KEY002`** (`diag.KEYDisallowedKeys`): An entry has keys that a condition rules out, such as `only` with `rules`. Upstream: `lib/gitlab/config/entry/validators.rb:26`.
@@ -270,6 +277,7 @@ Entries: keys, types and values of the composed configuration. Stage: `composed`
 - **`KEY016`** (`diag.KEYWarning`): An entry warns, for example about `rules:when` without `workflow:rules`. A warning keeps its case. Upstream: `lib/gitlab/config/entry/node.rb:68`.
 - **`KEY017`** (`diag.KEYInheritConflict`): A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings. Upstream: `lib/gitlab/ci/config/entry/default.rb:79`.
 - **`KEY018`** (`diag.KEYReleaseCrash`): This is a crash of GitLab, not a validation. A `release` is not a hash, or its `ref` or `released_at` is not a string (a symbol such as `:main` included, save a `ref` that looks like a commit SHA or starts with `refs/heads/` or `refs/remotes/`), and Ruby raises a `TypeError` or a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.release`). Upstream: `lib/gitlab/ci/pipeline/chain/config/process.rb:39`.
+- **`KEY019`** (`diag.KEYInputOptionsCrash`): This is a crash of GitLab, not a validation. The `options` of an input of a job is a number with a decimal point, `true`, `false`, and the check of how many there are raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.inputs`). Upstream: `lib/gitlab/ci/config/entry/base_input.rb:31`.
 
 ## `NRM`
 

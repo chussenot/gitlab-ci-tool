@@ -12,10 +12,11 @@ import (
 )
 
 // recording is what the oracle made of one input: the archive with GitLab's
-// answer in it, or why there is none.
+// answer in it, or why there is none and where that was raised.
 type recording struct {
 	archive string
 	refused string
+	frame   string // <file>:<line>, of GitLab's checkout or under tools/oracle; "" when unknown
 }
 
 // oracle records a batch of archives in one process.
@@ -27,7 +28,7 @@ type oracle struct {
 
 // The oracle's line about a case it could not answer, and about one it recorded.
 var (
-	refusal  = regexp.MustCompile(`^error +(.+?\.txtar): (.*)$`)
+	refusal  = regexp.MustCompile(`^error +(.+?\.txtar)(?: \((\S+:[0-9]+)\))?: (.*)$`)
 	recorded = regexp.MustCompile(`^\S+ +(?:valid|invalid) +[0-9]+ ms +(.+\.txtar)$`)
 )
 
@@ -54,10 +55,10 @@ func (o oracle) record(archives []string) ([]recording, error) {
 		if !started {
 			return nil, runErr
 		}
-		refused, named := map[string]string{}, map[string]bool{}
+		refused, named := map[string]recording{}, map[string]bool{}
 		for line := range strings.SplitSeq(log, "\n") {
 			if m := refusal.FindStringSubmatch(line); m != nil {
-				refused[filepath.Base(m[1])] = m[2]
+				refused[filepath.Base(m[1])] = recording{refused: m[3], frame: m[2]}
 			} else if m := recorded.FindStringSubmatch(line); m != nil {
 				named[filepath.Base(m[1])] = true
 			}
@@ -66,7 +67,7 @@ func (o oracle) record(archives []string) ([]recording, error) {
 		for i := from; i < len(archives); i++ {
 			name := filepath.Base(file(i))
 			if why, ok := refused[name]; ok {
-				out[i].refused = why
+				out[i] = why
 				continue
 			}
 			if !named[name] {

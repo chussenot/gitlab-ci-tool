@@ -16,7 +16,8 @@ import (
 
 // TestMain is also the oracle of these tests: with DIFFFUZZ_FAKE_ORACLE set, the
 // test binary records a directory as tools/oracle/oracle does. A file that holds
-// CRASH ends the process, REFUSE is refused, a tab together with a quote is invalid.
+// CRASH ends the process, REFUSE is refused, GITLAB
+// too with a place in GitLab's code, a tab together with a quote is invalid.
 func TestMain(m *testing.M) {
 	if os.Getenv("DIFFFUZZ_FAKE_ORACLE") == "" {
 		os.Exit(m.Run())
@@ -36,6 +37,10 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		case strings.Contains(s, "REFUSE"):
 			fmt.Printf("error     %s: TypeError: no\n", p)
+			status = 1
+			continue
+		case strings.Contains(s, "GITLAB"):
+			fmt.Printf("error     %s (lib/a.rb:12): TypeError: no\n", p)
 			status = 1
 			continue
 		}
@@ -273,6 +278,81 @@ func TestReadKnown(t *testing.T) {
 		}
 		if _, err := readKnown(p); err == nil {
 			t.Errorf("%q must be refused", bad)
+		}
+	}
+}
+
+// A refused input is grouped by what raised and where; only a crash of GitLab the recorder does
+// not know fails the run, and minimising keeps the group.
+func TestJudgeRefused(t *testing.T) {
+	const utf8Error = "ArgumentError: invalid byte sequence in UTF-8"
+	crash := fixed(compat.Observed{Implemented: compat.FieldValid, Errors: []string{crashError}})
+	for name, tt := range map[string]struct {
+		entry, refused, frame string
+		engine                compat.Engine
+		class, signature      string
+	}{
+		"crash":        {"a: 1\n", "TypeError: can't convert 12 into Float", "lib/a.rb:3", acceptAll{}, classCrash, "gitlab-crash: TypeError: can't convert # into Float at lib/a.rb:3; the tool answers normally"},
+		"quoted value": {"a: 1\n", `KeyError: "a \"b" x`, "lib/a.rb:3", fixed{Unsupported: true}, classCrash, `gitlab-crash: KeyError: "*" x at lib/a.rb:3; the tool does not check it`},
+		"tool crash":   {"a: 1\n", "E: x", "lib/a.rb:3", crash, classCrash, "gitlab-crash: E: x at lib/a.rb:3; the tool reports a crash"},
+		"tool panic":   {"a: 1\n", "E: x", "lib/a.rb:3", panics{}, classCrash, "gitlab-crash: E: x at lib/a.rb:3; the tool panics"},
+		"tracked":      {"a: 1\n", "OracleRunner::CaseError: GitLab reported an exception: #<E: x>", "lib/a.rb:3", acceptAll{}, classCrash, "gitlab-crash: E: x at lib/a.rb:3; the tool answers normally"},
+		"lint":         {"a: 1\n", lintCrash + "E: x", "lib/a.rb:3", fixed{Unsupported: true}, classRefused, "refused: " + lintCrash + "E: x at lib/a.rb:3"},
+		"lint, wrong":  {"a: 1\n", lintCrash + "E: x", "lib/a.rb:3", acceptAll{}, classCrash, "gitlab-crash: E: x at lib/a.rb:3; the tool answers normally"},
+		"variable":     {"a: 1\n", "NameError: `@a:b' is not allowed as an instance variable name", "lib/a.rb:3", fixed{Unsupported: true}, classCrash, "gitlab-crash: NameError: `@*' is not allowed as an instance variable name at lib/a.rb:3; the tool does not check it"},
+		"recorder":     {"a: 1\n", "OracleFake::Unmodelled: oracle: remote URL https://e.com/x is not declared", "tools/oracle/lib/x.rb:3", acceptAll{}, classRefused, "refused: OracleFake::Unmodelled: oracle: remote URL * at tools/oracle/lib/x.rb:3"},
+		"no place":     {"a: 1\n", "the oracle's process ended: signal: killed", "", acceptAll{}, classRefused, "refused: the oracle's process ended: signal: killed at an unknown place"},
+		"bytes":        {"a: \xff\n", utf8Error, "lib/a.rb:3", acceptAll{}, classRefused, "refused: the input is not valid UTF-8"},
+		"valid bytes":  {"a: 1\n", utf8Error, "lib/a.rb:3", acceptAll{}, classCrash, "gitlab-crash: ArgumentError: invalid byte sequence in UTF-# at lib/a.rb:3; the tool answers normally"},
+	} {
+		v, err := judgeRefused(archiveOf(tt.entry), recording{refused: tt.refused, frame: tt.frame}, testPin, tt.engine)
+		if err != nil || v.class != tt.class || v.signature != tt.signature {
+			t.Errorf("%s: %q %q, %v", name, v.class, v.signature, err)
+		}
+	}
+}
+
+// The oracle's line gives the place, and a run with a new crash fails until known.txt lists it.
+func TestRunRefused(t *testing.T) {
+	t.Setenv("DIFFFUZZ_FAKE_ORACLE", "1")
+	dir := t.TempDir()
+	write := func(name, data string) string {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	o := options{seed: 1, count: 20, batch: 20, command: os.Args[0], cases: filepath.Join(dir, "cases"),
+		pin: write("pin.yaml", "version: 19.7.0\nedition: ee\n"), known: write("known.txt", ""), out: filepath.Join(dir, "out")}
+	for _, tt := range []struct {
+		word, known, want string
+		unknown           int
+	}{
+		{"REFUSE", "", "no crash of GitLab", 0},
+		{"GITLAB", "", "UNKNOWN", 1},
+		{"GITLAB", "gitlab-crash: TypeError: no at lib/a.rb:12; the tool answers normally\n  a reason\n", "known: a reason", 0},
+	} {
+		// Far from the lines a mutation is likely to break.
+		write("cases/yaml/a.txtar", archiveOf("a: "+tt.word+"\n"+strings.Repeat("b: 1\n", 200)))
+		write("known.txt", tt.known)
+		unknown, err := run(o, acceptAll{}, io.Discard)
+		summary, _ := os.ReadFile(filepath.Join(o.out, "summary.txt"))
+		if err != nil || unknown != tt.unknown || !strings.Contains(string(summary), tt.want) {
+			t.Errorf("%s: unknown %d, %v\n%s", tt.word, unknown, err, summary)
+		}
+		smallest, _ := filepath.Glob(filepath.Join(o.out, "*", "*[0-9a-f].txtar"))
+		ok := false
+		for _, p := range smallest {
+			if data, _ := os.ReadFile(p); strings.HasSuffix(string(data), "-- .gitlab-ci.yml --\na: "+tt.word+"\n") {
+				ok = true
+			}
+		}
+		if !ok {
+			t.Errorf("%s: no minimised input among %q", tt.word, smallest)
 		}
 	}
 }

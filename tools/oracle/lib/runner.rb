@@ -22,6 +22,16 @@ module OracleRunner
     def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
   end
 
+  # The ArgumentError of a file path that holds a null byte, and no other ArgumentError.
+  NULL_BYTE = Module.new do
+    def self.===(error) = error.is_a?(ArgumentError) && error.message.end_with?('contains null byte')
+  end
+
+  # What calling the method name on an object without one raises, and no other NoMethodError.
+  def self.without(name)
+    Module.new { define_singleton_method(:===) { |error| error.is_a?(NoMethodError) && error.name == name } }
+  end
+
   # An error of these classes GitLab's own code raises in one of these files, under the
   # checkout: that file is the first one of GitLab in the backtrace.
   def self.raised_in(files, *classes)
@@ -43,14 +53,18 @@ module OracleRunner
   # String which is not valid UTF-8, or writing it as JSON in the message about an include
   # entry; and the last, a `release` that is not a hash, or whose `ref` or `released_at` is
   # not a String; and a `trigger:include` item whose `job` is not nil, false, a String or a
-  # Symbol, on which the logical checks call `to_sym`. A gap of the recorder raises the
-  # classes of these last three just as well: each is accepted only from the files where
-  # GitLab raises it.
+  # Symbol, on which the logical checks call `to_sym`; an include location that holds a null
+  # byte, on the check of its extension; and the `options` of an input that has no `size` (a
+  # Float, a boolean, a !reference); and a null rule of `include:rules`. A gap of the recorder
+  # raises the classes of the last six just as well: each is accepted only from the files where GitLab raises it.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
     OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
     raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
     raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError),
-    raised_in(%w[lib/gitlab/ci/yaml_processor.rb], NoMethodError)].freeze
+    raised_in(%w[lib/gitlab/ci/yaml_processor.rb], NoMethodError),
+    raised_in(%w[lib/gitlab/ci/config/external/file/base.rb], NULL_BYTE),
+    raised_in(%w[lib/gitlab/ci/config/entry/base_input.rb], without(:size)),
+    raised_in(%w[lib/gitlab/ci/build/rules/rule.rb], without(:each))].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 
@@ -98,6 +112,19 @@ module OracleRunner
       return default_name if RUBY_VERSION == pin.fetch('ruby').split.first
 
       "expected/#{ORACLE_ID}@#{pin.fetch('tag')}+ruby-#{RUBY_VERSION}.json"
+    end
+
+    # Where error was raised: `<file>:<line>` of the first line of its backtrace in GitLab's checkout
+    # or in the oracle (tools/oracle/...), nil when none is. For an exception GitLab reported and
+    # did not raise, that one's.
+    def frame(error)
+      error = error.cause if error.is_a?(CaseError) && error.cause
+      roots = { "#{ENV.fetch('GITLAB_DIR')}/" => '', "#{File.expand_path('..', __dir__)}/" => 'tools/oracle/' }
+      error.backtrace&.each do |line|
+        line = File.expand_path(line) # the oracle's own script may run under a relative path
+        roots.each { |root, prefix| return prefix + line.delete_prefix(root)[/\A[^:]+:\d+/] if line.start_with?(root) }
+      end
+      nil
     end
 
     # files: Array of [name, bytes] from the archive. Returns the result Hash.
@@ -189,6 +216,9 @@ module OracleRunner
     def lint(project, repo, kase)
       content = repo.fetch(kase['entry']) { raise CaseError, "entry #{kase['entry']} is not in the archive" }
       Gitlab::Ci::YamlProcessor.new(content, project: project, user: nil, sha: OracleFake::SHA).execute
+    rescue *ESCAPING_ERRORS => e
+      # The CI Lint API answers HTTP 500: no result to record. tools/difffuzz reads this text.
+      raise CaseError, "mode lint has no answer where GitLab crashes: #{e.class}: #{e.message}"
     end
 
     # Pipeline creation: Chain::Config::Content asks Gitlab::Ci::ProjectConfig for the
@@ -243,7 +273,7 @@ module OracleRunner
       out['stamp'] = stamp
       unexpected = OracleStubs::STATE.exceptions.reject { |e| out['errors'].include?(OracleEncode.text(e.message)) }
       unless unexpected.empty?
-        raise CaseError, "GitLab reported an exception: #{unexpected.map(&:inspect).join('; ')}"
+        raise CaseError, "GitLab reported an exception: #{unexpected.map(&:inspect).join('; ')}", cause: unexpected.first
       end
 
       out

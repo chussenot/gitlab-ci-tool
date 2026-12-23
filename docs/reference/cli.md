@@ -825,6 +825,14 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   (`KEY018`), unless the tool cannot tell whether GitLab gets that far;
 - in `lint` mode, a `trigger:include` item whose `job` is not a string, on which GitLab crashes
   likewise (`keyword.trigger`); in `pipeline` mode it is `LOG017`;
+- in `lint` mode, an include location of any type but `component` that holds a null byte (`"\0"`),
+  on which GitLab crashes likewise (`include.local`); in `pipeline` mode it is `INC029`;
+- in `lint` mode, a null rule in the `rules` of an include, on which GitLab crashes likewise
+  (`include.rules`); in `pipeline` mode it is `INC030`. In `simulate`, a null rule of
+  `workflow:rules` (`workflow.rules`): GitLab creates no pipeline and gives no error message;
+- in `lint` mode, an input whose `options` is a decimal, a boolean or, in a header, a `!reference`,
+  on which GitLab crashes likewise (`inputs.types` in `spec:inputs`, `keyword.inputs` in a job);
+  in `pipeline` mode it is `INP017` or `KEY019`;
 - a `released_at` in an ISO 8601 form the tool does not parse (`keyword.release`);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
   (`keyword.secrets`);

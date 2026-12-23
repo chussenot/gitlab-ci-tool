@@ -411,8 +411,8 @@ type Diagnostic struct {
 }
 ```
 
-A crash of GitLab (a Ruby error nothing rescues: `INC022`, `INC027`, `KEY018`,
-`YAML011`) is the
+A crash of GitLab (a Ruby error nothing rescues: `INC022`, `INC027`, `INC029`, `INC030`,
+`INP017`, `KEY018`, `KEY019`, `LOG017`, `YAML011`) is the
 exception in every stage: pipeline creation then has its catch-all error alone, so `List`
 takes back what it had recorded in the GitLab view. The CI Lint has no result there, so in
 lint mode `List` records the crash as `TOOL001`; it does so too for a message the CI Lint cannot

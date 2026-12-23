@@ -360,6 +360,7 @@ func TestWorkflow(t *testing.T) {
 		`{rules: [{if: $NO}]}`:         "excluded; 0 if `$NO` false NO=undefined",
 		`{rules: [{when: never}, {}]}`: "excluded by rules[0]",
 		`{rules: [{when: always}]}`:    "included by rules[0]",
+		`{rules: [{when: always}, ~]}`: "undecided",
 		`{rules: [{if: $MSG}, {}]}`:    "undecided; 0 if `$MSG` undecided MSG=unknown (MSG is not given)",
 		`{rules: [{changes: {paths: [a], compare_to: nope}}, {}]}`: "excluded; 0 changes `a` undecided (rules:changes:compare_to is not a valid ref)",
 		// GitLab filters the pipeline, although the rule after it would match.

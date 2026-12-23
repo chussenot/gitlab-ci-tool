@@ -50,6 +50,11 @@ func (p *processor) validateLocation(f *file, lvl *level) {
 			fmt.Sprintf("Included file `%s` needs to be a string", f.shown),
 			fmt.Sprintf("the %s location %s is not a string", f.kind, f.shown)))
 	}
+	if isString && f.kind != source.KindComponent && strings.Contains(f.location, "\x00") {
+		// File.basename, in invalid_extension?.
+		p.fileCrash(diag.INCNullByte, f, lvl, "ArgumentError", fmt.Sprintf("an `include:%s` location that holds a null byte", f.kind))
+		return
+	}
 	switch {
 	case f.kind == source.KindComponent:
 		if !isString {
