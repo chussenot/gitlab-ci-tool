@@ -94,7 +94,7 @@ keyword.core.allow-failure | `allow_failure:` boolean and `exit_codes` | slice 2
 keyword.core.needs | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | slice 2
 keyword.core.rules | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | slice 2
 keyword.core.only-except | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | slice 2
-keyword.release | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | slice 3 | never complete: no recorded case shows the `release` GitLab crashes on
+keyword.release | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | slice 3
 keyword.pages | `pages:` job keyword and `publish:` | slice 3
 keyword.coverage | `coverage:` regular expression | slice 3
 keyword.hooks | `hooks:` (`pre_get_sources_script`) | slice 3

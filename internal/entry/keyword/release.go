@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 )
@@ -23,13 +24,13 @@ var releaseAllowedKeys = []string{"tag_name", "tag_message", "name", "descriptio
 // NoMethodError (config[:description] on what is not a Hash) instead of
 // reporting an error. GitLab crashes there, and on a released_at or a ref that
 // is not a String.
-// shortcut: these crashes stay not checked in pipeline mode too: the recorder
-// takes the two errors for gaps of its own (ESCAPING_ERRORS in
-// tools/oracle/lib/runner.rb), so no case records one. Once it does, report them
-// as diag.Crash with a code of their own.
 func notHash(n *entry.Node) bool { return !isKind(n.Config(), tree.KindMap) }
 
 func isHash(n *entry.Node) bool { return !notHash(n) }
+
+func releaseCrash(rubyError, what string) entry.Check {
+	return entry.Crash(diag.KEYReleaseCrash, rubyError, what)
+}
 
 // Release is Entry::Release, a job's `release:`. Its #value assigns
 // @config[:assets] and returns @config, so what it composes is its config.
@@ -37,11 +38,11 @@ var Release = &entry.Def{
 	Name:     "Release",
 	Upstream: "lib/gitlab/ci/config/entry/release.rb",
 	Kind:     entry.Configurable,
-	// A non-hash release is a TOOL diagnostic (design D7): the implicit
-	// `type: Hash` message GitLab never reaches is not reported.
+	// A non-hash release is a crash: the implicit `type: Hash` message, which
+	// GitLab never shows, is not reported.
 	SkipConfigHashValidation: notHash,
 	Validations: []entry.Validation{
-		entry.Validates("config", entry.Skip("keyword.release", "a `release` that is not a hash, on which GitLab crashes")).If(notHash),
+		entry.Validates("config", releaseCrash("TypeError or NoMethodError", "a `release` that is not a hash")).If(notHash),
 		entry.Validates("config", entry.AllowedKeys(releaseAllowedKeys...)).If(isHash),
 		entry.Validates("tag_name", entry.Type(entry.ClassString), entry.Presence()).If(isHash),
 		entry.Validates("tag_message", entry.Type(entry.ClassString)).AllowBlank().If(isHash),
@@ -101,7 +102,7 @@ func releasedAt(v *entry.V) {
 	}
 	s, ok := x.Text()
 	if !ok || isKind(x, tree.KindSym) { // the date gem GitLab pins refuses a Symbol; the one of Ruby 3.3 does not
-		v.Check("released_at", entry.Skip("keyword.release", "`released_at` that is not a string, on which GitLab crashes (TypeError)"))
+		v.Check("released_at", releaseCrash("TypeError", "a `released_at` that is not a string"))
 		return
 	}
 	switch iso8601(s) {
@@ -199,14 +200,14 @@ func releaseRef(v *entry.V) {
 	}
 	s, ok := x.Text()
 	if !ok {
-		v.Check("ref", entry.Skip("keyword.release", "`ref` that is not a string, on which GitLab crashes (NoMethodError)"))
+		v.Check("ref", releaseCrash("NoMethodError", "a `ref` that is not a string"))
 		return
 	}
 	if commitSHARE.MatchString(s) {
 		return
 	}
 	if isKind(x, tree.KindSym) && s != "" && !strings.HasPrefix(s, "refs/heads/") && !strings.HasPrefix(s, "refs/remotes/") {
-		v.Check("ref", entry.Skip("keyword.release", "`ref` that is a symbol, on which GitLab crashes (NoMethodError)"))
+		v.Check("ref", releaseCrash("NoMethodError", "a `ref` that is a symbol"))
 		return
 	}
 	if validGitRef(s) {

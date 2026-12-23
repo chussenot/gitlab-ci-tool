@@ -293,25 +293,29 @@ func TestEntryAndLogicStages(t *testing.T) {
 func TestCrash(t *testing.T) {
 	const bin = `!!binary "w6k="`
 	for name, src := range map[string]string{
-		"header unknown key":     "spec: {" + bin + ": 1, é: 1}\n---\nj: {script: x}\n",
-		"spec:include URL":       "spec: {include: ['https://example.com/a b.yml']}\n---\nj: {script: x}\n",
-		"binary include URL":     "include: [!!binary aHR0cHM6Ly94L8OpLnltbA==]\nj: {script: x}\n",
-		"array input":            "spec: {inputs: {x: {type: array, default: [" + bin + ", é], options: [a]}}}\n---\nj: {script: x}\n",
-		"include:rules":          "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
-		"extends":                "j: {script: x, extends: [" + bin + ", é]}\n",
-		"entry error before":     "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
-		"unknown key, not UTF-8": "j: {script: x, !!binary \"/w==\": 1}\n",
-		"binary job and key":     "? " + bin + "\n: {script: x, " + bin + ": 1}\n",
-		"job inputs":             "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
-		"stage 7, matrix":        "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
-		"input error, location":  "include: [{local: é.yml, inputs: {x: " + bin + "}}]\nj: {script: x}\n",
-		"input errors":           "include: [{local: b.yml, inputs: {x: " + bin + ", y: é}}]\nj: {script: x}\n",
-		"number options":         "include: [{local: n.yml, inputs: {" + bin + ": é}}]\nj: {script: x}\n",
-		"header errors":          "spec: {inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}}\n---\nj: {script: x}\n",
-		"duplicate inputs":       "spec: {include: [d.yml, d.yml]}\n---\nj: {script: x}\n",
-		"spec:include error":     "include: h.yml\nj: {script: x}\n",
-		"subkey, not UTF-8":      "include: [{foo: !!binary \"/w==\"}]\nj: {script: x}\n",
-		"array key":              "j: {script: x, secrets: {? [" + bin + ", é] : {vault: 1}}}\n",
+		"header unknown key":            "spec: {" + bin + ": 1, é: 1}\n---\nj: {script: x}\n",
+		"spec:include URL":              "spec: {include: ['https://example.com/a b.yml']}\n---\nj: {script: x}\n",
+		"binary include URL":            "include: [!!binary aHR0cHM6Ly94L8OpLnltbA==]\nj: {script: x}\n",
+		"array input":                   "spec: {inputs: {x: {type: array, default: [" + bin + ", é], options: [a]}}}\n---\nj: {script: x}\n",
+		"include:rules":                 "include: [{local: a.yml, rules: [{" + bin + ": 1, é: 1}]}]\nj: {script: x}\n",
+		"extends":                       "j: {script: x, extends: [" + bin + ", é]}\n",
+		"entry error before":            "a: {script: x, when: bogus}\nb: {script: x, tags: [" + bin + ", é]}\n",
+		"unknown key, not UTF-8":        "j: {script: x, !!binary \"/w==\": 1}\n",
+		"binary job and key":            "? " + bin + "\n: {script: x, " + bin + ": 1}\n",
+		"job inputs":                    "j:\n  script: x\n  inputs: {é: {default: " + bin + ", options: [é]}}\n",
+		"stage 7, matrix":               "j:\n  script: x\n  parallel: {matrix: [{A: " + bin + ", B: é}]}\n",
+		"input error, location":         "include: [{local: é.yml, inputs: {x: " + bin + "}}]\nj: {script: x}\n",
+		"input errors":                  "include: [{local: b.yml, inputs: {x: " + bin + ", y: é}}]\nj: {script: x}\n",
+		"number options":                "include: [{local: n.yml, inputs: {" + bin + ": é}}]\nj: {script: x}\n",
+		"header errors":                 "spec: {inputs: {" + bin + ": {foo: 1}, é: {foo: 1}}}\n---\nj: {script: x}\n",
+		"duplicate inputs":              "spec: {include: [d.yml, d.yml]}\n---\nj: {script: x}\n",
+		"spec:include error":            "include: h.yml\nj: {script: x}\n",
+		"subkey, not UTF-8":             "include: [{foo: !!binary \"/w==\"}]\nj: {script: x}\n",
+		"array key":                     "j: {script: x, secrets: {? [" + bin + ", é] : {vault: 1}}}\n",
+		"release, a string":             "j: {script: x, release: v1}\n",
+		"release, a symbol ref":         "j:\n  script: x\n  release:\n    tag_name: v\n    description: d\n    ref: :main\n",
+		"release, a symbol released_at": "j:\n  script: x\n  release:\n    tag_name: v\n    description: d\n    released_at: :2020-01-01\n",
+		"release, entry error before":   "a: {script: x, when: bogus}\nb: {script: x, release: v1}\n",
 		"stage 7, two errors": "? " + bin + "\n: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n" +
 			"é2: {script: x, parallel: {matrix: [{A: a}]}, needs: [\"$[[ matrix.B ]]\"]}\n",
 		"stage 8, after warning": "a: {script: x, rules: [{when: always}], needs: []}\né: {script: x, needs: [" + bin + "]}\n",
@@ -341,8 +345,7 @@ func TestCrash(t *testing.T) {
 }
 
 // TestNearCrash: the points beside the crashes of binary strings and of
-// `release` where the tool cannot tell, or no recording shows, what GitLab
-// answers.
+// `release` that GitLab does not crash on, or where the tool cannot tell.
 func TestNearCrash(t *testing.T) {
 	facts := evalctx.New()
 	facts.Variables = []evalctx.Variable{{Name: "V", Value: "é"}, {Name: "W", Value: "$V"}}
@@ -354,15 +357,12 @@ func TestNearCrash(t *testing.T) {
 		src  string
 		exit int
 	}{
-		"exists, a value of its own":    {exists("[!!binary w6kkVg==]"), diag.ExitInvalid},    // é$V
-		"exists, through a variable":    {exists("[!!binary w6kkVw==]"), diag.ExitIncomplete}, // é$W
-		"exists, no variable":           {exists("[!!binary w6k=]"), diag.ExitIncomplete},
-		"exists, project first":         {exists("{project: p, paths: [!!binary w6kkVg==]}"), diag.ExitIncomplete},
-		"array input, one binary item":  {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitInvalid},
-		"release, a string":             {release + "v1\n", diag.ExitIncomplete},
-		"release, a symbol ref":         {release + "\n    tag_name: v\n    description: d\n    ref: :main\n", diag.ExitIncomplete},
-		"release, a symbol SHA":         {release + "\n    tag_name: v\n    description: d\n    ref: :abcdef1\n", diag.ExitValid},
-		"release, a symbol released_at": {release + "\n    tag_name: v\n    description: d\n    released_at: :2020-01-01\n", diag.ExitIncomplete},
+		"exists, a value of its own":   {exists("[!!binary w6kkVg==]"), diag.ExitInvalid},    // é$V
+		"exists, through a variable":   {exists("[!!binary w6kkVw==]"), diag.ExitIncomplete}, // é$W
+		"exists, no variable":          {exists("[!!binary w6k=]"), diag.ExitIncomplete},
+		"exists, project first":        {exists("{project: p, paths: [!!binary w6kkVg==]}"), diag.ExitIncomplete},
+		"array input, one binary item": {"spec: {inputs: {x: {type: array, default: [!!binary w6k=], options: [a]}}}\n---\nj: {script: x}\n", diag.ExitInvalid},
+		"release, a symbol SHA":        {release + "\n    tag_name: v\n    description: d\n    ref: :abcdef1\n", diag.ExitValid},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := run(t, source.MemFS{".gitlab-ci.yml": []byte(c.src), "a.yml": []byte("k: {script: x}\n")}, engine.Options{Context: &facts})

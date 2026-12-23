@@ -612,10 +612,11 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `environment:kubernetes` `managed_resources` and `dashboard`, `run`) that JSON cannot hold
   as GitLab converts it (a non-finite float, a binary string); every other value is checked
   against GitLab's schema, with GitLab's messages (`keyword.schema`);
-- in both modes, a `release` on which GitLab crashes: a value that is not a hash, a
-  `released_at` that is not a string, a `ref` that is not a string (a symbol such as `:main`
-  included), and a `released_at` in an ISO 8601 form the tool does not parse
-  (`keyword.release`);
+- in `lint` mode, a `release` on which GitLab crashes, so that the CI Lint API answers HTTP 500
+  (`keyword.release`): a value that is not a hash, or a `released_at` or a `ref` that is not a
+  string (a symbol such as `:main` included); in `pipeline` mode it is GitLab's catch-all error
+  (`KEY018`), unless the tool cannot tell whether GitLab gets that far;
+- a `released_at` in an ISO 8601 form the tool does not parse (`keyword.release`);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
   (`keyword.secrets`);
 - `parallel:matrix` value aliases under the feature flag `ci_parallel_matrix_value_alias`

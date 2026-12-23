@@ -39,7 +39,7 @@ func (s *session) unsupported(n *Node, c Check, attr string) {
 	}
 	if c.crash != "" && !n.uncertain() {
 		if s.crash == nil {
-			d := diag.Crash(diag.YAMLBinaryJoin, prov.StageComposed, path, spanOf(value, n.config), c.crash, where+": "+what)
+			d := diag.Crash(c.code, prov.StageComposed, path, spanOf(value, n.config), c.crash, where+": "+what)
 			s.crash = &d
 		}
 		return
@@ -82,7 +82,7 @@ type Result struct {
 	// order they were met.
 	Tools []diag.Diagnostic
 	// Crash is the first point where GitLab raises an error nothing rescues
-	// (diag.YAMLBinaryJoin), nil for none: Errors and Warnings are then the
+	// (a code with Info.Crash), nil for none: Errors and Warnings are then the
 	// tool's own findings.
 	Crash *diag.Diagnostic
 	// Raised is true when the composition raised (InheritError): Errors holds

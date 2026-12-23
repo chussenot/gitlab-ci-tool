@@ -66,8 +66,8 @@ func (p *pass) join(attr string, items []*tree.Node) (string, bool) {
 
 // The two ways GitLab raises on an error message.
 var (
-	mixedMessage   = Crash("an error message that joins a non-ASCII !!binary string and other non-ASCII text")
-	invalidMessage = Check{skip: mixedMessage.skip, what: "an error message that holds a !!binary string that is not valid UTF-8", crash: "ArgumentError"}
+	mixedMessage   = Crash(diag.YAMLBinaryJoin, "Encoding::CompatibilityError", "an error message that joins a non-ASCII !!binary string and other non-ASCII text")
+	invalidMessage = Crash(diag.YAMLBinaryJoin, "ArgumentError", "an error message that holds a !!binary string that is not valid UTF-8")
 )
 
 // crash records that GitLab raises on the message about attr. After a check the

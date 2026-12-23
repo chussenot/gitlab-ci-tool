@@ -124,10 +124,10 @@ func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
 			return unsupported
 		}
 	}
-	if slices.Contains(blocked, "yaml.tags") {
-		// After the merge, yaml.tags is a crash of GitLab (diag.YAMLBinaryJoin) the
+	if slices.Contains(blocked, "yaml.tags") || slices.Contains(blocked, "keyword.release") {
+		// After the merge, these are a crash of GitLab (diag.YAMLBinaryJoin, KEYReleaseCrash) the
 		// tool is not certain of, or one of the CI Lint: there may be no merged configuration.
-		// shortcut: keyed on the feature id; a later-stage yaml.tags that is not a crash needs its own id.
+		// shortcut: keyed on the feature id; a case with a released_at whose ISO 8601 form the tool does not parse compares nothing; give what is not a crash its own id to compare it.
 		return unsupported
 	}
 

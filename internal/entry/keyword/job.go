@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/entry"
 	"github.com/chussenot/gitlab-ci-tool/internal/inputs"
 	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/duration"
@@ -117,7 +118,7 @@ func jobInputsBuilt(v *entry.V) {
 			if errors.As(err, &u) {
 				feature = u.Feature
 				if u.Crash {
-					v.Check("inputs", entry.Crash(u.What))
+					v.Check("inputs", entry.Crash(diag.YAMLBinaryJoin, "Encoding::CompatibilityError", u.What))
 					return
 				}
 			}

@@ -247,6 +247,8 @@ const (
 	KEYWarning Code = "KEY016"
 	// KEYInheritConflict: a key is set both at the top level and in default:.
 	KEYInheritConflict Code = "KEY017"
+	// KEYReleaseCrash: GitLab crashes on the value of a `release`.
+	KEYReleaseCrash Code = "KEY018"
 
 	// NRMMatrixVariable: a `$[[ matrix.NAME ]]` in needs names no variable of the job's matrix.
 	NRMMatrixVariable Code = "NRM001"
@@ -1011,6 +1013,14 @@ var registry = []Info{
 		Description: "A key such as `image` is set both at the top level and in `default:`. GitLab raises: this is its only error, with no warnings.",
 		GitLab:      "<key> is defined in top-level and `default:` entry",
 		Upstream:    "lib/gitlab/ci/config/entry/default.rb:79",
+	},
+	{
+		Code: KEYReleaseCrash, Name: "KEYReleaseCrash", Severity: SeverityError, Stage: prov.StageComposed,
+		Title:       "GitLab crashes on the value of a `release`",
+		Description: "This is a crash of GitLab, not a validation. A `release` is not a hash, or its `ref` or `released_at` is not a string (a symbol such as `:main` included, save a `ref` that looks like a commit SHA or starts with `refs/heads/` or `refs/remotes/`), and Ruby raises a `TypeError` or a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error, whatever else the configuration holds. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.release`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/config/process.rb:39",
+		Crash:       "keyword.release",
 	},
 
 	// NRM: stage 7, normalisation. GitLab joins its errors into one.

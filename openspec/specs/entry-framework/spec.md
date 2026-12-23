@@ -138,11 +138,11 @@ Every composed value SHALL be either the merged tree node it came from or a new 
 - **THEN** its composed image is `{name: alpine}` with a `normalize` derivation whose input is the `alpine` node
 
 ### Requirement: Unimplemented keywords and checks produce TOOL diagnostics
-A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception, save the crash of `YAML011`) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
+A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a CI expression construct it cannot decide, a value on which GitLab raises an exception, save the crashes of `YAML011` and `KEY018`) SHALL produce one `TOOL` diagnostic naming it at its position and make the result incomplete; the tool SHALL NOT guess its errors or its value.
 
-#### Scenario: Slice-3 keyword in a job
-- **WHEN** job `a` has `release: x` and `stage: 1`
-- **THEN** a `TOOL` diagnostic names `release`, `jobs:a:stage config should be a string` is reported as certain, and the result is incomplete
+#### Scenario: Keyword not implemented in a job
+- **WHEN** job `a` has `secrets: {T: {gitlab_secrets_manager: {name: n}}}` and `stage: 1`
+- **THEN** a `TOOL` diagnostic names `gitlab_secrets_manager`, `jobs:a:stage config should be a string` is reported as certain, and the result is incomplete
 
 #### Scenario: Rule condition
 - **WHEN** a rule has `if: '$X =~ /\C/'`
@@ -152,8 +152,8 @@ A keyword or a check the tool does not implement (such as an Onigmo `regexp`, a 
 A `KEY` diagnostic SHALL be marked not certain when a skipped check belongs to the `:new` validation of one of its node's ancestors, or when the `:composed` validation producing it reads the skipped value; other `KEY` diagnostics SHALL stay certain.
 
 #### Scenario: Skipped check in the job's own validation
-- **WHEN** job `a` has `release: {tag_name: v, description: d, released_at: 1, assets: {foo: 1}}`
-- **THEN** a `TOOL` diagnostic names `released_at`, on which GitLab raises, and the errors of `assets` are reported as not certain
+- **WHEN** job `a` has `release: {tag_name: v, description: d, released_at: 2019W101, assets: {foo: 1}}`
+- **THEN** a `TOOL` diagnostic names `released_at`, whose ISO 8601 form the tool does not parse, and the errors of `assets` are reported as not certain
 
 ### Requirement: Feature flags and settings come from the profile
 Every server setting and feature flag an entry reads (`ci_max_caches_per_job`, the flags of research/entries.md §8) SHALL come from the GitLab profile, with upstream defaults, and be overridable with `--setting` and `--feature-flag`.

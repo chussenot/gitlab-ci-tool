@@ -248,10 +248,11 @@ Bead `gct-vc4` looked at the four kinds of crash that were left not checked:
   `YAML011` (`inputs/binary-array-*`, `keywords/binary-job-input-array-raises`).
   Bead `gct-05u` made the messages keep their encoding, so an array that holds such an item and
   causes no crash is checked too (`inputs/binary-array-valid`).
-- A `release` on which GitLab crashes stays not checked in both modes. The tier-1 recorder does not
-  record it: it takes the `TypeError` and the `NoMethodError` Ruby raises there for gaps of its own
-  (`ESCAPING_ERRORS`), so no case shows the crash. A GitLab 19.7.0-ee instance does crash on these
-  shapes (2026-12-23, HTTP 500 and the catch-all error with `dry_run`).
+- A `release` on which GitLab crashes is `KEY018` (`keywords/release-*-raises*`, bead `gct-u6h`). A
+  GitLab 19.7.0-ee instance does crash on these 18 configurations (2026-12-23, HTTP 500, and the
+  catch-all error with `dry_run`). The tier-1 recorder accepts the `TypeError` and the
+  `NoMethodError` Ruby raises there only from the files where GitLab raises them: anywhere else
+  they may be gaps of its own.
 
 Deviations from the scope table above: `check --format gitlab` was deferred to slice 2 with
 keyword validation (delivered there), `where-used` was added to the commands, and include wildcards
