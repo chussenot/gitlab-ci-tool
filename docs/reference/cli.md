@@ -18,7 +18,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 
 | Command | Effect |
 |---|---|
-| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
+| `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)), `--format codequality` a Code Quality report ([below](#check---format-codequality)) |
 | `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path the merged configuration does not hold is read as `JOB.ATTRIBUTE` of the builds GitLab creates (`build.when`, `"build 1/2".stage_idx`), when the configuration is valid. A path neither holds exits 3 and names the nearest one in the merged configuration |
@@ -41,7 +41,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `FILE`, `-f FILE`, `--file FILE` | Entry file, relative to the repository root (default `.gitlab-ci.yml`) |
 | `-C DIR` | Repository root: local includes resolve from it (default the current directory) |
 | `--mode pipeline\|lint` | The GitLab entry point to reproduce (default `pipeline`, or `lint` with `--format gitlab`); in `lint` mode error messages have no `` `.gitlab-ci.yml`: `` prefix |
-| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
+| `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON, and `codequality`, a GitLab Code Quality report (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown. `simulate` and `explain --why-not` need it, with a `pipeline` |
@@ -106,6 +106,30 @@ diagnostic's own message, which `--format gitlab` does not print, says that GitL
 In `lint` mode the CI Lint answers HTTP 500 and nothing else. When the tool knows that GitLab
 reaches the crash, the GitLab view holds no message, neither error nor warning; the extended
 view keeps them all, and `check` exits 2.
+
+## check --format codequality
+
+`check --format codequality` prints a GitLab Code Quality report: a JSON array with one
+entry for each diagnostic of the extended view (which holds the GitLab view's), `[]` when
+there is none. It has no envelope, writes nothing on standard error, runs in `pipeline`
+mode by default and exits as `check --format json` does. A usage error (exit 3) prints no
+report. To publish it from a job, see
+[Show diagnostics in merge requests](../how-to/report-code-quality.md).
+
+| Key | Value |
+|---|---|
+| `description` | The diagnostic's message |
+| `check_name` | The [diagnostic code](diagnostics.md) |
+| `fingerprint` | SHA-256 of the code, the file, the value's path and the message. It holds no line or column, so it survives lines added elsewhere. A repeat of all four also hashes its ordinal, because GitLab keeps one entry per fingerprint |
+| `severity` | `critical` for an error, `major` for an error the tool is not certain GitLab reports, `minor` for a warning (which includes what was not checked), `info` for a remark |
+| `location.path` | The file, relative to the repository root |
+| `location.lines.begin` | The line |
+
+GitLab requires a path, so no diagnostic is left out. One with no position (some warnings of
+GitLab's, the lockfile's) takes the entry file and line 1. One whose position is in no file
+of the repository (an external include, the context file) takes the same, and its
+description starts with `<document>:<line>: `. Masked values are replaced as in every other
+output, before the fingerprint is computed.
 
 ## simulate
 
