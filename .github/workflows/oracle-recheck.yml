@@ -2,6 +2,10 @@
 # when a committed expectation differs (a hand edit, or drift): testing.md §6. Also mines the
 # keyword cases again and fails when that changes one. Slow (it clones GitLab and installs
 # its gems), so it is scheduled, never on a pull request.
+#
+# Of tools/oracle/test/, in the image on each Ruby: bundle_test.rb, runner_test.rb and
+# context_test.rb (one of its tests needs the checkout; it runs twice, with Ruby's default
+# json and with the bundle's). The other test files run in oracle-test.yml.
 name: oracle-recheck
 
 on:
@@ -65,3 +69,19 @@ jobs:
             printf 'the miner does not reproduce the committed corpus:\n%s\n' "$changed"
             exit 1
           fi
+      # A skip fails the step. The second run puts the bundle's json, the recorder's own,
+      # ahead of Ruby's default gem without loading Bundler in the test's process.
+      - name: The recorder's contexts, with GitLab's code, on both json gems
+        run: |
+          docker run --rm -v "$PWD:/work" --entrypoint sh gitlab-ci-tool-oracle -euc '
+            gems="$ORACLE_BUNDLE_PATH/ruby/$(ruby -e "print RbConfig::CONFIG[%q(ruby_version)]")"
+            lib=$(echo "$gems"/gems/json-[0-9]*/lib)
+            ext=$(echo "$gems"/extensions/*/*/json-[0-9]*)
+            want=${lib%/lib} want=${want##*-}
+            for inc in "" "-I $lib -I $ext"; do
+              ruby $inc tools/oracle/test/context_test.rb >/tmp/out || { cat /tmp/out; exit 1; }
+              cat /tmp/out
+              grep -q " 0 failures, 0 errors, 0 skips$" /tmp/out
+            done
+            grep -qx "json $want" /tmp/out
+          '
