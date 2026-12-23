@@ -7,3 +7,4 @@ workflow: excluded, by workflow:rules[0] at workflow-filtered.yml:3:7: if: $CI_C
 
 no job was evaluated: deploy
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

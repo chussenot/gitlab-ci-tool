@@ -8,3 +8,4 @@ created
   test
     a: when on_success, by rules[0] at pages.yml:4:7: if: $CI_PAGES_DOMAIN is true (CI_PAGES_DOMAIN="pages.example.com" from --context pages.json: variables)
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

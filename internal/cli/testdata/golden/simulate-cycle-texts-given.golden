@@ -15,3 +15,4 @@ not created
   dropped: rules[0] at cycle.yml:13:7: when: never
 --- stderr ---
 cycle.yml:2:3: error RUL005: a: circular variable reference detected: ["B", "A"]
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

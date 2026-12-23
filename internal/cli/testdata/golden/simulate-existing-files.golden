@@ -8,3 +8,4 @@ created
   test
     a: when on_success, by rules[0] at exists.yml:4:7: exists: Dockerfile is true (matches Dockerfile)
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -4,3 +4,4 @@ pipeline: undecided
 context:  regexp.json: push, branch main
 --- stderr ---
 regexp-written.yml:4:25: warning TOOL001: jobs:a:rules:rule:changes regexp: the Ruby regular expression: a look-ahead `(?!` (offset 1) is not checked (unsupported feature rules.regexp): the analysis is incomplete from here
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

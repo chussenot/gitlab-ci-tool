@@ -8,3 +8,4 @@ created
   test
     a: when on_success, by rules[0] at shadowed.yml:9:7: if: $A == "context" is true (A="context" from --context shadowed.json: project, over job variables at shadowed.yml:7:8, global variables at shadowed.yml:2:6)
 --- stderr ---
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

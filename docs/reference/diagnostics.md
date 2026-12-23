@@ -383,6 +383,8 @@ The tool itself: unsupported features and internal errors. Emitted by any stage.
 |---|---|---|---|
 | `TOOL001` | warning | Unsupported feature | – |
 | `TOOL002` | error | Internal error | – |
+| `TOOL003` | info | Server-side injections | – |
 
 - **`TOOL001`** (`diag.TOOLUnsupported`): The configuration uses a feature the tool does not implement yet (its id is a feature of the compatibility matrix). The analysis is incomplete from this point: later diagnostics are uncertain and `check` exits 2 unless a certain error makes it 1. *Incomplete*: later diagnostics are uncertain.
 - **`TOOL002`** (`diag.TOOLInternal`): A bug in the tool. `check` exits 3.
+- **`TOOL003`** (`diag.TOOLInjections`): A GitLab server can add content the repository does not hold: a required pipeline template, pipeline execution policies. The tool is offline: without `--injections` it says they were not applied; with it, that the recorded file was applied as it says. The merge is the tool's own rule and is not checked against GitLab. It changes no exit code.

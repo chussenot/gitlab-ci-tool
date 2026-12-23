@@ -55,6 +55,13 @@ type goldenCase struct {
 }
 
 var goldenCases = []goldenCase{
+	// recorded injections (stage 5b)
+	{"dump-injected", "injections", []string{"dump", "--stage", "injected", "--injections", "injections.json"}, 0},
+	{"dump-injected-provenance", "injections", []string{"dump", "--stage", "injected", "--provenance", "--injections", "injections.json"}, 0},
+	{"dump-injected-no-file", "injections", []string{"dump", "--stage", "injected"}, 0},
+	{"explain-injected", "injections", []string{"explain", "build.tags[0]", "--injections", "injections.json"}, 0},
+	{"check-injected", "injections", []string{"check", "--injections", "injections.json"}, 0},
+	{"check-injections-bad", "injections", []string{"check", "--injections", "bad.json"}, 3},
 	// dump
 	{"dump-merged", "threefile", []string{"dump"}, 0},
 	{"dump-merged-json", "threefile", []string{"dump", "--format", "json"}, 0},

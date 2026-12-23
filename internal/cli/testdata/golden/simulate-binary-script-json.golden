@@ -59,6 +59,18 @@ exit: 2
       "path": "j.script",
       "span": {"doc": "binary-script.yml", "start": {"line": 2, "col": 11, "offset": 13}, "end": {"line": 2, "col": 26, "offset": 28}},
       "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": false,
+      "path": "",
+      "span": null,
+      "related": []
     }
   ]
 }

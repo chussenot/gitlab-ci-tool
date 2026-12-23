@@ -149,7 +149,7 @@ write the value, so `Derivation.Origins` does not follow it.
 | `inherit-variables` | composed | A job receives a global variable | the global variable | the job-level value, if any | `inherit:variables` decision |
 | `normalize` | composed, normalized | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
 | `matrix-expand` | normalized | A `parallel` job is cloned per instance | original job, matrix row | – | instance, total, generated name |
-| `policy-inject` | injected | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | recorded fixture id |
+| `policy-inject` | injected | A value present in a recorded GitLab result has no source in the repository (EE pipeline execution / scan execution policies, required templates) | – | – | `<kind>: <source>` of the recorded injection |
 
 A pipeline input given by the `--context` file is a fact the user wrote, not a value GitLab
 synthesises: it is a `parse`, positioned in that file, and so is each value inside an array or
@@ -244,6 +244,11 @@ pretend to. When such data enters through a recorded GitLab result (differential
 future "import GitLab result" mode), it is labelled `policy-inject` with no source position,
 so the tool says "GitLab added this; it is not defined in your repository" instead of
 inventing an origin.
+
+A user can also record the content in an injection file (`--injections`,
+[CLI reference](../reference/cli.md#recorded-injections)). The tool merges it at stage 5b by
+its own rule, not verified against GitLab, and labels each value `policy-inject` with the
+injection's kind and source.
 
 ## 7. Paths
 

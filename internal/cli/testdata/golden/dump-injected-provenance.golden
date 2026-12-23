@@ -1,0 +1,23 @@
+exit: 0
+--- stdout ---
+---
+stages:
+- ".pre" # (synthesised)
+- build # (synthesised)
+- scan # (synthesised)
+- ".post" # (synthesised)
+image: alpine # .gitlab-ci.yml:2
+build:
+  stage: build # .gitlab-ci.yml:4
+  script:
+  - make # .gitlab-ci.yml:5
+  tags:
+  - hardened # (synthesised)
+variables:
+  SCAN: '1' # (synthesised)
+scan:
+  stage: scan # (synthesised)
+  script:
+  - scan # (synthesised)
+--- stderr ---
+-: info TOOL003: server-side injections of --injections injections.json were applied as the file says; the tool does not check that GitLab would inject the same

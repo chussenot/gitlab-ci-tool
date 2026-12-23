@@ -19,6 +19,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/explain"
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
+	"github.com/chussenot/gitlab-ci-tool/internal/inject"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
 	"github.com/chussenot/gitlab-ci-tool/internal/simulate"
@@ -37,6 +38,10 @@ type config struct {
 	settings multiFlag
 	flags    multiFlag
 	context  string
+	// injections: --injections, the recorded server-side injections.
+	injections string
+	// stage is the stage dump prints; StageNone for every other command.
+	stage prov.Stage
 	// locked: --locked, a stale lockfile is an error. offline: --offline,
 	// the default stated (no command but lock --allow-network uses the
 	// network).
@@ -64,6 +69,7 @@ func (c *config) register(fs *flag.FlagSet) {
 	fs.Var(&c.settings, "setting", "NAME=VALUE")
 	fs.Var(&c.flags, "feature-flag", "NAME=BOOL")
 	fs.StringVar(&c.context, "context", "", "evaluation context file")
+	fs.StringVar(&c.injections, "injections", "", "recorded server-side injections file")
 	fs.BoolVar(&c.locked, "locked", false, "a stale lockfile is an error")
 	fs.BoolVar(&c.offline, "offline", false, "use no network (the default)")
 }
@@ -171,6 +177,16 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 		}
 	}
 	ectx.Profile = prof
+	var injections []inject.Injection
+	if c.injections != "" {
+		data, err := os.ReadFile(c.injections)
+		if err == nil {
+			injections, err = inject.Parse(data, prof)
+		}
+		if err != nil {
+			return nil, briefUsagef(c.cmd, "--injections %s: %v", c.injections, err)
+		}
+	}
 	var (
 		resolver source.Resolver
 		lf       *lock.File
@@ -209,7 +225,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	} else {
 		src = lock.NewReader(lockDir, lf, c.locked && c.stale(lf) != "")
 	}
-	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src})
+	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src, Injections: injections})
 	t := docTable{reg: res.Registry, graph: res.Graph}
 	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf, ectx: ectx}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {
@@ -232,7 +248,27 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 			return files, nil
 		}})
 	}
+	c.stateInjections(s)
 	return s, nil
+}
+
+// stateInjections says what happened to server-side injections (TOOL003): the
+// commands that give a verdict say they were not applied, and every command
+// that applied a file says that GitLab was not asked. It changes no exit code.
+func (c *config) stateInjections(s *session) {
+	_, applied := s.res.Snapshot(prov.StageInjected)
+	var msg string
+	switch {
+	case applied && c.injections != "":
+		msg = "server-side injections of --injections " + c.injections + " were applied as the file says; the tool does not check that GitLab would inject the same"
+	case c.cmd != "check" && c.cmd != "simulate" && c.stage != prov.StageInjected:
+		return
+	case c.injections != "":
+		msg = "server-side injections of --injections " + c.injections + " were not applied: the run stopped before stage 5b"
+	default:
+		msg = "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given"
+	}
+	s.res.Diags.Add(diag.New(diag.TOOLInjections, prov.Path{}, nil).WithStage(prov.StageInjected).WithMessage(msg))
 }
 
 // cmdName is what asked for a simulation.

@@ -289,6 +289,13 @@ core keywords that GitLab accepts, 1 when GitLab rejects it, and 2 when somethin
 scope was met. The four logical checks moved from slice 3 by an owner decision (bead
 `gct-auo.6`); slice 3 keeps the logical checks of its own keywords.
 
+Slice 6, server-side injections (stage 5b): `--injections FILE` applies content the user
+recorded, with `policy-inject` derivations, and the tool says when none were given
+([CLI reference](../reference/cli.md#recorded-injections)). **Not reproduced**: how GitLab EE
+combines a required template or a pipeline execution policy with a project's configuration
+(EE code, never recorded), scan execution policies' generated jobs, the reserved
+`.pipeline-policy-pre`/`-post` stages, and policy variable precedence.
+
 ## 5. Rough effort
 
 Revised on 2026-12-18, after slices 0 and 1.

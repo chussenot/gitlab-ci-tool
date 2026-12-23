@@ -5,3 +5,4 @@ pipeline: config_error
 context:  refused.json: push, branch main
 --- stderr ---
 -: error RUL009: Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

@@ -218,7 +218,7 @@ func Parse(data []byte) (Context, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Context{}, errors.New("more than one JSON value")
 	}
-	if err := checkNames(data); err != nil {
+	if err := CheckNames(data); err != nil {
 		return Context{}, err
 	}
 	if f.Schema == nil || *f.Schema != Schema {
@@ -301,11 +301,11 @@ func inputsOffset(data []byte) int {
 	return at
 }
 
-// checkNames refuses a field name given twice in one object, at any depth
+// CheckNames refuses a field name given twice in one object, at any depth
 // (encoding/json merges the two, the recorder's JSON.parse keeps the last), and
 // a field name that is not written as defined: encoding/json, which has already
 // refused the unknown ones, matches a name whatever its case.
-func checkNames(data []byte) error {
+func CheckNames(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber() // a number no float64 holds is still a token
 	// defined: the names of the value are the file's own, not a ref or an input.

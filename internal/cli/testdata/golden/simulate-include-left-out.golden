@@ -5,3 +5,4 @@ pipeline: filtered_by_rules
 context:  main.json: push, branch main
 --- stderr ---
 include-left-out.yml:1:1: info KEY014: what `check` reports, not an error of this pipeline: jobs config should contain at least one visible job
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

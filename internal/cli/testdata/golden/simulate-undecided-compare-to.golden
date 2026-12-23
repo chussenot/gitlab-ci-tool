@@ -8,3 +8,4 @@ undecided
   a: rules[0] at compare-to.yml:4:16: changes: src/* is undecided (diffs["main"] is not given)
 --- stderr ---
 compare-to.yml:4:16: warning RUL007: the context does not give diffs["main"], read by rules[0] of the job a: undecided; give `diffs["main"]`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

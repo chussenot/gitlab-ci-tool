@@ -12,3 +12,4 @@ undecided
   a: rules[0] at regexp.yml:4:16: changes: regexp: $NOT_DOCS is undecided (rules:changes:regexp with a look-ahead `(?!` (offset 1) is not evaluated; NOT_DOCS="^(?!docs/)" from --context regexp.json: project)
 --- stderr ---
 regexp.yml:4:16: warning TOOL001: rules:changes:regexp with a look-ahead `(?!` (offset 1) is not evaluated: rules[0] of the job a is undecided
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

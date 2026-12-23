@@ -6,3 +6,4 @@ context:  repeated-key-markup.json: web, branch main
 --- stderr ---
 -: error RUL009: Duplicate variable names: a<b>&, k_[MASKED]xxxxxxx
 -: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

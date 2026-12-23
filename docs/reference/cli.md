@@ -19,7 +19,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | Command | Effect |
 |---|---|
 | `check [FILE]` | Run stages 1 to 8 and print the GitLab view, then the extended view, of the diagnostics, then the verdict: `The configuration is valid...` (exit 0), `The configuration is invalid.` (exit 1) or a `Not checked` list (exit 2). `--format gitlab` prints the CI Lint answer ([below](#check---format-gitlab)) |
-| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `injected` is not implemented: exit 3 |
+| `dump [FILE]` | Print the configuration after `--stage loaded\|included\|extended\|referenced\|merged\|injected\|composed\|normalized` (default `merged`, GitLab's `merged_yaml`); `--provenance` annotates every value. `--stage composed` prints the tree after the entry stage (stage 6), and `merged` runs through that stage too, so it includes GitLab's in-place rewrites (`retry`, `allow_failure`, `artifacts:reports`). `--stage normalized` prints `stages` and the jobs after normalisation (stage 7): each `parallel` job replaced, in place, by its generated jobs (`test 1/2`, `build: [aws]`), and `needs` and `dependencies` rewritten to name them; on a normaliser error it prints the diagnostics only and exits 1. `--stage injected` prints the merged configuration with the [recorded injections](#recorded-injections) |
 | `includes [FILE]` | Print the include graph in GitLab's processing order: `--format tree` (default), `dot` or `json`. Includes that were not followed show their reason |
 | `explain PATH [FILE]` | Explain one value of the merged configuration as `dump` prints it, with the in-place rewrites of GitLab's entries (`retry:when: always` is `["always"]`, through a `normalize` step): `build.image`, `build.script[1]` (also GitLab's `jobs:build:image` and the JSON Pointer `/build/image`). A path the merged configuration does not hold is read as `JOB.ATTRIBUTE` of the builds GitLab creates (`build.when`, `"build 1/2".stage_idx`), when the configuration is valid. A path neither holds exits 3 and names the nearest one in the merged configuration |
 | `trace --job NAME [FILE]` | Show every key of a job with its value, position and derivation, in groups: the job's own file, its `extends` chain (a scalar the job's entry turns into a map, such as `image: alpine`, shows as `{name: "alpine"}` with its `normalize` step), `inherited from default:`, `received global variables` and `GitLab implicit defaults`. A name the merged configuration does not hold is looked up in the jobs `parallel` generates (`--job 'build: [gcp, x]'`, `--job 'test 2/5'`): the trace then shows the normalised job and starts with an `expanded` line naming the original job, the instance and, for a matrix, the row's position and the combination |
@@ -45,6 +45,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
 | `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown. `simulate` and `explain --why-not` need it, with a `pipeline` |
+| `--injections FILE` | [Recorded server-side injections](#recorded-injections), applied after stage 5 |
 | `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 
@@ -57,6 +58,48 @@ The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
 [first tutorial](../tutorials/first-provenance.md), and of `simulate` in the
 [second](../tutorials/first-simulation.md).
+
+## Recorded injections
+
+A GitLab server can add content to a project's configuration that the repository does not
+hold: a required pipeline template, pipeline execution policies. The tool is offline and
+cannot know them. `--injections FILE` gives it what you recorded:
+
+```json
+{"schema": "gitlab-ci-tool/injections/v1",
+ "injections": [
+   {"kind": "required_template", "source": "Acme baseline", "merge": "under",
+    "content": "image: busybox\n"},
+   {"kind": "execution_policy", "source": "Acme security", "merge": "over",
+    "content": "scan:\n  script: [make scan]\n"}
+ ]}
+```
+
+**The tool applies what the file says; it does not check that GitLab would inject the same.**
+The combination logic is GitLab EE code, and no recording of it exists: the merge below is the
+tool's own rule.
+
+| Field | Value |
+|---|---|
+| `kind` | `required_template` or `execution_policy`; a label, both combine the same way |
+| `source` | Your name for where the content came from; `explain` shows it |
+| `merge` | `over`: the injected value wins a conflict; `under`: the project's value wins |
+| `content` | One YAML mapping. `include`, a `spec:` header, `extends` in a job and `!reference` are refused |
+
+All four fields are required, and unknown or repeated field names are refused. A wrong file
+is a usage error (exit 3) naming the field.
+
+Injections apply in file order after stage 5. Mappings merge key by key, the project's keys
+keeping their order and new keys coming after them; anything else, sequences included, is
+replaced by the winner. A changed `stages` list is wrapped in `.pre` and `.post` again. Each
+injected value has a `policy-inject` derivation without a position, and a replaced value an
+`override`. A mapping that only receives keys keeps its derivation. Policy jobs in
+`.pipeline-policy-pre` or `.pipeline-policy-post` are still refused (`LOG`), and the variable
+precedence and job renaming of policy pipelines are not modelled.
+
+The diagnostic `TOOL003` (info, no effect on the exit code) says what happened. Without a
+file, `check`, `simulate` and `dump --stage injected` say the injections were not applied;
+with one, every command that applied it says so.
 
 ## check --format gitlab
 

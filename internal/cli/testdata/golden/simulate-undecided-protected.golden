@@ -12,3 +12,4 @@ undecided
   a: rules[0] at protected.yml:4:11: if: $DEPLOY_KEY is undecided (DEPLOY_KEY is not known: the context does not give pipeline.ref_protected)
 --- stderr ---
 protected.yml:4:11: warning RUL007: the context does not determine DEPLOY_KEY, read by rules[0] of the job a: undecided; give `pipeline.ref_protected`
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
