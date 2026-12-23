@@ -30,6 +30,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `docs-serve` | Local preview with live reload | |
+| `trim` | Prints what would free disk; `-- --apply` removes it ([Cloud session limits](#cloud-session-limits), [`scripts/trim.sh`](../../scripts/trim.sh)) | |
 | `commits-check` | `cog check` on the commits since `origin/main` | `ci` (pull requests) |
 
 ## Pinned tools
@@ -143,10 +144,25 @@ the workflow syntax itself.
 
 - **Disk.** The allowance is about 70 GB; `df` shows a larger disk, and `Avail` near 0
   is the signal. A full disk shows as `no space left on device` in `mise run check`
-  and can stop the GitLab container's database. The Go build cache grows with each
-  worktree (31 GB seen) and the container takes 17 GB. Safe while builds run:
-  `find /root/.cache/go-build -type f -mmin +120 -delete`. The durable fix is bead
-  `gct-gh8`.
+  and can stop the GitLab container's database. The Go build cache once reached 31 GB
+  with one copy of every package per worktree, and the container takes 17 GB. What
+  keeps it bounded:
+  - `mise.toml` adds `-trimpath` to `GOFLAGS`, so worktrees share cache entries (a
+    second worktree added 155 MB without it, nothing measurable with it). A `go` run
+    outside mise does not get the flag.
+  - The session hook, at every start, resume and compact, removes cache entries unused
+    for 120 minutes and reports the free space.
+  - In a long session, run `mise run trim` after a landing: it prints what it would
+    remove, and `mise run trim -- --apply` removes it. Besides the same cache entries,
+    it removes a git worktree only if its branch is merged into the shared branch (the
+    main checkout's, or `--branch NAME`), `git status` there is clean, it is not locked,
+    not the main checkout or the current worktree, and nothing in it or its git metadata
+    changed for 6 hours (`--hours N`). Ignored files of a removed worktree go with it;
+    branches are kept.
+
+  By hand, safe while builds run:
+  `find "$(go env GOCACHE)" -type f -mmin +120 -delete`. Never `go clean -cache` while
+  anything builds.
 - **Restart.** The machine can restart in the middle of a session. The checkout,
   worktrees, scratch directory, caches and subagents survive. Running commands stop,
   and the `gct-tier2` container stays exited: run `docker start gct-tier2` (healthy
