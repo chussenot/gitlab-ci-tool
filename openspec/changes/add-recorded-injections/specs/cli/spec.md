@@ -20,3 +20,7 @@
 #### Scenario: Injected snapshot
 - **WHEN** `dump --stage injected --injections FILE` runs
 - **THEN** the output holds the injected values (golden `dump-injected`)
+
+#### Scenario: Later stage requested
+- **WHEN** `dump --stage logic` runs
+- **THEN** the tool says the stage is not implemented and exits 3
