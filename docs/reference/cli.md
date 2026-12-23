@@ -226,7 +226,7 @@ When GitLab refuses the pipeline variables of the context, `RUL009` gives its er
 only error of the GitLab view, as GitLab does not read the configuration then. `check` says with
 `TOOL001` that GitLab creates no pipeline, and exits 2. Both quote the error as GitLab shows it,
 through its HTML sanitizer: the repeated key `a<b>&` reads `a&amp;`. When the tool does not
-reproduce the sanitized text, `check` quotes the error as it is before that and says so, and
+reproduce the sanitized text (a tag with an attribute, a comment, an entity such as `&copy;`), `check` quotes the error as it is before that and says so, and
 `simulate` gives no `GitLab:` message.
 
 A text the context does not give can still matter: when a variable of a created job refers to

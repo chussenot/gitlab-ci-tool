@@ -166,7 +166,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (243 of 261 cases pass; 16 of 261 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (246 of 265 cases pass; 17 of 265 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
 | `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (74 of 78 cases pass; 4 of 78 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
@@ -175,7 +175,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `workflow.rules` | `workflow:rules` | Partial (22 of 26 cases pass; 2 of 26 cases match so far, pipeline not compared) | slice 5 |
 | `only-except` | `only` / `except` policies | Implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
-| `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
+| `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (38 of 39 cases pass; 1 of 39 cases match so far, pipeline not compared) | slice 5 |
 | `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
 | `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
 | `simulate.merged-results` | Merged results pipelines | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
@@ -197,13 +197,14 @@ reproduce the behaviour yet.
 
 <!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
 
-18 of 261 recorded pipelines are not compared.
+19 of 265 recorded pipelines are not compared.
 
 | Case | Kind | Reason |
 |---|---|---|
 | `rules/compare-to-non-ascii-path.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
 | `rules/regexp-look-ahead.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
 | `rules/regexp-zero-bound.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `simulate/error-markup-attribute.txtar` | the tool does not reproduce this yet | the tool does not check `simulate` |
 | `variables/merge-request-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
 | `variables/merge-request-no-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
 | `variables/predefined-merge-request.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_LABELS` |

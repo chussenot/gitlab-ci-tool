@@ -7,9 +7,9 @@ GitLab view
 Extended view
 -------------
   -: info LINT008: variables read but not set in the context, so unset as GitLab would see them without it: TRIGGER_PAYLOAD
-  -: warning TOOL001: GitLab creates no pipeline with the variables of this context, whatever the configuration. GitLab shows its error sanitized, which the tool does not reproduce; before that it is: Duplicate variable name: a<s>&
+  -: warning TOOL001: GitLab creates no pipeline with the variables of this context, whatever the configuration. GitLab shows its error sanitized, which the tool does not reproduce; before that it is: Duplicate variable name: a<s x>&
   -: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
-  - GitLab creates no pipeline with the variables of this context, whatever the configuration. GitLab shows its error sanitized, which the tool does not reproduce; before that it is: Duplicate variable name: a<s>&
+  - GitLab creates no pipeline with the variables of this context, whatever the configuration. GitLab shows its error sanitized, which the tool does not reproduce; before that it is: Duplicate variable name: a<s x>&
 --- stderr ---

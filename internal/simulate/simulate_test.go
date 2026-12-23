@@ -141,7 +141,7 @@ func TestRun(t *testing.T) {
 		"null byte in an environment, replaced": {nullName + "a: {script: x, environment: $E, inherit: {variables: false}}", `"variables": [{"key": "E", "value": "x", "origin": "project"}]`, "created +a", 0, "", nil},
 		"escaped name": {"a&a: " + invalid + "\nb: {script: x}", noDiff, "config_error -a&a +b", 1, "Failed to parse rule for a&amp;a: rules:changes:compare_to is not a valid ref",
 			[]diag.Code{diag.RULParse}},
-		"markup in the message": {"<s>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
+		"markup in the message": {"<s x>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<s x> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
 		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
 			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.RULVariablesRefused}},
 		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
@@ -184,9 +184,9 @@ func TestUncertainMessage(t *testing.T) {
 		"undecided": {"b&b", "", "", []string{missing("b&b", "a")}},
 		"decided": {"b&b", given, strings.Replace(missing("b&b", "a"), "&", "&amp;", 1) + "\n" + missing("c", "a"),
 			[]string{missing("b&b", "a"), missing("c", "a")}},
-		"tag":            {"a<s>c", given, "", []string{missing("a<s>c", "a"), missing("c", "a")}},
+		"tag":            {"a<s x>c", given, "", []string{missing("a<s x>c", "a"), missing("c", "a")}},
 		"comment":        {"a<!--", given, "", []string{missing("a<!--", "a"), missing("c", "a")}},
-		"tag, undecided": {"a<s>c", "", "", []string{missing("a<s>c", "a")}},
+		"tag, undecided": {"a<s x>c", "", "", []string{missing("a<s x>c", "a")}},
 	} {
 		p, res := run(t, "a: "+drop+"\n"+c.job+": {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}", c.context)
 		view := res.Diags.GitLabView()
