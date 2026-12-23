@@ -20,6 +20,11 @@
 #
 version: 1
 entries:
+  - go: internal/render/codequality.go
+    note: "the required fields of a Code Quality degradation, which the parser validates each entry against"
+    upstream:
+      - path: app/validators/json_schemas/codeclimate.json
+        lines: 1-35
   - go: internal/engine/engine.go
     note: "the stage order of build_config, then Entry::Root and the logical validations of YamlProcessor#execute; recovery after the first error, snapshots and the extended view are the tool's own"
     upstream:

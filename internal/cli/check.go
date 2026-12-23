@@ -3,11 +3,13 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/render"
+	"github.com/chussenot/gitlab-ci-tool/internal/source"
 )
 
 func runCheck(inv *invocation) (int, error) {
@@ -22,7 +24,7 @@ func runCheck(inv *invocation) (int, error) {
 		fmt.Fprint(inv.stdout, usageText)
 		return 0, nil
 	}
-	format, err := c.checkFormat([]string{"text", "json", "gitlab"}, nil)
+	format, err := c.checkFormat([]string{"text", "json", "gitlab", "codequality"}, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -40,6 +42,20 @@ func runCheck(inv *invocation) (int, error) {
 			return 0, err
 		}
 		_, _ = fmt.Fprintf(inv.stdout, "%s\n", data)
+		return code, nil
+	}
+	if format == "codequality" {
+		diags := s.res.Diags.All()
+		if c.injections == "" {
+			// "No injection file was given" is about the run, not a finding in
+			// the code: in a merge request it would show on every project.
+			diags = slices.DeleteFunc(diags, func(d diag.Diagnostic) bool { return d.Code == diag.TOOLInjections })
+		}
+		data, err := render.CodeQuality(diags, s.entry, s.repoPath, s.names, inv.secrets.scrub)
+		if err != nil {
+			return 0, failf("check: %v", err)
+		}
+		_, _ = inv.stdout.Write(data)
 		return code, nil
 	}
 	if format == "json" {
@@ -130,4 +146,15 @@ func newCheckData(s *session, code int, complete bool) checkData {
 		d.GitLabView = append(d.GitLabView, checkMessage{Severity: g.Severity.String(), Message: g.GitLab, Certain: g.Certain})
 	}
 	return d
+}
+
+// repoPath is the path of a document that is a file of the repository, "" for
+// any other (an external include, the context file).
+func (s *session) repoPath(id prov.DocID) string {
+	for _, d := range s.res.Registry.Docs() {
+		if d.ID == id && d.Project == "" && (d.Kind == source.KindRoot || d.Kind == source.KindLocal) {
+			return d.Location
+		}
+	}
+	return ""
 }

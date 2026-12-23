@@ -180,6 +180,8 @@ var goldenCases = []goldenCase{
 	// check
 	{"check-clean", "threefile", []string{"check"}, 0},
 	{"check-clean-json", "threefile", []string{"check", "--format", "json"}, 0},
+	{"check-codequality", "codequality", []string{"check", "--format", "codequality"}, 2},
+	{"check-codequality-clean", "threefile", []string{"check", "--format", "codequality"}, 0},
 	{"check-entry-error", "entry-error", []string{"check"}, 1},
 	{"check-entry-error-json", "entry-error", []string{"check", "--format", "json"}, 1},
 	{"check-logical-error", "logical-error", []string{"check"}, 1},

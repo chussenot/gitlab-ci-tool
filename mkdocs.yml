@@ -74,6 +74,7 @@ nav:
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
       - See what a stage did: how-to/see-what-a-stage-did.md
       - Validate a configuration in CI: how-to/validate-in-ci.md
+      - Show diagnostics in merge requests: how-to/report-code-quality.md
       - Lock external includes: how-to/lock-external-includes.md
       - Record a context file from a pipeline: how-to/record-a-context-file.md
       - Set up a development environment: how-to/development.md

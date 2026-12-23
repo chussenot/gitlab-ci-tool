@@ -28,7 +28,8 @@ Flags of the configuration commands:
   -C DIR                repository root (default .)
   -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
   --mode pipeline|lint  GitLab entry point to reproduce (default pipeline; lint with --format gitlab)
-  --format FORMAT       output format; text or json for every command, gitlab for check
+  --format FORMAT       output format; text or json for every command, gitlab or
+                        codequality for check
   --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
   --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
