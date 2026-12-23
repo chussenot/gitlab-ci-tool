@@ -216,7 +216,11 @@ func (s *simulation) invalid() (exit int, done bool) {
 	s.plan.Outcome = ConfigError
 	// The entry stage collects its errors: what it did not check may have one before.
 	if first := errs[0]; first.Certain && (first.Fatal() || s.res.Complete) {
-		s.fail([]string{first.GitLab})
+		text := first.GitLab
+		if first.GitLabBinary {
+			text = latin1(text)
+		}
+		s.fail([]string{text})
 	}
 	return 0, false
 }
@@ -228,12 +232,12 @@ func (s *simulation) fail(errs []string) {
 	for _, e := range errs {
 		s.plan.Errors = append(s.plan.Errors, s.scrub(e))
 	}
-	msg, ok := sanitize(strings.Join(errs, "\n"))
-	if !ok {
+	text := strings.Join(errs, "\n")
+	if _, ok := sanitize(text); !ok {
 		s.tool("simulate", "GitLab removes what looks like HTML from the pipeline's error: its text is not reproduced", prov.Path{}, prov.Span{})
 	}
 	if len(s.facts)+len(s.tools) == 0 {
-		s.plan.Message = s.scrub(msg) // a masked value holds nothing sanitize escapes
+		s.plan.Message, _ = sanitize(s.scrub(text)) // in this order: sanitize escapes what a raw value may hold
 	}
 }
 
@@ -377,8 +381,8 @@ func (s *simulation) report() {
 	for i, e := range s.errs {
 		d := e.diag.WithMessage(s.scrub(e.message))
 		if s.plan.Message != "" { // else GitLab's text is not known, nor what is left in it of each error
-			own, _ := sanitize(e.message)
-			d = d.WithGitLab(s.scrub(own))
+			own, _ := sanitize(s.scrub(e.message))
+			d = d.WithGitLab(own)
 			if i == 0 { // GitLab's one error; the List leaves the others to the extended view
 				d = d.WithGitLab(s.plan.Message)
 			}

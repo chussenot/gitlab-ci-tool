@@ -16,6 +16,17 @@ var markup = regexp.MustCompile(`<[a-zA-Z/!?]|&(?:#|[a-zA-Z][a-zA-Z0-9]*;)|[\x00
 // they can part what would be one.
 var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\ufffe", "", "\uffff", "")
 
+// latin1 is what the sanitizer's parser reads in a binary message: it has no
+// encoding to go by, so each byte is a character, and é becomes Ã©
+// (yaml/binary-include-masked-ascii-value).
+func latin1(message string) string {
+	var b strings.Builder
+	for _, c := range []byte(message) {
+		b.WriteRune(rune(c))
+	}
+	return b.String()
+}
+
 // sanitize is ActionController's sanitize(message, tags: []), which every
 // error passes through on its way to the pipeline: tags go, and what is left is
 // HTML text. ok is false for a message with markup the tool does not reproduce;
