@@ -1,0 +1,1828 @@
+{
+  "common": {
+    "CI_JOB_NAME": "record-context",
+    "CI_JOB_NAME_SLUG": "record-context",
+    "CI_JOB_GROUP_NAME": "record-context",
+    "CI_JOB_STAGE": "",
+    "CI_JOB_TAGS": "[]",
+    "CI_NODE_TOTAL": "1",
+    "CI": "true",
+    "GITLAB_CI": "true",
+    "CI_SERVER_FQDN": "localhost",
+    "CI_SERVER_URL": "http://localhost",
+    "CI_SERVER_HOST": "localhost",
+    "CI_SERVER_PORT": "80",
+    "CI_SERVER_PROTOCOL": "http",
+    "CI_SERVER_SHELL_SSH_HOST": "localhost",
+    "CI_SERVER_SHELL_SSH_PORT": "22",
+    "CI_SERVER_NAME": "GitLab",
+    "CI_SERVER_VERSION": "19.7.0-ee",
+    "CI_SERVER_VERSION_MAJOR": "19",
+    "CI_SERVER_VERSION_MINOR": "7",
+    "CI_SERVER_VERSION_PATCH": "0",
+    "CI_SERVER_REVISION": "e550935b139",
+    "GITLAB_FEATURES": "",
+    "CI_PROJECT_ID": "1",
+    "CI_PROJECT_NAME": "compat",
+    "CI_PROJECT_TITLE": "compat",
+    "CI_PROJECT_TOPICS": "",
+    "CI_PROJECT_PATH": "gitlab-ci-tool/compat",
+    "CI_PROJECT_PATH_SLUG": "gitlab-ci-tool-compat",
+    "CI_PROJECT_NAMESPACE": "gitlab-ci-tool",
+    "CI_PROJECT_NAMESPACE_SLUG": "gitlab-ci-tool",
+    "CI_PROJECT_NAMESPACE_ID": "2",
+    "CI_PROJECT_ROOT_NAMESPACE": "gitlab-ci-tool",
+    "CI_PROJECT_ROOT_NAMESPACE_SLUG": "gitlab-ci-tool",
+    "CI_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+    "CI_PROJECT_VISIBILITY": "private",
+    "CI_PROJECT_REPOSITORY_LANGUAGES": "",
+    "CI_PROJECT_CLASSIFICATION_LABEL": "",
+    "CI_CONFIG_PATH": ".gitlab-ci.yml",
+    "CI_DEPENDENCY_PROXY_SERVER": "localhost:80",
+    "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX": "localhost:80/gitlab-ci-tool/dependency_proxy/containers",
+    "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX": "localhost:80/gitlab-ci-tool/dependency_proxy/containers",
+    "CI_API_V4_URL": "http://localhost/api/v4",
+    "CI_API_GRAPHQL_URL": "http://localhost/api/graphql",
+    "CI_TEMPLATE_REGISTRY_HOST": "registry.gitlab.com",
+    "CI_PIPELINE_IID": "1",
+    "CI_COMMIT_SHA": "0123456789abcdef0123456789abcdef01234567",
+    "CI_COMMIT_SHORT_SHA": "01234567",
+    "CI_COMMIT_MESSAGE": "A commit",
+    "CI_COMMIT_MESSAGE_IS_TRUNCATED": "false",
+    "CI_COMMIT_TITLE": "A commit",
+    "CI_COMMIT_DESCRIPTION": "",
+    "CI_COMMIT_TIMESTAMP": "2026-01-01T00:00:00+00:00",
+    "CI_COMMIT_AUTHOR": "Administrator <admin@example.com>",
+    "CI_COMMIT_USER_LOGIN": "",
+    "GITLAB_USER_ID": "1",
+    "GITLAB_USER_EMAIL": "admin@example.com",
+    "GITLAB_USER_LOGIN": "root",
+    "GITLAB_USER_NAME": "Administrator"
+  },
+  "environments": [
+    {
+      "cases": [
+        "testdata/compat/include-forms/rules-changes-compare-to-null.txtar",
+        "testdata/compat/rules/compare-to-left-out.txtar",
+        "testdata/compat/rules/compare-to-null-workflow-push.txtar",
+        "testdata/compat/rules/compare-to-null-workflow.txtar",
+        "testdata/compat/rules/compare-to-null.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "trunk",
+        "CI_DEFAULT_BRANCH_SLUG": "trunk",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_BRANCH": "feature",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "f226f9f3a3901a65fc12fc6156ebc3a57de4ab65",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/include-forms/variables-masked-raw.txtar",
+        "testdata/compat/yaml/binary-include-masked-artifact.txtar",
+        "testdata/compat/yaml/binary-include-masked-extension-raises.txtar",
+        "testdata/compat/yaml/binary-include-masked-local-raises.txtar",
+        "testdata/compat/yaml/binary-include-masked-remote-raises.txtar",
+        "testdata/compat/yaml/binary-include-masked-template-raises.txtar",
+        "testdata/compat/yaml/binary-include-masked-template-suffix-raises.txtar",
+        "testdata/compat/yaml/binary-include-raw-extension.txtar",
+        "testdata/compat/yaml/binary-include-raw-local.txtar",
+        "testdata/compat/yaml/binary-include-raw-remote.txtar",
+        "testdata/compat/yaml/binary-include-raw-template-suffix.txtar",
+        "testdata/compat/yaml/binary-include-raw-template.txtar",
+        "testdata/compat/yaml/include-masked-value-utf8-location.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "V": "secreté1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/changes-no-expansion.txtar",
+        "testdata/compat/only-except/except-any.txtar",
+        "testdata/compat/only-except/kubernetes-not-active.txtar",
+        "testdata/compat/only-except/only-all-policies.txtar",
+        "testdata/compat/only-except/refs-other-project.txtar",
+        "testdata/compat/only-except/refs-own-project.txtar",
+        "testdata/compat/only-except/refs-schedules-push.txtar",
+        "testdata/compat/only-except/variables-none.txtar",
+        "testdata/compat/rules/allow-failure.txtar",
+        "testdata/compat/rules/changes-empty.txtar",
+        "testdata/compat/rules/changes-match.txtar",
+        "testdata/compat/rules/changes-regexp-no-match.txtar",
+        "testdata/compat/rules/changes-regexp.txtar",
+        "testdata/compat/rules/changes-some.txtar",
+        "testdata/compat/rules/changes-source-push.txtar",
+        "testdata/compat/rules/changes-variable.txtar",
+        "testdata/compat/rules/compare-to-match.txtar",
+        "testdata/compat/rules/compare-to-non-ascii-path.txtar",
+        "testdata/compat/rules/exists-forms.txtar",
+        "testdata/compat/rules/expr-null.txtar",
+        "testdata/compat/rules/expr-pattern-null-left.txtar",
+        "testdata/compat/rules/first-match-unset.txtar",
+        "testdata/compat/rules/if-not-expanded.txtar",
+        "testdata/compat/rules/manual-blocks.txtar",
+        "testdata/compat/rules/no-match.txtar",
+        "testdata/compat/rules/pattern-variables-circular.txtar",
+        "testdata/compat/rules/pattern-variables.txtar",
+        "testdata/compat/rules/regexp-look-ahead.txtar",
+        "testdata/compat/rules/regexp-refused-expanded.txtar",
+        "testdata/compat/rules/regexp-zero-bound.txtar",
+        "testdata/compat/rules/variables-not-self-visible.txtar",
+        "testdata/compat/rules/when-from-rule.txtar",
+        "testdata/compat/simulate/created.txtar",
+        "testdata/compat/simulate/error-escaped.txtar",
+        "testdata/compat/simulate/error-noncharacter.txtar",
+        "testdata/compat/simulate/errors-in-job-order.txtar",
+        "testdata/compat/simulate/include-and-job-rules-branch.txtar",
+        "testdata/compat/simulate/include-left-out-branch.txtar",
+        "testdata/compat/simulate/include-left-out.txtar",
+        "testdata/compat/simulate/invalid-config.txtar",
+        "testdata/compat/simulate/invalid-yaml.txtar",
+        "testdata/compat/simulate/need-unparsed-dropped.txtar",
+        "testdata/compat/simulate/need-unparsed-optional.txtar",
+        "testdata/compat/simulate/need-unparsed-two-jobs.txtar",
+        "testdata/compat/simulate/need-unparsed-with-others-reordered.txtar",
+        "testdata/compat/simulate/need-unparsed-with-others.txtar",
+        "testdata/compat/simulate/need-unparsed.txtar",
+        "testdata/compat/simulate/needs-at-limit.txtar",
+        "testdata/compat/simulate/needs-both-dropped.txtar",
+        "testdata/compat/simulate/needs-empty-or-none.txtar",
+        "testdata/compat/simulate/needs-empty.txtar",
+        "testdata/compat/simulate/needs-limit-dropped.txtar",
+        "testdata/compat/simulate/needs-limit-optional.txtar",
+        "testdata/compat/simulate/needs-limit.txtar",
+        "testdata/compat/simulate/needs-matrix-instance-dropped.txtar",
+        "testdata/compat/simulate/needs-matrix-instance.txtar",
+        "testdata/compat/simulate/needs-matrix-one-dropped.txtar",
+        "testdata/compat/simulate/needs-missing-on-trigger.txtar",
+        "testdata/compat/simulate/needs-missing-same-stage-later.txtar",
+        "testdata/compat/simulate/needs-missing-same-stage.txtar",
+        "testdata/compat/simulate/needs-missing-trigger.txtar",
+        "testdata/compat/simulate/needs-missing.txtar",
+        "testdata/compat/simulate/needs-optional-beside-kept.txtar",
+        "testdata/compat/simulate/needs-optional.txtar",
+        "testdata/compat/simulate/needs-parallel.txtar",
+        "testdata/compat/simulate/needs-same-stage-later.txtar",
+        "testdata/compat/simulate/needs-trigger.txtar",
+        "testdata/compat/simulate/null-byte-workflow-variable.txtar",
+        "testdata/compat/simulate/null-byte.txtar",
+        "testdata/compat/simulate/only-failed-job-and-pre.txtar",
+        "testdata/compat/simulate/only-failed-job.txtar",
+        "testdata/compat/simulate/only-failed-jobs-need.txtar",
+        "testdata/compat/simulate/only-failed-jobs.txtar",
+        "testdata/compat/simulate/only-failed-pre-and-post.txtar",
+        "testdata/compat/simulate/only-pre-post-no-rules.txtar",
+        "testdata/compat/simulate/only-pre-post.txtar",
+        "testdata/compat/simulate/parallel.txtar",
+        "testdata/compat/simulate/parse-failure-alone.txtar",
+        "testdata/compat/simulate/parse-failure-in-pre.txtar",
+        "testdata/compat/simulate/parse-failure-missing-need.txtar",
+        "testdata/compat/simulate/parse-failure-not-reached.txtar",
+        "testdata/compat/simulate/parse-failure-second-rule.txtar",
+        "testdata/compat/simulate/parse-failure-two-in-stage.txtar",
+        "testdata/compat/simulate/parse-failure-with-dropped.txtar",
+        "testdata/compat/simulate/parse-failure-with-others-missing-need.txtar",
+        "testdata/compat/simulate/parse-failure-with-others.txtar",
+        "testdata/compat/simulate/pipeline-inputs.txtar",
+        "testdata/compat/simulate/remote-include.txtar",
+        "testdata/compat/simulate/rules-needs-not-checked.txtar",
+        "testdata/compat/simulate/rules-needs-original-checked.txtar",
+        "testdata/compat/simulate/rules-needs-replaced-by-dropped.txtar",
+        "testdata/compat/simulate/when-and-allow-failure.txtar",
+        "testdata/compat/variables/cycle-job-dropped.txtar",
+        "testdata/compat/variables/expand-chain.txtar",
+        "testdata/compat/variables/expand-raw.txtar",
+        "testdata/compat/variables/expand-size-limit.txtar",
+        "testdata/compat/variables/inherit-false.txtar",
+        "testdata/compat/variables/pipeline-name-job-variable.txtar",
+        "testdata/compat/variables/trigger-payload-push.txtar",
+        "testdata/compat/variables/yaml-over-predefined.txtar",
+        "testdata/compat/workflow-rules/branch-match.txtar",
+        "testdata/compat/workflow-rules/compare-to-invalid-alone.txtar",
+        "testdata/compat/workflow-rules/compare-to-invalid.txtar",
+        "testdata/compat/workflow-rules/never-first.txtar",
+        "testdata/compat/workflow-rules/no-job-variables.txtar",
+        "testdata/compat/workflow-rules/no-match.txtar",
+        "testdata/compat/workflow-rules/node-total.txtar",
+        "testdata/compat/workflow-rules/regexp-refused-expanded.txtar",
+        "testdata/compat/workflow-rules/root-variable.txtar",
+        "testdata/compat/workflow-rules/user-given.txtar",
+        "testdata/compat/workflow-rules/user-not-given.txtar",
+        "testdata/compat/workflow-rules/variables-to-job.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/default-branch.txtar",
+        "testdata/compat/variables/predefined-names-push-branch.txtar",
+        "testdata/compat/workflow-rules/no-open-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_BRANCH": "feature",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/default-merge-request.txtar",
+        "testdata/compat/only-except/default-with-workflow.txtar",
+        "testdata/compat/only-except/except-merge-request.txtar",
+        "testdata/compat/only-except/refs-name-merge-request.txtar",
+        "testdata/compat/rules/changes-merge-request.txtar",
+        "testdata/compat/rules/if-mr-no-labels.txtar",
+        "testdata/compat/workflow-rules/open-merge-request-pipeline.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/except-changes-no-diff.txtar",
+        "testdata/compat/rules/changes-new-branch.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/kubernetes-active.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "CI_KUBERNETES_ACTIVE": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/only-all-policies-met.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "RELEASE": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/refs-every-name-api.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "api",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/x",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "x",
+        "CI_COMMIT_REF_SLUG": "x",
+        "CI_COMMIT_BRANCH": "x",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/refs-every-name-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/x",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "x",
+        "CI_COMMIT_REF_SLUG": "x",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "x",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/refs-every-name-tag.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/x",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "x",
+        "CI_COMMIT_REF_SLUG": "x",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "x",
+        "CI_COMMIT_TAG_MESSAGE": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/refs-regexp.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/release-1",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "release-1",
+        "CI_COMMIT_REF_SLUG": "release-1",
+        "CI_COMMIT_BRANCH": "release-1",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/refs-schedules.txtar",
+        "testdata/compat/rules/changes-schedule.txtar",
+        "testdata/compat/rules/changes-source-schedule.txtar",
+        "testdata/compat/variables/predefined-names-schedule.txtar",
+        "testdata/compat/variables/source-schedule.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "schedule",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_PIPELINE_SCHEDULE_DESCRIPTION": "A schedule",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/only-except/variables-any.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "B": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-api.txtar",
+        "testdata/compat/variables/predefined-names-api.txtar",
+        "testdata/compat/variables/source-api.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "api",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-merge-request.txtar",
+        "testdata/compat/variables/merge-request-changes.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "1",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/1/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-pipeline.txtar",
+        "testdata/compat/variables/predefined-names-pipeline.txtar",
+        "testdata/compat/variables/source-pipeline.txtar",
+        "testdata/compat/variables/trigger-payload-job-token.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "pipeline",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "TRIGGER_PAYLOAD": "/builds/gitlab-ci-tool/compat.tmp/TRIGGER_PAYLOAD"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-tag.txtar",
+        "testdata/compat/simulate/include-and-job-rules.txtar",
+        "testdata/compat/simulate/needs-present.txtar",
+        "testdata/compat/variables/predefined-tag.txtar",
+        "testdata/compat/workflow-rules/branch-match-tag.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v1",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v1",
+        "CI_COMMIT_REF_SLUG": "v1",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v1",
+        "CI_COMMIT_TAG_MESSAGE": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-trigger.txtar",
+        "testdata/compat/variables/predefined-names-trigger.txtar",
+        "testdata/compat/variables/source-trigger.txtar",
+        "testdata/compat/variables/trigger-payload.txtar",
+        "testdata/compat/workflow-rules/trigger.txtar"
+      ],
+      "env": {
+        "CI_PIPELINE_TRIGGERED": "true",
+        "CI_TRIGGER_SHORT_TOKEN": "",
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "trigger",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "TRIGGER_PAYLOAD": "/builds/gitlab-ci-tool/compat.tmp/TRIGGER_PAYLOAD"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/changes-source-web.txtar",
+        "testdata/compat/simulate/variables-blank-key.txtar",
+        "testdata/compat/simulate/variables-invalid-key-invalid-config.txtar",
+        "testdata/compat/simulate/variables-invalid-key.txtar",
+        "testdata/compat/simulate/variables-long-key.txtar",
+        "testdata/compat/simulate/variables-repeated-key-element.txtar",
+        "testdata/compat/simulate/variables-repeated-key-html.txtar",
+        "testdata/compat/simulate/variables-repeated-key.txtar",
+        "testdata/compat/simulate/variables-repeated-keys.txtar",
+        "testdata/compat/variables/predefined-names-web.txtar",
+        "testdata/compat/variables/source-web.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "web",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/compare-to-null-default-branch.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "trunk",
+        "CI_DEFAULT_BRANCH_SLUG": "trunk",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/trunk",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "trunk",
+        "CI_COMMIT_REF_SLUG": "trunk",
+        "CI_COMMIT_BRANCH": "trunk",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/compare-to-null-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "trunk",
+        "CI_DEFAULT_BRANCH_SLUG": "trunk",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "1",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/1/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "false",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/compare-to-null-new-branch.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "trunk",
+        "CI_DEFAULT_BRANCH_SLUG": "trunk",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_BRANCH": "feature",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "f226f9f3a3901a65fc12fc6156ebc3a57de4ab65",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/exists-match.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "TARGET": "Dockerfile"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/exists-no-match.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "TARGET": "Makefile"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-boolean-string.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "true",
+        "B": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-empty-string-logical.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "",
+        "B": "x"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-empty-string.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-parentheses.txtar",
+        "testdata/compat/rules/expr-precedence.txtar",
+        "testdata/compat/rules/first-match.txtar",
+        "testdata/compat/rules/if-and-exists.txtar",
+        "testdata/compat/rules/no-match-set.txtar",
+        "testdata/compat/rules/when-never.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-pattern-substring-other.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/release",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "release",
+        "CI_COMMIT_REF_SLUG": "release",
+        "CI_COMMIT_BRANCH": "release",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "P": "main,dev"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-pattern-substring.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "P": "main,dev"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/expr-pattern-variable.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v1",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v1",
+        "CI_COMMIT_REF_SLUG": "v1",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v1",
+        "CI_COMMIT_TAG_MESSAGE": "",
+        "P": "/^v\\d/",
+        "Q": "/^V/i"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/if-default-branch.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "trunk",
+        "CI_DEFAULT_BRANCH_SLUG": "trunk",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "f226f9f3a3901a65fc12fc6156ebc3a57de4ab65",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/if-mr-one-label.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_LABELS": "docs",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/open-merge-request.txtar",
+        "testdata/compat/workflow-rules/open-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_BRANCH": "feature",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/open-merge-requests.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_BRANCH": "feature",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!9,gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/rules/regexp-class-escape.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/fix-a_1",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "fix-a_1",
+        "CI_COMMIT_REF_SLUG": "fix-a-1",
+        "CI_COMMIT_BRANCH": "fix-a_1",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/simulate/variables-stripped-key.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "web",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-branch-name.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/b$A",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "b$A",
+        "CI_COMMIT_REF_SLUG": "b-a",
+        "CI_COMMIT_BRANCH": "b$A",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-order-branch-name.txtar",
+        "testdata/compat/variables/cycle-order-job-name.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/b$B",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "b$B",
+        "CI_COMMIT_REF_SLUG": "b-b",
+        "CI_COMMIT_BRANCH": "b$B",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-order-default-branch.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "m$B",
+        "CI_DEFAULT_BRANCH_SLUG": "m-b",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "2d304713998aa9c5dc434ea96c99667398630eca",
+        "CI_COMMIT_REF_PROTECTED": "false"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-order-merge-request-title.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/f$D",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "f$D",
+        "CI_COMMIT_REF_SLUG": "f-d",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "Add $B",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "f$D",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-order-project-description.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "see $B",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle-tag-name.txtar",
+        "testdata/compat/variables/lazy-tag-no-cycle.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v$A",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v$A",
+        "CI_COMMIT_REF_SLUG": "v-a",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v$A",
+        "CI_COMMIT_TAG_MESSAGE": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/cycle.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "RUN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/environment-scope.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "REGION": "eu",
+        "TIER": "any"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/instance-variables.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "group",
+        "ONLY_INSTANCE": "instance",
+        "B": "project",
+        "C": "pipeline"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/lazy-tag-include.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v$Z",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v$Z",
+        "CI_COMMIT_REF_SLUG": "v-z",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v$Z",
+        "CI_COMMIT_TAG_MESSAGE": "",
+        "A": "v$Z"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/lazy-tag-kept.txtar",
+        "testdata/compat/variables/lazy-tag-not-expanded.txtar",
+        "testdata/compat/variables/lazy-tag-through-variable-expanded.txtar",
+        "testdata/compat/variables/lazy-tag-through-variable.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v$Z",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v$Z",
+        "CI_COMMIT_REF_SLUG": "v-z",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v$Z",
+        "CI_COMMIT_TAG_MESSAGE": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/merge-request-no-changes.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "1",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/1/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/pipeline-name-given.txtar",
+        "testdata/compat/variables/pipeline-name-null.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "abc",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/pipeline-name-project-variable.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "today",
+        "CI_PIPELINE_NAME": "mine",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/pipeline-over-group.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "pipeline"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/predefined-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "Draft: Release",
+        "CI_MERGE_REQUEST_DRAFT": "true",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_LABELS": "backend,docs",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/predefined-names-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/feature",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "feature",
+        "CI_COMMIT_REF_SLUG": "feature",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "1",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/1/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_LABELS": "a,b",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/predefined-names-push-tag.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v1.0",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v1.0",
+        "CI_COMMIT_REF_SLUG": "v1-0",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_COMMIT_TAG": "v1.0",
+        "CI_COMMIT_TAG_MESSAGE": ""
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/project-over-job.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "A": "server"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/protected-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/develop",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "develop",
+        "CI_COMMIT_REF_SLUG": "develop",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "1",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/1/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "develop",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "true",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!1",
+        "IN_INSTANCE": "1",
+        "IN_GROUP": "1",
+        "SHADOWED": "project",
+        "IN_PROJECT": "1",
+        "OPEN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/protected-protected-ref.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/release",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "release",
+        "CI_COMMIT_REF_SLUG": "release",
+        "CI_COMMIT_BRANCH": "release",
+        "CI_COMMIT_DEFAULT_BRANCH_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "IN_INSTANCE": "1",
+        "IN_GROUP": "1",
+        "SHADOWED": "project",
+        "IN_PROJECT": "1",
+        "OPEN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/protected-tag.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/tags/v1.0",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "v1.0",
+        "CI_COMMIT_REF_SLUG": "v1-0",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "CI_COMMIT_TAG": "v1.0",
+        "CI_COMMIT_TAG_MESSAGE": "",
+        "IN_INSTANCE": "1",
+        "IN_GROUP": "1",
+        "SHADOWED": "project",
+        "IN_PROJECT": "1",
+        "OPEN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/protected-unprotected-ref.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "SHADOWED": "group",
+        "OPEN": "1"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/ref-slug-merge-request.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "merge_request_event",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/Feature/X_y.1",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "Feature/X_y.1",
+        "CI_COMMIT_REF_SLUG": "feature-x-y-1",
+        "CI_COMMIT_REF_PROTECTED": "false",
+        "CI_MERGE_REQUEST_EVENT_TYPE": "detached",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_SHA": "",
+        "CI_MERGE_REQUEST_DIFF_ID": "1",
+        "CI_MERGE_REQUEST_DIFF_BASE_SHA": "780c642fd3c80eda8c568022a174debd25f371c6",
+        "CI_MERGE_REQUEST_ID": "1",
+        "CI_MERGE_REQUEST_IID": "7",
+        "CI_MERGE_REQUEST_REF_PATH": "refs/merge-requests/7/head",
+        "CI_MERGE_REQUEST_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED": "true",
+        "CI_MERGE_REQUEST_TITLE": "A change",
+        "CI_MERGE_REQUEST_DRAFT": "false",
+        "CI_MERGE_REQUEST_DESCRIPTION": "",
+        "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED": "false",
+        "CI_MERGE_REQUEST_SQUASH_ON_MERGE": "false",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_ID": "1",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH": "gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_PROJECT_URL": "http://localhost/gitlab-ci-tool/compat",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "Feature/X_y.1",
+        "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED": "false",
+        "CI_OPEN_MERGE_REQUESTS": "gitlab-ci-tool/compat!7"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/trigger-payload-given.txtar"
+      ],
+      "env": {
+        "CI_PIPELINE_TRIGGERED": "true",
+        "CI_TRIGGER_SHORT_TOKEN": "",
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "trigger",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "TRIGGER_PAYLOAD": "/builds/gitlab-ci-tool/compat.tmp/TRIGGER_PAYLOAD",
+        "TRIGGER_REQUEST_BODY": "/builds/gitlab-ci-tool/compat.tmp/TRIGGER_REQUEST_BODY"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/variables/trigger-payload-not-set.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "pipeline",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "0000000000000000000000000000000000000000",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/workflow-rules/user-variable-job-prefix.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "CI_BUILD_FOO": "project",
+        "CI_JOB_FOO": "pipeline"
+      }
+    },
+    {
+      "cases": [
+        "testdata/compat/yaml/binary-include-masked-ascii-value.txtar"
+      ],
+      "env": {
+        "CI_PROJECT_DESCRIPTION": "",
+        "CI_DEFAULT_BRANCH": "main",
+        "CI_DEFAULT_BRANCH_SLUG": "main",
+        "CI_PIPELINE_SOURCE": "push",
+        "CI_PIPELINE_CREATED_AT": "",
+        "CI_PIPELINE_NAME": "",
+        "CI_CONFIG_REF_URI": "localhost/gitlab-ci-tool/compat//.gitlab-ci.yml@refs/heads/main",
+        "CI_COMMIT_BEFORE_SHA": "fedcba9876543210fedcba9876543210fedcba98",
+        "CI_COMMIT_REF_NAME": "main",
+        "CI_COMMIT_REF_SLUG": "main",
+        "CI_COMMIT_BRANCH": "main",
+        "CI_COMMIT_REF_PROTECTED": "true",
+        "V": "secret01"
+      }
+    }
+  ]
+}
