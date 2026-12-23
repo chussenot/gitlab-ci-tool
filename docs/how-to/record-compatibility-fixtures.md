@@ -405,7 +405,10 @@ It needs `git`, and the container running; not `tier2 up`'s token or project, so
 a container that other work uses (`--name`, default `gct-tier2`). It builds each case's
 `context.json` as a project of its own in the private group `gctcal`: a Git history in which the
 previous commit and the compared refs differ from the head by the paths the context names,
-variables, protected refs, and a schedule, trigger, merge request or cluster. The history is
+variables, protected refs, and a schedule, trigger, merge request or cluster. The merge requests
+that `CI_OPEN_MERGE_REQUESTS` names are opened from the pipeline's branch, in the order of their
+numbers, each to a target branch of its own (`calibration/open-<number>`), as GitLab refuses two open
+ones with the same branches. The history is
 restored from a bundle, as an import does, so no push event and no pipeline is made. Then it calls
 `Ci::CreatePipelineService` with `dry_run`, an internal interface of GitLab (accepted in
 [ADR-0008](../explanation/decisions/0008-oracle-strategy.md)), all in one `gitlab-rails runner`.
@@ -431,8 +434,7 @@ belongs to the whole instance is given to the runner's own process only:
 What it cannot be asked, or answers differently for a reason that is not a stand-in:
 
 - A case with `external.yaml` (the recorder fakes what is outside the repository), with `settings`,
-  or whose files name the recorder's own project path or commit is listed as not buildable. So is
-  one whose branch has open merge requests besides the pipeline's own (`CI_OPEN_MERGE_REQUESTS`).
+  or whose files name the recorder's own project path or commit is listed as not buildable.
 - Merged results pipelines and the environment scope of a group variable need a licence. The
   recorder refuses them, so no such case exists.
 - `GITLAB_USER_EMAIL` is the address of the instance's `root`, which GitLab generates; the
