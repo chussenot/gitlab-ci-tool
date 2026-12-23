@@ -30,8 +30,8 @@ type recorded struct {
 
 // TestRecorded: on the subset the tool gives the answer of both Rubies for
 // every path but those that end in a newline, which MatchAny does not answer.
-// What is outside it is refused, and so is a match Ruby stops at GitLab's
-// 50 ms.
+// What is outside it is refused, with GitLab's message when GitLab refuses the
+// text of the pattern, and so is a match Ruby stops at GitLab's 50 ms.
 func TestRecorded(t *testing.T) {
 	for _, ruby := range []string{"3.3.14", "3.4.13"} {
 		t.Run(ruby, func(t *testing.T) {
@@ -59,11 +59,22 @@ func TestRecorded(t *testing.T) {
 					}
 				}
 			}
+			refused := 0
 			for _, a := range r.Outside {
 				var u *UnsupportedError
-				if _, err := Compile(a.Pattern); !errors.As(err, &u) {
+				var invalid *InvalidError
+				_, err := Compile(a.Pattern)
+				if strings.Contains(a.Error, "over the 1000 limit") || strings.Contains(a.Error, "subroutine call") {
+					refused++
+					if !errors.As(err, &invalid) || invalid.Message != a.Error {
+						t.Errorf("%q: %v, want %s", a.Pattern, err, a.Error)
+					}
+				} else if !errors.As(err, &u) {
 					t.Errorf("%q: %v, want outside", a.Pattern, err)
 				}
+			}
+			if refused < 20 {
+				t.Errorf("%d patterns refused on their text", refused)
 			}
 			for _, s := range r.Slow {
 				re, err := Compile(s.Pattern)
@@ -99,7 +110,6 @@ func TestOutside(t *testing.T) {
 		{`(?-m:a)`, "inline flags `(?-`", 0},
 		{`(a)\1`, "a back-reference `\\1`", 3},
 		{`(a)\k<1>`, "a back-reference `\\k`", 3},
-		{`(a)\g<1>`, "the escape `\\g`", 3},
 		{`\p{Alpha}`, "a character property `\\p`", 0},
 		{`a\h`, "the escape `\\h`", 1},
 		{`\s`, "the escape `\\s`", 0},
@@ -114,6 +124,8 @@ func TestOutside(t *testing.T) {
 		{`a{101}`, "the repeat `{101}`", 1},
 		{`a{1,1000}`, "the repeat `{1,1000}`", 1},
 		{`a{,2}`, "the repeat `{,2}`", 1},
+		{`a{01}`, "the repeat `{01}`", 1},
+		{`a{0,01}`, "the repeat `{0,01}`", 1},
 		{`a{2,1}`, "the repeat `{2,1}`", 1},
 		{`a{2`, "a `{` that is not a repeat", 1},
 		{`{2}`, "a `{` that is not a repeat", 0},

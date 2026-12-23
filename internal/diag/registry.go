@@ -632,7 +632,7 @@ var registry = []Info{
 	{
 		Code: INCRulesParse, Name: "INCRulesParse", Severity: SeverityError, Stage: prov.StageIncluded,
 		Title:       "`include:rules` cannot be evaluated",
-		Description: "A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`.",
+		Description: "A clause of `include:rules` raises GitLab's parse error: `changes:compare_to` names a ref that does not resolve, which the context says with `null` in `diffs`, or a `regexp`, once its variables are expanded, is longer than 255 characters, repeats an item more than 1000 times or calls a group with `\\g`.",
 		GitLab:      "include:rules:changes:compare_to is not a valid ref",
 		Upstream:    "lib/gitlab/ci/config/external/rules.rb",
 	},

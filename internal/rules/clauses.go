@@ -288,10 +288,19 @@ func (t *trace) regexp(r *tree.Node, scope string, paths []string, at *tree.Node
 	re, err := onigmo.Compile(pattern)
 	if err != nil {
 		construct := err.Error()
-		if shown != pattern { // it could quote a part of a masked value
+		var invalid *onigmo.InvalidError
+		switch {
+		case shown != pattern: // it could quote a part of a masked value
 			construct = "a construct outside the subset, in a pattern holding a masked value,"
+		case errors.As(err, &invalid):
+			return false, &ParseError{Message: scope + ":regexp is invalid: " + invalid.Message, At: at}
 		}
 		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp with " + construct, At: at}
+	}
+	if _, since := at.Get("compare_to"); since && slices.ContainsFunc(paths, notASCII) {
+		// modified_paths_since: DiffStatsCollection#paths are the bytes Gitaly
+		// sends, where changed_paths and ls_files make them UTF-8.
+		return false, &UnsupportedError{Feature: feature, What: scope + ":regexp with compare_to on a path that is not ASCII (GitLab matches its bytes)", At: at}
 	}
 	matched, ok := re.MatchAny(paths)
 	if !ok {
@@ -304,6 +313,10 @@ func (t *trace) regexp(r *tree.Node, scope string, paths []string, at *tree.Node
 		t.Reason = fmt.Sprintf("no path matches (%d compared)", len(paths))
 	}
 	return len(matched) > 0, nil
+}
+
+func notASCII(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r >= utf8.RuneSelf })
 }
 
 // exists is Clause::Exists.
