@@ -288,6 +288,8 @@ const (
 	// LOGIdentityUnavailable: a job sets `identity: google_cloud`, which a
 	// self-managed instance does not support.
 	LOGIdentityUnavailable Code = "LOG016"
+	// LOGTriggerJobCrash: GitLab crashes on the `job` of a `trigger:include` item.
+	LOGTriggerJobCrash Code = "LOG017"
 
 	// RULParse: a rule of a job raises Clause::ParseError.
 	RULParse Code = "RUL001"
@@ -1155,6 +1157,14 @@ var registry = []Info{
 		Title:       "Identity needs Google Cloud support",
 		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
 		GitLab:      "<job> job: The google_cloud_support feature is not available",
+	},
+	{
+		Code: LOGTriggerJobCrash, Name: "LOGTriggerJobCrash", Severity: SeverityError, Stage: prov.StageLogic,
+		Title:       "GitLab crashes on the `job` of a `trigger:include` item",
+		Description: "This is a crash of GitLab, not a validation. The `job` of a `trigger:include` item is not a string or a symbol (a number, `true`, a non-empty list or hash; an empty one too when the item has no `artifact`), and the logical check of the dependency raises a `NoMethodError` that nothing in the configuration code rescues: pipeline creation fails with this one error. An error GitLab raises earlier in the logical checks is reported instead. The id is the request's correlation id, different on every real request; the tool writes 26 zeros. In `lint` mode there is no result to compare with (the CI Lint API answers HTTP 500, or the same error when `dry_run` makes it simulate pipeline creation), so the configuration is reported as not checked (`TOOL001`, `keyword.trigger`).",
+		GitLab:      "Undefined error (<correlation id>)",
+		Upstream:    "lib/gitlab/ci/yaml_processor.rb:147",
+		Crash:       "keyword.trigger",
 	},
 
 	// RUL: pipeline creation. GitLab joins the errors of every job, in stage

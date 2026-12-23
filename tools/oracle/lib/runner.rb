@@ -42,12 +42,15 @@ module OracleRunner
   # non-ASCII text the next; then lowering a validation message that holds a `!!binary`
   # String which is not valid UTF-8, or writing it as JSON in the message about an include
   # entry; and the last, a `release` that is not a hash, or whose `ref` or `released_at` is
-  # not a String. A gap of the recorder raises the classes of these last two just as well:
-  # each is accepted only from the files where GitLab raises it.
+  # not a String; and a `trigger:include` item whose `job` is not nil, false, a String or a
+  # Symbol, on which the logical checks call `to_sym`. A gap of the recorder raises the
+  # classes of these last three just as well: each is accepted only from the files where
+  # GitLab raises it.
   ESCAPING_ERRORS = [Gitlab::PathTraversal::PathTraversalAttackError, URI::InvalidURIError,
     OracleFake::RemoteRequest::RequestError, Encoding::CompatibilityError, INVALID_TEXT,
     raised_in(%w[lib/gitlab/json/rails_encoder.rb], JSON::GeneratorError),
-    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError)].freeze
+    raised_in(%w[lib/gitlab/ci/config/entry/release.rb lib/gitlab/git_ref_validator.rb], TypeError, NoMethodError),
+    raised_in(%w[lib/gitlab/ci/yaml_processor.rb], NoMethodError)].freeze
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 

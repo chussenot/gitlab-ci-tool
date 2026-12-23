@@ -823,6 +823,8 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   (`keyword.release`): a value that is not a hash, or a `released_at` or a `ref` that is not a
   string (a symbol such as `:main` included); in `pipeline` mode it is GitLab's catch-all error
   (`KEY018`), unless the tool cannot tell whether GitLab gets that far;
+- in `lint` mode, a `trigger:include` item whose `job` is not a string, on which GitLab crashes
+  likewise (`keyword.trigger`); in `pipeline` mode it is `LOG017`;
 - a `released_at` in an ISO 8601 form the tool does not parse (`keyword.release`);
 - the `gitlab_secrets_manager` provider of `secrets`, which the oracle cannot record
   (`keyword.secrets`);

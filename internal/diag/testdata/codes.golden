@@ -135,3 +135,4 @@ RUL008 RULWorkflowParse
 RUL009 RULVariablesRefused
 INC028 INCTimeout
 TOOL003 TOOLInjections
+LOG017 LOGTriggerJobCrash
