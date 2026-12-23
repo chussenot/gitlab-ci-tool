@@ -20,8 +20,8 @@ import (
 	"strings"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
-	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 )
 
 // Builder is Variables::Builder for the pipeline a context describes.
