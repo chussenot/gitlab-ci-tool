@@ -1,0 +1,7 @@
+a:
+  script: x
+  rules:
+    - changes: {regexp: '^(?!docs/)'}
+
+b:
+  script: x
