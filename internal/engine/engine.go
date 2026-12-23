@@ -191,7 +191,7 @@ func Run(ctx context.Context, opts Options) *Result {
 	res := r.res
 	if c := opts.Context; c != nil && opts.Mode != include.ModeLint && c.VariablesError != "" {
 		// Not an error of the configuration, which GitLab does not read then.
-		res.Diags.Add(diag.Unsupported("simulate", prov.StageSimulate, prov.Path{}, nil).
+		res.Diags.Add(diag.Unsupported("simulate", max(res.Last, prov.StageLoaded), prov.Path{}, nil).
 			WithMessagef("GitLab creates no pipeline with the variables of this context, whatever the configuration: %s", c.VariablesError))
 	}
 	if opts.Mode == include.ModeLint {

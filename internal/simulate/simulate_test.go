@@ -3,6 +3,7 @@ package simulate
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -57,10 +58,12 @@ const (
 	noDiff  = `"diffs": {"nope": null}`
 )
 
+// missing is GitLab's error for a need of a job that is not created.
+func missing(b, a string) string {
+	return fmt.Sprintf("'%s' job needs '%s' job, but '%s' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.", b, a, a)
+}
+
 func TestRun(t *testing.T) {
-	missing := func(b, a string) string {
-		return fmt.Sprintf("'%s' job needs '%s' job, but '%s' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.", b, a, a)
-	}
 	var many strings.Builder
 	for i := range 51 {
 		fmt.Fprintf(&many, "j%d: {stage: build, script: x}\n", i)
@@ -83,7 +86,8 @@ func TestRun(t *testing.T) {
 		"workflow raises":          {"workflow: {rules: [{changes: {paths: [x], compare_to: nope}}]}\na: {script: x}", noDiff, "filtered_by_workflow_rules -a", 0, workflowMessage, []diag.Code{diag.RULWorkflowParse}},
 		"workflow undecided":       {"workflow: {rules: [{if: $CI_OPEN_MERGE_REQUESTS}]}\na: {script: x}", "", "undecided ?a", 2, "", []diag.Code{diag.RULMissingFact}},
 		"job undecided":            {"a: {script: x}\nb: " + open, "", "undecided +a ?b", 2, "", []diag.Code{diag.RULMissingFact}},
-		"certain beside undecided": {"a: " + drop + "\nb: {script: x, needs: [a]}\nc: " + open, "", "config_error -a +b ?c", 1, missing("b", "a"), []diag.Code{diag.RULNeedMissing, diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"certain beside undecided": {"a: " + drop + "\nb: {script: x, needs: [a]}\nc: " + open, "", "config_error -a +b ?c", 1, "", []diag.Code{diag.RULNeedMissing, diag.LINTUnsetVariables, diag.RULMissingFact}},
+		"optional need of no job":  {"a: {script: x, needs: [{job: nope, optional: true}]}", "", "created +a", 0, "", nil},
 		"need of an undecided job": {"a: " + open + "\nb: {script: x, needs: [a]}", "", "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
 		"needs, joined":            {"a: " + drop + "\nb: {script: x, needs: [a]}\nc: {script: x, needs: [a]}", "", "config_error -a +b +c", 1, missing("b", "a") + "\n" + missing("c", "a"), []diag.Code{diag.RULNeedMissing, diag.RULNeedMissing, diag.LINTUnsetVariables}},
 		"optional need":            {"a: " + drop + "\nb: {script: x, needs: [{job: a, optional: true}]}", "", "created -a +b", 0, "", []diag.Code{diag.LINTUnsetVariables}},
@@ -109,7 +113,7 @@ func TestRun(t *testing.T) {
 			[]diag.Code{diag.RULParse}},
 		"markup in the message": {"<b>: " + invalid + "\nb: {script: x}", noDiff, "config_error -<b> +b", 1, "", []diag.Code{diag.RULParse, diag.TOOLUnsupported}},
 		"refused variables": {"a: {script: x, stage: nope}", `"variables": [{"key": "MY-VAR", "value": "1", "origin": "pipeline"}]`, "config_error", 1,
-			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", []diag.Code{diag.TOOLUnsupported}}, // the engine's
+			"Failed to build pipeline variables: Validation failed: Key can contain only letters, digits and '_'.", nil},
 		"trigger payload":   {"a: {script: x, rules: [{if: $TRIGGER_PAYLOAD}]}\nb: {script: x}", `"pipeline": {"source": "trigger", "branch": "main"}`, "undecided ?a +b", 2, "", []diag.Code{diag.RULMissingFact}},
 		"invalid":           {"a: {script: x, stage: nope}", "", "config_error", 1, "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post", nil},
 		"not checked":       {"include: {remote: 'https://example.com/a.yml'}\na: {script: x}", "", "undecided", 2, "", nil},
@@ -134,6 +138,74 @@ func TestRun(t *testing.T) {
 				t.Error("a second run differs")
 			}
 		})
+	}
+}
+
+// An error of the pipeline is certain while a job is undecided; the text GitLab
+// joins is not, in the plan and in the GitLab view.
+func TestUncertainMessage(t *testing.T) {
+	ci := "a: " + drop + "\nb&b: {script: x, needs: [a]}\nc: {script: x, needs: [a], rules: [{if: $CI_COMMIT_MESSAGE =~ /deploy/}]}"
+	b, c := missing("b&b", "a"), missing("c", "a")
+	for fields, want := range map[string]struct {
+		message, view string
+		errors        []string
+	}{
+		"": {"", strings.Replace(b, "&", "&amp;", 1), []string{b}},
+		`"variables": [{"key": "CI_COMMIT_MESSAGE", "value": "deploy now"}]`: {strings.Replace(b, "&", "&amp;", 1) + "\n" + c, strings.Replace(b, "&", "&amp;", 1) + "\n" + c, []string{b, c}},
+	} {
+		p, res := run(t, ci, fields)
+		var view []string
+		for _, d := range res.Diags.GitLabView() {
+			view = append(view, d.GitLab)
+		}
+		if p.Outcome != ConfigError || res.ExitCode != diag.ExitInvalid || p.Message != want.message || !slices.Equal(p.Errors, want.errors) || !slices.Equal(view, []string{want.view}) {
+			t.Errorf("%q: %s, exit %d, message %q, errors %q, view %q", fields, p.Outcome, res.ExitCode, p.Message, p.Errors, view)
+		}
+	}
+}
+
+// The first error of an invalid configuration is GitLab's when nothing before
+// it was left unchecked.
+func TestInvalidMessage(t *testing.T) {
+	const (
+		unchecked = "a: {script: x, secrets: {DB: {gitlab_secrets_manager: {name: x}}}}\n"
+		filtered  = "include: [{local: a.yml, rules: [{if: $NOPE}]}]\n.h: {script: x}\n"
+	)
+	for name, c := range map[string]struct {
+		ci, outcome, message string
+		exit                 int
+	}{
+		"entry":                {"b: {script: x, retry: nope}", ConfigError, "retry config has to be either an integer or a hash", 1},
+		"beside not checked":   {unchecked + "b: {script: x, retry: nope}", ConfigError, "", 1},
+		"filtered":             {filtered, FilteredByRules, rulesMessage, 0},
+		"filtered, or invalid": {filtered + `workflow: {rules: [{if: '"a" =~ true'}]}`, Undecided, "", 2},
+	} {
+		if p, res := run(t, c.ci, ""); p.Outcome != c.outcome || p.Message != c.message || res.ExitCode != c.exit {
+			t.Errorf("%s: %s, message %q, exit %d", name, p.Outcome, p.Message, res.ExitCode)
+		}
+	}
+}
+
+// What should not happen is not simulated: no crash, and no certain answer.
+func TestBrokenInvariants(t *testing.T) {
+	ectx := evalctx.New()
+	res := &engine.Result{Diags: &diag.List{}, ExitCode: diag.ExitInvalid, Complete: true}
+	if p := Run(res, Options{Context: ectx}); p.Outcome != Undecided || res.ExitCode != diag.ExitIncomplete {
+		t.Errorf("invalid without an error: %s, exit %d", p.Outcome, res.ExitCode)
+	}
+
+	s := &simulation{res: res, opts: Options{Context: ectx}, plan: &Plan{}}
+	s.open(errors.New("other"), "x", prov.Path{})
+	s.open(nil, "x", prov.Path{})
+	if len(s.tools) != 2 || len(s.facts) != 0 {
+		t.Errorf("open: %v, %v", s.tools, s.facts)
+	}
+
+	_, full := run(t, "a: {script: x}\nb: {script: x, needs: [a]}", "")
+	s = &simulation{res: full, opts: Options{Context: ectx}, plan: &Plan{}}
+	s.needs(&job{build: full.Builds.ItemSlice()[1], Job: Job{Name: "b"}}, map[string]*job{})
+	if s.outcome(nil, vars.Builder{Context: ectx}, nil); len(s.tools) != 1 || s.plan.Outcome == Created {
+		t.Errorf("need of no job: %v, %s", s.tools, s.plan.Outcome)
 	}
 }
 
