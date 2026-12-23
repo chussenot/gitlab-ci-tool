@@ -160,7 +160,11 @@ a masked value spelled with escapes would not be recognised, and masked, in an o
 A value of a component's context (`$[[ component.name ]]`, `sha`, `version`, `reference`) is read
 from the component's [lock entry](../reference/lockfile.md#entry-types): it is a `parse` too,
 positioned in the lockfile, which is then a document of the run, registered when the first
-component whose header has `spec:component` is loaded. The empty `version` of an entry is GitLab's nil.
+component whose header has `spec:component` is loaded. The empty `version` of an entry is GitLab's nil. An
+entry that is in no file yet (one `lock` has just resolved, while it runs), or whose values the
+file writes under names in another case, is positioned in the entry as `lock` writes it: a
+document of its own, named `lock entry "<key>" as lock writes it`, so that no position claims a
+line of the file on disk.
 
 `flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class

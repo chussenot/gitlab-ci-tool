@@ -444,21 +444,23 @@ func (p *processor) badOutcome(f *file, e *lock.Entry) (*source.Fetched, bool) {
 // name, sha, version (nil without a catalog version) and reference. Each value
 // is a parse of the lockfile it is read from. An entry lock has just resolved
 // is in no file yet: its values are positioned in a lockfile that holds it
-// alone, written as lock writes one.
+// alone, written as lock writes one. So are the values of an entry the file
+// does not write under their names. That text is not the file on disk, and its
+// document is named after the entry, so that no position claims a line there.
 func (p *processor) componentData(e *lock.Entry) *tree.Node {
 	if e.File != nil {
-		if n := p.componentIn(e.File, e); n != nil {
+		if n := p.componentIn(e.File, lock.FileName, e); n != nil {
 			return n
 		}
 	}
-	return p.componentIn((&lock.File{Entries: []*lock.Entry{e}}).Marshal(), e)
+	return p.componentIn((&lock.File{Entries: []*lock.Entry{e}}).Marshal(), fmt.Sprintf("lock entry %q as lock writes it", e.Key), e)
 }
 
 // componentIn is e's component data as the lockfile text writes it; nil when
 // a value is not found there (encoding/json, which read the entry, also takes
 // a field name in another case).
-func (p *processor) componentIn(text []byte, e *lock.Entry) *tree.Node {
-	for _, it := range p.lockEntries(text) {
+func (p *processor) componentIn(text []byte, name string, e *lock.Entry) *tree.Node {
+	for _, it := range p.lockEntries(text, name) {
 		if it.Kind() != tree.KindMap {
 			continue
 		}
@@ -490,11 +492,11 @@ func (p *processor) componentIn(text []byte, e *lock.Entry) *tree.Node {
 
 // lockEntries reads the entries of the lockfile text, a document of the run
 // from then on. The entries of one file share their text, which is read once.
-func (p *processor) lockEntries(text []byte) []*tree.Node {
+func (p *processor) lockEntries(text []byte, name string) []*tree.Node {
 	if es, ok := p.lockItems[&text[0]]; ok {
 		return es
 	}
-	doc := p.opts.Registry.Register(source.Document{Kind: source.KindInline, Location: lock.FileName, Display: lock.FileName, Bytes: text})
+	doc := p.opts.Registry.Register(source.Document{Kind: source.KindInline, Location: name, Display: name, Bytes: text})
 	var items []*tree.Node
 	if root, err := yamlx.JSON(text, 0, yamlx.NewLocator(doc.ID, text)); err == nil {
 		if es, _ := root.Map().Get("entries"); es != nil {

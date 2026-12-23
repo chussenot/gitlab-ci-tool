@@ -240,26 +240,34 @@ func TestComponentDataPositions(t *testing.T) {
 		return lock.NewReader(dir, f, false)
 	}
 	text := string(written.Marshal())
+	// An entry as lock writes it is not the file on disk: its document says so.
+	alone := func(display string) bool {
+		return strings.HasPrefix(display, "lock entry \"component ") && strings.HasSuffix(display, "\" as lock writes it")
+	}
 	for name, tc := range map[string]struct {
-		res   *include.Result
-		locks int // the lockfile documents
+		res          *include.Result
+		files, alone int // the documents: the lockfile on disk, an entry as lock writes it
+		onDisk       bool
 	}{
-		"fresh":      {fresh, 2},
-		"read":       {runInterp(t, ci("a", "b", "c"), from(read(text))), 1},
-		"other case": {runInterp(t, ci("a", "b", "c"), from(read(strings.ReplaceAll(text, `"resolved":`, `"Resolved":`)))), 3},
-		"not read":   {runInterp(t, ci("c"), from(read(text))), 0},
+		"fresh":      {fresh, 0, 2, false},
+		"read":       {runInterp(t, ci("a", "b", "c"), from(read(text))), 1, 0, true},
+		"other case": {runInterp(t, ci("a", "b", "c"), from(read(strings.ReplaceAll(text, `"resolved":`, `"Resolved":`)))), 1, 2, false},
+		"not read":   {runInterp(t, ci("c"), from(read(text))), 0, 0, false},
 	} {
-		n := 0
+		files, entries := 0, 0
 		for _, d := range tc.res.Graph.Docs {
-			if d.Location == lock.FileName {
-				n++
+			switch {
+			case d.Display == lock.FileName:
+				files++
+			case alone(d.Display):
+				entries++
 			}
 		}
-		if n != tc.locks {
-			t.Errorf("%s: %d lockfile documents, want %d", name, n, tc.locks)
+		if files != tc.files || entries != tc.alone {
+			t.Errorf("%s: %d lockfile and %d entry documents, want %d and %d", name, files, entries, tc.files, tc.alone)
 		}
 		for job, want := range map[string]string{"ja": `"a"`, "jb": `""`} {
-			if tc.locks == 0 {
+			if tc.files+tc.alone == 0 {
 				continue
 			}
 			j, ok := tc.res.Root.Map().Get(job)
@@ -273,8 +281,11 @@ func TestComponentDataPositions(t *testing.T) {
 					t.Errorf("%s: %s: %v", name, job, err)
 				}
 				sp, _ := o.Pos()
-				if d := tc.res.Graph.Docs[sp.Doc()]; d.Location == lock.FileName {
+				if d := tc.res.Graph.Docs[sp.Doc()]; d.Display == lock.FileName || alone(d.Display) {
 					found = true
+					if (d.Display == lock.FileName) != tc.onDisk {
+						t.Errorf("%s: %s is positioned in %s", name, job, d.Display)
+					}
 					if got := string(d.Bytes[sp.Start.Offset:sp.End.Offset]); got != want {
 						t.Errorf("%s: %s is written %s, want %s", name, job, got, want)
 					}
