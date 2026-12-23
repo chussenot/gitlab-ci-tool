@@ -64,7 +64,7 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **THEN** the clause is true (fixture `rules/changes-variable`)
 
 ### Requirement: compare_to reads another diff
-`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref. A null `compare_to` compares with the default branch, not with the changes of the push: it SHALL be looked up as the ref `project.default_branch` names, and SHALL leave the clause undecided, naming `project.default_branch` or the entry of `diffs`, when the context does not give one of them.
+`changes:compare_to` SHALL be expanded and looked up in the context's `diffs`: an array is the diff to match; `null` SHALL raise `rules:changes:compare_to is not a valid ref`; a ref not listed SHALL leave the clause undecided, naming the ref.
 
 #### Scenario: Given diff
 - **WHEN** `diffs` is `{"main": ["a"]}` and a rule has `changes: {paths: [a], compare_to: main}`
@@ -73,6 +73,9 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 #### Scenario: Ref not in the context
 - **WHEN** `diffs` does not list `main`
 - **THEN** the job is undecided and the record names `diffs["main"]` (golden `simulate-undecided-compare-to`)
+
+### Requirement: A null compare_to is the default branch
+A null `compare_to` compares with the default branch, not with the changes of the push. It SHALL be looked up in `diffs` as the ref `project.default_branch` names. When the context gives no `project.default_branch`, or no entry of `diffs` for it, the clause SHALL be undecided and name that fact.
 
 #### Scenario: Null compare_to
 - **WHEN** a push to `feature` changed `src/a.go`, `project.default_branch` is `trunk`, `diffs` is `{"trunk": ["docs/index.md"]}`, and a rule has `changes: {paths: ["docs/*"], compare_to: null}`
