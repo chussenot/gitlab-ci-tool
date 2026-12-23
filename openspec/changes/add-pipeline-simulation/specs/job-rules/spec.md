@@ -96,6 +96,14 @@ The matching rule's `start_in`, `allow_failure`, `variables`, `needs` and `inter
 - **WHEN** `changes: {regexp: '\.(rb|js)$'}` and `src/a.rb` changed
 - **THEN** the clause is true (fixture `rules/changes-regexp`)
 
+#### Scenario: Digits and word characters in a class
+- **WHEN** a pattern holds `[\w-]`, `[\d.]` or `[^\w-]`
+- **THEN** the clause is decided, `\d` and `\w` matching ASCII only: `^src/[\w-]+\.rb$` matches `src/a-b_1.rb` and not `src/é.rb` (fixture `rules/regexp-class-escape`)
+
+#### Scenario: Class outside the subset
+- **WHEN** a pattern holds `[\s]`, `[\W]` or `[\w-.]`
+- **THEN** the clause is undecided and a `TOOL` diagnostic names the construct (`TestOutside` in `internal/rubycompat/onigmo`)
+
 #### Scenario: Look-ahead brought by a variable
 - **WHEN** a rule has `changes: {regexp: $NOT_DOCS}` and `NOT_DOCS` is `^(?!docs/)`
 - **THEN** a `TOOL` diagnostic names the construct, that job is undecided and the others are decided (golden `simulate-regexp-not-checked`)

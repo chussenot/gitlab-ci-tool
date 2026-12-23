@@ -6,13 +6,13 @@
 // and `exists:regexp`, which GitLab runs on Regexp and not on RE2.
 //
 // The patterns are those of a closed list (design D8 of the simulation):
-// literal characters and escaped punctuation, `.`, bracket classes of
-// literals and ranges, `\d` and `\w` (ASCII in both), `( )`, `(?: )`, `|`,
-// `^` and `$` (line anchors in Ruby), `\A`, `\z`, and at most one quantifier
-// per item among `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` and the lazy forms of
-// the ones that vary, on an item that holds no quantifier. What GitLab refuses
-// on the text alone, before Ruby compiles it, is an *InvalidError with its
-// message; everything else is an *UnsupportedError. testdata/recorded-<ruby>.json
+// literal characters and escaped punctuation, `.`, `\d` and `\w` (ASCII in
+// both), bracket classes of literals, ranges, `\d` and `\w`, `( )`, `(?: )`,
+// `|`, `^` and `$` (line anchors in Ruby), `\A`, `\z`, and at most one
+// quantifier per item among `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` and the lazy
+// forms of the ones that vary, on an item that holds no quantifier. What GitLab
+// refuses on the text alone, before Ruby compiles it, is an *InvalidError with
+// its message; everything else is an *UnsupportedError. testdata/recorded-<ruby>.json
 // holds what the Rubies of the profile answer; TestRecorded compares.
 //
 // GitLab also stops a match after 50 ms and a clause after 2 s, and fails the
@@ -370,7 +370,7 @@ func (p *parser) punctuation() error {
 	return nil
 }
 
-// class is a bracket expression of characters and ranges.
+// class is a bracket expression of characters, ranges, `\d` and `\w`.
 func (p *parser) class() error {
 	open := p.pos
 	p.pos++
@@ -394,6 +394,9 @@ func (p *parser) class() error {
 			return p.fail("a class intersection `&&`")
 		case s[0] == '-' && !first && !strings.HasPrefix(s, "-]"):
 			return p.fail("a `-` in the middle of a character class")
+		case strings.HasPrefix(s, `\d`), strings.HasPrefix(s, `\w`):
+			p.pos += 2
+			continue
 		}
 		low, err := p.classChar()
 		if err != nil {

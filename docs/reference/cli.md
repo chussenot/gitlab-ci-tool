@@ -541,7 +541,7 @@ the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
   `$inputs` (`expr`);
 - a `regexp` of `rules:changes` or `rules:exists`, which GitLab gives to Ruby's engine, that
   uses more than the constructs Ruby and Go read alike: literal characters (any but control
-  characters), `.`, `^`, `$`, `\A`, `\z`, `\d`, `\w`, plain classes such as `[a-z]`, groups,
+  characters), `.`, `^`, `$`, `\A`, `\z`, `\d`, `\w`, plain classes such as `[a-z]` or `[\w-]`, groups,
   alternation and quantifiers. A look-around, a back-reference, `\s`, `\b`, an inline flag, a
   class inside a class or a bound with a leading zero (`a{01}`) is reported at every use,
   matched or not; in `include:rules`, so is a pattern whose work could come near GitLab's time

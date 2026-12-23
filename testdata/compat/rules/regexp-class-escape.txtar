@@ -1,0 +1,458 @@
+`\w` and `\d` in a character class of `changes:regexp`, `exists:regexp` and `=~`: ASCII only.
+area: rules
+features: [simulate, rules.regexp, rules.changes, rules.exists]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "fix-a_1"},
+ "changed_paths": ["src/a-b_1.rb", "docs/é.md"]}
+-- .gitlab-ci.yml --
+word: {script: x, rules: [{changes: {regexp: '^src/[\w-]+\.rb$'}}]}
+word-not-ascii: {script: x, rules: [{changes: {regexp: '^docs/[\w-]+\.md$'}}]}
+negated-not-ascii: {script: x, rules: [{changes: {regexp: '^docs/[^\w-]\.md$'}}]}
+digits: {script: x, rules: [{exists: {regexp: '^v/[\d.]+$'}}]}
+digits-no-match: {script: x, rules: [{exists: {regexp: '^src/[\d.]+$'}}]}
+expression: {script: x, rules: [{if: '$CI_COMMIT_BRANCH =~ /^[\w-]+$/'}]}
+-- src/a-b_1.rb --
+a
+-- docs/é.md --
+a
+-- v/1.2 --
+a
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T05:37:21Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "word": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^src/[\\w-]+\\.rb$"
+          }
+        }
+      ]
+    },
+    "word-not-ascii": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/[\\w-]+\\.md$"
+          }
+        }
+      ]
+    },
+    "negated-not-ascii": {
+      "script": "x",
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/[^\\w-]\\.md$"
+          }
+        }
+      ]
+    },
+    "digits": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^v/[\\d.]+$"
+          }
+        }
+      ]
+    },
+    "digits-no-match": {
+      "script": "x",
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^src/[\\d.]+$"
+          }
+        }
+      ]
+    },
+    "expression": {
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH =~ /^[\\w-]+$/"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nword:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^src/[\\\\w-]+\\\\.rb$\"\nword-not-ascii:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/[\\\\w-]+\\\\.md$\"\nnegated-not-ascii:\n  script: x\n  rules:\n  - changes:\n      regexp: \"^docs/[^\\\\w-]\\\\.md$\"\ndigits:\n  script: x\n  rules:\n  - exists:\n      regexp: \"^v/[\\\\d.]+$\"\ndigits-no-match:\n  script: x\n  rules:\n  - exists:\n      regexp: \"^src/[\\\\d.]+$\"\nexpression:\n  script: x\n  rules:\n  - if: \"$CI_COMMIT_BRANCH =~ /^[\\\\w-]+$/\"\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    "deploy",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "word",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^src/[\\w-]+\\.rb$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "word-not-ascii",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/[\\w-]+\\.md$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "negated-not-ascii",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "changes": {
+            "regexp": "^docs/[^\\w-]\\.md$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "digits",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^v/[\\d.]+$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "digits-no-match",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "exists": {
+            "regexp": "^src/[\\d.]+$"
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "expression",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_BRANCH =~ /^[\\w-]+$/"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      "deploy",
+      ".post"
+    ],
+    "jobs": {
+      "word": {
+        "name": {
+          "$sym": "word"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^src/[\\w-]+\\.rb$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "word-not-ascii": {
+        "name": {
+          "$sym": "word-not-ascii"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/[\\w-]+\\.md$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "negated-not-ascii": {
+        "name": {
+          "$sym": "negated-not-ascii"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "changes": {
+              "regexp": "^docs/[^\\w-]\\.md$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "digits": {
+        "name": {
+          "$sym": "digits"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "regexp": "^v/[\\d.]+$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "digits-no-match": {
+        "name": {
+          "$sym": "digits-no-match"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "exists": {
+              "regexp": "^src/[\\d.]+$"
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "expression": {
+        "name": {
+          "$sym": "expression"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_BRANCH =~ /^[\\w-]+$/"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "word",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "negated-not-ascii",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "digits",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "expression",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      }
+    ]
+  }
+}
