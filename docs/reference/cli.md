@@ -493,9 +493,19 @@ not known: `develop` and `refs/heads/develop` are two keys, so list each name th
 configuration uses. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
 it reads, so for that commit's own branch give an empty list. A null `compare_to` compares with the
 default branch: it reads `project.default_branch` and the entry of `diffs` with that name, so in a
-pipeline of the default branch give that branch an empty list too. When `project.default_branch` is
-given, a `null` diff for it (also written `refs/heads/<name>` or `HEAD`) is a usage error: a
-repository always has its default branch. `existing_files` are the files `exists` matches in the analysed project; without
+pipeline of the default branch give that branch an empty list too.
+
+A `null` diff is a usage error for these refs, which must resolve: `HEAD`,
+`project.default_branch` when given, the pipeline's own branch or tag (each of the last two
+also under its `refs/heads/` or `refs/tags/` name) and `refs/merge-requests/<iid>/head`.
+GitLab creates no pipeline for a ref that does not resolve.
+
+Any other `null` is read, a merge request's source and target branches included. Without
+`project.default_branch` no branch is assumed to be the default one, so `{"main": null}` is
+read. The recorder cannot record a `null` for those two branches, nor, as it assumes `main`,
+that last context.
+
+`existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
 ### variables

@@ -517,12 +517,16 @@ func (c *Context) parseDiffs(f file) error {
 			return errors.New(`field "changed_paths": a merge request always has a diff; give its files, or leave it out`)
 		}
 	}
+	must := c.resolvingRefs()
 	for _, ref := range slices.Sorted(maps.Keys(f.Diffs)) {
 		paths := f.Diffs[ref]
 		if c.Diffs == nil {
 			c.Diffs = map[string]Fact[[]string]{}
 		}
 		if paths == nil {
+			if what, ok := must[ref]; ok {
+				return fmt.Errorf("field \"diffs.%s\": %s; give its changed files", ref, what)
+			}
 			c.Diffs[ref] = None[[]string]()
 			continue
 		}
@@ -532,15 +536,37 @@ func (c *Context) parseDiffs(f file) error {
 		}
 		c.Diffs[ref] = Value(list)
 	}
-	// The recorder refuses this too: a repository always has its default branch.
-	if b, s := c.DefaultBranch.Get(); s == Given {
-		for _, ref := range []string{b, "refs/heads/" + b, "HEAD"} {
-			if paths, ok := f.Diffs[ref]; ok && paths == nil {
-				return fmt.Errorf("field \"diffs.%s\": the default branch always resolves; give its changed files", ref)
-			}
+	return nil
+}
+
+// resolvingRefs maps each name of a ref that diffs cannot say is gone to why.
+// GitLab creates no pipeline for a ref that does not resolve (Validate::Repository).
+// No branch is assumed to be the default one: without project.default_branch only HEAD is it.
+func (c *Context) resolvingRefs() map[string]string {
+	must := map[string]string{}
+	add := func(why string, refs ...string) {
+		for _, ref := range refs {
+			must[ref] = why
 		}
 	}
-	return nil
+	if p := c.Pipeline; p != nil {
+		const own = "the pipeline's own ref always resolves"
+		if p.Branch != "" {
+			add(own, p.Branch, "refs/heads/"+p.Branch)
+		}
+		if p.Tag != "" {
+			add(own, p.Tag, "refs/tags/"+p.Tag)
+		}
+		if m := p.MergeRequest; m != nil {
+			add(own, fmt.Sprintf("refs/merge-requests/%d/head", m.IID))
+		}
+	}
+	const def = "the default branch always resolves"
+	add(def, "HEAD")
+	if b, s := c.DefaultBranch.Get(); s == Given {
+		add(def, b, "refs/heads/"+b)
+	}
+	return must
 }
 
 // parseVariable adds an entry and returns its origin, "" when it only says that

@@ -2,7 +2,7 @@
  "schema": "gitlab-ci-tool/context/v1",
  "pipeline": {
   "source": "push",
-  "branch": "main"
+  "branch": "feature"
  },
  "diffs": {
   "main": null
