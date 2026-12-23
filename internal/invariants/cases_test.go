@@ -2,69 +2,41 @@ package invariants_test
 
 import (
 	"fmt"
-	"sort"
 	"testing"
 
+	"github.com/chussenot/gitlab-ci-tool/internal/compat"
 	"github.com/chussenot/gitlab-ci-tool/internal/invariants"
 )
 
-// knownGaps are invariants the engine breaks today, each with the reason and
-// the package that owns the fix. Their violations are counted and reported as
-// a skipped sub-test named known-gap/<invariant>, never dropped silently;
-// every other violation fails the test.
-var knownGaps = map[string]string{}
-
-// gaps tallies known-gap violations across the runs of one test.
-type gaps struct {
-	n     map[string]int
-	where map[string][]string
-}
-
-// check fails t with every violation outside knownGaps and tallies the rest.
-func (g *gaps) check(t testing.TB, name string, vs []invariants.Violation) {
-	t.Helper()
-	var bad []invariants.Violation
-	for _, v := range vs {
-		if _, known := knownGaps[v.Invariant]; known {
-			if g.n == nil {
-				g.n, g.where = map[string]int{}, map[string][]string{}
-			}
-			if g.n[v.Invariant]++; len(g.where[v.Invariant]) < 5 {
-				g.where[v.Invariant] = append(g.where[v.Invariant], name+": "+v.String())
-			}
-			continue
-		}
-		bad = append(bad, v)
-	}
-	report(t, bad)
-}
-
-// skip reports each known gap met as a skipped sub-test.
-func (g *gaps) skip(t *testing.T) {
-	keys := make([]string, 0, len(g.n))
-	for k := range g.n {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		t.Run("known-gap/"+k, func(t *testing.T) {
-			for _, w := range g.where[k] {
-				t.Log(w)
-			}
-			t.Skipf("%d violations: %s", g.n[k], knownGaps[k])
-		})
-	}
-}
-
-// TestCompatCases runs every single-run invariant on every recorded case.
+// TestCompatCases runs every single-run invariant on every case, replayed as
+// compat.LocalEngine does: context, locked external includes, variables,
+// feature flags and, for a dry_run case, the simulation. Only knownViolations
+// are tolerated.
 func TestCompatCases(t *testing.T) {
-	var g gaps
-	for _, in := range caseInputs(t) {
-		t.Run(in.name, func(t *testing.T) {
-			g.check(t, in.name, invariants.Check(in.run()))
+	cases := loadCases(t)
+	met := make([]bool, len(knownViolations))
+	ran := 0
+	for _, c := range cases {
+		t.Run(c.Path, func(t *testing.T) {
+			ran++
+			res, opts, why := c.Replay()
+			if why != "" {
+				t.Skip(why)
+			}
+			if c.Mode == compat.ModeDryRun {
+				compat.Simulate(res, opts)
+			}
+			report(t, unknown(knownViolations, met, c.Path, invariants.Check(res)))
 		})
 	}
-	g.skip(t)
+	if ran < len(cases) {
+		return // -run picked some cases: an entry may have had no chance to occur
+	}
+	for i, k := range knownViolations {
+		if !met[i] {
+			t.Errorf("known violation no longer occurs, remove its entry: %+v", k)
+		}
+	}
 }
 
 // generated returns the generated inputs the tests run: many in a normal
@@ -84,10 +56,9 @@ func generated() []input {
 
 // TestGenerated runs every single-run invariant on generated configurations.
 func TestGenerated(t *testing.T) {
-	var g gaps
 	for _, in := range generated() {
 		t.Run(in.name, func(t *testing.T) {
-			g.check(t, in.name, invariants.Check(in.run()))
+			report(t, invariants.Check(in.run()))
 			if t.Failed() {
 				for name, data := range in.files {
 					t.Logf("-- %s --\n%s", name, data)
@@ -95,7 +66,6 @@ func TestGenerated(t *testing.T) {
 			}
 		})
 	}
-	g.skip(t)
 }
 
 // TestGenerateDeterministic: a seed names one configuration.

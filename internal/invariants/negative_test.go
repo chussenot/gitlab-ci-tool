@@ -62,9 +62,7 @@ func tamper(t *testing.T, s prov.Stage, path string, fn func(*tree.Node) *tree.N
 	t.Helper()
 	res := sample.run()
 	for _, v := range invariants.Check(res) {
-		if _, known := knownGaps[v.Invariant]; !known {
-			t.Fatalf("the sample itself breaks an invariant: %v", v)
-		}
+		t.Fatalf("the sample itself breaks an invariant: %v", v)
 	}
 	for i, sn := range res.Snapshots {
 		if sn.Stage == s {
