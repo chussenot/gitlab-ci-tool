@@ -131,6 +131,9 @@ var isoSpaced = regexp.MustCompile(`^\s*\d{4}-\d{2}-\d{2} +\S`)
 // start any ISO 8601 form is invalid and any other form is isoUnknown (TOOL),
 // upgrade with a recorded case of the week and ordinal forms.
 func iso8601(s string) int {
+	if len(s) > 128 { // over its limit, in bytes, DateTime.iso8601 raises before it parses
+		return isoInvalid
+	}
 	t := strings.TrimLeft(s, " \t\n\v\f\r")
 	if t == "" {
 		return isoInvalid
