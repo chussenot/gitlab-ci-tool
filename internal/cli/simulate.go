@@ -97,8 +97,8 @@ func textDiagnostics(diags []diag.Diagnostic) []diag.Diagnostic {
 		}
 		if name, ok := strings.CutSuffix(strings.TrimPrefix(give, "give "), asVariable); ok {
 			add(&g.gets[0], name)
-		} else {
-			add(&g.gets[1], strings.TrimPrefix(give, "give "))
+		} else if give = strings.TrimPrefix(give, "give "); !strings.Contains(g.gets[1], give) {
+			add(&g.gets[1], give)
 		}
 		var lacks, gets []string
 		for k, verb := range []string{"give ", "determine "} {

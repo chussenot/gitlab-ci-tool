@@ -242,6 +242,10 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			}
 			c = append(c, out)
 		}
+		// Any name: GitLab reserves none. Only what comes after it is certain.
+		if _, state := env.Get(); origin == "project" && b.Context.ScopedNotKnown && state != evalctx.Absent {
+			c = append(c, Variable{any: true, Source: b.entry(evalctx.Variable{Origin: "environment scope not known"}).Source, Need: NeedScoped})
+		}
 	}
 	// Last, so that they win: those the trigger API adds are pipeline variables,
 	// and a pipeline it creates has no schedule ones.

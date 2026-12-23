@@ -221,10 +221,13 @@ func (s *simulation) expansion(j *job) {
 			unknown[v.Key] = v.Need
 		}
 	}
-	open := false
+	open, scoped := false, j.vars.MayBeScoped()
 	for _, v := range j.vars {
 		for _, name := range v.References() {
 			need, ok := unknown[name]
+			if !ok && scoped { // also when another variable of that name wins: every definition counts
+				need, ok = vars.NeedScoped, true
+			}
 			if v.Need == vars.NeedBinary { // it may refer to non-ASCII text
 				name, need, ok = v.Key, v.Need, true
 			}

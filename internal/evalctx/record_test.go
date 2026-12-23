@@ -208,3 +208,26 @@ func TestKeyAlone(t *testing.T) {
 		}
 	}
 }
+
+// The names GitLab sets once the pipeline exists are recorded by key when the job
+// has them, and the file says which facts no job sees.
+func TestRecordNotKnown(t *testing.T) {
+	env := pushEnv(map[string]string{"CI_PIPELINE_NAME": "a-name", "CI_JOB_TOKEN": "glcbt-123456", "CI_PROJECT_NAME": "x-glcbt-123456"})
+	data, c, notes := record(t, env, Recording{})
+	if _, state := c.Variable("CI_PIPELINE_NAME").Get(); state != Unknown || strings.Contains(data+notes, "a-name") || !strings.Contains(notes, "CI_PIPELINE_NAME is recorded without") {
+		t.Errorf("CI_PIPELINE_NAME: state %d\n%s\n%s", state, data, notes)
+	}
+	if _, state := c.Variable("CI_PIPELINE_CREATED_AT").Get(); state != Absent {
+		t.Errorf("CI_PIPELINE_CREATED_AT, which the job does not have: state %d", state)
+	}
+	// Not the name that project.full_path gives: the job says that it is another.
+	if _, state := c.Variable("CI_PROJECT_NAME").Get(); state != Unknown || strings.Contains(data+notes, "glcbt") {
+		t.Errorf("CI_PROJECT_NAME: state %d\n%s", state, notes)
+	}
+	if !c.InputsNotKnown || !c.ScopedNotKnown || !strings.Contains(notes, NotKnownScoped) || !strings.Contains(notes, `"inputs"`) {
+		t.Errorf("not_known:\n%s\n%s", data, notes)
+	}
+	if _, _, err := Record(env, Recording{Values: []string{"CI_PIPELINE_NAME"}}); err == nil || !strings.Contains(err.Error(), "by hand") || strings.Contains(err.Error(), "a-name") {
+		t.Errorf("asked for: %v", err)
+	}
+}

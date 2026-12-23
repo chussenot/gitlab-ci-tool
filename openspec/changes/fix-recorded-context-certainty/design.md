@@ -90,6 +90,18 @@ outcome `config_error`, gives no GitLab text, and reports the missing fact. `che
 names only; the same with the values, diffs and inputs; and the latter completed by hand with the
 case's scoped variables and nothing left in `not_known`. Each is the same pipeline or undecided.
 
+| Of 234 | Same | Undecided | Exception |
+|---|---|---|---|
+| Names only, before | 143 | 81 | 10 |
+| Names only | 134 | 100 | 0 |
+| With values, before | 210 | 22 | 2 |
+| With values | 198 | 36 | 0 |
+| Completed by hand | 212 | 22 | 0 |
+
+With names only, 10 answers go from the same pipeline to undecided: 3 read `CI_PIPELINE_NAME` or
+`CI_PIPELINE_CREATED_AT`, and 7 are an include or YAML error whose text a masked value could be in. With
+values, 12 do: the same two reasons, 3 and 9. All of these are certain again in the completed file.
+
 ## Risks / Trade-offs
 
 - [Rules of deployment jobs are undecided with every new recording] → the message, standard error and

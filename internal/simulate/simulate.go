@@ -24,6 +24,7 @@ package simulate
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -235,12 +236,37 @@ func (s *simulation) invalid() {
 	s.plan.Outcome = ConfigError
 	// The entry stage collects its errors: what it did not check may have one before.
 	if first := errs[0]; first.Certain && (first.Fatal() || s.res.Complete) {
+		if s.mayHoldMasked(first) {
+			at := reader{what: "GitLab's error, which hides the value of a masked variable in the location it quotes", path: first.Path}
+			if first.Span != nil {
+				at.pos = *first.Span
+			}
+			s.missing(evalctx.Masked, "variables", at)
+			s.recast(func(d *diag.Diagnostic) { d.GitLab, d.GitLabBinary = "", false })
+			s.fail(nil)
+			return
+		}
 		text := first.GitLab
 		if first.GitLabBinary {
 			text = latin1(text)
 		}
 		s.fail([]string{text})
 	}
+}
+
+// quoted is the text an error quotes, and unspaced one that Ci::Maskable accepts
+// (MASK_AND_RAW_REGEX) as a value.
+var (
+	quoted   = regexp.MustCompile("(?s)`.*`")
+	unspaced = regexp.MustCompile(`[^ \t\n\v\f\r]{8}`)
+)
+
+// mayHoldMasked reports whether GitLab may have hidden a part of d's text
+// (Context#mask_variables_from), or raised on it: d quotes the location of a
+// file, and an entry of the context leaves open whether its variable is masked.
+func (s *simulation) mayHoldMasked(d diag.Diagnostic) bool {
+	return s.opts.Context.ByKeyAlone() && d.Stage <= prov.StageIncluded &&
+		(d.GitLabBinary || unspaced.MatchString(quoted.FindString(d.GitLab)))
 }
 
 // recast changes the certain errors of the GitLab view, and records the list

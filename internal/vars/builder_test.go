@@ -258,3 +258,36 @@ func TestKeyAlone(t *testing.T) {
 		}
 	}
 }
+
+// The variables that may be scoped hide those of the project and below, before
+// and after the expansion, which changes the order.
+func TestScopedNotKnown(t *testing.T) {
+	ectx, err := evalctx.Parse([]byte(`{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"},
+		"not_known": ["environment_scoped_variables"], "variables": [
+		{"key": "P", "value": "1"}, {"key": "Q", "value": "2", "origin": "pipeline"}, {"key": "R", "value": "$P", "origin": "pipeline"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	yaml := []Variable{{Key: "Y", Value: "$Q"}}
+	c := Builder{Context: ectx}.Job(Job{Name: "j", Environment: &Environment{Name: "prod"}}, yaml)
+	sorted, message := c.SortAndExpand()
+	if message != "" {
+		t.Fatal(message)
+	}
+	for name, want := range map[string]struct{ raw, expanded string }{
+		"CI_COMMIT_BRANCH": {NeedScoped, NeedScoped}, "P": {NeedScoped, NeedScoped}, "Y": {NeedScoped, NeedScoped}, "NOPE": {NeedScoped, NeedScoped},
+		"Q": {"", ""}, "R": {"", NeedScoped},
+	} {
+		v, _ := c.Get(name)
+		x, _ := sorted.Get(name)
+		if v.Key != name || v.Need != want.raw || x.Need != want.expanded || c.Read(name).State != map[bool]prov.VarState{true: prov.VarDefined, false: prov.VarUnknown}[v.Need == ""] {
+			t.Errorf("%s: %+v, expanded %+v, want %v", name, v, x, want)
+		}
+	}
+	if v, _ := sorted.Get("Q"); v.Value != "2" {
+		t.Errorf("Q is %q", v.Value)
+	}
+	if (Builder{Context: ectx}).Job(Job{Name: "j"}, yaml).MayBeScoped() || (Builder{Context: ectx}).Workflow(yaml).MayBeScoped() {
+		t.Error("without an environment")
+	}
+}
