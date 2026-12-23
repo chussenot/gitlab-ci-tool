@@ -258,6 +258,15 @@ class Tier2DryRunTest < Minitest::Test
     assert_equal ['recording'], fields.call({}, kase(recording: {}))
   end
 
+  def test_only_the_id_of_the_catch_all_error_is_not_compared
+    crash = { 'outcome' => 'config_error', 'errors' => ["Undefined error (#{'0' * 26})"], 'jobs' => [] }
+    fields = ->(error) { Tier2DryRun.compare(kase(recording: { 'pipeline' => crash }), crash.merge('errors' => [error])).map(&:field) }
+    assert_empty fields.call('Undefined error ()')
+    assert_empty fields.call('Undefined error (01JG2Z0V8T5M3N4P6Q7R8S9TAB)')
+    assert_equal ['errors'], fields.call('Undefined error (not an id)')
+    assert_equal ['errors'], fields.call('x: Undefined error ()')
+  end
+
   def test_each_difference_of_a_need_shows
     recorded = { 'pipeline' => CREATED.merge('jobs' => [JOB.merge('needs' => [NEED, NEED.merge('name' => 'b')])]) }
     fields = ->(needs) { Tier2DryRun.compare(kase(recording: recorded), CREATED.merge('jobs' => [JOB.merge('needs' => needs)])).map(&:field) }
