@@ -149,6 +149,13 @@ func (c *checker) validateDynamicChildPipelineDependencies(j *job) {
 	at := j.path.Key("trigger").Key("include")
 	for i, it := range items(inc) { // Array(includes): a Hash or a String gives no Hash item
 		if dep := get(it, "job"); truthy(dep) {
+			// The entry checks no type: `dependency.to_sym` (yaml_processor.rb:147) raises
+			// NoMethodError on anything but a String or a Symbol.
+			if _, isStr := str(dep); !isStr && dep.Kind() != tree.KindSym {
+				c.out = append(c.out, diag.Crash(diag.LOGTriggerJobCrash, prov.StageLogic, at.Index(i).Key("job"), spanOf(dep, j.cfg),
+					"NoMethodError", fmt.Sprintf("%s job: the `job` of a `trigger:include` item is not a string", j.name)))
+				return
+			}
 			if !c.validateDependency(j, c.text(dep), dep, at.Index(i).Key("job"), "dependency", false) {
 				return
 			}

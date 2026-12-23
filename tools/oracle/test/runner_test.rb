@@ -18,6 +18,12 @@ class RunnerTest < Minitest::Test
     end
   end
 
+  def test_a_crash_on_a_trigger_include_job_is_recorded
+    out, status = run_job('trigger: {include: [{job: 1.0}]}', script: false)
+    assert status.success?, out
+    assert_includes out, "Undefined error (#{'0' * 26})"
+  end
+
   # The same classes, from the YAML loader and from the entry of a job input.
   def test_the_same_error_from_another_file_is_refused
     { 'x: !!float ~' => 'TypeError', 'inputs: {a: {default: 1, options: 1.5}}' => 'NoMethodError' }.each do |keyword, error|
@@ -30,10 +36,10 @@ class RunnerTest < Minitest::Test
 
   private
 
-  def run_job(keyword)
+  def run_job(keyword, script: true)
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'case.txtar')
-      File.write(path, "-- case.yaml --\nmode: pipeline\n-- .gitlab-ci.yml --\njob: {script: echo, #{keyword}}\n")
+      File.write(path, "-- case.yaml --\nmode: pipeline\n-- .gitlab-ci.yml --\njob: {#{'script: echo, ' if script}#{keyword}}\n")
       Open3.capture2e(RbConfig.ruby, File.join(__dir__, '../oracle'), 'run', path)
     end
   end
