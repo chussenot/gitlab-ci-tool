@@ -781,6 +781,9 @@ What it does not check, it reports as a `TOOL001` diagnostic, lists under `Not c
 (`not_checked` in JSON) and answers with exit 2, never 0. The feature id in brackets is
 the one of the [compatibility matrix](gitlab-compatibility.md#matrix):
 
+- a file that is not valid UTF-8 (`YAML010`): GitLab converts a file of a repository from an
+  encoding it guesses, which the tool does not reproduce
+  ([Known differences](gitlab-compatibility.md#known-differences-by-design));
 - the CI expression constructs the tool does not evaluate, such as a regular expression
   compared with `==`, and an input rule's `if` that reads an array input or the variable
   `$inputs` (`expr`);

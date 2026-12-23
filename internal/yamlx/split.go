@@ -40,9 +40,9 @@ const gluedDivider = "---\n"
 var bom = []byte{0xEF, 0xBB, 0xBF}
 
 // ErrInvalidUTF8 is returned by Split when the document is not valid UTF-8.
-// GitLab's String#split raises ArgumentError ("invalid byte sequence in
-// UTF-8") outside every rescue of the loader (research §A3), so there is no
-// GitLab message to reproduce: callers report diag.YAMLInvalidUTF8.
+// GitLab parses another text, converted from an encoding ICU guesses
+// (research §A3), so there is nothing to reproduce: callers report
+// diag.YAMLInvalidUTF8.
 var ErrInvalidUTF8 = errors.New("yamlx: document is not valid UTF-8")
 
 // Segment maps a range of a piece's Text to the document.

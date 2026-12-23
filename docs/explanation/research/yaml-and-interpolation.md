@@ -107,7 +107,7 @@ Verified consequences ✅ (corpus 13*):
 | Only a comment, only whitespace, empty, top-level `false`, top-level `{}` | 0 docs → content `{}`, **no error** (`false.blank?` is true) | |
 | Top-level array or scalar | `Invalid configuration format` (NotHashError, `yaml.rb:55`) | |
 
-**⚠️ Invalid UTF-8 crashes the loader** (the tool reports it as `YAML010`, without a GitLab message, and marks the result incomplete). If the content has the UTF-8 encoding but contains invalid bytes, `String#split` raises `ArgumentError: invalid byte sequence in UTF-8` **inside `MultiDocYaml#documents`**. That is outside the `rescue` in `yaml.rb:36-46`, so it is uncaught in the loader ✅ (checks_misc.rb). Binary-encoded (ASCII-8BIT) content gets through the split and fails in libyaml with `(<unknown>): incomplete UTF-8 octet sequence at line 1 column 1` ✅. I did not trace whether production callers re-encode content beforehand.
+**⚠️ Invalid UTF-8 crashes the loader** (the tool reports it as `YAML010`, without a GitLab message, and marks the result incomplete). If the content has the UTF-8 encoding but contains invalid bytes, `String#split` raises `ArgumentError: invalid byte sequence in UTF-8` **inside `MultiDocYaml#documents`**. That is outside the `rescue` in `yaml.rb:36-46`, so it is uncaught in the loader ✅ (checks_misc.rb). Binary-encoded (ASCII-8BIT) content gets through the split and fails in libyaml with `(<unknown>): incomplete UTF-8 octet sequence at line 1 column 1` ✅. Production callers convert a repository file first (§6, settled).
 
 ### A4. Scalar resolution: Psych's YAML 1.1 dialect
 
@@ -794,10 +794,15 @@ spike on both Ruby 3.3.6 and 3.4.13 over the same inputs.
   `config/initializers/psych_parser.rb` nor `lib/gitlab/patch/psych_parser.rb`: more than
   100 `%TAG` directives is no longer a GitLab error at the pinned version. The §A7 row
   describes an older GitLab.
-- Open: whether production callers ever pass invalid-UTF-8 content to MultiDocYaml. If
-  they do, GitLab crashes; we would emit an internal error. Gitaly blobs go through
-  `Gitlab::EncodingHelper#encode!` (charlock_holmes detection) first, which the oracle does
-  not reproduce.
+- 📖 **Invalid UTF-8 content (settled at v19.7.0-ee).** Every repository file (`local.rb:78`,
+  `cached_content_fetcher.rb:63` for projects and components, `lib/api/lint.rb:74`) is read
+  with `::Blob#data`, so `Gitlab::EncodingHelper#encode!` (`encoding_helper.rb:20-41`)
+  converts it first: valid UTF-8 is kept, content with a null byte is binary and kept,
+  anything else is decoded from ICU's guess when its confidence is above 50, else its invalid
+  bytes are removed. A remote body is not converted: HTTParty labels it with the response's
+  `charset`, binary without one, so invalid UTF-8 is a syntax error, or the uncaught
+  `ArgumentError` with `charset=utf-8`. An artifact and a template are read with `File.read`;
+  the bundled templates are valid UTF-8. The tool does not reproduce ICU: `YAML010`.
 - Open: whether the v3 port's error texts and marks match libyaml 0.2.5 on all error paths.
   Fuzz this. Until then syntax errors are compared by category and line
   ([fixture format](../../reference/fixture-format.md)).

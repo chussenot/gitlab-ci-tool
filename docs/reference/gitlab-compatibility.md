@@ -58,7 +58,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (15 of 15 cases pass; needs a valid and an invalid case) | slice 1 (exact text since slice 6) |
-| `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
+| `yaml.encoding` | BOM, CRLF | Implemented | slice 1 |
 | `header.spec` | `spec:` header validation | Partial (255 of 256 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (145 of 147 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Partial (65 of 66 cases pass) | slice 4 |
@@ -258,7 +258,8 @@ These differences are deliberate. Each will have an entry in
 | Difference | Reason | Our behaviour |
 |---|---|---|
 | `The parsed YAML is too big` | Depends on Ruby's `ObjectSpace.memsize_of`, which varies by Ruby version and object layout | Approximated; results near the limit are marked uncertain |
-| Invalid UTF-8 content | GitLab raises an uncaught `ArgumentError` (a 500) | Internal-error diagnostic |
+| A file that is not valid UTF-8: the entry file, a `local` or `project` include, a component | GitLab converts it before it parses it (`Gitlab::EncodingHelper#encode!`): from the encoding the ICU library guesses when its confidence is above 50, otherwise by removing the invalid bytes; a file with a null byte is kept as it is. The guess cannot be reproduced without ICU, a dependency the tool does not take. Read in GitLab's source, not observed | Not checked (`YAML010`, exit 2), in both modes. No recorded case covers it, because the oracle does not run the conversion: `TestFileNotUTF8` in `internal/engine` |
+| A `remote` include that is not valid UTF-8 | GitLab does not convert it. Without a `charset` in the response it reports a YAML syntax error; with `charset=utf-8` Ruby raises an `ArgumentError` that nothing rescues; with another, such as `iso-8859-1`, it reads the bytes in that encoding. The lockfile does not hold the `charset`. Read in GitLab's source, not observed | Not checked (`YAML010`, exit 2), in both modes: `TestFileNotUTF8` |
 | A message that holds a `!!binary` string that is not valid UTF-8, on which GitLab does not crash (`needs: [!!binary "//5B"]`, for example) | The CI Lint cannot write its answer as JSON and answers HTTP 500, unless the message is a warning after the 25th, which it leaves out. With `dry_run`, which simulates pipeline creation, it answers with the message and shows each invalid byte as the character of that number (`\xFF` as `ÿ`) | `lint` mode: not checked (`TOOL001`, exit 2). `pipeline` mode: the message, with the bytes as they are. No recorded case covers it, because recordings are JSON too: `TestMessageNotUTF8` in `internal/engine` holds what GitLab 19.7.0-ee answered |
 | `release` that is not a hash, or whose `released_at` or `ref` is not a string (a symbol included) | GitLab crashes: Ruby raises a `TypeError` or a `NoMethodError` that nothing rescues. Seen on GitLab 19.7.0-ee: the CI Lint answers HTTP 500, and with `dry_run`, which simulates pipeline creation, the catch-all error alone | `pipeline` mode: the catch-all error (`KEY018`). `lint` mode: not checked (`TOOL001`, exit 2) |
 | An include location, of any type but `component`, that holds a null byte | GitLab crashes: `File.basename` raises an `ArgumentError` that nothing rescues, before any file of the list is read | `pipeline` mode: the catch-all error (`INC029`). `lint` mode: not checked (`TOOL001`, exit 2) |
