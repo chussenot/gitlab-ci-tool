@@ -296,8 +296,10 @@ const noBound = 1 << 30
 // variables in which it follows no reference (plain, and the lazy ones); the
 // first pattern that matches counts. A reference to any other text is undecided
 // whatever its length. What is not here has no bound in GitLab's code outside
-// ee/: CI_COMMIT_AUTHOR (git limits no name), GITLAB_FEATURES and
-// CI_PROJECT_REPOSITORY_LANGUAGES (five names, of any length).
+// ee/: CI_COMMIT_AUTHOR (git limits no name), GITLAB_FEATURES,
+// CI_PROJECT_REPOSITORY_LANGUAGES (five names, of any length) and
+// CI_MERGE_REQUEST_ASSIGNEES (200 names of 255, app/models/concerns/issuable.rb:37,
+// but GitLab does not count them on an imported merge request).
 var bounds = []struct {
 	names *regexp.Regexp
 	bytes int
@@ -306,8 +308,6 @@ var bounds = []struct {
 	// SHA-256 (64) and the slugs (63, gems/gitlab-utils/lib/gitlab/utils.rb:68).
 	{regexp.MustCompile(`\A(?:\w+_(?:ID|IID|SHA|SLUG|PROTECTED|IS_TRUNCATED|TIMESTAMP|TIER|ACTION)|CI_PROJECT_VISIBILITY|CI_PIPELINE_(?:SOURCE|TRIGGERED)|CI_TRIGGER_SHORT_TOKEN` +
 		`|CI_MERGE_REQUEST_(?:DRAFT|EVENT_TYPE|SQUASH_ON_MERGE)|CI_GITLAB_FIPS_MODE|CI_KUBERNETES_ACTIVE|CI_DEPLOY_FREEZE|AUTO_DEVOPS_\w+|STAGING_ENABLED|INCREMENTAL_ROLLOUT_\w+)\z`), 64},
-	// 200 user names of 255 (app/models/concerns/issuable.rb:37, app/models/namespace.rb:54) and their commas.
-	{regexp.MustCompile(`\ACI_MERGE_REQUEST_ASSIGNEES\z`), 200 * 256},
 	// MAX_COMMIT_MESSAGE_SIZE_IN_BYTES at its highest setting (lib/gitlab/ci/variables/builder/pipeline.rb:11-13).
 	{regexp.MustCompile(`\ACI_COMMIT_(?:MESSAGE|TITLE|DESCRIPTION)\z`), 1_000_000},
 	// 10 MiB (lib/gitlab/git/tag.rb:13), before the conversion to UTF-8 makes up to three bytes of one.

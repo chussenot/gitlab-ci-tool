@@ -168,8 +168,7 @@ pass the limit, the pipeline is `undecided` and a `RUL007` names the text:
 |---|---|
 | `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE`, `CI_COMMIT_DESCRIPTION` | 1,000,000 bytes: 11 references are too many |
 | `CI_COMMIT_TAG_MESSAGE` | 30 MiB: one reference is too many |
-| `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES` | no known bound: one reference is too many |
-| `CI_MERGE_REQUEST_ASSIGNEES` | 51,200 bytes |
+| `CI_COMMIT_AUTHOR`, `GITLAB_FEATURES`, `CI_PROJECT_REPOSITORY_LANGUAGES`, `CI_MERGE_REQUEST_ASSIGNEES` | no known bound: one reference is too many |
 | Paths, user logins, the release description, and the addresses of the instance | 10,000 bytes; for the addresses this is an assumption, as GitLab sets no limit |
 | Numbers, SHAs, slugs and flags | 64 bytes |
 
