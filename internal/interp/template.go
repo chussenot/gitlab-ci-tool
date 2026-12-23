@@ -243,29 +243,30 @@ func (t *template) str(n *tree.Node, s string) *tree.Node {
 		v := blocks[0].value
 		return t.whole(v, tree.Meta{Span: n.Span(), Tag: v.Tag(), Style: v.Style(), Deriv: interpolated(n, blocks)})
 	}
-	var out strings.Builder
+	var parts []tree.RubyString
 	pos := 0
 	for _, b := range blocks {
 		start := pos + strings.Index(s[pos:], b.text)
-		out.WriteString(s[pos:start])
+		parts = append(parts, tree.Text(s[pos:start]))
 		if b.skip {
-			out.WriteString(b.text)
+			parts = append(parts, tree.Text(b.text))
 		} else {
-			if tree.TextOf(b.value, t.ruby34).IsBinary() {
-				t.unsure("interp.blocks", "a non-ASCII binary String inserted in a String", n)
-				return nil
-			}
 			v, ok := inspect.ToS(b.value, t.ruby34)
 			if !ok {
 				t.unsure("interp.blocks", "the to_s of a !reference inserted in a String", n)
 				return nil
 			}
-			out.WriteString(v)
+			parts = append(parts, tree.TextIn(v, b.value.IsBinary()))
 		}
 		pos = start + len(b.text)
 	}
-	out.WriteString(s[pos:])
-	return tree.NewStr(out.String(), tree.Meta{Span: n.Span(), Style: n.Style(), Deriv: interpolated(n, blocks)})
+	joined, ok := tree.Join(append(parts, tree.Text(s[pos:])), "")
+	if !ok {
+		t.unsure("yaml.tags", "a `$[[ ]]` block inserts a non-ASCII !!binary string among other non-ASCII text", n)
+		t.tool.Crash = true
+		return nil
+	}
+	return joined.Str(tree.Meta{Span: n.Span(), Style: n.Style(), Deriv: interpolated(n, blocks)})
 }
 
 // whole is the value v with meta m, where a block is all of a String, after
