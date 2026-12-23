@@ -55,8 +55,9 @@ type Args struct {
 	Header func(spec *tree.Node) HeaderResult
 	// Component is the component data of the file's context (a component
 	// file and its local includes): a Map with the Symbol keys name, sha,
-	// version and reference; nil elsewhere, where it is empty.
-	Component *tree.Node
+	// version and reference; nil elsewhere, where it is empty. It is called
+	// only when the header's spec:component lists a key.
+	Component func() *tree.Node
 	// ComponentAddress is the masked address of a component file itself (""
 	// for any other file, its local includes too): its header may not have
 	// spec:include.
@@ -322,10 +323,11 @@ func lintBlocks(content *tree.Node) []diag.Diagnostic {
 
 // componentData is Interpolator#component_data: the context's component data
 // sliced to the keys spec:component lists, in their order.
-func componentData(data *tree.Node, keys []string) *tree.Node {
-	if data == nil || len(keys) == 0 {
+func componentData(component func() *tree.Node, keys []string) *tree.Node {
+	if component == nil || len(keys) == 0 {
 		return emptyComponent
 	}
+	data := component()
 	b := tree.NewMapBuilder(len(keys))
 	for k, v := range data.Map().All() {
 		if name, _ := k.Sym(); slices.Contains(keys, name) {

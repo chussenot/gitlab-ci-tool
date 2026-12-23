@@ -21,8 +21,6 @@ const (
 )
 
 var knownViolations = []knownViolation{
-	{"gct-wny", "include-forms/component-context.txtar", `^\[derivation\] .*\{component data of lock entry .*: op inject cannot be produced by stage included$`},
-
 	// Every diagnostic of the simulation: simulate.Run does not advance Result.Last.
 	{"gct-qd65", "", `^\[diag\] none : diagnostic of stage simulate from a run that ended at logic: `},
 

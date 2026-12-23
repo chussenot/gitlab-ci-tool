@@ -67,12 +67,13 @@ exit: 0
 scan.script = "echo scan v1.1.0"
   written at  component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11
   include     component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml) ← .gitlab-ci.yml (include[0])
-  inject    component data of lock entry component gitlab.com/components/listed/scan@~latest (lib/gitlab/ci/config/external/file/component.rb:154-162)
+  written at  .gitlab-ci-tool.lock:23:17
+  written at  .gitlab-ci-tool.lock:24:20
   via         interpolate at component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11 {inputs [] functions []}
 derivation
   loaded interpolate component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11-5:62 {inputs [] functions []}
     loaded parse component:gitlab.com/components/listed/scan@~latest (v1.1.0, step bundle, components/listed@2222222222222222222222222222222222222222:templates/scan.yml):5:11-5:62 {lexeme "echo $[[ component.name ]] $[[ component.version ]]" style plain tag !!str}
-    #1 included inject {component data of lock entry component gitlab.com/components/listed/scan@~latest (lib/gitlab/ci/config/external/file/component.rb:154-162)}
-    -> #1
+    loaded parse .gitlab-ci-tool.lock:23:17-23:23 {lexeme "scan" style double-quoted tag !!str}
+    loaded parse .gitlab-ci-tool.lock:24:20-24:28 {lexeme "v1.1.0" style double-quoted tag !!str}
 --- stderr ---
 .gitlab-ci.yml:2:5: info LINT010: gitlab.com/components/listed/scan@~latest: the reference ~latest floats: lock pinned it to v1.1.0 on 2026-01-02T03:04:05Z; gitlab-ci-tool lock --update resolves it again

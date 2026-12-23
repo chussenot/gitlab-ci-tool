@@ -58,7 +58,7 @@ A `Document` is one fetched configuration source.
 | Field | Meaning |
 |---|---|
 | `ID` | Dense integer, stable within one run, assigned in include-resolution order. |
-| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content, and the `--context` file when it gives pipeline inputs), `injected` (recorded server-side injection, see §6). |
+| `Kind` | `root`, `local`, `project`, `remote`, `template`, `component`, `artifact`, `inline` (stdin/API content, the `--context` file when it gives pipeline inputs, and the lockfile when a component reads its `component` context), `injected` (recorded server-side injection, see §6). |
 | `Location` | The location **as GitLab names it** in `includes` metadata (e.g. `templates/base.yml`, `https://…`, `Auto-DevOps.gitlab-ci.yml`). Used for parity output. |
 | `Display` | Human-friendly path relative to the working directory. |
 | `Project`, `Ref`, `SHA` | Context project/ref/sha the document was resolved against (drives nested relative includes). |
@@ -156,6 +156,11 @@ synthesises: it is a `parse`, positioned in that file, and so is each value insi
 an object. The root document keeps ID 0; the context file is 1, before the included documents. The
 lexeme of a JSON string written with escapes is not recorded (it is empty, with style `none`):
 a masked value spelled with escapes would not be recognised, and masked, in an output.
+
+A value of a component's context (`$[[ component.name ]]`, `sha`, `version`, `reference`) is read
+from the component's [lock entry](../reference/lockfile.md#entry-types): it is a `parse` too,
+positioned in the lockfile, which is then a document of the run, registered when the first
+component whose header has `spec:component` is loaded. The empty `version` of an entry is GitLab's nil.
 
 `flatten` is not part of reference resolution. `!reference` leaves a nested sequence in
 place (`merged_yaml` shows it); GitLab flattens it later, per keyword, when the entry class

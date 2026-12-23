@@ -169,7 +169,7 @@ func (v *includeView) dot() string {
 		return sb.String()
 	}
 	for _, d := range v.g.Docs {
-		if d.Kind == source.KindInline { // the context file: no include leads to it
+		if d.Kind == source.KindInline { // the context file, the lockfile: no include leads to it
 			continue
 		}
 		fmt.Fprintf(&sb, "  d%d [label=%s];\n", d.ID, strconv.Quote(v.name(d.ID)))
