@@ -9,7 +9,7 @@ audience: contributors
 > Status: **partly implemented (slice 3)**. Implemented: the unit, stage golden, CLI golden,
 > compatibility (offline replay, generated matrix), provenance invariant, fuzz (`yamlx`),
 > differential fuzz (`tools/difffuzz`)
-> and benchmark (`internal/bench`) layers. Planned: the corpus and
+> corpus and benchmark (`internal/bench`) layers. Planned: the
 > scheduled re-record layers, and the rest of the design below. Defines how compatibility is demonstrated. Oracle choice is
 > recorded in [ADR-0008](decisions/0008-oracle-strategy.md); the research behind it is in
 > [research/oracles-and-prior-art.md](research/oracles-and-prior-art.md).
@@ -29,7 +29,7 @@ the provenance model that GitLab does not have.
 | Provenance invariants | Every final value has a complete, well-formed derivation | property tests over compat and generated cases | every PR |
 | Invariants over the whole corpus | Every case, replayed with its context, lockfile, variables, flags and (`dry_run`) simulation, breaks only the listed invariants | `TestCompatCases` and `knownViolations` in `internal/invariants` | every PR |
 | CLI golden | Human and JSON output of each command, exit codes | `internal/cli/testdata/*.txtar` | every PR |
-| Corpus | Real-world configurations: valid ones stay valid, outputs stay stable | `testdata/corpus/**` | every PR (subset), nightly (all) |
+| Corpus | Real-world configurations: the tool does not crash, answers the same twice and as recorded | `testdata/corpus/sources.json`, `tools/corpus` | nightly |
 | Fuzz | No panics, no non-determinism; parser robustness | Go native fuzzing | nightly, plus seed corpus on PR |
 | Differential fuzz | No unknown divergence from the tier-1 oracle on mutated inputs | [`tools/difffuzz`](#25-differential-fuzzing) (needs the oracle) | nightly |
 | Re-record | Goldens still match the pinned GitLab; upstream drift detection | scheduled pipeline (needs oracle container) | weekly + on re-pin |
@@ -155,11 +155,43 @@ compared: the run only says whether the tool gave an answer there.
 | **Spec-mined** | ~2.5k examples in `spec/lib/gitlab/ci/config/**`, `spec/lib/gitlab/config/**`, `yaml_processor_spec.rb` | Run GitLab's specs under the tier-1 bootstrap with a recorder prepended to `YamlProcessor#execute`, `Config#initialize`, `Extendable#to_hash`, `Tags::Resolver#to_hash`; each captured input becomes a case. Static extraction is impractical (nested `let`s). | MIT |
 | GitLab templates | 134 files | Wrapped in a host config the way `spec/lib/gitlab/ci/templates/templates_spec.rb` does | MIT |
 | GitLab's own CI configuration | `.gitlab-ci.yml` + 82 files in `.gitlab/ci/` + 52 nested | Real-world, heavy use of `include:local`, `rules`, `!reference`, `needs`, matrices | MIT (outside `ee/`) |
-| Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | Pinned snapshots, per-source licence recorded | varies |
+| Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | [Pinned references](#31-the-real-world-corpus), per-source licence recorded | varies |
 | Fuzz-found divergences | open-ended | Minimised by the differential fuzzer, then committed | ours |
 | GitLab docs examples | ~550 YAML blocks | **Not used.** GitLab's `doc/` content is excluded, as its `ee/` text is (decision `gct-czm`) | CC BY-SA 4.0 |
 
 Rule: **every discovered incompatibility becomes a compat case** before it is fixed.
+
+### 3.1 The real-world corpus
+
+The repository stores **nothing third-party** for it: no snapshot of another project's
+configuration, only references and licence names.
+[`testdata/corpus/sources.json`](../../testdata/corpus/sources.json) gives, per source
+(GitLab's own configuration, two to-be-continuous templates, Salsa CI, freedesktop
+ci-templates, three `gitlab.com/components`), the git URL, a full commit, the SPDX licence
+as that repository states it, and the entry files. Of GitLab, only `.gitlab-ci.yml`,
+`.gitlab/` and `LICENSE` are checked out, so no file of its `ee/` or `doc/` is fetched.
+
+`mise run corpus` (`tools/corpus`) fetches each commit shallow into a cache outside the
+repository, verifies it, and runs `check` twice on every entry file. It fails when a run
+crashes or reports an internal error (a panic, `TOOL002`, exit 3), when the two runs differ
+in exit code or output, when a fetch fails, or when a file's answer is not the one the
+manifest records. It does **not** require a file to be valid: there is no oracle for these
+files. Each is checked alone, with no context, no lockfile and
+not against GitLab, so a template that needs inputs or a sibling job is invalid, and an
+unlocked external include is "not checked". The summary table counts each verdict.
+
+Each entry records the expected `verdict` (`valid`, `invalid` or `not-checked`) and, for an
+invalid file, the `code` of its first error diagnostic, not its text. A run that differs
+prints the file, what was expected and what it got, so "valid stays valid" holds across
+versions of the tool. `mise run corpus -- -update` rewrites the manifest from a run (not one
+with a crash or a failed fetch). A change of verdict is reviewed like a golden file: the
+commit that changes the manifest explains the diff. A recorded verdict is what the tool
+answered, not proof that GitLab would answer the same.
+
+The nightly [`corpus.yml`](../../.github/workflows/corpus.yml) also runs `BenchmarkMonorepo`
+on the fetched GitLab configuration and keeps the figure; it has no budget. It does not run
+on pull requests, which would then depend on third-party hosts. To move a pin, edit its
+commit (`git ls-remote URL HEAD`), run with `-update`, and check that the source's licence did not change.
 
 ## 4. Provenance testing
 
@@ -282,7 +314,9 @@ machine would decide. One operation is `engine.Run` with every stage, up to `Res
 GitLab's own configuration has a benchmark and no budget. It is not in this repository:
 `GITLAB_MONOREPO_DIR=DIR go test -run '^$' -bench Monorepo -benchmem ./internal/bench` reads it
 from a checkout with `.gitlab-ci.yml` and `.gitlab/ci/`, and skips when the variable is unset.
-It has not been measured yet.
+At commit `24e7b595` of GitLab (the [corpus](#31-the-real-world-corpus) pin, 61 documents),
+the median of five runs on a 4-vCPU Xeon 2.1 GHz container was 564 ms, 274 MB and 3.50 M
+allocations per run; the nightly `corpus` job prints it again.
 
 To see where the time of one configuration goes, use
 [`--debug-stages`](../reference/cli.md#flags).
