@@ -113,13 +113,13 @@ beside another job; a `rules:needs` naming a dropped job gives no error (cases 1
 
 `changes:regexp` and `exists:regexp` run on Ruby's engine, which the standard library does not
 have. A pattern is evaluated with RE2 when it holds only: literal characters and escaped
-punctuation; `.`; bracket classes of literals and ranges, negated or not, without nesting,
-`&&` or POSIX classes; `\d` and `\w` outside a class; groups `( )` and
+punctuation; `.`; bracket classes of literals, ranges, `\d` and `\w` (`[\w-]`, `[^\d.]`), negated or not, without
+nesting, `&&` or POSIX classes; `\d` and `\w` outside a class (ASCII in both engines, whatever the path); groups `( )` and
 `(?: )`; `|`; the anchors `^`, `$` (line anchors in Ruby, so compiled with `(?m)`), `\A` and `\z`; and one quantifier per item among
 `*`, `+`, `?`, their lazy forms, `{n}`, `{n,}` and `{n,m}`. Only "does it match" is read, so
 leftmost-first differences do not matter. Everything else is `TOOL`: look-around, back-references,
 possessive and stacked quantifiers, a quantifier on a group that holds one, a bound above 100
-or written with a leading zero, `{,n}`, `\d` or `\w` in a class (`[\w-]`), `\h`, `\s`, `\b`,
+or written with a leading zero, `{,n}`, an unescaped `-` in the middle of a class (`[\w-.]`), `\D`, `\W`, `\h`, `\s`, `\b`,
 properties, inline flags. Two kinds of pattern are GitLab's error instead, because GitLab
 refuses them on their text before Ruby compiles them: a subroutine call (`\g`), and a repeat
 bound above 1000, in a character class too.

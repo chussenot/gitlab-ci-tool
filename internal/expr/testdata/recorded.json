@@ -5559,6 +5559,291 @@
       }
     },
     {
+      "stmt": "$CI_COMMIT_TAG =~ /^[\\w.-]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ /^v[\\d.]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_TAG =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$CI_COMMIT_BRANCH =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$U =~ /^[\\w-]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$U =~ /[^\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "$GREEK =~ /[\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "$GREEK =~ /^[^\\d.]+$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"٣\" =~ /[\\d.]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"٣\" =~ /[^\\d.]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[\\w-]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[\\w-]/i",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"ſ\" =~ /[^\\w-]/i",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": false
+        }
+      },
+      "truthful": {
+        "v": false
+      }
+    },
+    {
+      "stmt": "\"-\" =~ /^[\\w-.]$/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
+      "stmt": "\"b\" =~ /[\\w-z]/",
+      "tool": false,
+      "parse": {
+        "ok": true
+      },
+      "valid": {
+        "v": true
+      },
+      "value": {
+        "v": {
+          "t": "bool",
+          "v": true
+        }
+      },
+      "truthful": {
+        "v": true
+      }
+    },
+    {
       "stmt": "\"a'b\" == 'a\"b'",
       "tool": false,
       "parse": {

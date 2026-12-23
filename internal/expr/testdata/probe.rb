@@ -118,6 +118,10 @@ STATEMENTS = [
   # pattern literals
   '$A =~ /a/ || $B =~ /a\/b/', '$SL =~ /[/]/', '$A =~ /[^b]/', '$A =~ / a /', '$A =~ /a|b/', '$A =~ /a/Um', '$A =~ /a/i && $B',
   '$A =~ /a/ig', '$A =~ a', "$A =~ 'a", '$A =~', '=~ /a/', '$A =~ /a/ /b/', '$X =~ /^A/', '$X =~ /^A/i', '$X =~ /*a/',
+  # \w and \d in a class: ASCII only, but for the letters /i folds to ASCII
+  '$CI_COMMIT_TAG =~ /^[\w.-]+$/', '$CI_COMMIT_TAG =~ /^v[\d.]+$/', '$CI_COMMIT_TAG =~ /[^\w-]/', '$CI_COMMIT_BRANCH =~ /[^\w-]/',
+  '$U =~ /^[\w-]+$/', '$U =~ /[^\w-]/', '$GREEK =~ /[\w-]/', '$GREEK =~ /^[^\d.]+$/', '"٣" =~ /[\d.]/', '"٣" =~ /[^\d.]/',
+  '"ſ" =~ /[\w-]/', '"ſ" =~ /[\w-]/i', '"ſ" =~ /[^\w-]/i', '"-" =~ /^[\w-.]$/', '"b" =~ /[\w-z]/',
   # strings and keywords
   %q{"a'b" == 'a"b'}, '"" == \'\'', "\"a\nb\"", '"a\\nb"', '"$A" == $A', '"a" "b"', 'nulltrue', 'nullnull', 'null&&null',
   '"x"true', 'false1', 'TRUE', 'True', 'NULL', 'trueé', '$A==true', 'true==true', '$A = "a"', '$A === "a"', '$A & $B', '$A | $B',
