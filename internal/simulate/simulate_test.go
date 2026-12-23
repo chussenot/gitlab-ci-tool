@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -265,6 +266,29 @@ d:
 	read.Variable = "CI_COMMIT_BRANCH"
 	if c := d.Decision.Clauses[0].Comparisons[0]; c != (prov.Comparison{Left: read, Op: "==", Right: main, Offset: 18, Result: true}) {
 		t.Errorf("comparison %+v", c)
+	}
+}
+
+// A job without needs is ordered by its stage, one with an empty list by its
+// needs: it waits for nothing. An empty list in a rule changes neither.
+func TestEmptyNeeds(t *testing.T) {
+	p, _ := run(t, `a: {script: x}
+absent: {script: x}
+empty: {script: x, needs: []}
+rule: {script: x, rules: [{needs: []}]}
+over: {script: x, needs: [a], rules: [{needs: []}]}
+other: {script: x, needs: [{pipeline: "1", job: a}]}
+mirror: {needs: {pipeline: g/p}}
+`, "")
+	got := map[string]int{}
+	for _, j := range p.Jobs {
+		if got[j.Name] = len(j.Needs); j.Needs == nil {
+			got[j.Name] = -1
+		}
+	}
+	want := map[string]int{"a": -1, "absent": -1, "empty": 0, "rule": -1, "over": 1, "other": 0, "mirror": -1}
+	if p.Outcome != Created || !maps.Equal(got, want) {
+		t.Errorf("%s %v: needs %v, want %v", p.Outcome, p.Errors, got, want)
 	}
 }
 

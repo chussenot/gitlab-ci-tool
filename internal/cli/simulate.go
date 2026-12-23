@@ -209,7 +209,7 @@ func attributes(j simulate.Job) string {
 	case len(j.Needs) > 0:
 		out += ", needs " + names(j.Needs)
 	case j.Needs != nil:
-		out += ", needs nothing"
+		out += ", needs no job of the pipeline"
 	}
 	if len(j.Dropped) > 0 {
 		out += ", optional needs dropped: " + names(j.Dropped)
