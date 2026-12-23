@@ -57,8 +57,16 @@ func TestRubyToJSON(t *testing.T) {
 	n := mapOf(sym("foo"), str("b\"a\\r\n\x01/é"), sym("n"), tree.NewNull(meta), sym("l"),
 		tree.NewSeq([]*tree.Node{tree.NewBool(true, meta), tree.NewInt(2, meta)}, meta))
 	want := `{"foo":"b\"a\\r\n\u0001/é","n":null,"l":[true,2]}`
-	if got := rubyToJSON(n); got != want {
+	if got := rubyToJSON(n, false); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	// Recorded on both Rubies: ActiveSupport escapes for HTML, in keys too.
+	n = mapOf(str("a<b"), str("c>d&e \u2028"), mapOf(str("x"), str("y")), tree.NewNull(meta))
+	for ruby34, key := range map[bool]string{false: `{\"x\"=\u003e\"y\"}`, true: `{\"x\" =\u003e \"y\"}`} {
+		want := `{"a\u003cb":"c\u003ed\u0026e \u2028","` + key + `":null}`
+		if got := rubyToJSON(n, ruby34); got != want {
+			t.Errorf("got  %s\nwant %s", got, want)
+		}
 	}
 }
 
