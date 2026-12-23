@@ -104,7 +104,7 @@ done
 for f in *.tar.gz; do tar -tzf "$f"; done    # binary, README, CHANGELOG, LICENSE, NOTICE
 for f in *.zip; do unzip -l "$f"; done
 tar -xzf gitlab-ci-tool_1.0.0_linux_amd64.tar.gz
-./gitlab-ci-tool_1.0.0_linux_amd64/gitlab-ci-tool version    # gitlab-ci-tool v1.0.0
+./gitlab-ci-tool_1.0.0_linux_amd64/gitlab-ci-tool version    # gitlab-ci-tool v1.0.0, then the GitLab version
 ```
 
 ## If the workflow fails
