@@ -17,7 +17,7 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 2. Choose and build the O4 oracle (gct-djd)
 
-- [x] 2.1 Compare the two routes on the same cases (branch, tag, merge request, schedule; `rules`, `workflow:rules`, a missing need) and record the choice and its limits as an amendment to ADR-0008; verify design open questions 1 to 3 are answered in this change
+- [x] 2.1 Compare the two routes on the same cases (branch, tag, merge request, schedule; `rules`, `workflow:rules`, a missing need) and record the choice and its limits as an amendment to ADR-0008; verify design open questions 1 to 3 are answered in this change (all but `start_in`, of question 3, which stays open in the design)
 - [x] 2.2 Settle the fixture layout (open question 4) in the fixture format and testing pages, and write the recorder; verify a recorded case lists the outcome, the created jobs and their `when`, and that recording twice changes nothing
 - [x] 2.3 Settle open question 6 by recording both cases; verify the two scenarios of the `simulation` spec match, or correct them
 
@@ -42,7 +42,7 @@ or `ee/` is copied. ADR-0015 was accepted on 2026-12-22: the groups that write
 
 ## 6. Complete expr: tracing the full language (gct-8pl)
 
-- [x] 6.1 Check the evaluator against the `expressions` spec and record the cases missing from its 158; verify the token limit and the syntax errors of `rules:if`, `workflow` and `only:variables`
+- [x] 6.1 Check the evaluator against the `expressions` spec and record the cases missing from its 213 (387 since); verify the token limit and the syntax errors of `rules:if`, `workflow` and `only:variables`
 - [x] 6.2 Return the trace of an evaluation (variables read, comparisons, where a pattern came from) and stop at a variable that is not known; verify `simulate-expr-trace` and `simulate-expr-short-circuit`
 
 ## 7. Complete rules: job rules, only/except, workflow:rules (gct-q5k)

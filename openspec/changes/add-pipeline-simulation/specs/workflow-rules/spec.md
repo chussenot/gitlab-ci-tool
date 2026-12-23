@@ -24,7 +24,7 @@ Without `workflow:rules` the pipeline SHALL go on. Otherwise the first matching 
 - **THEN** the pipeline is filtered by the first (fixture `workflow-rules/never-first`)
 
 ### Requirement: The workflow context has no job
-Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, nor any job's variables. `CI_PIPELINE_IID` SHALL be an empty string.
+Workflow rules SHALL see the predefined, instance, group, project, pipeline and schedule variables whose environment scope is `*`, and the root `variables`. They SHALL NOT see any variable whose name starts with `CI_JOB` or `CI_BUILD`, whatever sets it, nor any job's variables. `CI_PIPELINE_IID` SHALL be an empty string, even when an entry gives it: GitLab numbers the pipeline later.
 
 #### Scenario: Root variable
 - **WHEN** the root has `variables: {RUN: "yes"}` and the workflow rule is `if: $RUN == "yes"`
@@ -33,6 +33,25 @@ Workflow rules SHALL see the predefined, instance, group, project, pipeline and 
 #### Scenario: Job variable name
 - **WHEN** a workflow rule has `if: $CI_JOB_NAME`
 - **THEN** the clause is false (fixture `workflow-rules/no-job-variables`)
+
+#### Scenario: A user's own variable with that prefix
+- **WHEN** the root has `variables: {CI_JOB_X: y}` and a workflow rule has `if: $CI_JOB_X`
+- **THEN** the clause is false (no recorded case yet; `TestStates` in `internal/vars`)
+
+#### Scenario: Pipeline IID given
+- **WHEN** an entry gives `CI_PIPELINE_IID` the value `5`, and a workflow rule and a job rule read it
+- **THEN** the workflow rule reads an empty string and the job rule reads `5` (no recorded case: a dry run numbers no pipeline; `TestGivenIID` in `internal/vars`)
+
+### Requirement: The workflow context has a node total and a user
+In `workflow:rules`, `CI_NODE_TOTAL` SHALL be `1`, whatever the `parallel` of the jobs. The `GITLAB_USER_*` variables, which GitLab takes from the user who creates the pipeline, SHALL be undecided there unless an entry gives them.
+
+#### Scenario: Node total
+- **WHEN** a workflow rule has `if: $CI_NODE_TOTAL == "1"`
+- **THEN** the clause is true (no recorded case yet; `TestStates` in `internal/vars`)
+
+#### Scenario: User not given
+- **WHEN** a workflow rule has `if: $GITLAB_USER_LOGIN` and no entry gives it
+- **THEN** the outcome is `undecided` and the diagnostic names `GITLAB_USER_LOGIN` (no recorded case yet; `TestStates` in `internal/vars`)
 
 ### Requirement: The matching rule's variables reach every job
 The `variables` of the matching workflow rule SHALL be merged over the root `variables`, the rule winning, before jobs are evaluated, and each job SHALL receive them as its `inherit:variables` says.
