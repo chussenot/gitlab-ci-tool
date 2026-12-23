@@ -2,5 +2,915 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v1.0.0](https://github.com/chussenot/gitlab-ci-tool/compare/d660039dc93856b699a16307015a8c344cf0f670..v1.0.0) - 2026-12-23
+#### Features
+- (**cli**) merge performance budgets and --debug-stages (gct-1is) - ([c4caf88](https://github.com/chussenot/gitlab-ci-tool/commit/c4caf88acf5a2f6e7127935cf3fed13d1ef16b20)) - Claude, Claude Fable 5.2
+- (**cli**) merge check --format codequality (gct-agr) - ([76756eb](https://github.com/chussenot/gitlab-ci-tool/commit/76756ebeac7a07202d6c7f67690fdcbeeb211981)) - Claude, Claude Fable 5.2
+- (**cli**) merge the context recorder (gct-vsc.2) - ([459e8c1](https://github.com/chussenot/gitlab-ci-tool/commit/459e8c18591d371e37767d34a4831a027bdbc377)) - Claude, Claude Fable 5.2
+- (**cli**) record a context file from the environment of a CI job - ([f5ed507](https://github.com/chussenot/gitlab-ci-tool/commit/f5ed50780262683e7d1585f369ee29fc8fad0f70)) - Claude, Claude Opus 5.6
+- (**cli**) add --debug-stages, the time and node count of each stage (gct-1is) - ([c440e65](https://github.com/chussenot/gitlab-ci-tool/commit/c440e65f419f1fcb8af21c4eaddd6ede8bae9ea1)) - Claude, Claude Opus 5.6
+- (**cli**) add check --format codequality - ([9946c94](https://github.com/chussenot/gitlab-ci-tool/commit/9946c941d28dce321a89b5642bd14478a2f71ce0)) - Claude, Claude Sonnet 5.6
+- (**cli**) add simulate and explain --why-not - ([c57b5c0](https://github.com/chussenot/gitlab-ci-tool/commit/c57b5c035a20ab53ec18f85365fb47d688debe77)) - Claude, Claude Opus 5.6
+- (**cli**) add --format json to lock - ([905d632](https://github.com/chussenot/gitlab-ci-tool/commit/905d63286201ceaa473da5624d0bb2703319f814)) - Claude, Claude Opus 5.6
+- (**cli**) show lock assumptions and structured component fields in includes - ([bab5f7b](https://github.com/chussenot/gitlab-ci-tool/commit/bab5f7b32ffba989731397317536e7e8ded5b4b5)) - Claude, Claude Sonnet 5.5
+- (**cli**) diff, a semantic diff of two composed configurations - ([fc5295a](https://github.com/chussenot/gitlab-ci-tool/commit/fc5295a4d56f8f5fcf6e129c9f69c2767d521d26)) - Claude, Claude Opus 5.5
+- (**cli**) lock command, --locked and --offline - ([bfc6686](https://github.com/chussenot/gitlab-ci-tool/commit/bfc66864429d903c725322e4db48ea4a3459d894)) - Claude, Claude Opus 5.5
+- (**cli**) print the CI Lint jobs key in check --format gitlab - ([12d12ca](https://github.com/chussenot/gitlab-ci-tool/commit/12d12cabc90266731cc922b0d6db397638447c64)) - Claude, Claude Fable 5.2
+- (**cli**) dump --stage normalized - ([4f8d0c8](https://github.com/chussenot/gitlab-ci-tool/commit/4f8d0c84a4729accb4a91c85b9c39db2a40186f9)) - Claude, Claude Opus 5.5
+- (**cli**) keep uncertain errors out of errors in check --format gitlab - ([08b57f1](https://github.com/chussenot/gitlab-ci-tool/commit/08b57f10c4ed44cfeb7a83e7f8357513a16eb7f4)) - Claude, Claude Fable 5.2
+- (**cli**) check --format gitlab implies lint mode and lists every incomplete diagnostic - ([7f0d4db](https://github.com/chussenot/gitlab-ci-tool/commit/7f0d4db435362fc31f8b9c3466da99523a6645d1)) - Claude, Claude Fable 5.2
+- (**cli**) check --format gitlab prints the CI Lint answer - ([8977097](https://github.com/chussenot/gitlab-ci-tool/commit/8977097985d21da879df3e4b2bd5c63ddabdd97f)) - Claude, Claude Opus 5.5
+- (**cli**) run the entry stage and the logical checks in the engine and the commands - ([e44058f](https://github.com/chussenot/gitlab-ci-tool/commit/e44058fffc0e659f35e13213a7426da71fc0cd3a)) - Claude, Claude Opus 5.5
+- (**cli**) flag merged keys GitLab's typed entries may rewrite - ([ae246e9](https://github.com/chussenot/gitlab-ci-tool/commit/ae246e9bef50ef6068e0292a2c0d6aea27232c46)) - Claude, Claude Fable 5.2
+- (**cli**) add check, dump, includes, explain, trace and where-used - ([cd7b932](https://github.com/chussenot/gitlab-ci-tool/commit/cd7b932137910ba515efe5cda7f7415d03301ffe)) - Claude, Claude Sonnet 5.5
+- (**cli**) add the Go module and a version command - ([93d3398](https://github.com/chussenot/gitlab-ci-tool/commit/93d33987c247859815863054cde1854519c07a8a)) - Claude, Claude Opus 5.5
+- (**compat**) compare needs, dropped_needs and start_in with GitLab (gct-3w73) - ([83e8a48](https://github.com/chussenot/gitlab-ci-tool/commit/83e8a48ebd68a336e5b9e9e7cc1abd75f011bccc)) - Claude, Claude Opus 5.6
+- (**compat**) compare the recorded pipelines (O4) - ([6f6b3a2](https://github.com/chussenot/gitlab-ci-tool/commit/6f6b3a2378287bb44a04acfaf48ff48e2cfb696c)) - Claude, Claude Opus 5.6
+- (**compat**) read and compare dry_run cases, and record the first 33 - ([d37d95a](https://github.com/chussenot/gitlab-ci-tool/commit/d37d95a10adc15f492cfdbaef4db144349d08e0a)) - Claude, Claude Opus 5.6
+- (**compat**) external cases carry their lockfile, read through lock.Reader - ([03e6b09](https://github.com/chussenot/gitlab-ci-tool/commit/03e6b09436738b642404c87df91710049c35da91)) - Claude, Claude Sonnet 5.5
+- (**compat**) compare stages and jobs at O3 - ([de6e71e](https://github.com/chussenot/gitlab-ci-tool/commit/de6e71e847ba69e2f39c9cc3016d0cecba6a70f5)) - Claude, Claude Opus 5.5
+- (**compat**) split keyword.other per keyword and require cases to declare the features they are blocked on - ([ee8ee59](https://github.com/chussenot/gitlab-ci-tool/commit/ee8ee59003e31cea1c64f0650e558c4f0e5f9e4c)) - Claude, Claude Sonnet 5.5
+- (**compat**) compare merged with the in-place rewrites, mask only what is unsettled - ([df97d12](https://github.com/chussenot/gitlab-ci-tool/commit/df97d1221837a463f9491e7da5f61d995dac50e2)) - Claude, Claude Opus 5.5
+- (**compat**) generate the compatibility matrix from replay results - ([e23a327](https://github.com/chussenot/gitlab-ci-tool/commit/e23a327a4641f601200d5894ea1d5875ed77327f)) - Claude, Claude Fable 5.2
+- (**compat**) replay library for recorded GitLab results - ([5eeb6b6](https://github.com/chussenot/gitlab-ci-tool/commit/5eeb6b6b91385d3a4f5413319b618519f050ecb7)) - Claude, Claude Fable 5.2
+- (**compat**) txtar reader, mini YAML subset, ordered JSON value, feature catalogue - ([d37ad98](https://github.com/chussenot/gitlab-ci-tool/commit/d37ad983acce39158e30288f8943755713f507b4)) - Claude, Claude Fable 5.2
+- (**compatgen**) list the recorded pipelines that are not compared, with their reason - ([a771877](https://github.com/chussenot/gitlab-ci-tool/commit/a7718771a325b1a243a27b0881e447f702e96c19)) - Claude, Claude Sonnet 5.6
+- (**diag**) report three more kinds of GitLab crash as its catch-all error - ([770b838](https://github.com/chussenot/gitlab-ci-tool/commit/770b838b29f469d0849444bd94c4b18feff30177)) - Claude, Claude Opus 5.6
+- (**diag**) report a fact the context does not give with its own RUL code - ([3ff8385](https://github.com/chussenot/gitlab-ci-tool/commit/3ff83856708e946867db34cd2d338586c8695354)) - Claude, Claude Opus 5.6
+- (**diag**) report a configuration GitLab crashes on as its catch-all error - ([44d3575](https://github.com/chussenot/gitlab-ci-tool/commit/44d35759876f18dad924b224331a0ea026359d1e)) - Claude, Claude Opus 5.6
+- (**diag**) register the KEY codes of the entry stage - ([40d2d24](https://github.com/chussenot/gitlab-ci-tool/commit/40d2d24afa2037bb136c8812cffdb3c628c69cc4)) - Claude, Claude Fable 5.2
+- (**diag**) add the diagnostics model, code registry and generated reference page - ([5cc9172](https://github.com/chussenot/gitlab-ci-tool/commit/5cc9172f2ebade546bb3a25ba1d63685a9da1168)) - Claude, Claude Fable 5.2
+- (**difffuzz**) group and judge the inputs the oracle refuses - ([e05dc01](https://github.com/chussenot/gitlab-ci-tool/commit/e05dc01c7aab15765d7b617d2a5c7309e3911cd2)) - Claude, Claude Opus 5.6
+- (**difffuzz**) merge the differential fuzzer and exact YAML error text (gct-ct9) - ([395a00f](https://github.com/chussenot/gitlab-ci-tool/commit/395a00fa04916cdb8001db9d3daeb04c8b18fba6)) - Claude, Claude Fable 5.2
+- (**difffuzz**) add the differential fuzzer and its nightly run - ([bbb6392](https://github.com/chussenot/gitlab-ci-tool/commit/bbb6392046f9b2bb2fff9c86766ea3ce774ba5af)) - Claude, Claude Opus 5.6
+- (**edgestages**) wrap stages in .pre and .post as Stages#inject_edge_stages! - ([28a7e1f](https://github.com/chussenot/gitlab-ci-tool/commit/28a7e1fca47520235943f08a112f11da53da5d14)) - Claude, Claude Fable 5.2
+- (**engine**) build the attributes of secrets and dast_configuration, check identity - ([8e442b2](https://github.com/chussenot/gitlab-ci-tool/commit/8e442b23062b4a5b8952630fa7abd21a5c994936)) - Claude, Claude Fable 5.2
+- (**engine**) normalise the jobs, check them and build Result#builds - ([4e2af5a](https://github.com/chussenot/gitlab-ci-tool/commit/4e2af5ae957acebed988c3538fcbd188684b87a9)) - Claude, Claude Opus 5.5
+- (**engine**) run stages 1-5 in GitLab's order and replay with it - ([0d5a5fd](https://github.com/chussenot/gitlab-ci-tool/commit/0d5a5fd4bf90d0327fd5e8d2ca4166e8a92a4ef9)) - Claude, Claude Opus 5.5
+- (**entry**) report a release GitLab crashes on as a certain error in pipeline mode - ([3ef9c93](https://github.com/chussenot/gitlab-ci-tool/commit/3ef9c93ceaefe561e7c6e883fc7c5f063a842cf6)) - Claude, Claude Opus 5.6
+- (**entry**) type job-level inputs with the spec inputs builder - ([3310390](https://github.com/chussenot/gitlab-ci-tool/commit/33103906f520dfe1b5dfca285b3fe58ae2827ba0)) - Claude, Claude Fable 5.2
+- (**entry**) secrets, identity and dast_configuration from EE recordings - ([6031077](https://github.com/chussenot/gitlab-ci-tool/commit/603107775b73a80ea4e60f73941f36a522cd2653)) - Claude, Claude Sonnet 5.5
+- (**entry**) check the JSON-schema keys with a json_schemer port - ([56ac9bb](https://github.com/chussenot/gitlab-ci-tool/commit/56ac9bb5ccdf2d3b7e951317cdeace76680c0ca2)) - Claude, Claude Fable 5.2
+- (**entry**) parallel and parallel:matrix entries on jobs, bridges and needs - ([bd53b7f](https://github.com/chussenot/gitlab-ci-tool/commit/bd53b7fd1c1ec03df84bd61ff848e1d6a5e6143d)) - Claude, Claude Sonnet 5.5
+- (**entry**) trigger, trigger:forward and the include entries - ([bb995b1](https://github.com/chussenot/gitlab-ci-tool/commit/bb995b12d8a9842c6fa2d8e2fcfff8b5c911edd1)) - Claude, Claude Sonnet 5.5
+- (**entry**) release, pages, publish, coverage, hooks, id_tokens and job inputs entries - ([528ba10](https://github.com/chussenot/gitlab-ci-tool/commit/528ba100a6d5d785db56352ff03a5fe6405b2dcc)) - Claude, Claude Sonnet 5.5
+- (**entry**) reproduce the in-place rewrites of retry, allow_failure and artifacts - ([9cd9cb6](https://github.com/chussenot/gitlab-ci-tool/commit/9cd9cb69701970fe3d11b1b030b1c69e7b37e3c6)) - Claude, Claude Opus 5.5
+- (**entry**) implement Default and Inherit, and wire every placeholder - ([47150da](https://github.com/chussenot/gitlab-ci-tool/commit/47150dab15234f0bd020ff82df8abbfeed9b701a)) - Claude, Claude Opus 5.5
+- (**entry**) implement Job, Bridge and the job-level keywords - ([d6f5055](https://github.com/chussenot/gitlab-ci-tool/commit/d6f50556a4c6a60937135d7301b11633dc7ca946)) - Claude, Claude Opus 5.5
+- (**entry**) implement image, services, cache, artifacts and environment - ([eaac589](https://github.com/chussenot/gitlab-ci-tool/commit/eaac589078c13bfeca5ac4a1fcdf17787fb5e6e8)) - Claude, Claude Opus 5.5
+- (**entry**) implement the root entries: Root, Jobs, Hidden, Workflow, AutoCancel, Variables - ([1d336f4](https://github.com/chussenot/gitlab-ci-tool/commit/1d336f4b79e1730ca998b8505489aabe1830aebe)) - Claude, Claude Opus 5.5
+- (**entry**) port GitLab's entry framework - ([d6d20a0](https://github.com/chussenot/gitlab-ci-tool/commit/d6d20a048b5f33980044f3312e08d966b6808753)) - Claude, Claude Fable 5.2
+- (**evalctx**) accept a variable whose value is not known - ([98c3bfa](https://github.com/chussenot/gitlab-ci-tool/commit/98c3bfa4acb3196bb83f3647acc9619bb080ec8e)) - Claude, Claude Opus 5.6
+- (**evalctx**) read the simulation context and keep unknown facts apart (gct-0uw) - ([63dd491](https://github.com/chussenot/gitlab-ci-tool/commit/63dd491429b7a3d53e4aaff59f3b0c95f5a69701)) - Claude, Claude Sonnet 5.6
+- (**explain**) provenance queries over the final tree - ([d66764e](https://github.com/chussenot/gitlab-ci-tool/commit/d66764e4458f67e5d0ad37be272639442c90ac30)) - Claude, Claude Opus 5.5
+- (**expr**) return the trace of an evaluation and stop at an unknown variable - ([1fda0e5](https://github.com/chussenot/gitlab-ci-tool/commit/1fda0e599ae36b1a5ee6ccd6a0e0cbcf4546d828)) - Claude, Claude Opus 5.6
+- (**expr**) evaluate number inputs - ([fe0fe70](https://github.com/chussenot/gitlab-ci-tool/commit/fe0fe703f4f9f653b99ff9a67073fb7e2a6f0885)) - Claude, Claude Opus 5.6
+- (**expr**) port the CI expression language and variable expansion for include:rules - ([287b042](https://github.com/chussenot/gitlab-ci-tool/commit/287b0426ca4387859d7805fee23976e9e895f448)) - Claude, Claude Opus 5.5
+- (**extends**) resolve extends as GitLab's Config::Extendable does - ([ef9fa25](https://github.com/chussenot/gitlab-ci-tool/commit/ef9fa2510841a785b635920865cdaa9eabd45866)) - Claude, Claude Fable 5.2
+- (**gitlabversion**) the Ruby is a profile setting, default 3.3.14 - ([162362f](https://github.com/chussenot/gitlab-ci-tool/commit/162362f8b1a89cc35c7a25e99e901c9749cc606e)) - Claude, Claude Opus 5.5
+- (**gitlabversion**) add the ci_max_caches_per_job setting - ([2c2344f](https://github.com/chussenot/gitlab-ci-tool/commit/2c2344fb6097693bbbe83f63cd267437ba32d124)) - Claude, Claude Fable 5.2
+- (**gitlabversion**) pin the GitLab release and its limits, settings and flags - ([93b9085](https://github.com/chussenot/gitlab-ci-tool/commit/93b9085cc49c34692b7a7b546aa04203535f7181)) - Claude, Claude Fable 5.2
+- (**include**) report floating component references as LINT010 - ([f7327db](https://github.com/chussenot/gitlab-ci-tool/commit/f7327db2035bd5d1ff110132b953cbb9f219ed34)) - Claude, Claude Opus 5.5
+- (**include**) compose project, remote, component and artifact includes through the lockfile - ([c1cc51b](https://github.com/chussenot/gitlab-ci-tool/commit/c1cc51bc63754c3eebf135fa4abd2be48293f9e0)) - Claude, Claude Fable 5.2
+- (**include**) pass include:inputs and resolve spec:include - ([f399359](https://github.com/chussenot/gitlab-ci-tool/commit/f399359c17d4d795c13689c6757d3bb9c075dde6)) - Claude, Claude Opus 5.5
+- (**include**) evaluate include:rules and expand variables in locations - ([12e5337](https://github.com/chussenot/gitlab-ci-tool/commit/12e53372fb75f42a2e87874961b749535d72f884)) - Claude, Claude Fable 5.2
+- (**include**) resolve include:template from the vendored bundle - ([b8efaac](https://github.com/chussenot/gitlab-ci-tool/commit/b8efaac9cda13d4a6afeae0543e86862b508b7cc)) - Claude, Claude Fable 5.2
+- (**include**) expand local wildcards and measure sizes as Ruby 3.4 does - ([2dce7eb](https://github.com/chussenot/gitlab-ci-tool/commit/2dce7eba1773bbcee7f0351a9277df62a52c6321)) - Claude, Claude Opus 5.5
+- (**include**) local include stage reproducing GitLab 19.7 - ([c764998](https://github.com/chussenot/gitlab-ci-tool/commit/c7649980fd149ff070dfcc5628248267967f7d06)) - Claude, Claude Opus 5.5
+- (**inject**) merge recorded server-side injections (gct-0pl) - ([debd4e6](https://github.com/chussenot/gitlab-ci-tool/commit/debd4e6227128c773b0b15ba86ec019b54197168)) - Claude, Claude Fable 5.2
+- (**inject**) apply recorded server-side injections at stage 5b - ([203c769](https://github.com/chussenot/gitlab-ci-tool/commit/203c769b30db923a8d98e59a1035f9c25443b172)) - Claude, Claude Sonnet 5.6
+- (**interp**) expand_vars with the context's variables - ([419ea26](https://github.com/chussenot/gitlab-ci-tool/commit/419ea266c6ed756e8d080aad9324fa59a8bcf0c9)) - Claude, Claude Opus 5.5
+- (**interp**) honour the spec:include and default-interpolation feature flags - ([ec026b4](https://github.com/chussenot/gitlab-ci-tool/commit/ec026b4beac025e8e0bad3f09bff9421a7e2a12e)) - Claude, Claude Opus 5.5
+- (**interp**) interpolate spec: headers, inputs and $[[ ]] blocks per file - ([aff0890](https://github.com/chussenot/gitlab-ci-tool/commit/aff0890d7b869df7350d25d638c43481b5ec694b)) - Claude, Claude Opus 5.5
+- (**lock**) resolve floating versions of GitLab-maintained components from the bundle list - ([77ac154](https://github.com/chussenot/gitlab-ci-tool/commit/77ac154d98ffbbdbdb74121cee299208bff211be)) - Claude, Claude Opus 5.6
+- (**lock**) add --insecure-http for a local GitLab without TLS - ([3cf3a7b](https://github.com/chussenot/gitlab-ci-tool/commit/3cf3a7b88b54eb5172eb92be166236f48f002a43)) - Claude, Claude Opus 5.6
+- (**lock**) resolve components bundled with the instance - ([72c7ecc](https://github.com/chussenot/gitlab-ci-tool/commit/72c7ecc4d0700664385767a4fbae2ff942c3e11b)) - Claude, Claude Opus 5.6
+- (**lock**) lockfile reader and writer, content store and lock sources - ([e1a552d](https://github.com/chussenot/gitlab-ci-tool/commit/e1a552dfcee1b814df4d8596d98358f0315ccfcf)) - Claude, Claude Opus 5.5
+- (**logic**) port the stage-8 dependencies check - ([d5c8d57](https://github.com/chussenot/gitlab-ci-tool/commit/d5c8d578cb396a603ca8b5aaf5be8e97bea8305f)) - Claude, Claude Opus 5.5
+- (**logic**) port the stage-8 logical checks of the core keywords - ([c8e55e8](https://github.com/chussenot/gitlab-ci-tool/commit/c8e55e84c6d635a3906a78ced16984c07f553940)) - Claude, Claude Opus 5.5
+- (**normalize**) expand parallel and parallel:matrix jobs (stage 7) - ([8ba5915](https://github.com/chussenot/gitlab-ci-tool/commit/8ba5915d006ce054bcd790b318edd56b3e280afc)) - Claude, Claude Fable 5.2
+- (**online**) http and gitlab sources for lock --allow-network - ([c546c1b](https://github.com/chussenot/gitlab-ci-tool/commit/c546c1bd23eee21d58ee9b4dc84a38d2d3088562)) - Claude, Claude Opus 5.5
+- (**oracle**) merge the drift pipeline (gct-utl) - ([9d69ec6](https://github.com/chussenot/gitlab-ci-tool/commit/9d69ec67210ec2c029e43b70ff7917b0ce59ae4a)) - Claude, Claude Fable 5.2
+- (**oracle**) report what a newer GitLab would change - ([e806f4d](https://github.com/chussenot/gitlab-ci-tool/commit/e806f4d230de2607a9d86ccf40e4e8ae387392da)) - Claude, Claude Sonnet 5.6
+- (**oracle**) move the clock instead of waiting between two attempts at a remote file - ([eee574f](https://github.com/chussenot/gitlab-ci-tool/commit/eee574f634cb9a28a22ac3c900691c2ee550c45a)) - Claude, Claude Fable 5.2
+- (**oracle**) open the merge requests of a pushed branch on the real GitLab - ([1175af3](https://github.com/chussenot/gitlab-ci-tool/commit/1175af30c650bc6865c69d7385c854fc30e5111d)) - Claude, Claude Fable 5.2
+- (**oracle**) record a push to a branch with open merge requests - ([faf92fe](https://github.com/chussenot/gitlab-ci-tool/commit/faf92fe0f8376187e933392169daa511f99fbe9c)) - Claude, Claude Opus 5.6
+- (**oracle**) record the crashes of release and of an include entry shown as JSON - ([274ff15](https://github.com/chussenot/gitlab-ci-tool/commit/274ff15c07b2a908fc02e98518651da45aed66fd)) - Claude, Claude Opus 5.6
+- (**oracle**) record and calibrate the needs and start_in of created jobs (gct-3w73) - ([1058dbd](https://github.com/chussenot/gitlab-ci-tool/commit/1058dbd16c090976e77821fe389b67941c8afd39)) - Claude, Claude Opus 5.6
+- (**oracle**) calibrate the pipeline creation cases on a real GitLab - ([1cabd2b](https://github.com/chussenot/gitlab-ci-tool/commit/1cabd2b07603c39d70ce7b12e9435e782443a241)) - Claude, Claude Opus 5.6
+- (**oracle**) record which jobs a pipeline would have, in mode dry_run - ([9f543b7](https://github.com/chussenot/gitlab-ci-tool/commit/9f543b7a564b5bae9cfbc053899e67fa543bc2d5)) - Claude, Claude Opus 5.6
+- (**oracle**) stub remote, project and component sources and the push's changed paths - ([ea4112a](https://github.com/chussenot/gitlab-ci-tool/commit/ea4112a4f71b7204ff338e7c58bd423a23366ad6)) - Claude, Claude Opus 5.5
+- (**oracle**) record EE secrets and identity cases (hand-written, edition ee) - ([783b815](https://github.com/chussenot/gitlab-ci-tool/commit/783b8156c930839081d60637f65bf3d81f24309b)) - Claude, Claude Fable 5.2
+- (**oracle**) tier-2 rule ruby-version, pending gct-tj3 - ([9f249f5](https://github.com/chussenot/gitlab-ci-tool/commit/9f249f5bb6be746648e118b3be67e30c10cc2004)) - Claude, Claude Sonnet 5.5
+- (**oracle**) tier-2 calibration against the pinned GitLab EE container - ([ccfb2a3](https://github.com/chussenot/gitlab-ci-tool/commit/ccfb2a354761836363a1dc14d31b0bcf55e23c93)) - Claude, Claude Fable 5.2
+- (**oracle**) record composed {stages, jobs} of Config for O2 - ([351fe4c](https://github.com/chussenot/gitlab-ci-tool/commit/351fe4cf533514558315a922fef2b448c6406582)) - Claude, Claude Sonnet 5.5
+- (**oracle**) record GitLab's own CI config results from txtar cases - ([9133338](https://github.com/chussenot/gitlab-ci-tool/commit/9133338c90955d2bdd725a8a95539cd485b994ad)) - Claude, Claude Fable 5.2
+- (**prov**) list the comparisons of an expression in a clause trace - ([43566a4](https://github.com/chussenot/gitlab-ci-tool/commit/43566a4c8fc85fd985250b7763e7d902996a1409)) - Claude, Claude Fable 5.2
+- (**prov**) add the provenance vocabulary package - ([4166b3f](https://github.com/chussenot/gitlab-ci-tool/commit/4166b3f593df966a234a157f357abb8ee495e7fe)) - Claude, Claude Fable 5.2
+- (**reference**) resolve !reference tags (stage 4) - ([3d36ab9](https://github.com/chussenot/gitlab-ci-tool/commit/3d36ab909256f2df392676ad593dfd86a8834821)) - Claude, Claude Opus 5.5
+- (**render**) add the stage-dump, provenance and envelope renderers' sources and goldens - ([24fc600](https://github.com/chussenot/gitlab-ci-tool/commit/24fc60047aeae825cc252e8bdeae1a9a28c3b537)) - Claude, Claude Fable 5.2
+- (**render**) stage-dump YAML, provenance YAML and JSON, versioned envelope, diagnostics text - ([5422676](https://github.com/chussenot/gitlab-ci-tool/commit/54226762ebd109ac2f3e796f6020ecc90f52c926)) - Claude, Claude Fable 5.2
+- (**render**) deterministic merged_yaml, merged JSON and derivation text - ([4f8dde7](https://github.com/chussenot/gitlab-ci-tool/commit/4f8dde7714bfcd990b6d719c119ed2f83e748275)) - Claude, Claude Fable 5.2
+- (**rubycompat**) port File.fnmatch? for rules:exists and rules:changes - ([0d885ad](https://github.com/chussenot/gitlab-ci-tool/commit/0d885adc57f8b22c95ffeb77e2ff994c2f065f87)) - Claude, Claude Sonnet 5.5
+- (**rubycompat**) add inspect.ToS and tables recorded from Ruby 3.3.14 and 3.4.13 - ([850c219](https://github.com/chussenot/gitlab-ci-tool/commit/850c2193bf36d1c13abb24548098d053a234a41c)) - Claude, Claude Sonnet 5.5
+- (**rubycompat**) port ChronicDuration (parse, output) with numerizer - ([654914c](https://github.com/chussenot/gitlab-ci-tool/commit/654914ce811628338f557118bdecb8fdc08b4769)) - Claude, Claude Fable 5.2
+- (**rubycompat**) port Ruby 3.4 inspect for tree values - ([02a8b75](https://github.com/chussenot/gitlab-ci-tool/commit/02a8b75293916610267dfc46e596bacf0d75cf92)) - Claude, Claude Opus 5.5
+- (**rules**) compare a null rules:changes:compare_to with the default branch - ([8b839c4](https://github.com/chussenot/gitlab-ci-tool/commit/8b839c40705fd2ad2320b6f3ad9109611c1bf98a)) - Claude, Claude Opus 5.6
+- (**rules**) evaluate \d and \w inside a class of a regexp clause - ([9cd348a](https://github.com/chussenot/gitlab-ci-tool/commit/9cd348a4084c28b145fb70e818d24c0fba22a485)) - Claude, Claude Opus 5.6
+- (**rules**) record what only, except and patterns read - ([bbb7bdf](https://github.com/chussenot/gitlab-ci-tool/commit/bbb7bdf6f8dc5901b391b35ac84e4d60c9ea74b8)) - Claude, Claude Opus 5.6
+- (**rules**) record every rules decision and evaluate jobs and workflow - ([f11e96a](https://github.com/chussenot/gitlab-ci-tool/commit/f11e96a934fe47255b951e1dde59c4a132bfa887)) - Claude, Claude Opus 5.6
+- (**rules**) evaluate the Ruby regular expressions Go reads alike - ([28dbacf](https://github.com/chussenot/gitlab-ci-tool/commit/28dbacf9662a9c280b04640c78c09152dad923e0)) - Claude, Claude Opus 5.6
+- (**simulate**) add the simulation of pipeline creation - ([83d2c61](https://github.com/chussenot/gitlab-ci-tool/commit/83d2c61fc7504957ee959bc04a9f5843c1bdf62d)) - Claude, Claude Opus 5.6
+- (**source**) gitrepo source, a git commit read through git - ([65035f9](https://github.com/chussenot/gitlab-ci-tool/commit/65035f96c40dbcea5ceedce5147ec7aa209a77d8)) - Claude, Claude Opus 5.5
+- (**source**) vendor GitLab's CI templates at the pin with GlobalTemplateFinder#find - ([5dca030](https://github.com/chussenot/gitlab-ci-tool/commit/5dca030a6d620c4e6fcfdf1ae3260ba828119abb)) - Claude, Claude Fable 5.2
+- (**source**) add documents, the registry and local resolvers - ([9c72995](https://github.com/chussenot/gitlab-ci-tool/commit/9c72995bfc7ef6ae5f664c89db463eefaad2e1ca)) - Claude, Claude Fable 5.2
+- (**tree**) add the immutable provenance-carrying value tree - ([768b61f](https://github.com/chussenot/gitlab-ci-tool/commit/768b61f2a198de63c45073e8fe5c663e951a48f9)) - Claude, Claude Fable 5.2
+- (**upstream**) add the upstream map and tools/upstream - ([f10f148](https://github.com/chussenot/gitlab-ci-tool/commit/f10f148ae18951795e53003bb1af81a14ffb7eb4)) - Claude, Claude Fable 5.2
+- (**vars**) job, workflow and include variable collections, sorted expansion and predefined values - ([19788d4](https://github.com/chussenot/gitlab-ci-tool/commit/19788d45aafa6db8f155602f54c79313465c4473)) - Claude, Claude Sonnet 5.6
+- (**yamlx**) construct GitLab's YAML values with provenance - ([f5f8f66](https://github.com/chussenot/gitlab-ci-tool/commit/f5f8f6646d20c64c81df61d91d70362291cd9d77)) - Claude, Claude Fable 5.2
+- (**yamlx**) MultiDocYaml split and Psych-format load errors - ([3a60164](https://github.com/chussenot/gitlab-ci-tool/commit/3a601646cb14fa15e923992963f63928d464cddc)) - Claude, Claude Opus 5.5
+- (**yamlx**) add the libyaml Parser, Event and Error API - ([734bb56](https://github.com/chussenot/gitlab-ci-tool/commit/734bb56f8325c9f4a2db3aba305600be8cf8500c)) - Claude, Claude Opus 5.5
+#### Bug Fixes
+- (**ci**) make the oracle-recheck workflow valid YAML - ([38dee63](https://github.com/chussenot/gitlab-ci-tool/commit/38dee6377b35f30d645679954cfd49171edc9305)) - Claude, Claude Fable 5.2
+- (**cli**) do not exit 3 on jobs the CI Lint cannot write (gct-uvt) - ([85ee325](https://github.com/chussenot/gitlab-ci-tool/commit/85ee32556bf285f10787ddcba95bf29de1fd3c09)) - Claude, Claude Sonnet 5.6
+- (**cli**) print a !reference kept in include metadata as GitLab does - ([a6576bb](https://github.com/chussenot/gitlab-ci-tool/commit/a6576bbc5c789e80f975fb9f6b73a3f126dfab5e)) - Claude, Claude Opus 5.6
+- (**cli**) trace and explain answer for normalised jobs and build attributes - ([4ef7e34](https://github.com/chussenot/gitlab-ci-tool/commit/4ef7e3475356f443fb468850c1f6a1652398db14)) - Claude, Claude Fable 5.2
+- (**cli**) check --format gitlab prints not_checked whenever the analysis is incomplete - ([7dab685](https://github.com/chussenot/gitlab-ci-tool/commit/7dab6857cabfd4d8aace66a821c10c53e753c8b2)) - Claude, Claude Fable 5.2
+- (**cli**) pass the profile to the CI Lint renderer after the Ruby setting merge - ([b185673](https://github.com/chussenot/gitlab-ci-tool/commit/b1856738a24c97e645503a56ea72fd754f88cd4f)) - Claude, Claude Fable 5.2
+- (**cli**) one-line errors for an unknown or unbuilt dump stage - ([b5d0def](https://github.com/chussenot/gitlab-ci-tool/commit/b5d0defa5fbed5fd8c0a9e9d4270d2f4352035f2)) - Claude, Claude Fable 5.2
+- (**compat**) accept a symbol in the recorded stages - ([7e568a5](https://github.com/chussenot/gitlab-ci-tool/commit/7e568a560f25acf42f7a2d26ef8ba6b67c052c03)) - Claude, Claude Opus 5.6
+- (**compat**) record a non-ASCII !!binary value as $bytes - ([b5b7533](https://github.com/chussenot/gitlab-ci-tool/commit/b5b753361e461225600694c5bdf1e32b6cfa8159)) - Claude, Claude Opus 5.6
+- (**compat**) compare merged with the entry-rewritten paths masked - ([8d86319](https://github.com/chussenot/gitlab-ci-tool/commit/8d863194f74cd3a470ca2065a7e5cc11359e09d4)) - Claude, Claude Fable 5.2
+- (**compat**) pass a case only when every recorded field is compared - ([e181f7b](https://github.com/chussenot/gitlab-ci-tool/commit/e181f7be746dc0c38abc8c80487c0ad4e8f08c78)) - Claude, Claude Fable 5.2
+- (**compat**) refuse a recording stamped with another commit or Ruby - ([bb94f75](https://github.com/chussenot/gitlab-ci-tool/commit/bb94f7562bdfc6f49a14adefb84c07a23bb8b73c)) - Claude, Claude Fable 5.2
+- (**context**) merge the refs a context cannot call missing (gct-q5xd) - ([c439c44](https://github.com/chussenot/gitlab-ci-tool/commit/c439c442fdf48e39b4291332a9b7475506eb1b15)) - Claude, Claude Fable 5.2
+- (**context**) read a null diff for a merge request branch - ([3a65de1](https://github.com/chussenot/gitlab-ci-tool/commit/3a65de14298113cf20356c97660c966677de30cb)) - Claude, Claude Sonnet 5.6
+- (**context**) refuse a null diff for a ref that resolves - ([d04fa63](https://github.com/chussenot/gitlab-ci-tool/commit/d04fa6308bd06e5e4b17a1689a0d6db9ad11e3e8)) - Claude, Claude Sonnet 5.6
+- (**context**) merge what a recorded context cannot vouch for (gct-vsc.8) - ([2237b40](https://github.com/chussenot/gitlab-ci-tool/commit/2237b400c771a772d80a18eedbf7f68dcce69b5a)) - Claude, Claude Fable 5.2
+- (**context**) leave undecided the names and texts a recorded context cannot vouch for - ([fa7112e](https://github.com/chussenot/gitlab-ci-tool/commit/fa7112e89307cbaf555bc619af2963f02fabaa59)) - Claude, Claude Opus 5.6
+- (**context**) merge the certainty of a recorded context (gct-vsc.3) - ([fa2345c](https://github.com/chussenot/gitlab-ci-tool/commit/fa2345c1b84640d228b3af52e5b89d6dc0f73098)) - Claude, Claude Fable 5.2
+- (**context**) leave undecided what a recorded context cannot know - ([00c1814](https://github.com/chussenot/gitlab-ci-tool/commit/00c18142f95d42e1e65f37303d1374c6be528079)) - Claude, Claude Opus 5.6
+- (**context**) derive CI_SERVER_FQDN from server_fqdn - ([5586265](https://github.com/chussenot/gitlab-ci-tool/commit/5586265838bfbb54c37319d0134211f515ecc09c)) - Claude, Claude Opus 5.6
+- (**diag**) leave nothing in the CI Lint view after a known crash - ([ea61076](https://github.com/chussenot/gitlab-ci-tool/commit/ea6107603b832b326ade5974565039a3ed87c6a2)) - Claude, Claude Sonnet 5.6
+- (**diag**) retire YAML009 and word EXT003 as GitLab checks it - ([a0bad93](https://github.com/chussenot/gitlab-ci-tool/commit/a0bad93f725e2d142ecb50b4999f7558f7f7c059)) - Claude, Claude Fable 5.2
+- (**diff**) after a CI Lint HTTP 500, quote no error it does not show - ([a1d6ea8](https://github.com/chussenot/gitlab-ci-tool/commit/a1d6ea87d536de0ac31bfbde9c5f56c306495935)) - Claude, Claude Sonnet 5.6
+- (**docs**) put the codequality upstream-map entry under entries - ([1590aaf](https://github.com/chussenot/gitlab-ci-tool/commit/1590aafcab8e33ef0a4415d6e1ce235b204bcd3e)) - Claude, Claude Sonnet 5.6
+- (**engine**) quote refused pipeline variables as GitLab shows them - ([fe4e390](https://github.com/chussenot/gitlab-ci-tool/commit/fe4e39036da0d8a27b61947e209c5a470625913c)) - Claude, Claude Sonnet 5.6
+- (**engine**) fail when the context file is not the document its inputs name - ([42ac69c](https://github.com/chussenot/gitlab-ci-tool/commit/42ac69c130b057d71f1496e1ca8d9e33c019c95e)) - Claude, Claude Fable 5.2
+- (**engine**) give the refused-variables diagnostic a stage the run reached - ([0bab6d0](https://github.com/chussenot/gitlab-ci-tool/commit/0bab6d0240e23116fcf239dba15dbcb9bb3af1c4)) - Claude, Claude Opus 5.6
+- (**engine**) keep the root document 0 when a context gives inputs - ([4d656b0](https://github.com/chussenot/gitlab-ci-tool/commit/4d656b0f2f7b76cdd0905d0468051d596fbef181)) - Claude, Claude Opus 5.6
+- (**engine**) do not report a message the CI Lint cannot write (gct-q9n) - ([e7d701b](https://github.com/chussenot/gitlab-ci-tool/commit/e7d701bc9176396d23ee6c267da90bc90045ecee)) - Claude, Claude Opus 5.6
+- (**engine**) compare !!binary scalar values as Ruby does - ([f2d1580](https://github.com/chussenot/gitlab-ci-tool/commit/f2d15807deda5c44c47e5f8017c0f5871845e8de)) - Claude, Claude Opus 5.6
+- (**engine**) do not normalise a matrix the entry stage reported as TOOL - ([6d91d5c](https://github.com/chussenot/gitlab-ci-tool/commit/6d91d5c2c5d7867da55cfcd502f3aafc643ca6c9)) - Claude, Claude Fable 5.2
+- (**engine**) name the EE keyword in the build-attribute TOOL - ([4328571](https://github.com/chussenot/gitlab-ci-tool/commit/43285711ae41897ef4980410f594603ad34591c4)) - Claude, Claude Fable 5.2
+- (**entry**) order the errors of a blank secret token as GitLab does - ([e4dd6b3](https://github.com/chussenot/gitlab-ci-tool/commit/e4dd6b3f6b8d09b54104f3a90c5d4247df38d2f1)) - Claude, Claude Opus 5.6
+- (**entry**) order an image's executor options as GitLab does - ([a50b21e](https://github.com/chussenot/gitlab-ci-tool/commit/a50b21eff5e085177d6b296d8fd8a2a2ce2247a0)) - Claude, Claude Opus 5.6
+- (**entry**) report too many entries for a changes:paths without a value - ([31fce43](https://github.com/chussenot/gitlab-ci-tool/commit/31fce4313b7a86c8eff3a6ea283414eba5f09de2)) - Claude, Claude Opus 5.6
+- (**entry**) keep the brackets of a list key in the unknown keys message - ([f448a55](https://github.com/chussenot/gitlab-ci-tool/commit/f448a556cb0414a7b6fb1dc2902b8010935959bd)) - Claude, Claude Opus 5.6
+- (**entry**) a released_at over 128 bytes is not a valid datetime - ([8ec2bb2](https://github.com/chussenot/gitlab-ci-tool/commit/8ec2bb2a9e9a496d0214bdfae018f3f45a3268d7)) - Claude, Claude Fable 5.2
+- (**entry**) do not call a release with a symbol ref or released_at valid - ([0b81a79](https://github.com/chussenot/gitlab-ci-tool/commit/0b81a79fbde1b325c6e963f58dd1fce620129c7c)) - Claude, Claude Opus 5.6
+- (**entry**) build messages in the encoding GitLab gives them (gct-hol) - ([d0901cf](https://github.com/chussenot/gitlab-ci-tool/commit/d0901cf708fa4f92ca6795ab54bf10179032bb5c)) - Claude, Claude Opus 5.6
+- (**entry**) split an AWS secret string at its # - ([5a48a8f](https://github.com/chussenot/gitlab-ci-tool/commit/5a48a8f14e414b0f5dfec1f93df0293a0cdee6c3)) - Claude, Claude Opus 5.6
+- (**entry**) keep the !!binary encoding of coverage, cache files and Vault parts - ([f3d303e](https://github.com/chussenot/gitlab-ci-tool/commit/f3d303ece14ffc07edac727c945bdf34b2061ca6)) - Claude, Claude Opus 5.6
+- (**entry**) count the length of a binary name in bytes - ([c0f159f](https://github.com/chussenot/gitlab-ci-tool/commit/c0f159fe2b655467af5ffd27e1e65c3422906580)) - Claude, Claude Fable 5.2
+- (**entry**) decide RE2 syntax as the pinned re2 gem does (gct-t3a.11) - ([2c5755b](https://github.com/chussenot/gitlab-ci-tool/commit/2c5755b76a05ac8c9618ff0ae170041b249c55b3)) - Claude, Claude Fable 5.2
+- (**entry**) reject a released_at whose date and time are separated by a space - ([40fe606](https://github.com/chussenot/gitlab-ci-tool/commit/40fe6061fa93c5bbd8ba256d82d17b603fb74c66)) - Claude, Claude Fable 5.2
+- (**entry**) back the EE needs with recordings instead of ee/ sources - ([184ea6a](https://github.com/chussenot/gitlab-ci-tool/commit/184ea6ad0cefcfd801cf863c31dcd2d54769b391)) - Claude, Claude Fable 5.2
+- (**entry**) report only the TOOL diagnostic for a non-hash release - ([133f18a](https://github.com/chussenot/gitlab-ci-tool/commit/133f18aea8bfe48e720c94091402b795691454e8)) - Claude, Claude Sonnet 5.5
+- (**entry**) resolve two name clashes between the root and job entries - ([2d5c664](https://github.com/chussenot/gitlab-ci-tool/commit/2d5c66465f60ac05bd57f437c4e9d80c455e9722)) - Claude, Claude Fable 5.2
+- (**entry**) run a check from a validate block, export Blank, accept nil in duration - ([109ef1f](https://github.com/chussenot/gitlab-ci-tool/commit/109ef1f501c37753bf6a7dca2e875223a61e7ac3)) - Claude, Claude Opus 5.5
+- (**entry**) parse numbers as Ruby 3.4's Kernel#Float does - ([794db2e](https://github.com/chussenot/gitlab-ci-tool/commit/794db2e7434fddf3fc58fd60711b6f2c7f829f7d)) - Claude, Claude Fable 5.2
+- (**evalctx**) merge the predefined name that may be the project's, which is undecided (gct-vsc.17) - ([6cb1625](https://github.com/chussenot/gitlab-ci-tool/commit/6cb162583a6d5f20e9664b001f0bb4fd8f872474)) - Claude, Claude Fable 5.2
+- (**evalctx**) merge the recorded context that states a field only when its sources agree (gct-vsc.16) - ([7ab6dc8](https://github.com/chussenot/gitlab-ci-tool/commit/7ab6dc84867256fc3c8142e982fc6c7d486a31b6)) - Claude, Claude Fable 5.2
+- (**evalctx**) refuse a null diff of the default branch, as the recorder does - ([8bf3593](https://github.com/chussenot/gitlab-ci-tool/commit/8bf35931e46adf618b4695535104937ee1f9692d)) - Claude, Claude Sonnet 5.6
+- (**evalctx**) refuse a name repeated in a context file object - ([50c8ae4](https://github.com/chussenot/gitlab-ci-tool/commit/50c8ae47001daba13f6d8e5b4b9f2809eb26a26d)) - Claude, Claude Sonnet 5.6
+- (**evalctx**) refuse the source webide, which never reads .gitlab-ci.yml - ([fa27dc4](https://github.com/chussenot/gitlab-ci-tool/commit/fa27dc474b954f41718c306afc24479999d468cf)) - Claude, Claude Opus 5.6
+- (**evalctx**) accept a masked raw value of any characters but spaces - ([82b19d7](https://github.com/chussenot/gitlab-ci-tool/commit/82b19d7374b4f4df2b440b00b40a0668e4793575)) - Claude, Claude Opus 5.6
+- (**evalctx**) refuse a null in a list of strings and a field name in another case - ([84007b5](https://github.com/chussenot/gitlab-ci-tool/commit/84007b5aab3295962c647cc575f6bd73c76a70ce)) - Claude, Claude Opus 5.6
+- (**evalctx**) call unknown or refused what GitLab decides otherwise - ([083ae81](https://github.com/chussenot/gitlab-ci-tool/commit/083ae815a0d7eb0645c5ca71fdec784ae8a052c1)) - Claude, Claude Opus 5.6
+- (**evalctx**) leave the labels variable unknown when their order is the instance's - ([e3c272d](https://github.com/chussenot/gitlab-ci-tool/commit/e3c272de3b4e364f53c17fddd3beef53a3931e10)) - Claude, Claude Fable 5.2
+- (**evalctx**) slugify İ as Ruby's full downcase does - ([8808871](https://github.com/chussenot/gitlab-ci-tool/commit/880887124c822479daeb5484ed8cde51a8995fc6)) - Claude, Claude Sonnet 5.6
+- (**evalctx**) rank variable entries by origin for includes (gct-0uw) - ([1052f15](https://github.com/chussenot/gitlab-ci-tool/commit/1052f1514f054ff10b81417ca12ad1ad06c31dcb)) - Claude, Claude Sonnet 5.6
+- (**explain**) show the entry rewrites of a job's own values - ([c7be5d1](https://github.com/chussenot/gitlab-ci-tool/commit/c7be5d1173f5360f7220052ef2132fc0f6c27719)) - Claude, Claude Fable 5.2
+- (**gitrepo**) run git offline and on the root repository only - ([6d10435](https://github.com/chussenot/gitlab-ci-tool/commit/6d10435d94306b7ec624a83422cf5f456d64517d)) - Claude, Claude Opus 5.5
+- (**include**) merge the remote file read by the charset of its response (gct-vsc.18) - ([475ba1b](https://github.com/chussenot/gitlab-ci-tool/commit/475ba1b9706de0bffe4f91bbe852d40e631578d9)) - Claude, Claude Fable 5.2
+- (**include**) read a remote file by the charset of its response (gct-vsc.18) - ([7bed40b](https://github.com/chussenot/gitlab-ci-tool/commit/7bed40b887a40144c55abd9f0ec225d4dbf1a77f)) - Claude, Claude Opus 5.6
+- (**include**) merge the 90 second fetch limit and three coverage beads (gct-q3fx, gct-x2mq, gct-3vcz, gct-88c9) - ([1732389](https://github.com/chussenot/gitlab-ci-tool/commit/1732389711e3313e312e777268055284a034b22f)) - Claude, Claude Fable 5.2
+- (**include**) read the flag that gives fetching 90 seconds (gct-q3fx) - ([d444b7a](https://github.com/chussenot/gitlab-ci-tool/commit/d444b7ae56248a1bcb3f5f12540fa0a119c6c593)) - Claude, Claude Opus 5.6
+- (**include**) use the String#blank? GitLab really runs - ([63e4c0e](https://github.com/chussenot/gitlab-ci-tool/commit/63e4c0e25e109ac958078e2c03e5b79dfe0671e1)) - Claude, Claude Fable 5.2
+- (**include**) merge the triage of the crashes the oracle refused (gct-vsc.12) - ([f5a46ea](https://github.com/chussenot/gitlab-ci-tool/commit/f5a46ea91a2bc252aa608b7b6696d5c7b2cc8b50)) - Claude, Claude Fable 5.2
+- (**include**) report three crashes and read spec:include as GitLab does - ([2898ec8](https://github.com/chussenot/gitlab-ci-tool/commit/2898ec8aabbdee235780e16ab811ec9fe2b89f7a)) - Claude, Claude Opus 5.6
+- (**include**) escape <, > and & in the JSON of an entry without a location - ([4adce2f](https://github.com/chussenot/gitlab-ci-tool/commit/4adce2feff92ff6df964e01cf198d1d6195bcf19)) - Claude, Claude Opus 5.6
+- (**include**) count a refused URL only while GitLab still runs - ([1bb4e1c](https://github.com/chussenot/gitlab-ci-tool/commit/1bb4e1cac8806917256d95435e1fd1737ccfc1c7)) - Claude, Claude Fable 5.2
+- (**include**) answer GitLab's fetch timeout from the tenth remote URL over ssh or git - ([5d5c8ee](https://github.com/chussenot/gitlab-ci-tool/commit/5d5c8ee87e0f2a49091c1afe6133fa90fb7bb8ee)) - Claude, Claude Sonnet 5.6
+- (**include**) evaluate changes:compare_to in lint mode (gct-30d) - ([244f6d0](https://github.com/chussenot/gitlab-ci-tool/commit/244f6d0db877f832f68b94acfc14c132d47f2b24)) - Claude, Claude Sonnet 5.6
+- (**include**) refuse spec:include in a component with GitLab's error (gct-9pe) - ([a901ee5](https://github.com/chussenot/gitlab-ci-tool/commit/a901ee54950385d96fd89472a12bc533fed2d4d7)) - Claude, Claude Opus 5.6
+- (**include**) refuse the remote URLs GitLab's HTTP client refuses - ([b25bc1e](https://github.com/chussenot/gitlab-ci-tool/commit/b25bc1e0d628c26571ab17e1f1006983ed73c49e)) - Claude, Claude Opus 5.6
+- (**include**) refuse the remote URLs GitLab refuses - ([5b6f7a0](https://github.com/chussenot/gitlab-ci-tool/commit/5b6f7a0fce198cc58dcba864834b0a525d64db47)) - Claude, Claude Opus 5.6
+- (**include**) report an unset variable read beside a masked one - ([2cdd41c](https://github.com/chussenot/gitlab-ci-tool/commit/2cdd41cf48932cf8c0b7d1964e7e80bc2bbf6c64)) - Claude, Claude Opus 5.6
+- (**include**) a template name failing the path check is GitLab's catch-all error - ([1b5de08](https://github.com/chussenot/gitlab-ci-tool/commit/1b5de08d5e111c341ef579c1f0536fa2d7660cc9)) - Claude, Claude Opus 5.5
+- (**include**) report an unlocked spec:include file as SRC007 - ([52a265e](https://github.com/chussenot/gitlab-ci-tool/commit/52a265eae263b7e1f97400cbd62ee3b5696de8e4)) - Claude, Claude Sonnet 5.5
+- (**include**) keep the include key when it resolves to no file - ([55d9047](https://github.com/chussenot/gitlab-ci-tool/commit/55d904737f365e8dcb0260854bbff83f7b10c761)) - Claude, Claude Fable 5.2
+- (**include**) keep a blank lint entry's empty map and give a new one its span - ([2483b5c](https://github.com/chussenot/gitlab-ci-tool/commit/2483b5cfd04d9d24f9727ac77dbbe78c0c1ba9ef)) - Claude, Claude Opus 5.5
+- (**inputs**) decide more !!binary values of GitLab's JSON coercion (gct-x2mq) - ([1417b3f](https://github.com/chussenot/gitlab-ci-tool/commit/1417b3f658550923dddd48cac6c955d7f64eb1ec)) - Claude, Claude Opus 5.6
+- (**inputs**) decide the !!binary values GitLab's JSON coercion keeps - ([b16b464](https://github.com/chussenot/gitlab-ci-tool/commit/b16b4646c780727cee93af38b528ac1293be8d90)) - Claude, Claude Sonnet 5.6
+- (**inputs**) decide an ASCII-only !!binary item of an array input - ([bb9e559](https://github.com/chussenot/gitlab-ci-tool/commit/bb9e559b68c629b42cfc60a236d539ee2d5aac3e)) - Claude, Claude Sonnet 5.6
+- (**inputs**) read an input without a spec in a spec:include file as a string - ([53df364](https://github.com/chussenot/gitlab-ci-tool/commit/53df3641786199c397fb9dbde54c51e23f2fb682)) - Claude, Claude Opus 5.6
+- (**inputs**) leave input options that are not an array undecided - ([a1e890b](https://github.com/chussenot/gitlab-ci-tool/commit/a1e890b6e8b1ccd3e312c31d82ecdd5ce089134e)) - Claude, Claude Opus 5.6
+- (**inputs**) compare and print the hashes of an input spec with string keys - ([d01324a](https://github.com/chussenot/gitlab-ci-tool/commit/d01324a6481924538569f80142104ad8e8416d44)) - Claude, Claude Opus 5.6
+- (**inputs**) evaluate the if of an input rule - ([6a41b8b](https://github.com/chussenot/gitlab-ci-tool/commit/6a41b8b5713916cdc41e27bcc2bb0710a9f5616b)) - Claude, Claude Opus 5.6
+- (**interp**) give GitLab's crash for a !!binary String joined with non-ASCII text - ([b0b1f12](https://github.com/chussenot/gitlab-ci-tool/commit/b0b1f1202cebeb1d598dfe87611dc0f477525bbe)) - Claude, Claude Sonnet 5.6
+- (**interp**) model ci_inputs_default_interpolation as GitLab orders inputs - ([1e23ea5](https://github.com/chussenot/gitlab-ci-tool/commit/1e23ea588a06f6302da6412135c9cf82d51e58af)) - Claude, Claude Opus 5.5
+- (**lock**) refuse a floating component version that two equal catalog versions match - ([627eb17](https://github.com/chussenot/gitlab-ci-tool/commit/627eb1742c0189165afd9d57261d6e20f7a02e1a)) - Claude, Claude Opus 5.6
+- (**lock**) drop a now masked value when the configuration has an error, name it under --locked - ([db99d6f](https://github.com/chussenot/gitlab-ci-tool/commit/db99d6f3266bd85a57c5f97b511eb7c2566f6245)) - Claude, Claude Opus 5.6
+- (**lock**) drop an entry holding a now masked value when a request is unresolved - ([9a99545](https://github.com/chussenot/gitlab-ci-tool/commit/9a995451513d9f13283b52e45f288e6bfc5b751b)) - Claude, Claude Opus 5.6
+- (**lock**) accept the bundle step in a component's resolved fields - ([96cd0dd](https://github.com/chussenot/gitlab-ci-tool/commit/96cd0dd122636f03edafaec42be94b024a117877)) - Claude, Claude Fable 5.2
+- (**lock**) bound the pagination of trees and catalog versions - ([3081c7f](https://github.com/chussenot/gitlab-ci-tool/commit/3081c7f11d081e930663795f6cd9d87ded07d394)) - Claude, Claude Opus 5.6
+- (**lock**) refuse every reserved address range without --allow-private-network - ([2ab5149](https://github.com/chussenot/gitlab-ci-tool/commit/2ab5149d5f801486ea6d39aa26bf69aba43e7138)) - Claude, Claude Opus 5.6
+- (**lock**) validate the resolved fields of a lock entry - ([37329ba](https://github.com/chussenot/gitlab-ci-tool/commit/37329baa1e2b7359bc1311f6b308e4397a9b416d)) - Claude, Claude Opus 5.6
+- (**lock**) drop the entries whose key an earlier build masked - ([37ab69f](https://github.com/chussenot/gitlab-ci-tool/commit/37ab69f2ee832b750a745ce5d51a7ba064b7444b)) - Claude, Claude Opus 5.6
+- (**lock**) refuse an include that holds a masked value literally - ([60bf2dc](https://github.com/chussenot/gitlab-ci-tool/commit/60bf2dced52b0af8eb569c9bdbe15d4a64a9108a)) - Claude, Claude Opus 5.6
+- (**lock**) lock only failures GitLab reports with certainty - ([d11859b](https://github.com/chussenot/gitlab-ci-tool/commit/d11859bec9930c58320e8468c2794ceff9fbee81)) - Claude, Claude Opus 5.5
+- (**lock**) keep the lockfile and store when a request is not resolved - ([f961778](https://github.com/chussenot/gitlab-ci-tool/commit/f961778a36cdf43d01526e3914c5a13f6b7e3457)) - Claude, Claude Opus 5.5
+- (**lock**) never print or lock the value of a masked variable - ([2a94bf0](https://github.com/chussenot/gitlab-ci-tool/commit/2a94bf08b91cd8ef770729edde9e13738f242319)) - Claude, Claude Opus 5.5
+- (**logic**) merge the injected job in a reserved policy stage, which is not checked (gct-vsc.5) - ([4c1a352](https://github.com/chussenot/gitlab-ci-tool/commit/4c1a352c1b0d43a298ddc91ed0cfbe6b02ca2cff)) - Claude, Claude Fable 5.2
+- (**logic**) do not check an injected job in a reserved policy stage (gct-vsc.5) - ([dbd0583](https://github.com/chussenot/gitlab-ci-tool/commit/dbd05836a9ad612280c4727d78010f88103c9963)) - Claude, Claude Opus 5.6
+- (**logic**) merge GitLab's crash on a non-string trigger include job (gct-vsc.7) - ([498dc1c](https://github.com/chussenot/gitlab-ci-tool/commit/498dc1c8e78a0099ccd27c46036df2d58432abd5)) - Claude, Claude Fable 5.2
+- (**logic**) report GitLab's crash on a non-string trigger include job - ([e4db500](https://github.com/chussenot/gitlab-ci-tool/commit/e4db500a7fa93bda6f087566d7cae58c3d385ff2)) - Claude, Claude Sonnet 5.6
+- (**mask**) refuse a template named by a masked variable and drop value pieces read as variable names - ([652a8ba](https://github.com/chussenot/gitlab-ci-tool/commit/652a8ba074e0d6cbc268a28631155abfd71b8973)) - Claude, Claude Fable 5.2
+- (**mask**) never lock a request built from a masked variable - ([f892c58](https://github.com/chussenot/gitlab-ci-tool/commit/f892c58ee432e0ee585e95a55a2ccfc737d2adb4)) - Claude, Claude Opus 5.5
+- (**mask**) never print a masked value in a transformed form - ([f38cbae](https://github.com/chussenot/gitlab-ci-tool/commit/f38cbaec59c6a36d3f5e524df83d5422e977c784)) - Claude, Claude Opus 5.5
+- (**online**) match GitLab 19.7 for non-catalog, denied and bundled components - ([7ccceae](https://github.com/chussenot/gitlab-ci-tool/commit/7ccceaebd0126a482416a5b3592ca92a34b81f6e)) - Claude, Claude Opus 5.5
+- (**online**) refuse 100.64.0.0/10 and lock an empty body as empty-response - ([3ab1554](https://github.com/chussenot/gitlab-ci-tool/commit/3ab15541e571b7b6e8367f2e912183efb78bd4bd)) - Claude, Claude Fable 5.2
+- (**oracle**) explain the Rails environment tag a real instance puts on a string - ([eb689c1](https://github.com/chussenot/gitlab-ci-tool/commit/eb689c1b7c4378e1fc36b4b49dde2705dc72005f)) - Claude, Claude Fable 5.2
+- (**oracle**) normalise an object address in the JSON of an include entry - ([379c22e](https://github.com/chussenot/gitlab-ci-tool/commit/379c22e004f120a3c23178aea6af964aadd51f89)) - Claude, Claude Opus 5.6
+- (**oracle**) refuse in a context file what the tool refuses - ([576375f](https://github.com/chussenot/gitlab-ci-tool/commit/576375f95890b837db72bb5b17abb50dcb0030ae)) - Claude, Claude Sonnet 5.6
+- (**oracle**) do not compare the id of the catch-all error in the calibration - ([a37d8c2](https://github.com/chussenot/gitlab-ci-tool/commit/a37d8c2cca91165db3b1dfbd9523709c221f47ef)) - Claude, Claude Fable 5.2
+- (**oracle**) load Ruby's standard libraries at the versions GitLab pins - ([5ea9c35](https://github.com/chussenot/gitlab-ci-tool/commit/5ea9c350c38be7cb3f0cd8b544816e4e484d523a)) - Claude, Claude Opus 5.6
+- (**oracle**) record a pipeline that workflow:name names - ([e44f807](https://github.com/chussenot/gitlab-ci-tool/commit/e44f8079acbf047ca0986fa59111e0229c0eaf0d)) - Claude, Claude Opus 5.6
+- (**oracle**) give the paths of a compare_to diff as bytes (gct-b43.7) - ([cae6444](https://github.com/chussenot/gitlab-ci-tool/commit/cae64446fe936ed8346aed2b428064862ea0b35a)) - Claude, Claude Opus 5.6
+- (**oracle**) put GitLab in the state a context says, or refuse it - ([01bd1aa](https://github.com/chussenot/gitlab-ci-tool/commit/01bd1aaee9f5e89987e144a70795c47db144ab85)) - Claude, Claude Opus 5.6
+- (**oracle**) load the I18n backend GitLab translates messages with (gct-hol) - ([fbf12e0](https://github.com/chussenot/gitlab-ci-tool/commit/fbf12e059bc6ec615eb0229232b600791d30cc05)) - Claude, Claude Opus 5.6
+- (**oracle**) give every mining seed its own case in a new directory - ([b6e4ec9](https://github.com/chussenot/gitlab-ci-tool/commit/b6e4ec96cfdb6f57b0981ea68c8cf9a7a4dbc39c)) - Claude, Claude Opus 5.6
+- (**oracle**) make a mine run reproduce the committed keywords corpus - ([bf38060](https://github.com/chussenot/gitlab-ci-tool/commit/bf3806049c5eb676e8851301238dfd9a246e02ad)) - Claude, Claude Opus 5.6
+- (**oracle**) delete only stale spec-mined cases in mine - ([e98a083](https://github.com/chussenot/gitlab-ci-tool/commit/e98a083b3c2d1b35ed721f421037610ea254bbbc)) - Claude, Claude Sonnet 5.6
+- (**oracle**) require date in the spec miner - ([28833fb](https://github.com/chussenot/gitlab-ci-tool/commit/28833fb2b3cc3988ebf635764955d2c43e0ee87f)) - Claude, Claude Opus 5.6
+- (**oracle**) check out the EE models and validators the recordings were made with - ([ae4b99a](https://github.com/chussenot/gitlab-ci-tool/commit/ae4b99ab40c877dd798541064d20c8b11edd7955)) - Claude, Claude Fable 5.2
+- (**oracle**) refuse a remote URL over 15,000 characters as GitLab does - ([56150b0](https://github.com/chussenot/gitlab-ci-tool/commit/56150b016bf32c6d4f104a2473cbbb55e3761c6d)) - Claude, Claude Opus 5.6
+- (**oracle**) run Oj in rails mode and to_json through it, as GitLab does - ([e561e38](https://github.com/chussenot/gitlab-ci-tool/commit/e561e38e7c57f64fcc8cdf54736eacb6622341ad)) - Claude, Claude Opus 5.6
+- (**oracle**) set Regexp.timeout as GitLab does - ([d537952](https://github.com/chussenot/gitlab-ci-tool/commit/d53795287654ec4f5af81f0076708193771a81a3)) - Claude, Claude Opus 5.6
+- (**oracle**) record include:rules:changes with case variables and with compare_to - ([f719370](https://github.com/chussenot/gitlab-ci-tool/commit/f71937033b6d9b3d6cadbadba3ecbc7f4a5d162d)) - Claude, Claude Opus 5.6
+- (**oracle**) wait six minutes for puma in tier 2 and keep its log - ([96a94c5](https://github.com/chussenot/gitlab-ci-tool/commit/96a94c5d69994a80367b61cba026c70a6d6f2f20)) - Claude, Claude Fable 5.2
+- (**oracle**) load GitLab's English locale, so sizes read 64 KiB - ([857121c](https://github.com/chussenot/gitlab-ci-tool/commit/857121c1900bdf1fb314738ce056eed704065640)) - Claude, Claude Fable 5.2
+- (**oracle**) excuse predefined variables in tier 2 only on cases with an include - ([8c9cc4d](https://github.com/chussenot/gitlab-ci-tool/commit/8c9cc4d9e98968ae32c407f83b7a171eeccc6fdd)) - Claude, Claude Sonnet 5.5
+- (**oracle**) tier 2 retries GitLab's wrapped 502 and waits out a restart - ([8fb8072](https://github.com/chussenot/gitlab-ci-tool/commit/8fb807265e1cfa1eae85c76ffa96194ca76b2a47)) - Claude, Claude Fable 5.2
+- (**oracle**) help_page_url keeps the .md, as the real route does - ([2c1c696](https://github.com/chussenot/gitlab-ci-tool/commit/2c1c696a001bac9470f4d8c5f0c1704cb3955a6f)) - Claude, Claude Sonnet 5.5
+- (**oracle**) set ChronicDuration.raise_exceptions as production does - ([d72511c](https://github.com/chussenot/gitlab-ci-tool/commit/d72511cefe8c44e9923ce526f42bd26e6e6d1638)) - Claude, Claude Sonnet 5.5
+- (**oracle**) stand-ins for gettext on Validator, Rails.application, Commit and Gitlab.com? - ([e30d66a](https://github.com/chussenot/gitlab-ci-tool/commit/e30d66a6497dccd68ed09605b90a4a50c9312170)) - Claude, Claude Sonnet 5.5
+- (**oracle**) load active_support/ordered_hash as production does - ([b244a01](https://github.com/chussenot/gitlab-ci-tool/commit/b244a011d0d0e17f5392c0942383599a5261f364)) - Claude, Claude Opus 5.5
+- (**oracle**) refuse a case without its entry file and duplicate members - ([1dc1e34](https://github.com/chussenot/gitlab-ci-tool/commit/1dc1e34e14f82c10b9596c8b8a4673fbb5e40c09)) - Claude, Claude Fable 5.2
+- (**oracle**) give fake blobs the memsize GitLab measures for the total size - ([70f230e](https://github.com/chussenot/gitlab-ci-tool/commit/70f230e54ce1bc20412d683241306aa77aff4d39)) - Claude, Claude Opus 5.5
+- (**oracle**) serve wildcard local includes from the case's files - ([5a3c7d9](https://github.com/chussenot/gitlab-ci-tool/commit/5a3c7d946a24ff051f459255d85e186849d3c626)) - Claude, Claude Opus 5.5
+- (**oracle**) record YAML size and depth limit errors as GitLab shows them - ([75f32c8](https://github.com/chussenot/gitlab-ci-tool/commit/75f32c8b354b053043fe237076bdfa417ebc1ce0)) - Claude, Claude Opus 5.5
+- (**oracle**) normalise Ruby object addresses in recorded strings - ([e6f9295](https://github.com/chussenot/gitlab-ci-tool/commit/e6f9295cf8c88cac62e927017202f2fcc5688c3b)) - Claude, Claude Opus 5.5
+- (**oracle**) keep archive files as written, without a final newline too - ([d4936e3](https://github.com/chussenot/gitlab-ci-tool/commit/d4936e3b0ffba314e75362c90f042a7daed43415)) - Claude, Claude Opus 5.5
+- (**oracle**) count an unknown setting or flag as a failed case - ([46ddcad](https://github.com/chussenot/gitlab-ci-tool/commit/46ddcad1262cbb4d5d3a9d31d523dcb24dadf103)) - Claude, Claude Fable 5.2
+- (**prov**) merge inject at stage included (gct-qd8t) - ([663c236](https://github.com/chussenot/gitlab-ci-tool/commit/663c236ed1d4b94f8cb4b2e7ff0bdfc01422d50e)) - Claude, Claude Fable 5.2
+- (**prov**) allow inject at stage included for project include metadata - ([410900e](https://github.com/chussenot/gitlab-ci-tool/commit/410900e13facbca71ee2fdbed69db028d0859f3b)) - Claude, Claude Sonnet 5.6
+- (**prov**) name a lock entry that is not read from the file after the entry - ([7eed779](https://github.com/chussenot/gitlab-ci-tool/commit/7eed779ad9c7265c6d7bc3b16aff49779b761131)) - Claude, Claude Fable 5.2
+- (**prov**) give a component's context values a parse of the lockfile - ([b53da3e](https://github.com/chussenot/gitlab-ci-tool/commit/b53da3eae6759e6acb7b6d2ada771dd6eb1d2f03)) - Claude, Claude Opus 5.6
+- (**prov**) give a context file's inputs a parse of that file - ([a51f337](https://github.com/chussenot/gitlab-ci-tool/commit/a51f33718926be9fa0b19641915110d0867a58df)) - Claude, Claude Opus 5.6
+- (**prov**) keep both routes of a value that reaches a key twice - ([d3fa267](https://github.com/chussenot/gitlab-ci-tool/commit/d3fa267b98afb73b3be164e1fd71e1df46990d76)) - Claude, Claude Opus 5.5
+- (**prov**) allow OpFlatten in the composed stage, not referenced - ([8084ff9](https://github.com/chussenot/gitlab-ci-tool/commit/8084ff9a8cface6a6ddea2dc32915ac4b5d9da46)) - Claude, Claude Fable 5.2
+- (**record-context**) do not take a predefined variable of a job for GitLab's without proof - ([194460b](https://github.com/chussenot/gitlab-ci-tool/commit/194460b8b1d13dedaee90238f6dfa6f70fddc7e7)) - Claude, Claude Opus 5.6
+- (**record-context**) do not state a field whose sources in the job disagree - ([0bacfe0](https://github.com/chussenot/gitlab-ci-tool/commit/0bacfe059b0eaf766c6851c17d6989b5da3f87e8)) - Claude, Claude Opus 5.6
+- (**reference**) keep the route by which a !reference tag reached its job - ([bf31b0c](https://github.com/chussenot/gitlab-ci-tool/commit/bf31b0c84557eb630341407a1ce044c130772dc3)) - Claude, Claude Fable 5.2
+- (**release**) read the notes to the end when they are cut - ([c1800ca](https://github.com/chussenot/gitlab-ci-tool/commit/c1800caef9bfc07f2e3f342a263a2b36fdd33ed4)) - Claude, Claude Fable 5.2
+- (**release**) merge the preparation of v1.0.0 (gct-s90) - ([8012b67](https://github.com/chussenot/gitlab-ci-tool/commit/8012b6733a3ca7c704b8b560cf289117b62c6bd0)) - Claude, Claude Fable 5.2
+- (**release**) check the first line of the version output, not the whole of it - ([b312918](https://github.com/chussenot/gitlab-ci-tool/commit/b3129188173eea27384b8c880da8154039b62133)) - Claude, Claude Sonnet 5.6
+- (**release**) ship LICENSE and NOTICE in every archive and keep the notes under GitHub's limit - ([e89e900](https://github.com/chussenot/gitlab-ci-tool/commit/e89e900541092f3e0f4807eb1e77af8611fc73a5)) - Claude, Claude Sonnet 5.6
+- (**render**) print include metadata and !!binary keys as distinct JSON - ([577f22a](https://github.com/chussenot/gitlab-ci-tool/commit/577f22ae94c0ec4a50487d635f3e45a29a77c57d)) - Claude, Claude Opus 5.6
+- (**rubycompat**) print floats from 1e15 to 1e16 as Ruby's Float#to_s does - ([7908a45](https://github.com/chussenot/gitlab-ci-tool/commit/7908a45fa2e6374eb15cd59715e14e256e718873)) - Claude, Claude Opus 5.6
+- (**rules**) exclude the pipeline when a workflow rule raises, as GitLab filters it - ([0d98039](https://github.com/chussenot/gitlab-ci-tool/commit/0d98039efdb1a92e6a081c6646797ed2eb370acc)) - Claude, Claude Opus 5.6
+- (**rules**) refuse a regexp on its text as GitLab does, and leave zero-padded bounds unchecked - ([de61d45](https://github.com/chussenot/gitlab-ci-tool/commit/de61d45e0205861c847b34ab7589ac5290a96955)) - Claude, Claude Opus 5.6
+- (**rules**) show masked globs masked in the fnmatch error - ([fdc5b16](https://github.com/chussenot/gitlab-ci-tool/commit/fdc5b16c5f3e794ea5bd10763fa7c779e59b4028)) - Claude, Claude Opus 5.6
+- (**simulate**) give GitLab's text of an error with simple markup (gct-3vcz) - ([af43e4c](https://github.com/chussenot/gitlab-ci-tool/commit/af43e4c8b2bdb9752f2f1a1cb45ebab298851fdb)) - Claude, Claude Opus 5.6
+- (**simulate**) follow no reference in the unknown name of a project (gct-88c9) - ([46e79ab](https://github.com/chussenot/gitlab-ci-tool/commit/46e79abb3287b2a234ec9483cb68ceeaca62e90b)) - Claude, Claude Opus 5.6
+- (**simulate**) merge GitLab's crash on a null byte in an environment name (gct-vsc.15) - ([323e17b](https://github.com/chussenot/gitlab-ci-tool/commit/323e17bf88b4dd2e14494acbcf887f3621b92263)) - Claude, Claude Fable 5.2
+- (**simulate**) reproduce the crash on a null byte in an environment name (gct-vsc.15) - ([da44079](https://github.com/chussenot/gitlab-ci-tool/commit/da44079b1267819da1a87ec0cc94347a4461e5e6)) - Claude, Claude Opus 5.6
+- (**simulate**) count the references an unknown text can hold for the 10 MiB limit - ([0fd3280](https://github.com/chussenot/gitlab-ci-tool/commit/0fd32801b179fba68714db3aa688e7b5c1df05a6)) - Claude, Claude Opus 5.6
+- (**simulate**) take no bound for the assignees of a merge request - ([2cac182](https://github.com/chussenot/gitlab-ci-tool/commit/2cac182819da31556d376c0794b4c2656736d0fe)) - Claude, Claude Fable 5.2
+- (**simulate**) remove the tags of a pipeline's error in one pass - ([56a0751](https://github.com/chussenot/gitlab-ci-tool/commit/56a07515eb80ba56ff69d6c43cfd034a3aef1905)) - Claude, Claude Fable 5.2
+- (**simulate**) state the message of a repeated variable key that holds <b> or <i> - ([2a5833f](https://github.com/chussenot/gitlab-ci-tool/commit/2a5833fd7863138b737b7aca9a644f559d3b143a)) - Claude, Claude Sonnet 5.6
+- (**simulate**) leave undecided an expansion an unknown text could take past 10 MiB - ([05801d7](https://github.com/chussenot/gitlab-ci-tool/commit/05801d7d40013ac6d4ee1f00e23063be4a906f91)) - Claude, Claude Opus 5.6
+- (**simulate**) make the result agree with its diagnostics - ([fdfe6df](https://github.com/chussenot/gitlab-ci-tool/commit/fdfe6dfa767d3d7d9210b4d2f6099b4869689bcb)) - Claude, Claude Opus 5.6
+- (**simulate**) name the check command in the reworded line - ([61a79b7](https://github.com/chussenot/gitlab-ci-tool/commit/61a79b7c1956c999eefc9176f5bc563066a01443)) - Claude, Claude Fable 5.2
+- (**simulate**) make three text wordings say what they mean - ([4351f72](https://github.com/chussenot/gitlab-ci-tool/commit/4351f72d02912f8d4c9587993ce062e6e9fda336)) - Claude, Claude Sonnet 5.6
+- (**simulate**) do not simulate any saved text that is not valid UTF-8 - ([6060103](https://github.com/chussenot/gitlab-ci-tool/commit/60601031195ea2d25c55f043d7e47c1ea47d02d3)) - Claude, Claude Opus 5.6
+- (**simulate**) do not simulate a job or stage name that is not valid UTF-8 - ([f36881c](https://github.com/chussenot/gitlab-ci-tool/commit/f36881ca967ec7e8dbe03cb3ed634391bb3c7d1f)) - Claude, Claude Opus 5.6
+- (**simulate**) give an empty needs list to a job that waits for no job - ([61bc752](https://github.com/chussenot/gitlab-ci-tool/commit/61bc7528c310b1b504c769e2ae75b763d80d9b46)) - Claude, Claude Opus 5.6
+- (**simulate**) withhold the names of a circle that an unknown text can change - ([bb81677](https://github.com/chussenot/gitlab-ci-tool/commit/bb81677b6e049d464f869d2c8ea9877c9530efde)) - Claude, Claude Opus 5.6
+- (**simulate**) give GitLab's text of an error about a binary location - ([1367f88](https://github.com/chussenot/gitlab-ci-tool/commit/1367f88e977e51b92afb2d2632f3f3be5c20cd28)) - Claude, Claude Opus 5.6
+- (**simulate**) follow GitLab on null bytes, noncharacters and markup in its errors (gct-b43.12) - ([abe571f](https://github.com/chussenot/gitlab-ci-tool/commit/abe571fbe162443782c5256eda7ab8b4eb06894a)) - Claude, Claude Opus 5.6
+- (**simulate**) do not say that a job GitLab crashes on is created - ([dc0b8e5](https://github.com/chussenot/gitlab-ci-tool/commit/dc0b8e59799da079b779e82ec8abbedcaec5f1b0)) - Claude, Claude Opus 5.6
+- (**simulate**) give GitLab's message only when it is certain - ([2ed412a](https://github.com/chussenot/gitlab-ci-tool/commit/2ed412abe3f61b47137f7998dc384c4c2ac87c72)) - Claude, Claude Opus 5.6
+- (**simulate**) report a swallowed workflow error whatever its decision says - ([743cf06](https://github.com/chussenot/gitlab-ci-tool/commit/743cf06660e621cf33465e07c9b2bea67f9a267e)) - Claude, Claude Opus 5.6
+- (**tree**) merged keys follow the winner and a twice-routed value overrides nothing - ([f00580f](https://github.com/chussenot/gitlab-ci-tool/commit/f00580f13d1c53564009349f297ea518fee2b03f)) - Claude, Claude Fable 5.2
+- (**tree**) write Ruby 3.4's inspect for collection and !reference keys - ([764d373](https://github.com/chussenot/gitlab-ci-tool/commit/764d373db2ab0b910cf3435c105f0b1d2100b58c)) - Claude, Claude Opus 5.5
+- (**tree**) write 1e15 as 1.0e+15 like Ruby's Float#to_s - ([9337f76](https://github.com/chussenot/gitlab-ci-tool/commit/9337f76ab4082ae9403e802f42b923801597c01f)) - Claude, Claude Opus 5.5
+- (**upstream**) accept every key of the shared gitlab-pin.yaml - ([c20401f](https://github.com/chussenot/gitlab-ci-tool/commit/c20401f0bbbc193e2e6469a39a8b6d2d979f59eb)) - Claude, Claude Fable 5.2
+- (**vars**) treat lazy, unnamed and ordered variables as GitLab does - ([de21da4](https://github.com/chussenot/gitlab-ci-tool/commit/de21da438958abc8d926f15e7caab03cd83a5128)) - Claude, Claude Opus 5.6
+- (**yaml**) keep a non-ASCII !!binary key apart from the text key - ([2a49d6e](https://github.com/chussenot/gitlab-ci-tool/commit/2a49d6ef3d637a28c431980479c170861da53fb4)) - Claude, Claude Opus 5.6
+- (**yamlx**) merge YAML010 naming its file, and tier 2 comparing syntax errors exactly (gct-vsc.10, gct-vsc.19) - ([3333d77](https://github.com/chussenot/gitlab-ci-tool/commit/3333d7727187cc87eb49f8f74c18070e4624bdc1)) - Claude, Claude Fable 5.2
+- (**yamlx**) name the file and byte offset in YAML010 - ([7923f0f](https://github.com/chussenot/gitlab-ci-tool/commit/7923f0f51be77ba7560d2be1f3d35949cd1888b7)) - Claude, Claude Sonnet 5.6
+- (**yamlx**) report a TOOL diagnostic when the parsed-size estimate cannot decide a limit - ([8dbe473](https://github.com/chussenot/gitlab-ci-tool/commit/8dbe473bbfc8416e686bf699d8de9dae4744759f)) - Claude, Claude Sonnet 5.5
+- (**yamlx**) give an empty file's root map the span of its parse position - ([ebc44aa](https://github.com/chussenot/gitlab-ci-tool/commit/ebc44aa811a02ee209963bc2125e5a43703678bd)) - Claude, Claude Opus 5.5
+- (**yamlx**) align the vendored libyaml port with libyaml 0.2.5 - ([11feccc](https://github.com/chussenot/gitlab-ci-tool/commit/11feccc8197d1f02716830f0d1f0e81bbbe77b14)) - Claude, Claude Opus 5.5
+- merge the String#blank? GitLab runs into every place that mirrors it (gct-vsc.15) - ([da592b8](https://github.com/chussenot/gitlab-ci-tool/commit/da592b8bdf44f644da0efc4fb077d4c2d3966add)) - Claude, Claude Fable 5.2
+- use the String#blank? GitLab runs everywhere it calls it - ([40a1c37](https://github.com/chussenot/gitlab-ci-tool/commit/40a1c373fa1a9cf0fc1e4468d5df1d2f0c49bdb6)) - Claude, Claude Opus 5.6
+- report the crashes of messages that join two encodings - ([957365c](https://github.com/chussenot/gitlab-ci-tool/commit/957365ce7162fd81a84d662b56966b5173419668)) - Claude, Claude Opus 5.6
+- reword the alias-cycle warning, drop the misleading override position, align --help exit codes - ([0ff6bf8](https://github.com/chussenot/gitlab-ci-tool/commit/0ff6bf8adf8382b6853666c63e4d6ee3824e67ea)) - Claude, Claude Fable 5.2
+- reproduce deep_dup's key order from the extends stage on - ([00d22e1](https://github.com/chussenot/gitlab-ci-tool/commit/00d22e1ab1682e7dd7898279bc130a6307184c8d)) - Claude, Claude Opus 5.5
+#### Performance Improvements
+- (**cli**) run a masked value's separator expression only on lines that hold one - ([2c2bdd0](https://github.com/chussenot/gitlab-ci-tool/commit/2c2bdd088c4419fdcd945cca50e13e857a783551)) - Claude, Claude Sonnet 5.6
+- (**duration**) compile the number-word patterns once (gct-1is) - ([eb86c8e](https://github.com/chussenot/gitlab-ci-tool/commit/eb86c8e0ae9ad5424d15de104699bba44d57eb3e)) - Claude, Claude Opus 5.6
+#### Documentation
+- (**adr**) mark two statements the later slices made stale - ([3945abc](https://github.com/chussenot/gitlab-ci-tool/commit/3945abc4110454cbf6cc14a2137f97ef3a973fd6)) - Claude, Claude Fable 5.2
+- (**adr**) merge the as-built amendments, ADR-0016 and the recorder's bounded guarantee - ([8872ed3](https://github.com/chussenot/gitlab-ci-tool/commit/8872ed35cfaa90ce73b098473bbd14153879f837)) - Claude, Claude Fable 5.2
+- (**adr**) keep every Go package internal for 1.0 (gct-brn) - ([b3adfb5](https://github.com/chussenot/gitlab-ci-tool/commit/b3adfb5f0bbb34cb764f8a3b5e142de2927f578d)) - Claude, Claude Opus 5.6
+- (**adr**) amend ADR-0004 with the differential fuzzer as built (gct-vsc.9) - ([83503d4](https://github.com/chussenot/gitlab-ci-tool/commit/83503d4cb8cd329351a2eb8aecf1d4bf19efb556)) - Claude, Claude Opus 5.6
+- (**adr**) amend ADR-0009 with the context recorder as built (gct-vsc.6) - ([5faeb79](https://github.com/chussenot/gitlab-ci-tool/commit/5faeb7947323ab55f7b1369d3cfb5b74267b0d42)) - Claude, Claude Opus 5.6
+- (**adr**) say exactly when the engine carries on, and when the drift job is planned - ([3b12ad9](https://github.com/chussenot/gitlab-ci-tool/commit/3b12ad965ceaa54e776ac3efa4c3e29b24d331b8)) - Claude, Claude Fable 5.2
+- (**adr**) apply the owner's decisions on three unbuilt commitments - ([77a289b](https://github.com/chussenot/gitlab-ci-tool/commit/77a289b0df944777921b82ad2301f50d557d3a4d)) - Claude, Claude Fable 5.2
+- (**adr**) list where the build differs from ADRs 0002 to 0009 - ([c468680](https://github.com/chussenot/gitlab-ci-tool/commit/c4686807422b488002b2110b742a12ac6e4ed201)) - Claude, Claude Opus 5.6
+- (**adr**) accept ADRs 0002 to 0010 - ([2ae72ae](https://github.com/chussenot/gitlab-ci-tool/commit/2ae72aecfb3a7dc096af8f7a8f90a52a94fec13c)) - Claude, Claude Fable 5.2
+- (**adr**) record the run of the bundle-list rule against a GitLab instance - ([e1b1779](https://github.com/chussenot/gitlab-ci-tool/commit/e1b1779882a355241736a4c59d379f53b95f2690)) - Claude, Claude Fable 5.2
+- (**adr**) record the owner's decisions of 2026-12-22 - ([60536ec](https://github.com/chussenot/gitlab-ci-tool/commit/60536ec76cac8b3e2e122ada2f3346f618df1a94)) - Claude, Claude Fable 5.2
+- (**adr**) propose the context file as an amendment to ADR-0009 - ([877e3b5](https://github.com/chussenot/gitlab-ci-tool/commit/877e3b5cff691d30e63b65750fa8ad677f01e206)) - Claude, Claude Fable 5.2
+- (**adr**) propose how O4 is recorded and calibrated (gct-djd) - ([1c57f7a](https://github.com/chussenot/gitlab-ci-tool/commit/1c57f7ac43353b14b84a4d83c6eb56a7b1007836)) - Claude, Claude Opus 5.6
+- (**adr**) correct ADR-0015's premise and state the review's recommendation - ([3bc4f03](https://github.com/chussenot/gitlab-ci-tool/commit/3bc4f039b3c5d533aaf2f84094c466aa7a8643f9)) - Claude, Claude Fable 5.2
+- (**adr**) propose ADR-0015, decision records that can be undecided - ([5189990](https://github.com/chussenot/gitlab-ci-tool/commit/51899902b08cdd7e127eceb62a83a07769674c2e)) - Claude, Claude Opus 5.6
+- (**adr**) record what gitlab.com's public bundle list shows - ([4e6438d](https://github.com/chussenot/gitlab-ci-tool/commit/4e6438d1930ae7dc20b8463f7f57575eb6641177)) - Claude, Claude Fable 5.2
+- (**adr**) compare bundle and catalog version resolution on the publishing instance - ([18e4b6b](https://github.com/chussenot/gitlab-ci-tool/commit/18e4b6b9a8841883367ef25986db6c16078c9406)) - Claude, Claude Opus 5.6
+- (**adr**) record the owner's decision on lock --locked and masked values - ([3f25700](https://github.com/chussenot/gitlab-ci-tool/commit/3f2570073d05c0d4bd83eaadd8d18a2c41b7f073)) - Claude, Claude Fable 5.2
+- (**adr**) record the tier-2 component probes in ADR-0013 - ([20dfd73](https://github.com/chussenot/gitlab-ci-tool/commit/20dfd7354a6233bc3e7fd4f018ad0e028e89488b)) - Claude, Claude Opus 5.5
+- (**adr**) accept ADR-0013 (component versions, option A) and ADR-0014 (lockfile) - ([90d14bd](https://github.com/chussenot/gitlab-ci-tool/commit/90d14bdb999e9264160c0085587b913856b68ef4)) - Claude, Claude Fable 5.2
+- (**adr**) renumber the lockfile ADR to 0014 - ([66cb0ed](https://github.com/chussenot/gitlab-ci-tool/commit/66cb0eda84d4e0ee6095354fc2aa19a58f6dae4a)) - Claude, Claude Fable 5.2
+- (**adr**) propose ADR-0013, the lockfile format - ([7412176](https://github.com/chussenot/gitlab-ci-tool/commit/7412176ed139ccea191c100239d544b90549a523)) - Claude, Claude Opus 5.5
+- (**adr**) propose ADR-0013 on component version resolution - ([7bce458](https://github.com/chussenot/gitlab-ci-tool/commit/7bce4584a491ba399e6c2aec81f773593f4ff2eb)) - Claude, Claude Opus 5.5
+- (**adr**) accept ADR-0012, a json_schemer port over the pinned schemas - ([784baef](https://github.com/chussenot/gitlab-ci-tool/commit/784baef7f7149227b9f5711e24565113e2cc0845)) - Claude, Claude Fable 5.2
+- (**adr**) propose ADR-0012 for the JSON-schema-validated keys - ([ec899db](https://github.com/chussenot/gitlab-ci-tool/commit/ec899db5bbadf5b2cd7d833199ceedbb90b7426d)) - Claude, Claude Fable 5.2
+- (**adr**) ADR-0011, the Ruby version is a profile setting - ([a3646b6](https://github.com/chussenot/gitlab-ci-tool/commit/a3646b6efada25acc93874f093c63d3d84200990)) - Claude, Claude Fable 5.2
+- (**adr**) ADR-0010, origins and routes in a derivation - ([64bae39](https://github.com/chussenot/gitlab-ci-tool/commit/64bae390ae5a4ae0ce64518af2801622b3d4a24d)) - Claude, Claude Fable 5.2
+- (**cli**) document the codequality format and how to publish it - ([811d9ac](https://github.com/chussenot/gitlab-ci-tool/commit/811d9aca4b7ea5f1236e3cbf37a59d2c83bfb989)) - Claude, Claude Sonnet 5.6
+- (**cli**) rewrap the paragraph on crashes - ([2459ed9](https://github.com/chussenot/gitlab-ci-tool/commit/2459ed97a811062a281ef6d974583c5c909e70b5)) - Claude, Claude Opus 5.6
+- (**cli**) document diff, its JSON data and tick tasks 13.1-13.2 - ([056e6ae](https://github.com/chussenot/gitlab-ci-tool/commit/056e6aebf22f2f77a6eb3911c5a3f2b17c0a258e)) - Claude, Claude Opus 5.5
+- (**compat**) list the reason of an expression refused at its 100th token - ([dac2a7b](https://github.com/chussenot/gitlab-ci-tool/commit/dac2a7bda1e37c72939ce9ebe7d87c76b58d3ea1)) - Claude, Claude Opus 5.6
+- (**compat**) say local include wildcards use GitLab's regexp translation - ([a9e87af](https://github.com/chussenot/gitlab-ci-tool/commit/a9e87afd04eb1741efbf27cd6f871f141676a6c0)) - Claude, Claude Fable 5.2
+- (**compat**) say what of inputs and secrets is not checked in slice 3 - ([775804e](https://github.com/chussenot/gitlab-ci-tool/commit/775804e4da0de0e4df232b6bd5c39b777afba6ac)) - Claude, Claude Fable 5.2
+- (**compat**) regenerate the matrix after merging the dependencies check - ([ff3e740](https://github.com/chussenot/gitlab-ci-tool/commit/ff3e74038f3499d63ade5ffcc5aa68c275b117ea)) - Claude, Claude Fable 5.2
+- (**context**) state the bounds of a recorded context (gct-vsc.11) - ([1db6e2f](https://github.com/chussenot/gitlab-ci-tool/commit/1db6e2f659c308ff7d44d5a796bb5be459e37b0c)) - Claude, Claude Opus 5.6
+- (**diag**) point the RUL codes at the lines GitLab raises them on - ([c21b2e4](https://github.com/chussenot/gitlab-ci-tool/commit/c21b2e4422729f3664746e786bb6ac063146c486)) - Claude, Claude Opus 5.6
+- (**how-to**) list the injected stage, which dump prints - ([b4d09ca](https://github.com/chussenot/gitlab-ci-tool/commit/b4d09caa518e34713e6e8094b5714caa39d29bb5)) - Claude, Claude Opus 5.6
+- (**lock**) describe the charset of a remote entry and amend ADR-0014 (gct-vsc.18) - ([b32f2a3](https://github.com/chussenot/gitlab-ci-tool/commit/b32f2a3d1c5def7e9c9c1fd072330d7801b22ec7)) - Claude, Claude Opus 5.6
+- (**lock**) say that a tie between two spellings of a version is refused - ([7ab6878](https://github.com/chussenot/gitlab-ci-tool/commit/7ab6878e87577cd5914198a4f5fd1adc7ea395e6)) - Claude, Claude Opus 5.6
+- (**lock**) say how a floating version of a bundled component is resolved - ([0c75413](https://github.com/chussenot/gitlab-ci-tool/commit/0c754136ef1acb91f1518ea93723110a516424fc)) - Claude, Claude Opus 5.6
+- (**lock**) name the archived lockfile spec in the package comment - ([c0a6378](https://github.com/chussenot/gitlab-ci-tool/commit/c0a6378ac52a4a7c99739cd61c5b74e25b867f16)) - Claude, Claude Fable 5.2
+- (**notice**) add the licences of the two gems ported into rubycompat/duration - ([cb0e22d](https://github.com/chussenot/gitlab-ci-tool/commit/cb0e22d0e469488c194cbddbd3bbc13319bb3ad4)) - Claude, Claude Fable 5.2
+- (**openspec**) name a tag the sanitizer still leaves out in the scenario (gct-3vcz) - ([1b5e6f5](https://github.com/chussenot/gitlab-ci-tool/commit/1b5e6f50803f21d7e124a1c8b2e3170c4eef0a66)) - Claude, Claude Opus 5.6
+- (**openspec**) archive the change on blank strings - ([242a672](https://github.com/chussenot/gitlab-ci-tool/commit/242a6728a64ee81e8ea903f97a0b4b15da5f14a1)) - Claude, Claude Opus 5.6
+- (**openspec**) archive the change on refused inputs - ([17ead5a](https://github.com/chussenot/gitlab-ci-tool/commit/17ead5a18931ee1293e2a295593bae132937c2c0)) - Claude, Claude Opus 5.6
+- (**openspec**) archive the second recorded-context change - ([0a75a8f](https://github.com/chussenot/gitlab-ci-tool/commit/0a75a8ff9bd83a83b7797210b2349e2287d3e36f)) - Claude, Claude Fable 5.2
+- (**openspec**) specify what a recorded context cannot vouch for - ([b044c3f](https://github.com/chussenot/gitlab-ci-tool/commit/b044c3f45e5eb9abc50ed1c923566cbd34d22ee1)) - Claude, Claude Opus 5.6
+- (**openspec**) archive the fuzzing, drift and recorded-context changes - ([8fabc08](https://github.com/chussenot/gitlab-ci-tool/commit/8fabc08836767c393d0a421472a1d8ad26b2a6ea)) - Claude, Claude Fable 5.2
+- (**openspec**) propose that a recorded context gives no wrong certain answer - ([e6b75af](https://github.com/chussenot/gitlab-ci-tool/commit/e6b75af5169582d9a60cc4cefbb16b8d03cc5b47)) - Claude, Claude Opus 5.6
+- (**openspec**) state the purpose of the performance budgets spec - ([7bcbb4f](https://github.com/chussenot/gitlab-ci-tool/commit/7bcbb4fb0d689f0ddf9ac10b6886ba25f52d4bde)) - Claude, Claude Fable 5.2
+- (**openspec**) archive the performance budgets change - ([c8de568](https://github.com/chussenot/gitlab-ci-tool/commit/c8de56879e70a05a641d4ce54bed404951ccbb51)) - Claude, Claude Fable 5.2
+- (**openspec**) propose differential fuzzing and exact YAML error text - ([bddd0fc](https://github.com/chussenot/gitlab-ci-tool/commit/bddd0fc30555d05fa118b74619adc14d55455a1d)) - Claude, Claude Opus 5.6
+- (**openspec**) specify the drift pipeline - ([a8d1acc](https://github.com/chussenot/gitlab-ci-tool/commit/a8d1acced88212ac7ad6d63af9cf1c989656ed3c)) - Claude, Claude Sonnet 5.6
+- (**openspec**) archive the three changes of the first slice 6 wave - ([cc871ee](https://github.com/chussenot/gitlab-ci-tool/commit/cc871ee6197867d7f47e3341eeea110a242bcae1)) - Claude, Claude Fable 5.2
+- (**openspec**) propose recording a context file from a pipeline - ([e98895a](https://github.com/chussenot/gitlab-ci-tool/commit/e98895a2b9f384e638461a26513e2872354a54d7)) - Claude, Claude Opus 5.6
+- (**openspec**) keep the scenarios the injection deltas replace - ([cbec7c6](https://github.com/chussenot/gitlab-ci-tool/commit/cbec7c60451646595f3e822f1279ed0a0c6a9393)) - Claude, Claude Sonnet 5.6
+- (**openspec**) propose recorded server-side injections - ([5de3db0](https://github.com/chussenot/gitlab-ci-tool/commit/5de3db06e782e4c551c7a7887baeb8e81080d3f8)) - Claude, Claude Sonnet 5.6
+- (**openspec**) specify the performance budgets and --debug-stages (gct-1is) - ([72b7fc9](https://github.com/chussenot/gitlab-ci-tool/commit/72b7fc900bc743ac7bb2ae7c944f8b9acd6983dd)) - Claude, Claude Opus 5.6
+- (**openspec**) propose the codequality format of check - ([d9daa24](https://github.com/chussenot/gitlab-ci-tool/commit/d9daa24d1537df5cfed23231788eeaea4115f619)) - Claude, Claude Sonnet 5.6
+- (**openspec**) archive the finished change of slice 5 - ([b510dfe](https://github.com/chussenot/gitlab-ci-tool/commit/b510dfe5f77b77ccc2fef3838f42a62440249ff5)) - Claude, Claude Fable 5.2
+- (**openspec**) specify the refusal of a null diff for the default branch - ([2095720](https://github.com/chussenot/gitlab-ci-tool/commit/2095720ad851e163531b467f41b9d60e11e23986)) - Claude, Claude Fable 5.2
+- (**openspec**) specify GitLab's limit on fetching for refused remote URLs - ([d978485](https://github.com/chussenot/gitlab-ci-tool/commit/d9784851c4f51b6c85b390c04043765e5b1511af)) - Claude, Claude Fable 5.2
+- (**openspec**) give the null compare_to a requirement of its own - ([b0aee50](https://github.com/chussenot/gitlab-ci-tool/commit/b0aee50f734e9128eb01d8914328a8aa1b7c7a3b)) - Claude, Claude Opus 5.6
+- (**openspec**) state the crash of release as its own requirement (gct-u6h) - ([a07262a](https://github.com/chussenot/gitlab-ci-tool/commit/a07262adcf65bd47d488b64a8b6d4356f182665c)) - Claude, Claude Opus 5.6
+- (**openspec**) name the recorded cases of three simulation statements (gct-cbi) - ([fca3af4](https://github.com/chussenot/gitlab-ci-tool/commit/fca3af4ce8d076fe26480bcd21f170eff8d941e6)) - Claude, Claude Opus 5.6
+- (**openspec**) tick the documentation tasks of slice 5, close its beads - ([bcc0163](https://github.com/chussenot/gitlab-ci-tool/commit/bcc0163cecdac8f9e12e7fff9351d286e143d4ba)) - Claude, Claude Fable 5.2
+- (**openspec**) bring the simulation change in line with the code - ([c342d03](https://github.com/chussenot/gitlab-ci-tool/commit/c342d03298608a53b88ea4fc9ef74eb66a9f8312)) - Claude, Claude Opus 5.6
+- (**openspec**) put the context file's provenance in the change in flight - ([8d14b39](https://github.com/chussenot/gitlab-ci-tool/commit/8d14b39780664d0c4ee73193be31cd7fbc2228f2)) - Claude, Claude Opus 5.6
+- (**openspec**) add scenarios for a symbol release ref and an array input GitLab crashes on - ([76f09ff](https://github.com/chussenot/gitlab-ci-tool/commit/76f09ff099f3fa3f0c2527617a67d23f980da8dd)) - Claude, Claude Opus 5.6
+- (**openspec**) state the encoding of a message as its own requirement (gct-hol) - ([4d1ab2f](https://github.com/chussenot/gitlab-ci-tool/commit/4d1ab2f38d047005d096a3b887e52faadab47ca5)) - Claude, Claude Opus 5.6
+- (**openspec**) tick the expression tasks of the simulation change - ([5b9ffd6](https://github.com/chussenot/gitlab-ci-tool/commit/5b9ffd611dd382c9b044e0c19dea4e682b10f371)) - Claude, Claude Opus 5.6
+- (**openspec**) fold the oracle spike's answers into slice 5 - ([bab4722](https://github.com/chussenot/gitlab-ci-tool/commit/bab4722c92c2a9a1e2ac975d10e1de57b3785f6c)) - Claude, Claude Opus 5.6
+- (**openspec**) make the specs say what the binary does - ([69a56ab](https://github.com/chussenot/gitlab-ci-tool/commit/69a56ab1c3534b4f842e52b672eabce7219d1213)) - Claude, Claude Opus 5.6
+- (**openspec**) tick the Slice 1 tasks and fix the archive links - ([4c4554e](https://github.com/chussenot/gitlab-ci-tool/commit/4c4554ea5130ead7a21515927184f763353ae76d)) - Claude, Claude Opus 5.6
+- (**openspec**) archive the finished changes of slices 0, 2, 3 and 4 (gct-x5u) - ([b3f159e](https://github.com/chussenot/gitlab-ci-tool/commit/b3f159efed1be410d623edde472391d36f7dd8c9)) - Claude, Claude Opus 5.6
+- (**openspec**) split the over-long requirements and close the task lists (gct-x5u) - ([201c75a](https://github.com/chussenot/gitlab-ci-tool/commit/201c75a1107789423ba6161244f567fed16c2862)) - Claude, Claude Opus 5.6
+- (**openspec**) do not simulate chat pipelines - ([51bf26d](https://github.com/chussenot/gitlab-ci-tool/commit/51bf26d71a7aa6a45420c6d2e6e2a4bac5d2f99e)) - Claude, Claude Fable 5.2
+- (**openspec**) specify slice 5, pipeline simulation - ([1c318c2](https://github.com/chussenot/gitlab-ci-tool/commit/1c318c2c7545307fb5dc4f856b5407f0156786ba)) - Claude, Claude Opus 5.6
+- (**openspec**) align three slice 4 scenarios with the recorded messages - ([3cb66b4](https://github.com/chussenot/gitlab-ci-tool/commit/3cb66b42cdf8f8f0f634cd317f0f4239e9b6358c)) - Claude, Claude Opus 5.6
+- (**openspec**) cite the first-match case of input rules - ([2299e34](https://github.com/chussenot/gitlab-ci-tool/commit/2299e348c6c650c69d49b77aee835d601d9be451)) - Claude, Claude Opus 5.6
+- (**openspec**) name the recorded cases the slice 4 scenarios cite - ([ea1f9f3](https://github.com/chussenot/gitlab-ci-tool/commit/ea1f9f308a65557a4307ae319bccf04859d0acb8)) - Claude, Claude Opus 5.6
+- (**openspec**) tick task 11.3, the gitrepo source having landed - ([6c85c7b](https://github.com/chussenot/gitlab-ci-tool/commit/6c85c7bf4f592b1126f83377b30a66c9d709a3e0)) - Claude, Claude Fable 5.2
+- (**openspec**) tick tasks 11.2, 12.1 and 12.2 - ([579901f](https://github.com/chussenot/gitlab-ci-tool/commit/579901f3174af4258a3278adb3797d3c96313633)) - Claude, Claude Fable 5.2
+- (**openspec**) specify slice 4, inputs, include forms and the lockfile - ([2cb987c](https://github.com/chussenot/gitlab-ci-tool/commit/2cb987c30ea82e82910b666c8dfdb6fd31fc9fef)) - Claude, Claude Opus 5.5
+- (**openspec**) tick the done tasks of add-entry-validation - ([8970ce5](https://github.com/chussenot/gitlab-ci-tool/commit/8970ce5f4be8828dace85a70a651ea4d0b1d64ed)) - Claude, Claude Fable 5.2
+- (**openspec**) align the schema-validated keys with ADR-0012 - ([1a2d0cd](https://github.com/chussenot/gitlab-ci-tool/commit/1a2d0cd542b2025a89dff33ba27f1064587966ce)) - Claude, Claude Fable 5.2
+- (**openspec**) specify slice 3 remaining keywords, normalize and Result#builds - ([c8dba03](https://github.com/chussenot/gitlab-ci-tool/commit/c8dba03504ecc9069fb2dbfd43363b213bea80e2)) - Claude, Claude Opus 5.5
+- (**openspec**) correct add-entry-validation specs against the 19.7.0 pin - ([a203ffd](https://github.com/chussenot/gitlab-ci-tool/commit/a203ffd733def853ca4724975f92766b3d91991f)) - Claude, Claude Sonnet 5.5
+- (**openspec**) say bridge and trigger cases count in slice 3 - ([a0348b8](https://github.com/chussenot/gitlab-ci-tool/commit/a0348b808639ff5fdac095e7bc62ee64a775af62)) - Claude, Claude Opus 5.5
+- (**openspec**) pull the four stage-8 checks of the core keywords into slice 2 - ([a7caf6b](https://github.com/chussenot/gitlab-ci-tool/commit/a7caf6bfb627fe6e3050dc2d554cc2f3e5a37cd3)) - Claude, Claude Opus 5.5
+- (**openspec**) specify slice 2, entry validation and core keywords - ([feb3806](https://github.com/chussenot/gitlab-ci-tool/commit/feb3806b88cd76fca2f1ed74f33c7f72552b0f7e)) - Claude, Claude Opus 5.5
+- (**openspec**) specify slice 1, local composition with provenance - ([4ac3835](https://github.com/chussenot/gitlab-ci-tool/commit/4ac3835767419b5ecf397cd8e4936236f50689cd)) - Claude, Claude Fable 5.2
+- (**openspec**) specify the compatibility harness - ([0e19121](https://github.com/chussenot/gitlab-ci-tool/commit/0e1912195b9a53e9e0a306f648097738fbd3704a)) - Claude, Claude Fable 5.2
+- (**oracle**) merge the cause of the Rails environment tag on a real instance (gct-vsc.13) - ([e9e9e62](https://github.com/chussenot/gitlab-ci-tool/commit/e9e9e622f8df83d5f5eb43ced34245313ccfa0bd)) - Claude, Claude Fable 5.2
+- (**oracle**) say that the calibration opens the merge requests of a pushed branch - ([d13bc17](https://github.com/chussenot/gitlab-ci-tool/commit/d13bc1701d589b4a13aca507c8c9c6f713a5df13)) - Claude, Claude Fable 5.2
+- (**oracle**) wrap a comment of the context reader - ([a8f9aa8](https://github.com/chussenot/gitlab-ci-tool/commit/a8f9aa863d1afa24be7b40d57896f44dcd89dd02)) - Claude, Claude Sonnet 5.6
+- (**oracle**) keep the untested-container caveat in the recording how-to - ([fd95b12](https://github.com/chussenot/gitlab-ci-tool/commit/fd95b1245940c74ba76dee2a9ef14307c363aff3)) - Claude, Claude Opus 5.5
+- (**oracle**) how to arrange tier-3 access, deferred to slice 5 - ([9bb931d](https://github.com/chussenot/gitlab-ci-tool/commit/9bb931d8e9aee4aae3aa66721522811d4d3a2785)) - Claude, Claude Fable 5.2
+- (**plan**) revise slice 2-5 effort from slice 0-1 actuals - ([ddf5b0d](https://github.com/chussenot/gitlab-ci-tool/commit/ddf5b0d66f94c1669813af9f730bc94746658751)) - Claude, Claude Fable 5.2
+- (**reference**) say that the compatibility page covers slices 0 to 5 - ([38f22c6](https://github.com/chussenot/gitlab-ci-tool/commit/38f22c62aefd54e446add5fda1ef492fd67d1d38)) - Claude, Claude Fable 5.2
+- (**release**) write the release how-to and name the GitLab version of v1.0.0 - ([51ce28d](https://github.com/chussenot/gitlab-ci-tool/commit/51ce28dbc27149245807388c1daa98f1cd8f59e3)) - Claude, Claude Sonnet 5.6
+- (**research**) correct entries.md and features.txt against the 19.7.0 pin - ([3523ec6](https://github.com/chussenot/gitlab-ci-tool/commit/3523ec61ffd75200a6de586291979c4da3c6cbc1)) - Claude, Claude Sonnet 5.5
+- (**research**) settle the Ruby 3.4.13 YAML open items - ([7f796ed](https://github.com/chussenot/gitlab-ci-tool/commit/7f796ed0cdcc6bcde1a13de9de430ba689282d93)) - Claude, Claude Fable 5.2
+- (**simulate**) document the command, its JSON and the RUL codes - ([845e80a](https://github.com/chussenot/gitlab-ci-tool/commit/845e80a94a9b60c0b91f53faafbea4f1ad88a5f1)) - Claude, Claude Opus 5.6
+- (**spec**) give the rule on several labels its own requirement - ([ae4e939](https://github.com/chussenot/gitlab-ci-tool/commit/ae4e939d2fb560aaa477aa25d2aed3b3099ffcdb)) - Claude, Claude Fable 5.2
+- (**spec**) shorten the lock prune requirement so the change validates strictly - ([1780294](https://github.com/chussenot/gitlab-ci-tool/commit/1780294665e143d00d646c0164abfaa7998b9921)) - Claude, Claude Fable 5.2
+- (**spec**) tick the entry inventory and trace tasks of slice 3 - ([dec0962](https://github.com/chussenot/gitlab-ci-tool/commit/dec096268c5c51cafa6d8e0833f68a787dd04aec)) - Claude, Claude Fable 5.2
+- (**spec**) split the lint jobs requirement - ([97098ea](https://github.com/chussenot/gitlab-ci-tool/commit/97098ead23f5a300a35506296340a6014dc99b34)) - Claude, Claude Fable 5.2
+- (**spec**) bring the cli capability in step with slice 3 - ([f211a68](https://github.com/chussenot/gitlab-ci-tool/commit/f211a684b96a0248240e739edadee16d65482940)) - Claude, Claude Fable 5.2
+- (**spec**) the dependencies check is the fifth stage-8 check of slice 2 - ([9db075b](https://github.com/chussenot/gitlab-ci-tool/commit/9db075bcadd4eb6f88ce25058d5fa381e71e7851)) - Claude, Claude Fable 5.2
+- (**spec**) specify check --format gitlab for slice 2 - ([4b12992](https://github.com/chussenot/gitlab-ci-tool/commit/4b12992ba4f0937af77944250d6a81ab20d99be4)) - Claude, Claude Fable 5.2
+- (**spec**) move the two-route scenarios into the live provenance spec - ([09c8069](https://github.com/chussenot/gitlab-ci-tool/commit/09c80695b13613eb00d1b6808f839db80674db2b)) - Claude, Claude Fable 5.2
+- (**testing**) say that GitLab's doc examples are excluded, as decided - ([7a442b3](https://github.com/chussenot/gitlab-ci-tool/commit/7a442b3293139897f014d7a564b0ecbd424ceefd)) - Claude, Claude Fable 5.2
+- merge what GitLab does with a file that is not valid UTF-8 (gct-vsc.14) - ([788e249](https://github.com/chussenot/gitlab-ci-tool/commit/788e249d65aed59c349c2a291af7a759a5c437af)) - Claude, Claude Fable 5.2
+- state the cause of the tagged key production in merged_yaml (gct-vsc.13) - ([22249b4](https://github.com/chussenot/gitlab-ci-tool/commit/22249b417ec53bca3a0d1aa900484c171da257e6)) - Claude, Claude Opus 5.6
+- say what GitLab does with a file that is not valid UTF-8 (gct-vsc.14) - ([e2524aa](https://github.com/chussenot/gitlab-ci-tool/commit/e2524aa98b1e13eec9a7ea21f0f4e8dea0bec19b)) - Claude, Claude Opus 5.6
+- add the how-to that moves the GitLab pin - ([33ceb58](https://github.com/chussenot/gitlab-ci-tool/commit/33ceb5832f82874e7e02c56ec08367fe78b39ed3)) - Claude, Claude Sonnet 5.6
+- how to record a context file from a pipeline - ([95b262e](https://github.com/chussenot/gitlab-ci-tool/commit/95b262e41acf8554115ae1f0ece188789540ba53)) - Claude, Claude Opus 5.6
+- say how a case opens merge requests on a pushed branch - ([e5d5aee](https://github.com/chussenot/gitlab-ci-tool/commit/e5d5aeee80c80b8eda315f7ffd2328773ca52270)) - Claude, Claude Opus 5.6
+- wrap the paragraph on the context file's grammar - ([258c037](https://github.com/chussenot/gitlab-ci-tool/commit/258c037c20aa9b840614408a87e91a482bb4e47b)) - Claude, Claude Fable 5.2
+- wrap the lines on the context file grammar - ([fb695b8](https://github.com/chussenot/gitlab-ci-tool/commit/fb695b80f95d175c9dd3549750471687e4074835)) - Claude, Claude Sonnet 5.6
+- say what needs tells about the ordering of a trigger job - ([9aecf6d](https://github.com/chussenot/gitlab-ci-tool/commit/9aecf6d162facc988c1e9cd87cd9e3a2a24af042)) - Claude, Claude Fable 5.2
+- keep shared project facts in docs, not bd memories - ([32621e7](https://github.com/chussenot/gitlab-ci-tool/commit/32621e7d3703df5a6125461392690208b6f16b5e)) - Claude, Claude Sonnet 5.6
+- say that needs and start_in are recorded and compared (gct-3w73) - ([e2fb486](https://github.com/chussenot/gitlab-ci-tool/commit/e2fb4861282db6a279e30295e9777f1134465128)) - Claude, Claude Opus 5.6
+- say when the names in an expansion error are withheld - ([490b509](https://github.com/chussenot/gitlab-ci-tool/commit/490b5091ff49f0052623d6f83550152606f5b53a)) - Claude, Claude Opus 5.6
+- say of a dropped need what GitLab's source shows, name simulate in the overview - ([58e8cc3](https://github.com/chussenot/gitlab-ci-tool/commit/58e8cc3ebf52fc4990dcd75dbb23c3828507dabc)) - Claude, Claude Fable 5.2
+- describe slice 5 as built and complete the context file reference - ([0f8e6d7](https://github.com/chussenot/gitlab-ci-tool/commit/0f8e6d7871f7adb29da5e437cba2c7f9e2321f3a)) - Claude, Claude Sonnet 5.6
+- add the simulate tutorial, run by the tests - ([e2d89f7](https://github.com/chussenot/gitlab-ci-tool/commit/e2d89f71cac63fbb7108bcba86b2afcf25ecc21f)) - Claude, Claude Sonnet 5.6
+- say what the tool answers on the four other kinds of GitLab crash - ([d01dc1b](https://github.com/chussenot/gitlab-ci-tool/commit/d01dc1b74896155ce05255c35237999005f4f330)) - Claude, Claude Opus 5.6
+- say where an input of the context file is written - ([c23c137](https://github.com/chussenot/gitlab-ci-tool/commit/c23c137dc5f3e3c0e1f3887b444bba9d5e7f4eeb)) - Claude, Claude Opus 5.6
+- say what a context file means to the tool, the recorder and GitLab - ([f57139d](https://github.com/chussenot/gitlab-ci-tool/commit/f57139d79e243718b0afa78878ac4a5127d2c41b)) - Claude, Claude Opus 5.6
+- regenerate the compatibility matrix (gct-hol) - ([5ed5fb2](https://github.com/chussenot/gitlab-ci-tool/commit/5ed5fb2fdea5d168d6544e22a8b5d456e302df27)) - Claude, Claude Opus 5.6
+- say that the id of GitLab's catch-all error is a placeholder - ([7c5e261](https://github.com/chussenot/gitlab-ci-tool/commit/7c5e261700c288dcc9650691bdabce5bc0a1d49f)) - Claude, Claude Opus 5.6
+- say how a crash of GitLab is reported - ([5d79b9f](https://github.com/chussenot/gitlab-ci-tool/commit/5d79b9f7b852c97c5463cf418a66f79423c33cc2)) - Claude, Claude Opus 5.6
+- record the tier-2 answers for the remote URLs GitLab cannot parse - ([5f43adc](https://github.com/chussenot/gitlab-ci-tool/commit/5f43adc4fe08c0b3a4e2e780a00a4d40451c9956)) - Claude, Claude Fable 5.2
+- record two more accepted slice 4 limits - ([52370c0](https://github.com/chussenot/gitlab-ci-tool/commit/52370c0b474feb0f1082d4b1cb770bdd2dc501ea)) - Claude, Claude Fable 5.2
+- complete the ADR-0014 field list and tick the verified slice 4 tasks - ([303515b](https://github.com/chussenot/gitlab-ci-tool/commit/303515b521cd6e38525923df8cd5eb3a5006811b)) - Claude, Claude Opus 5.6
+- record the owner's slice 4 decisions on masked includes and two accepted limits - ([7cf0da6](https://github.com/chussenot/gitlab-ci-tool/commit/7cf0da6d5ec4f54d176c3d355de9199a766498b6)) - Claude, Claude Fable 5.2
+- status of slice 4 in the plan, architecture, README and CLAUDE.md - ([08068ae](https://github.com/chussenot/gitlab-ci-tool/commit/08068ae3d4169a69fd8eb760131eccc6d017e6c3)) - Claude, Claude Opus 5.5
+- lockfile how-to and format reference, correct cli and output formats - ([c49057d](https://github.com/chussenot/gitlab-ci-tool/commit/c49057d14da194645d27487ed5deb27a3ac5f74d)) - Claude, Claude Opus 5.5
+- document --context, skipped include edges and what stays unchecked - ([5091a28](https://github.com/chussenot/gitlab-ci-tool/commit/5091a28b08495a60361696fdc04c64fecf94a15a)) - Claude, Claude Fable 5.2
+- remove quoted ee/ source from the research pages - ([a064ff2](https://github.com/chussenot/gitlab-ci-tool/commit/a064ff2e71bd3d9684c9032101b6292f8631f005)) - Claude, Claude Fable 5.2
+- close slice 3 with its documented limits - ([d376e72](https://github.com/chussenot/gitlab-ci-tool/commit/d376e72cc2cca5b1a056ac52374b0ba1dd5c9e6e)) - Claude, Claude Fable 5.2
+- bring the documentation in step with slice 3 - ([e5a70a7](https://github.com/chussenot/gitlab-ci-tool/commit/e5a70a767a2033dd5e8973c83c3af77458b37263)) - Claude, Claude Opus 5.5
+- describe stage 7, O3 and blocked_by - ([8436714](https://github.com/chussenot/gitlab-ci-tool/commit/8436714dd7e39a51cf0203798ed6c645ee2f7149)) - Claude, Claude Opus 5.5
+- say when dump --stage merged prints nothing - ([3df27ee](https://github.com/chussenot/gitlab-ci-tool/commit/3df27ee49527b863089e16ca0d43a49f23647d3e)) - Claude, Claude Fable 5.2
+- rule for what may be read and committed from GitLab ee/ - ([eb0ccb0](https://github.com/chussenot/gitlab-ci-tool/commit/eb0ccb00b26c87ad045e2991d6ccb45e907612b9)) - Claude, Claude Fable 5.2
+- document slice 2 validation (check semantics, exit codes, CI how-to, pass-at-o2) - ([b5f7eef](https://github.com/chussenot/gitlab-ci-tool/commit/b5f7eef5284adeb84d6bd10befc49f91376f26ec)) - Claude, Claude Sonnet 5.5
+- document the ruby setting and the per-Ruby recordings - ([1057bc3](https://github.com/chussenot/gitlab-ci-tool/commit/1057bc3b27d8af2721f676c3dbc55c906c29a72e)) - Claude, Claude Opus 5.5
+- state slices 0 and 1 done, archive add-local-composition into openspec/specs - ([7bb3975](https://github.com/chussenot/gitlab-ci-tool/commit/7bb3975e8c5aa81377ce6bfa9bf0cfdef4122c0d)) - Claude, Claude Fable 5.2
+- honest compatibility matrix states and slice 1 status - ([c3ea254](https://github.com/chussenot/gitlab-ci-tool/commit/c3ea2542d2309d682620ea4819c0dd66d2391337)) - Claude, Claude Fable 5.2
+- document slice 1 and reconcile the design with what was built - ([12bacc6](https://github.com/chussenot/gitlab-ci-tool/commit/12bacc6a145ac356735a909ddad1ff805923c619)) - Claude, Claude Fable 5.2
+- explain how to record compatibility fixtures with the oracle - ([9c4cdb3](https://github.com/chussenot/gitlab-ci-tool/commit/9c4cdb39d70192416048dc08a9c5e07186cd332c)) - Claude, Claude Fable 5.2
+- list OpenSpec's usage statistics among what leaves the machine - ([7f4f427](https://github.com/chussenot/gitlab-ci-tool/commit/7f4f4275130ff0b0b48e4dbe43abb4b098e20c31)) - Claude, Claude Opus 5.5
+- say when beads exports its issues - ([e6896f3](https://github.com/chussenot/gitlab-ci-tool/commit/e6896f3d64447e1b7cd1071944f1bfe375cd3b62)) - Claude, Claude Opus 5.5
+- sort the documentation on Diátaxis and build it with MkDocs - ([432f75a](https://github.com/chussenot/gitlab-ci-tool/commit/432f75a6c792c68bb2dc1293eeb51c73b98f5513)) - Claude, Claude Opus 5.5
+#### Tests
+- (**arch**) enforce the layer table and the I/O boundary - ([4572467](https://github.com/chussenot/gitlab-ci-tool/commit/45724676f37cd6d10ca4b31f4f5638e0ff1ed750)) - Claude, Claude Fable 5.2
+- (**bench**) record the budgets' baseline on a quiet machine (gct-1is) - ([18552f5](https://github.com/chussenot/gitlab-ci-tool/commit/18552f50032f1fb35297b18f61dea8aecdef4903)) - Claude, Claude Opus 5.6
+- (**bench**) set and enforce performance budgets (gct-1is) - ([3935298](https://github.com/chussenot/gitlab-ci-tool/commit/3935298f4117c2f9f860048326c7e452e91a44bd)) - Claude, Claude Opus 5.6
+- (**ci**) parse every GitHub workflow in the test suite - ([0f55fb2](https://github.com/chussenot/gitlab-ci-tool/commit/0f55fb29ac15faec2efd2f2593df5a2d5448f755)) - Claude, Claude Opus 5.6
+- (**cli**) check the GitLab view after the lint command cannot write its answer - ([e334545](https://github.com/chussenot/gitlab-ci-tool/commit/e334545b851207225d670e189a4c68e85172dee8)) - Claude, Claude Haiku 5.5
+- (**cli**) show a look-ahead written in a rule as not checked (gct-cbi) - ([11cbfb7](https://github.com/chussenot/gitlab-ci-tool/commit/11cbfb78ef06638fc3488a4eb4d50e7ef76f78eb)) - Claude, Claude Opus 5.6
+- (**cli**) show that lock keeps the lockfile on a URL GitLab crashes on - ([341cde9](https://github.com/chussenot/gitlab-ci-tool/commit/341cde9a5efc8947dc87dac6ca29c8ff6781ea64)) - Claude, Claude Opus 5.6
+- (**cli**) chat is not a simulated pipeline source (gct-0uw) - ([a2e6ef7](https://github.com/chussenot/gitlab-ci-tool/commit/a2e6ef71e317227cbb2c687b15ae96d5c9d1acad)) - Claude, Claude Sonnet 5.6
+- (**cli**) refresh lock goldens after merging the advisory and edge fields - ([e5227c2](https://github.com/chussenot/gitlab-ci-tool/commit/e5227c2a1404b49028e9349c7d4b68d886b778de)) - Claude, Claude Fable 5.2
+- (**cli**) lock goldens for remote, project and component includes - ([cfd91cd](https://github.com/chussenot/gitlab-ci-tool/commit/cfd91cd88ac25bfd9a256930bf32bfe01c568941)) - Claude, Claude Fable 5.2
+- (**cli**) compare the lint jobs key with the live CI Lint API - ([5ebcfbe](https://github.com/chussenot/gitlab-ci-tool/commit/5ebcfbe3d640c139e4dbc2cb0fd7e542d60310f8)) - Claude, Claude Fable 5.2
+- (**cli**) run the first-provenance tutorial's commands against its documented output - ([b934963](https://github.com/chussenot/gitlab-ci-tool/commit/b934963d8cffc47d7c47b76320fc16b215ee3d0a)) - Claude, Claude Fable 5.2
+- (**compat**) compare YAML syntax errors by exact text - ([d0f3a89](https://github.com/chussenot/gitlab-ci-tool/commit/d0f3a89026aac568382de3c10bf8292936102914)) - Claude, Claude Opus 5.6
+- (**compat**) record a null compare_to in workflow:rules, a merge request and lint mode - ([d503825](https://github.com/chussenot/gitlab-ci-tool/commit/d5038256860b2c7a85d1b30bcd26551723b54ea7)) - Claude, Claude Sonnet 5.6
+- (**compat**) hold the floor of recorded pipelines at 216 - ([324094d](https://github.com/chussenot/gitlab-ci-tool/commit/324094d5150962877ec6cc64a91af70ace4526fb)) - Claude, Claude Fable 5.2
+- (**compat**) record the rules that read CI_OPEN_MERGE_REQUESTS - ([fd9c2d5](https://github.com/chussenot/gitlab-ci-tool/commit/fd9c2d57a1264d4e30a8515e7e3a166b047d6262)) - Claude, Claude Opus 5.6
+- (**compat**) state the project's texts in the cases of circular variables - ([671fc1e](https://github.com/chussenot/gitlab-ci-tool/commit/671fc1edc12dc5e27de4bbd899ef878225801202)) - Claude, Claude Opus 5.6
+- (**compat**) record the crash of masking a value in a binary location - ([a9618ea](https://github.com/chussenot/gitlab-ci-tool/commit/a9618ea35f038bba77e009049c9571843193d688)) - Claude, Claude Opus 5.6
+- (**compat**) raise the floor of the recorded pipelines to 193 - ([1260f74](https://github.com/chussenot/gitlab-ci-tool/commit/1260f746a75835f4f76ff40512e685e3d9a8853f)) - Claude, Claude Fable 5.2
+- (**compat**) record the workflow context, left-out includes and a look-ahead (gct-cbi) - ([3d7c631](https://github.com/chussenot/gitlab-ci-tool/commit/3d7c63176fb5ea78a5cde4e4de25c7ae77ced630)) - Claude, Claude Opus 5.6
+- (**compat**) raise the floor of the recorded pipelines to 188 - ([e9378a7](https://github.com/chussenot/gitlab-ci-tool/commit/e9378a7d2506bcd803cb1e545518d8fc84a3658e)) - Claude, Claude Fable 5.2
+- (**compat**) a filtered pipeline can have jobs whose rules failed - ([95ff194](https://github.com/chussenot/gitlab-ci-tool/commit/95ff1945ca34dd42c48054185fbf22d3b46cc221)) - Claude, Claude Opus 5.6
+- (**compat**) record the errors, failed jobs and needs of 42 more pipelines (gct-b43.12) - ([6e69031](https://github.com/chussenot/gitlab-ci-tool/commit/6e69031d66975e1e7a6a771fad809cada3c56662)) - Claude, Claude Opus 5.6
+- (**compat**) record more forms of only: ref@path (gct-b43.7) - ([69b787b](https://github.com/chussenot/gitlab-ci-tool/commit/69b787bfa6e5698068d850db48f2b1b44fc46233)) - Claude, Claude Opus 5.6
+- (**compat**) rename the matrix job of the parallel fixture - ([0b7d8cd](https://github.com/chussenot/gitlab-ci-tool/commit/0b7d8cd6a50e535ac1976af0b794a202e702eb6a)) - Claude, Claude Sonnet 5.6
+- (**compat**) drop a needless conversion - ([3555142](https://github.com/chussenot/gitlab-ci-tool/commit/3555142f096bff984c137e3b5418a1c529f18ca9)) - Claude, Claude Sonnet 5.6
+- (**compat**) record the simulation fixtures of slice 5 - ([628547b](https://github.com/chussenot/gitlab-ci-tool/commit/628547b70d2398a4680d7ec6d799fd3df92eaf35)) - Claude, Claude Sonnet 5.6
+- (**compat**) compare the tool's predefined variables with the recorded ones - ([752bd1a](https://github.com/chussenot/gitlab-ci-tool/commit/752bd1a12d9d9afb1c532e9b8b96c6a335cfd950)) - Claude, Claude Opus 5.6
+- (**compat**) record ten crashes of GitLab beside other errors - ([bf89c28](https://github.com/chussenot/gitlab-ci-tool/commit/bf89c28e456e256b9d2daabfe48d436d0f06d738)) - Claude, Claude Opus 5.6
+- (**compat**) record the expression syntax errors and the token limit - ([4733efd](https://github.com/chussenot/gitlab-ci-tool/commit/4733efd7dc8bce053304263bd54990c3b0e90fa3)) - Claude, Claude Opus 5.6
+- (**compat**) compare the recorded compare_to cases with the context's diffs - ([399974c](https://github.com/chussenot/gitlab-ci-tool/commit/399974c187647aaf171efe6a9b7e0fa1d6bd54c0)) - Claude, Claude Fable 5.2
+- (**compat**) record the slice 4 scenarios that had no case (gct-agk) - ([7ab26e2](https://github.com/chussenot/gitlab-ci-tool/commit/7ab26e22be2f19780e2778115817c0c6de7315c8)) - Claude, Claude Sonnet 5.6
+- (**compat**) add an invalid include.merge-order case - ([07c336e](https://github.com/chussenot/gitlab-ci-tool/commit/07c336e088387e68522aa7b93c60b3c04202757b)) - Claude, Claude Sonnet 5.5
+- (**compat**) record remote, project, component, rules:changes and template traversal cases - ([8aa5d31](https://github.com/chussenot/gitlab-ci-tool/commit/8aa5d314f5e497a3ccaae8738667d61be5fe5596)) - Claude, Claude Opus 5.5
+- (**compat**) record slice 4 fixtures for headers, inputs, interpolation and include forms - ([ad5b93b](https://github.com/chussenot/gitlab-ci-tool/commit/ad5b93b09a85df20bfdaa977b4d9f723c8888734)) - Claude, Claude Sonnet 5.5
+- (**compat**) add the nine normaliser fixtures omitted from the previous commit - ([3561829](https://github.com/chussenot/gitlab-ci-tool/commit/3561829b8cbe96d70ca2d97174dc00c9eaa0f469)) - Claude, Claude Sonnet 5.5
+- (**compat**) record every reachable Gitlab::Ci::Config::Normalizer error - ([f573d0b](https://github.com/chussenot/gitlab-ci-tool/commit/f573d0b748eec17b9c9a60f7639c84f9cba7aecf)) - Claude, Claude Sonnet 5.5
+- (**compat**) record the JSON-schema keys' cases - ([b068279](https://github.com/chussenot/gitlab-ci-tool/commit/b0682799691ed2ed41fbd1f0ddff77e523ee468c)) - Claude, Claude Fable 5.2
+- (**compat**) record Slice 3 fixtures for parallel, matrix, logical errors and remaining keywords - ([68c8623](https://github.com/chussenot/gitlab-ci-tool/commit/68c862335f248dd93339b0a90db11dd76e84d48b)) - Claude, Claude Fable 5.2
+- (**compat**) Ruby-symbol top-level keys (:include:, :stages:, ...) recorded from the oracle - ([57cfe29](https://github.com/chussenot/gitlab-ci-tool/commit/57cfe29f84ba9615be565570da405f73e34df2a7)) - Claude, Claude Sonnet 5.5
+- (**compat**) mine core-keyword cases from GitLab's specs with a recorder - ([82a54b8](https://github.com/chussenot/gitlab-ci-tool/commit/82a54b84e72fc23e9379ae3513cdec3432751587)) - Claude, Claude Fable 5.2
+- (**compat**) compare GitLab's 134 CI templates on merged - ([68e87b8](https://github.com/chussenot/gitlab-ci-tool/commit/68e87b8dff43d5cf2f2ff0a49cb79397a8c220f3)) - Claude, Claude Fable 5.2
+- (**compat**) mark cases with placeholder spec citations hand-written - ([020303c](https://github.com/chussenot/gitlab-ci-tool/commit/020303cbfca6b5bc96dcdf19f3d4ade5992972ad)) - Claude, Claude Fable 5.2
+- (**compat**) add valid CI configs for every yaml feature - ([af54bd2](https://github.com/chussenot/gitlab-ci-tool/commit/af54bd2d5ad8d6fd08b8b5182659fef169f9eab6)) - Claude, Claude Opus 5.5
+- (**compat**) record the divergence inputs the oracle could not record - ([7ccded6](https://github.com/chussenot/gitlab-ci-tool/commit/7ccded6221477a647e2295697052e76148e75569)) - Claude, Claude Opus 5.5
+- (**compat**) record wildcard local includes - ([2c94e6b](https://github.com/chussenot/gitlab-ci-tool/commit/2c94e6b0c642354d4b98c89e88d229790795b234)) - Claude, Claude Opus 5.5
+- (**compat**) add the YAML divergence corpus as recorded cases - ([23661d8](https://github.com/chussenot/gitlab-ci-tool/commit/23661d83e2742fae3c67914795aa12d08f170e19)) - Claude, Claude Fable 5.2
+- (**compat**) stages composition cases recorded against the oracle - ([c0b0bfe](https://github.com/chussenot/gitlab-ci-tool/commit/c0b0bfec4666c0682575165b7c56bd03bb676a40)) - Claude, Claude Sonnet 5.5
+- (**compat**) reference composition cases recorded against the oracle - ([c284d27](https://github.com/chussenot/gitlab-ci-tool/commit/c284d27017313bef544f67bfc9662ef80e9cb245)) - Claude, Claude Sonnet 5.5
+- (**compat**) extends composition cases recorded against the oracle - ([6438f49](https://github.com/chussenot/gitlab-ci-tool/commit/6438f49bfcaf61646d42caedc9da7b4819d696f9)) - Claude, Claude Sonnet 5.5
+- (**compat**) include composition cases recorded against the oracle - ([1f32d00](https://github.com/chussenot/gitlab-ci-tool/commit/1f32d00579eab08d3cece0933ab744f548e97ddb)) - Claude, Claude Sonnet 5.5
+- (**compat**) add extends and reference feature ids - ([85c1d0b](https://github.com/chussenot/gitlab-ci-tool/commit/85c1d0b9b262e1dbf16aa1226ddf639741f47265)) - Claude, Claude Sonnet 5.5
+- (**compat**) add ten hand-written cases recorded by the oracle - ([4b1f9de](https://github.com/chussenot/gitlab-ci-tool/commit/4b1f9de498d3468ed85bf782a9ebe7c900697b8e)) - Claude, Claude Fable 5.2
+- (**compatgen**) drop the stub-era page check that fails once cases pass - ([96f323a](https://github.com/chussenot/gitlab-ci-tool/commit/96f323a418fb6032c57323dfa637c21d5d3b5c2f)) - Claude, Claude Fable 5.2
+- (**corpus**) merge the real-world corpus of pinned references (gct-9t6) - ([c767fd0](https://github.com/chussenot/gitlab-ci-tool/commit/c767fd0d9251fe0d3f8a2bfd11a900da5ac3b929)) - Claude, Claude Fable 5.2
+- (**corpus**) record the expected verdict of every corpus file - ([7a81134](https://github.com/chussenot/gitlab-ci-tool/commit/7a8113481dac33edfd79b50fee8f00ed21987e6c)) - Claude, Claude Sonnet 5.6
+- (**corpus**) check pinned real-world configurations nightly - ([de6e77e](https://github.com/chussenot/gitlab-ci-tool/commit/de6e77eebdb7bcc3265bb792ed2413b798715fd3)) - Claude, Claude Sonnet 5.6
+- (**difffuzz**) write a no-break space as a value - ([3f69446](https://github.com/chussenot/gitlab-ci-tool/commit/3f69446f6d4dd14955b6fd5c844db5c00b1dee9f)) - Claude, Claude Opus 5.6
+- (**difffuzz**) do not shadow a built-in function - ([af190b1](https://github.com/chussenot/gitlab-ci-tool/commit/af190b145cbb908d115307f468488ea517bed243)) - Claude, Claude Opus 5.6
+- (**edgestages**) check Inject against the recorded stages fixtures - ([68c3361](https://github.com/chussenot/gitlab-ci-tool/commit/68c3361fa98bbd92de43d07ac23ee2d24eedd5cb)) - Claude, Claude Fable 5.2
+- (**engine**) hold that a file that is not valid UTF-8 is not checked on any path - ([373e048](https://github.com/chussenot/gitlab-ci-tool/commit/373e048dec0fd18bf232a20b60a44fa0b2e47967)) - Claude, Claude Opus 5.6
+- (**entry**) compare entry plus logical errors with GitLab on whole configurations - ([beca102](https://github.com/chussenot/gitlab-ci-tool/commit/beca1021ef5aaa375b39a682e00fb72c57e01930)) - Claude, Claude Opus 5.5
+- (**entry**) drop the test-only job wiring now that Root is wired - ([20c4baa](https://github.com/chussenot/gitlab-ci-tool/commit/20c4baaa0778350f3575bf623feafa9941d2712f)) - Claude, Claude Fable 5.2
+- (**evalctx**) pin what the tool reads for bytes that are not UTF-8 - ([2899755](https://github.com/chussenot/gitlab-ci-tool/commit/289975528d500514cade820a5687a6247ff57389)) - Claude, Claude Fable 5.2
+- (**include**) fix the test of the 90 second limit, regenerate the diagnostics page (gct-q3fx) - ([9f14234](https://github.com/chussenot/gitlab-ci-tool/commit/9f14234dc1c4adb72254ddf22eac259071d28d83)) - Claude, Claude Opus 5.6
+- (**include**) compare the remote URL reading with GitLab's client on 541 recorded URLs - ([ac9c80a](https://github.com/chussenot/gitlab-ci-tool/commit/ac9c80aeb0d07c54d042fd5be70306680a74ab75)) - Claude, Claude Opus 5.6
+- (**include**) give the long remote URLs a .yml extension - ([283e39b](https://github.com/chussenot/gitlab-ci-tool/commit/283e39b0be21800ce53b50e9bee3d4c7848b4cd9)) - Claude, Claude Opus 5.6
+- (**interp**) record the join of a !!binary block with the rest of its String - ([4526af8](https://github.com/chussenot/gitlab-ci-tool/commit/4526af877f726760c17e1f6bc72ba235a6558144)) - Claude, Claude Sonnet 5.6
+- (**invariants**) accept a pipeline error whose GitLab text is said to be unknown (gct-3vcz) - ([f64e641](https://github.com/chussenot/gitlab-ci-tool/commit/f64e641f87038bf0ac543b359f57cdd55f0d7874)) - Claude, Claude Opus 5.6
+- (**invariants**) name the bead of the four violations of a simulated result - ([9833e78](https://github.com/chussenot/gitlab-ci-tool/commit/9833e780233f82c9a0541bf85fbf2440bcf26934)) - Claude, Claude Fable 5.2
+- (**invariants**) check the whole corpus as the replay runs it - ([353ae1a](https://github.com/chussenot/gitlab-ci-tool/commit/353ae1aca08932d69d4bf576dd1812f4201a7167)) - Claude, Claude Sonnet 5.6
+- (**invariants**) write the repeated inputs field in lower case - ([243eadf](https://github.com/chussenot/gitlab-ci-tool/commit/243eadf37f651ba7129aed21854ebfcfb262825d)) - Claude, Claude Opus 5.6
+- (**invariants**) check provenance and determinism invariants on every engine run - ([c84111a](https://github.com/chussenot/gitlab-ci-tool/commit/c84111a7331dfab44637536c805bfd84a20a8c76)) - Claude, Claude Opus 5.5
+- (**lock**) prove the token goes in one header and nowhere else - ([e7d308f](https://github.com/chussenot/gitlab-ci-tool/commit/e7d308f6ce232ad4472ce7b2d3842f6dfb6d1f3c)) - Claude, Claude Opus 5.6
+- (**normalize**) take String keys from a key's place, not its name - ([9825a0a](https://github.com/chussenot/gitlab-ci-tool/commit/9825a0a0860a4bd3b6f0a284c87740dfed33ea60)) - Claude, Claude Sonnet 5.6
+- (**normalize**) read recorded big integers, floats and binary strings - ([269b100](https://github.com/chussenot/gitlab-ci-tool/commit/269b100902a69e374bf9690f3cf5746b9b23ac3c)) - Claude, Claude Fable 5.2
+- (**oracle**) let a case declare the Content-Type of a remote file (gct-vsc.18) - ([aa2bffc](https://github.com/chussenot/gitlab-ci-tool/commit/aa2bffcb079054f59b16de9d33773840abb800ba)) - Claude, Claude Opus 5.6
+- (**oracle**) compare YAML syntax error text exactly at tier 2 - ([d97a4cc](https://github.com/chussenot/gitlab-ci-tool/commit/d97a4cc7a3ac77031bf0ca1dedf9ea8fc8baba40)) - Claude, Claude Sonnet 5.6
+- (**oracle**) show why GitLab tags a key production in merged_yaml (gct-vsc.13) - ([cf4f4cd](https://github.com/chussenot/gitlab-ci-tool/commit/cf4f4cd30f82369b8465e3c392620d6e0069809f)) - Claude, Claude Opus 5.6
+- (**oracle**) fail when job-env.json is stale - ([4ae55ae](https://github.com/chussenot/gitlab-ci-tool/commit/4ae55ae9d1a46f474aa44774e8e394bf0f878347)) - Claude, Claude Sonnet 5.6
+- (**oracle**) print the environment GitLab gives a job - ([494cc9a](https://github.com/chussenot/gitlab-ci-tool/commit/494cc9a47f9032359494dfd40b10138d25a9f4f4)) - Claude, Claude Opus 5.6
+- (**oracle**) compare binary values, object addresses and crashes on tier 2 (gct-hol) - ([b942f0f](https://github.com/chussenot/gitlab-ci-tool/commit/b942f0ff36e659cda8326f62c10c9ea320a32c3b)) - Claude, Claude Opus 5.6
+- (**oracle**) prototype two routes to the O4 oracle (gct-djd) - ([267ded3](https://github.com/chussenot/gitlab-ci-tool/commit/267ded3f96900cc089c7d5d0e112fc9466145881)) - Claude, Claude Opus 5.6
+- (**oracle**) read remote URLs with GitLab's own HTTP client - ([5c20c90](https://github.com/chussenot/gitlab-ci-tool/commit/5c20c9012f029e9a0743f867e21ca4cc8e2e4e2c)) - Claude, Claude Opus 5.6
+- (**render**) leave out only the cases a recording cannot rebuild - ([b3e422b](https://github.com/chussenot/gitlab-ci-tool/commit/b3e422b555bf760211d50251c3f93399ef4ba308)) - Claude, Claude Fable 5.2
+- (**rstr**) write a map key the linter accepts - ([fcff33c](https://github.com/chussenot/gitlab-ci-tool/commit/fcff33c684d9eae524b23a18142a6ab399ff1072)) - Claude, Claude Opus 5.6
+- (**rubycompat**) list the blank strings without a map - ([516411d](https://github.com/chussenot/gitlab-ci-tool/commit/516411d4478ac9308fd13ee25b9fa29e05c4f323)) - Claude, Claude Fable 5.2
+- (**rules**) check every decision over the recorded pipelines - ([186fc3c](https://github.com/chussenot/gitlab-ci-tool/commit/186fc3c4d9197f7786ab63500cf4d5de1b6a6565)) - Claude, Claude Opus 5.6
+- (**simulate**) a tag is never an unknown text - ([5071909](https://github.com/chussenot/gitlab-ci-tool/commit/50719099cbb2d3fcee6bba461c8393a1975784ce)) - Claude, Claude Opus 5.6
+- (**tree**) replay a recorded table of Ruby's Array#join (gct-fi2) - ([0529045](https://github.com/chussenot/gitlab-ci-tool/commit/0529045950f87319b385b98c9f389373166c4ab4)) - Claude, Claude Sonnet 5.6
+- (**yamlx**) check the constructor against Ruby 3.4.13 goldens - ([f9c1941](https://github.com/chussenot/gitlab-ci-tool/commit/f9c19410d90ee990d2f6d10018168f49f299a1ba)) - Claude, Claude Fable 5.2
+- skip the self-test of trim.sh outside Linux - ([1c7bf9f](https://github.com/chussenot/gitlab-ci-tool/commit/1c7bf9f5e223af9ea70692fb99cdf7ea535310e4)) - Claude, Claude Fable 5.2
+- self-test trim.sh and delete only Go build cache entries - ([2c400c9](https://github.com/chussenot/gitlab-ci-tool/commit/2c400c93a5d8feac19af7d5fa68bc79694e4cf99)) - Claude, Claude Sonnet 5.6
+- add baseline benchmarks and fuzz seed corpora - ([c7e8158](https://github.com/chussenot/gitlab-ci-tool/commit/c7e8158b0725abd886d9b177488b5af2da4d7680)) - Claude, Claude Fable 5.2
+#### Build system
+- (**compat**) fail the gate on a case with no recording for the pin - ([690043c](https://github.com/chussenot/gitlab-ci-tool/commit/690043cf7bad8232438e1ac38730b8b1475e28c3)) - Claude, Claude Fable 5.2
+- (**hook**) start the Docker daemon at session start - ([dc048d5](https://github.com/chussenot/gitlab-ci-tool/commit/dc048d5f4e397c10f6b7fc52230c254ef3eedce8)) - Claude, Claude Fable 5.2
+- (**mise**) run openspec validate --strict in check and in CI (gct-x5u) - ([c9777a2](https://github.com/chussenot/gitlab-ci-tool/commit/c9777a2c66adb932696f7e306f181ee0e488af49)) - Claude, Claude Opus 5.6
+- (**oracle**) check out app/services/ci and map the trigger service - ([c80fb4e](https://github.com/chussenot/gitlab-ci-tool/commit/c80fb4eec5bdaf4f38bdb32055e555dd0959392f)) - Claude, Claude Sonnet 5.6
+- (**oracle**) pin both Ruby base images by digest - ([9b03b1f](https://github.com/chussenot/gitlab-ci-tool/commit/9b03b1f8a0f8ed01e24e9fdc3cef15129d088ce8)) - Claude, Claude Opus 5.6
+- (**oracle**) add a container definition and shellcheck the setup script - ([da1fe74](https://github.com/chussenot/gitlab-ci-tool/commit/da1fe743059b21d4053f8164a37f98dddd17f51e)) - Claude, Claude Fable 5.2
+- (**upstream**) refuse an upstream under ee/ in the upstream map - ([634f698](https://github.com/chussenot/gitlab-ci-tool/commit/634f698362b60dc72bf0ca43d9a967c138da68a8)) - Claude, Claude Fable 5.2
+- (**upstream**) name gem files and check verbatim copies - ([8977e8e](https://github.com/chussenot/gitlab-ci-tool/commit/8977e8e87c04b0d2ca2a5dc6588800b69fcb7da2)) - Claude, Claude Fable 5.2
+- (**upstream**) check that every entry class of the pin is ported or listed as unsupported - ([958ff95](https://github.com/chussenot/gitlab-ci-tool/commit/958ff952eee6b1cd1d327c7c9e655f8269c79fe4)) - Claude, Claude Sonnet 5.5
+- (**yamlx**) vendor the libyaml port from go.yaml.in/yaml/v3 v3.0.6 - ([bbffdd2](https://github.com/chussenot/gitlab-ci-tool/commit/bbffdd22fd80689da783ce1220e8842a8b4cb53b)) - Claude, Claude Fable 5.2
+- merge the commit check in mise run check and the job-env gate (gct-jbi3, gct-vsc.4) - ([f863580](https://github.com/chussenot/gitlab-ci-tool/commit/f8635805b8cdae6b68197e0de88cdab837173313)) - Claude, Claude Fable 5.2
+- run commits-check in mise run check - ([3c0d12c](https://github.com/chussenot/gitlab-ci-tool/commit/3c0d12ca3d299d5e6207542f67f9965c95328ea8)) - Claude, Claude Sonnet 5.6
+- let a commit through when cog cannot check its message - ([22376bf](https://github.com/chussenot/gitlab-ci-tool/commit/22376bfd52e0e81e644609d3c1809178bf2c29b2)) - Claude, Claude Fable 5.2
+- refuse at commit time a message Cocogitto cannot parse - ([3baab85](https://github.com/chussenot/gitlab-ci-tool/commit/3baab857915f3f6a630bbdcaefd4e5102c7d62f5)) - Claude, Claude Fable 5.2
+- trim old build cache entries and finished worktrees - ([7916143](https://github.com/chussenot/gitlab-ci-tool/commit/7916143f542cc886a494d6d2f80a229734030e45)) - Claude, Claude Sonnet 5.6
+- share the Go build cache between worktrees with -trimpath - ([9f8bd0a](https://github.com/chussenot/gitlab-ci-tool/commit/9f8bd0a828ad512f3cde9041e8bbcc256b01b6e0)) - Claude, Claude Sonnet 5.6
+- publish a status report as a pull request artifact - ([54304f9](https://github.com/chussenot/gitlab-ci-tool/commit/54304f9ed405e8428ce99ff0df5867a3bdc7c67a)) - Claude, Claude Fable 5.2
+- run upstream-check in mise run check and CI - ([913bf72](https://github.com/chussenot/gitlab-ci-tool/commit/913bf722743943500edce650f474ca5ce9c7c429)) - Claude, Claude Fable 5.2
+- credit the vendored libyaml port and exclude it from lint - ([341f2e8](https://github.com/chussenot/gitlab-ci-tool/commit/341f2e8cd638660ab10ee76073b7acfa47c2cf07)) - Claude, Claude Opus 5.5
+- format only the repository's own Go files - ([1214897](https://github.com/chussenot/gitlab-ci-tool/commit/1214897d260652d2a2c252d2b2d2c84af1c31052)) - Claude, Claude Fable 5.2
+- licence the project, pin GitLab 19.7.0 and fix the fixture format - ([6ebcaf0](https://github.com/chussenot/gitlab-ci-tool/commit/6ebcaf03facfcd04b7c585517c6d808b0bd1e767)) - Claude, Claude Fable 5.2
+- provision Claude Code cloud sessions and the Ponytail plugin - ([fdf9d75](https://github.com/chussenot/gitlab-ci-tool/commit/fdf9d75a35a0ef8968362d7c5f77efd6987440c7)) - Claude, Claude Opus 5.5
+- pin the development toolchain with mise - ([4890971](https://github.com/chussenot/gitlab-ci-tool/commit/4890971cd7ff95fac2a733f85141eacaf8ee4e18)) - Claude, Claude Opus 5.5
+#### Continuous Integration
+- (**oracle**) run context_test in the image, on both json gems, and fail on a skip - ([7bd6fd7](https://github.com/chussenot/gitlab-ci-tool/commit/7bd6fd763e602ac4a50557cc2a3f74d2d9be6a40)) - Claude, Claude Sonnet 5.6
+- (**oracle**) rewrap the comment of the weekly re-check - ([5bc62d2](https://github.com/chussenot/gitlab-ci-tool/commit/5bc62d2898b36f001e9e7b778b16de94aa82f951)) - Claude, Claude Opus 5.6
+- (**oracle**) check weekly that mining changes no committed case - ([747855a](https://github.com/chussenot/gitlab-ci-tool/commit/747855a8eaaad1f4b61383c5ec0148d24848dc3e)) - Claude, Claude Opus 5.6
+- (**oracle**) read the bundled-components flag in the tier-3 probe - ([b8fb4c3](https://github.com/chussenot/gitlab-ci-tool/commit/b8fb4c30e81fc1f544a50364b7b3e0dcb66f87f5)) - Claude, Claude Fable 5.2
+- (**oracle**) add the tier-3 access probe on the gitlab environment - ([b9cee4c](https://github.com/chussenot/gitlab-ci-tool/commit/b9cee4ccaab6650fe4d222569ca4d5298ea2e9b1)) - Claude, Claude Fable 5.2
+- (**oracle**) probe that the pinned GitLab EE image pulls on a runner - ([3ae1b6d](https://github.com/chussenot/gitlab-ci-tool/commit/3ae1b6d3954b8d405903794fc3facc8f6f34bbb8)) - Claude, Claude Fable 5.2
+- (**oracle**) add record --check, an oracle-check task and a weekly re-record workflow - ([ef016fd](https://github.com/chussenot/gitlab-ci-tool/commit/ef016fd18b602a72271f073bab318d1e46268cc1)) - Claude, Claude Fable 5.2
+- run the drift steps weekly and on demand - ([a137aee](https://github.com/chussenot/gitlab-ci-tool/commit/a137aee0c86a284d198676b12894623cc0ef83c8)) - Claude, Claude Sonnet 5.6
+- run the oracle's Ruby unit tests on a pull request touching tools/oracle (gct-8da) - ([c94a2f9](https://github.com/chussenot/gitlab-ci-tool/commit/c94a2f9b09ea0a22524a2a5affced9817cc882ec)) - Claude, Claude Sonnet 5.6
+- run the entry-class inventory where a GitLab checkout exists - ([2625905](https://github.com/chussenot/gitlab-ci-tool/commit/2625905c5823a4055392ece6a6c663ceb1bfcfbf)) - Claude, Claude Fable 5.2
+- add CI, docs publishing, and tag-driven releases with Cocogitto - ([407b234](https://github.com/chussenot/gitlab-ci-tool/commit/407b234fd5f613fc79d8bf90f94f26b1125eae73)) - Claude, Claude Opus 5.5
+#### Refactoring
+- (**entry**) share BaseInclude's checks with header includes - ([b3b0d83](https://github.com/chussenot/gitlab-ci-tool/commit/b3b0d83554866b71a2ea3af63ce8310b5dabbcca)) - Claude, Claude Opus 5.5
+- (**inputs**) move the inputs builder to internal/inputs (L1) - ([c676226](https://github.com/chussenot/gitlab-ci-tool/commit/c6762264cbf6a714187e9dbda0d992708457d80c)) - Claude, Claude Fable 5.2
+- (**prov**) remove the unused variables clause kind - ([185d5ae](https://github.com/chussenot/gitlab-ci-tool/commit/185d5ae84298e9a914a40530dc454875c6da4167)) - Claude, Claude Sonnet 5.6
+- (**prov**) make clause results and variable states three-valued - ([a2703e9](https://github.com/chussenot/gitlab-ci-tool/commit/a2703e971bbf8fc098c5ad69e061820f2cc6388f)) - Claude, Claude Fable 5.2
+- (**rubycompat**) move the RE2 verdict into rubycompat/untrusted - ([59c06f1](https://github.com/chussenot/gitlab-ci-tool/commit/59c06f1cd60d26c0b3c5ca3f685bcb4d11da3554)) - Claude, Claude Opus 5.5
+- (**simulate**) read the comparisons from the clause traces - ([107906d](https://github.com/chussenot/gitlab-ci-tool/commit/107906d0144636f67406cacb7b06aa3653311ab1)) - Claude, Claude Opus 5.6
+#### Miscellaneous Chores
+- (**beads**) close the remote charset - ([8906a50](https://github.com/chussenot/gitlab-ci-tool/commit/8906a5040d5df44af1c845eed2da7df1f398bee7)) - Claude, Claude Fable 5.2
+- (**beads**) close inject at stage included - ([925d27b](https://github.com/chussenot/gitlab-ci-tool/commit/925d27baca1798cc96decb9018bd0f2a0358212f)) - Claude, Claude Fable 5.2
+- (**beads**) close four coverage beads, file the instance's fetch limit - ([4fa36be](https://github.com/chussenot/gitlab-ci-tool/commit/4fa36bee73e9cd1cf00571f1ab3d9f48c5e7c648)) - Claude, Claude Fable 5.2
+- (**beads**) close the recorder's predefined names, tier 2's exact syntax errors and YAML010's file - ([0179085](https://github.com/chussenot/gitlab-ci-tool/commit/0179085f0a78a0c2e338dbc36f7bb259bae6022f)) - Claude, Claude Fable 5.2
+- (**beads**) close the injected policy stages, file the EE recording - ([68f2d4b](https://github.com/chussenot/gitlab-ci-tool/commit/68f2d4bed36cc8a53652132e7bc11de9321fe891)) - Claude, Claude Fable 5.2
+- (**beads**) close the null diff of a ref that resolves - ([8c4d7e8](https://github.com/chussenot/gitlab-ci-tool/commit/8c4d7e8caa97afc89583685205a43dcd2f757282)) - Claude, Claude Fable 5.2
+- (**beads**) close the invalid UTF-8 question, note the release target, file two follow-ups - ([e8b51ca](https://github.com/chussenot/gitlab-ci-tool/commit/e8b51ca72ed4b842e67ca0a5d7f7610f22f312b7)) - Claude, Claude Fable 5.2
+- (**beads**) close the Rails environment tag - ([931dd59](https://github.com/chussenot/gitlab-ci-tool/commit/931dd5972b18672867ce9fb3e1925a99323d5f12)) - Claude, Claude Fable 5.2
+- (**beads**) close the corpus and the recorder fix, file what the recorder leaves - ([2fa06b2](https://github.com/chussenot/gitlab-ci-tool/commit/2fa06b28729afdda8fd4515a94b2389928b8fafd)) - Claude, Claude Fable 5.2
+- (**beads**) close the blank-string audit - ([9d0b7db](https://github.com/chussenot/gitlab-ci-tool/commit/9d0b7db1fdacfd1b33790a0be9baa656986ac2b3)) - Claude, Claude Fable 5.2
+- (**beads**) close the owner's four decisions and file the recorder's field bug - ([8644419](https://github.com/chussenot/gitlab-ci-tool/commit/864441970c8cfee6ec6a2b7aa2c26635d5ba27b0)) - Claude, Claude Fable 5.2
+- (**beads**) file the other places that test for a blank string - ([841937d](https://github.com/chussenot/gitlab-ci-tool/commit/841937d04d2e96928a0a444104b001a523619e27)) - Claude, Claude Fable 5.2
+- (**beads**) close the crash triage and file the invalid UTF-8 question - ([8c801d1](https://github.com/chussenot/gitlab-ci-tool/commit/8c801d1d956cac8a2dc386d9ecfaf16610f07fb9)) - Claude, Claude Fable 5.2
+- (**beads**) file the Rails environment tag seen on a real instance - ([aa0571a](https://github.com/chussenot/gitlab-ci-tool/commit/aa0571a77ac72d25b91196e67019af2aa57df648)) - Claude, Claude Fable 5.2
+- (**beads**) claim the triage of refused crashes - ([f1b31f8](https://github.com/chussenot/gitlab-ci-tool/commit/f1b31f89d72889e8de064185254e27187e853d19)) - Claude, Claude Fable 5.2
+- (**beads**) close four follow-ups of slice 6 and file two - ([c479375](https://github.com/chussenot/gitlab-ci-tool/commit/c479375d6bf22e2a24d578b893c52bfed4e4fef2)) - Claude, Claude Fable 5.2
+- (**beads**) claim four follow-ups of slice 6 - ([d52e4a2](https://github.com/chussenot/gitlab-ci-tool/commit/d52e4a2c141d2333b6c67c340e4b73e948fbef8f)) - Claude, Claude Fable 5.2
+- (**beads**) close three slice 6 beads and file four follow-ups - ([d8c8d03](https://github.com/chussenot/gitlab-ci-tool/commit/d8c8d03c1541a67a85376c2b78ae74c0549beaaa)) - Claude, Claude Fable 5.2
+- (**beads**) close the performance budgets and claim the recorder's wrong-answer bug - ([d1dd95c](https://github.com/chussenot/gitlab-ci-tool/commit/d1dd95ce9c95e3a2728fc101122f77dedeeda70a)) - Claude, Claude Fable 5.2
+- (**beads**) claim the fuzzer and the drift pipeline - ([5d096ec](https://github.com/chussenot/gitlab-ci-tool/commit/5d096ecc9348352e7fb490d9badb46c07e39f3ee)) - Claude, Claude Fable 5.2
+- (**beads**) close three slice 6 beads and file four follow-ups - ([34d68c0](https://github.com/chussenot/gitlab-ci-tool/commit/34d68c080640dc1ba5b92b238ed6706298881f2c)) - Claude, Claude Fable 5.2
+- (**beads**) start slice 6 and claim its first four beads - ([eaab0bb](https://github.com/chussenot/gitlab-ci-tool/commit/eaab0bba8eb79b75930f92699d7713546962ef13)) - Claude, Claude Fable 5.2
+- (**beads**) close the exit gate and the epic of slice 5 - ([73e694a](https://github.com/chussenot/gitlab-ci-tool/commit/73e694ab4ce1172faf51717527e225ad1341513e)) - Claude, Claude Fable 5.2
+- (**beads**) close six beads on their evidence and file four follow-ups - ([db3334e](https://github.com/chussenot/gitlab-ci-tool/commit/db3334e678fd3710be00d5f16f442e68e7dd92bb)) - Claude, Claude Fable 5.2
+- (**beads**) claim the fetch time limit of remote includes - ([68eb9a0](https://github.com/chussenot/gitlab-ci-tool/commit/68eb9a091f86307af2ac45ac0649d52aeaaa2a57)) - Claude, Claude Fable 5.2
+- (**beads**) claim the lint-answer test - ([7f2543e](https://github.com/chussenot/gitlab-ci-tool/commit/7f2543e4b54133a1d8b0257bb068db1c8d5af7d0)) - Claude, Claude Fable 5.2
+- (**beads**) close the weekly-workflow bead on its hosted run - ([8b882b5](https://github.com/chussenot/gitlab-ci-tool/commit/8b882b52a53b83faba5ad1eec61b425eca22f4aa)) - Claude, Claude Fable 5.2
+- (**beads**) claim four follow-ups of the third wave - ([8938e47](https://github.com/chussenot/gitlab-ci-tool/commit/8938e473354794d6ae587ebf4d1f3f0b9117e24d)) - Claude, Claude Fable 5.2
+- (**beads**) close six follow-ups of the third wave, file six more - ([5489d07](https://github.com/chussenot/gitlab-ci-tool/commit/5489d07c1ca6be9aa3c0fc6c788afe4c9a342b11)) - Claude, Claude Fable 5.2
+- (**beads**) claim the last three follow-ups - ([2c280d8](https://github.com/chussenot/gitlab-ci-tool/commit/2c280d84824c91b90919d2dc945e8dfd54de9096)) - Claude, Claude Fable 5.2
+- (**beads**) close the four follow-ups of the second wave, file one more - ([fa8adbe](https://github.com/chussenot/gitlab-ci-tool/commit/fa8adbe77c66db782e69169ebef928db03b3a4ac)) - Claude, Claude Fable 5.2
+- (**beads**) claim the next three follow-ups - ([fc9242b](https://github.com/chussenot/gitlab-ci-tool/commit/fc9242b3a819947356807df1e1ea51a470b60048)) - Claude, Claude Fable 5.2
+- (**beads**) close the lockfile provenance and the context reader, file a follow-up - ([f9f1007](https://github.com/chussenot/gitlab-ci-tool/commit/f9f100719f95565cdbb4bf455da36510e00cd494)) - Claude, Claude Fable 5.2
+- (**beads**) file the owner's decision on include metadata, claim the next two - ([3186e05](https://github.com/chussenot/gitlab-ci-tool/commit/3186e050b3f831c0e21c27a9d44190dca794fe9d)) - Claude, Claude Fable 5.2
+- (**beads**) close the small leftovers of slice 5 - ([80afb4d](https://github.com/chussenot/gitlab-ci-tool/commit/80afb4d6d54927672086dd371b6a6a1349b192f8)) - Claude, Claude Fable 5.2
+- (**beads**) note what is left of the commit message check - ([4dbc6c4](https://github.com/chussenot/gitlab-ci-tool/commit/4dbc6c4f06056b7c3c8447a2d6528dacd8124814)) - Claude, Claude Fable 5.2
+- (**beads**) claim the lint view before a known crash - ([ce9a76d](https://github.com/chussenot/gitlab-ci-tool/commit/ce9a76d8a93bdcfdd1b54337f42748a42b7adaf6)) - Claude, Claude Fable 5.2
+- (**beads**) close the ordering of a trigger job with two kinds of need - ([e498c22](https://github.com/chussenot/gitlab-ci-tool/commit/e498c22a0c106efa4aaefaaa605a4ee4a69d0512)) - Claude, Claude Fable 5.2
+- (**beads**) claim the next four follow-ups - ([86897b3](https://github.com/chussenot/gitlab-ci-tool/commit/86897b3562fbd9ec4f7582a81c52ad960b5b2ab0)) - Claude, Claude Fable 5.2
+- (**beads**) close the four follow-ups landed after the exit review - ([6918553](https://github.com/chussenot/gitlab-ci-tool/commit/6918553dee95c9766d91c4778f83d321bf14707a)) - Claude, Claude Fable 5.2
+- (**beads**) file the four invariant violations of a simulated result - ([3558760](https://github.com/chussenot/gitlab-ci-tool/commit/35587608867c32ce3168aa1ff36047d92cd611c5)) - Claude, Claude Fable 5.2
+- (**beads**) file the recorder's lenient context reader - ([8250117](https://github.com/chussenot/gitlab-ci-tool/commit/8250117d3541b69cd01e225af1079783f192beaa)) - Claude, Claude Fable 5.2
+- (**beads**) claim the next four follow-ups - ([90a86b3](https://github.com/chussenot/gitlab-ci-tool/commit/90a86b3505479b39a2d94f34daa125c91564e057)) - Claude, Claude Fable 5.2
+- (**beads**) file the commit message check that should run before a push - ([9869831](https://github.com/chussenot/gitlab-ci-tool/commit/986983119abfce9cd6e9f9fdc974ed0f11882e3a)) - Claude, Claude Fable 5.2
+- (**beads**) close the release crashes and the regexp classes - ([473058b](https://github.com/chussenot/gitlab-ci-tool/commit/473058bf2b0ec642b988c4aa542bb931daa98f80)) - Claude, Claude Fable 5.2
+- (**beads**) close the saved texts check and the project facts - ([7b84d08](https://github.com/chussenot/gitlab-ci-tool/commit/7b84d0873186e21ef4ae7a5984740f7e30dd9ecb)) - Claude, Claude Fable 5.2
+- (**beads**) close the webide refusal and the names that are not valid UTF-8 - ([5cb0c8f](https://github.com/chussenot/gitlab-ci-tool/commit/5cb0c8f49dfbf0c3f116821f9b5eefd8c5f6bef1)) - Claude, Claude Fable 5.2
+- (**beads**) claim the regexp classes, the release crashes and the memories export - ([860459a](https://github.com/chussenot/gitlab-ci-tool/commit/860459a0471c2ab1f5ca16db84b27bb32da0db52)) - Claude, Claude Fable 5.2
+- (**beads**) close the list of uncompared pipelines - ([9627b58](https://github.com/chussenot/gitlab-ci-tool/commit/9627b5832a50141d0b2f582a4ea34f48817b87b6)) - Claude, Claude Fable 5.2
+- (**beads**) close the needs comparison and the context reader fixes - ([bd6b213](https://github.com/chussenot/gitlab-ci-tool/commit/bd6b21319ae0511bcd725e339addd526223b36e1)) - Claude, Claude Fable 5.2
+- (**beads**) close the circular-reference names, file the findings of the exit review - ([c8b9223](https://github.com/chussenot/gitlab-ci-tool/commit/c8b92236f5a7031f489606eb74f40ce1c1335963)) - Claude, Claude Fable 5.2
+- (**beads**) claim the comparison of needs and start_in - ([f531301](https://github.com/chussenot/gitlab-ci-tool/commit/f531301da538f087d63f432c08a46d2350bab06f)) - Claude, Claude Fable 5.2
+- (**beads**) close the recording of the cases the specs lacked - ([bf00dd4](https://github.com/chussenot/gitlab-ci-tool/commit/bf00dd4ea413e28c27de3059c2e5ec779f90e037)) - Claude, Claude Fable 5.2
+- (**beads**) claim the exit review of slice 5 and the fixes beside it - ([97f08bc](https://github.com/chussenot/gitlab-ci-tool/commit/97f08bcf0fe2ea264e430d04ce7e9cf45b17e68a)) - Claude, Claude Fable 5.2
+- (**beads**) close the join audit, file what it left - ([183ee20](https://github.com/chussenot/gitlab-ci-tool/commit/183ee209a499de336391f9a5f6ac03e8375620e5)) - Claude, Claude Fable 5.2
+- (**beads**) close the recorder libraries and the two review fixes, file what they left - ([5809c20](https://github.com/chussenot/gitlab-ci-tool/commit/5809c2083b3b2dc71fde876f1d67c8418ca0fafd)) - Claude, Claude Fable 5.2
+- (**beads**) note the review's leftovers on the exit gate and the spec batch - ([60a7ace](https://github.com/chussenot/gitlab-ci-tool/commit/60a7ace6dc267fe0cfc470c4cd1dec26c653bd46)) - Claude, Claude Fable 5.2
+- (**beads**) claim the join audit, file the memories export gap - ([2f43820](https://github.com/chussenot/gitlab-ci-tool/commit/2f43820b6f3d99c249a5b0d6f8f807fedf1dac77)) - Claude, Claude Fable 5.2
+- (**beads**) close simulate after its review, file the review's findings - ([2a665fc](https://github.com/chussenot/gitlab-ci-tool/commit/2a665fc001fce967294f2841672d9c3cdc6330b3)) - Claude, Claude Fable 5.2
+- (**beads**) close the crash guard and the crash kinds, file what they found - ([9ee9b1d](https://github.com/chussenot/gitlab-ci-tool/commit/9ee9b1d46724056080043ab8d9ba3d8f038423d9)) - Claude, Claude Fable 5.2
+- (**beads**) close the provenance of context inputs - ([71e5aac](https://github.com/chussenot/gitlab-ci-tool/commit/71e5aac8ca44438c4afc31281e7b41bf9d060ace)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([7d29bf2](https://github.com/chussenot/gitlab-ci-tool/commit/7d29bf2564e6ec8f8077f7bb40633c50d578d3db)) - Claude, Claude Fable 5.2
+- (**beads**) close the exit code of check --format gitlab - ([4f7b6a7](https://github.com/chussenot/gitlab-ci-tool/commit/4f7b6a72fe2f1de8508c07ace00fabea0a89b4be)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([830dee1](https://github.com/chussenot/gitlab-ci-tool/commit/830dee1dedd035574d3fcebb87e5445d142c2c61)) - Claude, Claude Fable 5.2
+- (**beads**) close the context and rules fixes, file what they leave - ([559e9dd](https://github.com/chussenot/gitlab-ci-tool/commit/559e9dd94faed61ad1a0cd08debfc7921f5b8f3d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([6744c02](https://github.com/chussenot/gitlab-ci-tool/commit/6744c025cfa2e9ca7869640d4e81a9438ef92d4d)) - Claude, Claude Fable 5.2
+- (**beads**) claim the four other kinds of GitLab crash - ([b18834a](https://github.com/chussenot/gitlab-ci-tool/commit/b18834a77121440e41dcbf215a9e4e251e8bd132)) - Claude, Claude Fable 5.2
+- (**beads**) close the Array#join table and file the audit it leaves - ([9e28744](https://github.com/chussenot/gitlab-ci-tool/commit/9e28744724396ada008ac64906db4a6b3238677d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([8d8a8ad](https://github.com/chussenot/gitlab-ci-tool/commit/8d8a8adb53d133ec1a4effc824465b530087f6e8)) - Claude, Claude Fable 5.2
+- (**beads**) claim the Array#join table and note who holds the review fix - ([4a613df](https://github.com/chussenot/gitlab-ci-tool/commit/4a613df0dbc57b5b60f3e958f052decbb50bf3b2)) - Claude, Claude Fable 5.2
+- (**beads**) close the lint-mode fix for messages that are not valid UTF-8 - ([e7a16cd](https://github.com/chussenot/gitlab-ci-tool/commit/e7a16cdb094b7e081c99823927556b056e7d4ed5)) - Claude, Claude Fable 5.2
+- (**beads**) file the findings of the rules review and of the lint-mode fix - ([d6d7bf2](https://github.com/chussenot/gitlab-ci-tool/commit/d6d7bf2e424eda112f6e5f59c960df9d8c8b31fe)) - Claude, Claude Fable 5.2
+- (**beads**) close the tier-2 fix and record the owner's three decisions - ([f00225f](https://github.com/chussenot/gitlab-ci-tool/commit/f00225f36ad17552ecf56f2fc9bbda5b4004ae96)) - Claude, Claude Fable 5.2
+- (**beads**) file the lint-mode answer for a message that is not valid UTF-8 - ([1351169](https://github.com/chussenot/gitlab-ci-tool/commit/135116998ac7a8546c24cf7267aa9b8bcecec972)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([21eb66c](https://github.com/chussenot/gitlab-ci-tool/commit/21eb66cc37cfb113c045759abc14526f2e46add4)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([4cb8e61](https://github.com/chussenot/gitlab-ci-tool/commit/4cb8e615aceb6a93a1e7021800ef481d3d79db84)) - Claude, Claude Fable 5.2
+- (**beads**) start the four context and recorder beads and the tier-2 fix - ([d74bec3](https://github.com/chussenot/gitlab-ci-tool/commit/d74bec3242ebe80f9cf26304e96e1f34abeb6581)) - Claude, Claude Fable 5.2
+- (**beads**) close the recorder, the fixtures and the calibration; file the review's findings - ([f4de494](https://github.com/chussenot/gitlab-ci-tool/commit/f4de494791d47b9a38af7c178fa994bc7f7aa759)) - Claude, Claude Fable 5.2
+- (**beads**) record the calibration step's first run on a hosted runner - ([a003da9](https://github.com/chussenot/gitlab-ci-tool/commit/a003da969ebabe8f3a8b5c8e918f8e4303aa38ac)) - Claude, Claude Fable 5.2
+- (**beads**) close the fixtures bead - ([96820a5](https://github.com/chussenot/gitlab-ci-tool/commit/96820a512012a945f24f415fe59feccedb517829)) - Claude, Claude Fable 5.2
+- (**beads**) file the oracle's message encoding bug found by the tier-2 job - ([ed1f050](https://github.com/chussenot/gitlab-ci-tool/commit/ed1f050ea68e9ff8dd115587a42ff4eb03cbe9a5)) - Claude, Claude Fable 5.2
+- (**beads**) record the calibration run, file the trigger payload bug - ([1b6dc5c](https://github.com/chussenot/gitlab-ci-tool/commit/1b6dc5c1c6f418a7fafa2c87bc04c8a82d04c7ef)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([eeb20b9](https://github.com/chussenot/gitlab-ci-tool/commit/eeb20b99a01c67320faa2462a7cc45ec9f2b7ea7)) - Claude, Claude Fable 5.2
+- (**beads**) start the fixtures, the rules and the calibration - ([b24a33b](https://github.com/chussenot/gitlab-ci-tool/commit/b24a33ba4bca7ccf3b88ac0c13b68d710111a967)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([c324653](https://github.com/chussenot/gitlab-ci-tool/commit/c324653bd308866245d8e651ed074d245a8c650f)) - Claude, Claude Fable 5.2
+- (**beads**) file the join table, pass the recorder's findings on - ([91817c0](https://github.com/chussenot/gitlab-ci-tool/commit/91817c011d56c7c1dd7c1df47d7faba0613d94ea)) - Claude, Claude Fable 5.2
+- (**beads**) close the crash diagnostics bead - ([49d9aee](https://github.com/chussenot/gitlab-ci-tool/commit/49d9aee421c45f0429f073d6d889b88bb368f60b)) - Claude, Claude Fable 5.2
+- (**beads**) close the variables bead, pass its notes on - ([08b94b7](https://github.com/chussenot/gitlab-ci-tool/commit/08b94b72f52ea02a8a85aaa81f4e336c09cc4df8)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([4071913](https://github.com/chussenot/gitlab-ci-tool/commit/407191361719750467a93d0c05537ca211743c98)) - Claude, Claude Fable 5.2
+- (**beads**) close the tie bug, note what the variables comparison could not ask - ([c45569c](https://github.com/chussenot/gitlab-ci-tool/commit/c45569c2753a5b81c9bae536e2185696c8b5f832)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([b855d44](https://github.com/chussenot/gitlab-ci-tool/commit/b855d44ee18f40423183d7af576793c2ca4277b0)) - Claude, Claude Fable 5.2
+- (**beads**) note two specification gaps on the corrections bead - ([c6f99ca](https://github.com/chussenot/gitlab-ci-tool/commit/c6f99cadb3c89637a07fb9b9ffff152f36415a9e)) - Claude, Claude Fable 5.2
+- (**beads**) close the miner bead, file the crash kinds left out - ([5c407e0](https://github.com/chussenot/gitlab-ci-tool/commit/5c407e02d500eee891bfd73ae774f8675ba4721d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([7c56b57](https://github.com/chussenot/gitlab-ci-tool/commit/7c56b579c722caef613d62cd83b2a57f1f66f0c8)) - Claude, Claude Fable 5.2
+- (**beads**) close the expression bead, file its two follow-ups - ([a557fd9](https://github.com/chussenot/gitlab-ci-tool/commit/a557fd9fa929613b92f64d55fefae8e96016efa3)) - Claude, Claude Fable 5.2
+- (**beads**) close the spec fold and start the variables bead - ([33f275d](https://github.com/chussenot/gitlab-ci-tool/commit/33f275d182cc450e979b5944672f4fa708cea1cc)) - Claude, Claude Fable 5.2
+- (**beads**) mark the miner reproducibility bead as started - ([c707375](https://github.com/chussenot/gitlab-ci-tool/commit/c70737554b407d66ea893b6a121152a1fcf118e2)) - Claude, Claude Fable 5.2
+- (**beads**) close the lint compare_to, miner and stale spec beads - ([dc2ddc2](https://github.com/chussenot/gitlab-ci-tool/commit/dc2ddc240546bc1996b258e4cc587c2501bb59b1)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([05bd031](https://github.com/chussenot/gitlab-ci-tool/commit/05bd031a31ab6383871da1f1a950a4363673df3b)) - Claude, Claude Fable 5.2
+- (**beads**) close the six owner decisions and file their implementation beads - ([dfd9463](https://github.com/chussenot/gitlab-ci-tool/commit/dfd9463f44c3937f19181b96477a7192a620b32c)) - Claude, Claude Fable 5.2
+- (**beads**) file the miner reproducibility bead - ([63d36d7](https://github.com/chussenot/gitlab-ci-tool/commit/63d36d769cb8b09ebc13061a95e2a85a4feca0be)) - Claude, Claude Fable 5.2
+- (**beads**) close the context file, archive and recording beads - ([2316616](https://github.com/chussenot/gitlab-ci-tool/commit/2316616aa06939ecb13116574a833c516bdd09a1)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([36a3057](https://github.com/chussenot/gitlab-ci-tool/commit/36a3057c795ee53d9e6e975b2d938722533e8f40)) - Claude, Claude Fable 5.2
+- (**beads**) file the context decision, lint compare_to, miner and stale spec beads - ([7427cd0](https://github.com/chussenot/gitlab-ci-tool/commit/7427cd0bb47f306015c9990b9ba5d2056e604a65)) - Claude, Claude Fable 5.2
+- (**beads**) claim the archive and recording beads - ([e51ab3c](https://github.com/chussenot/gitlab-ci-tool/commit/e51ab3c2a20b5a9b7487f9c5344024ac7281680c)) - Claude, Claude Fable 5.2
+- (**beads**) record the two closures - ([1974e8e](https://github.com/chussenot/gitlab-ci-tool/commit/1974e8e42ca91ddf9d6e1533f0dbc4cd7f8673fb)) - Claude, Claude Fable 5.2
+- (**beads**) close the binary comparison beads, file the recording follow-up - ([baacb21](https://github.com/chussenot/gitlab-ci-tool/commit/baacb21258b9c16a1523513ca79747dff8a0dccf)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([1eef93d](https://github.com/chussenot/gitlab-ci-tool/commit/1eef93dc429f9b4831a71c37ed07a8585dd1e5c9)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([eba91cf](https://github.com/chussenot/gitlab-ci-tool/commit/eba91cfa4e67c8b6bdef3d29c6803ecbeea40dc0)) - Claude, Claude Fable 5.2
+- (**beads**) close the spec:include bead - ([f400b86](https://github.com/chussenot/gitlab-ci-tool/commit/f400b868671d23d49c4902276e207f12e5eda692)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e784bc5](https://github.com/chussenot/gitlab-ci-tool/commit/e784bc541f55cc9738b371b2549a8d6f7a2fe63c)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([ff6a7b3](https://github.com/chussenot/gitlab-ci-tool/commit/ff6a7b3e918a58a93e4d79e6f2661070a9c9dc68)) - Claude, Claude Fable 5.2
+- (**beads**) mark the beads workers are on as in progress - ([5d4309a](https://github.com/chussenot/gitlab-ci-tool/commit/5d4309a227d9813e8a2ba7c92606696ebc7a5f15)) - Claude, Claude Fable 5.2
+- (**beads**) close the image digest bead on a green oracle re-check - ([83e1287](https://github.com/chussenot/gitlab-ci-tool/commit/83e12875f115eefe8c4fd46bc2a72561e539e4e4)) - Claude, Claude Fable 5.2
+- (**beads**) close the bundle experiment, file its two decisions - ([3baac61](https://github.com/chussenot/gitlab-ci-tool/commit/3baac6145473c7e660c3f4fb025167729b4c94fc)) - Claude, Claude Fable 5.2
+- (**beads**) close the spec wording bead, split its recorded cases - ([8d02da0](https://github.com/chussenot/gitlab-ci-tool/commit/8d02da01182040fb9478be8dcf14a119edbb564c)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e7c3a7c](https://github.com/chussenot/gitlab-ci-tool/commit/e7c3a7c4592069668a95d264dc5e06381c3a0673)) - Claude, Claude Fable 5.2
+- (**beads**) close the masked lock value bead - ([b00f151](https://github.com/chussenot/gitlab-ci-tool/commit/b00f151c1b35277376e4f72b0226853ab0d7b18e)) - Claude, Claude Fable 5.2
+- (**beads**) close the lock limits bead - ([997f4fb](https://github.com/chussenot/gitlab-ci-tool/commit/997f4fb31be5697108b26ad549e85c44f7063618)) - Claude, Claude Fable 5.2
+- (**beads**) file the bundle experiment and the image digest pin - ([28aecdc](https://github.com/chussenot/gitlab-ci-tool/commit/28aecdc9ccd9816d8a1978ad53862cca06a2a4ed)) - Claude, Claude Fable 5.2
+- (**beads**) close the oracle re-check bead and slice 0 - ([66449b1](https://github.com/chussenot/gitlab-ci-tool/commit/66449b137078dbc7396e5f8b18da771bb6977b3d)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 4 exit gate and epic - ([1528de6](https://github.com/chussenot/gitlab-ci-tool/commit/1528de6c9bc6fc35db4629c134aed31d1c3c625d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e1c3bf6](https://github.com/chussenot/gitlab-ci-tool/commit/e1c3bf6aaac9e61b7cce0f6eb9bf0ab8df7f56c5)) - Claude, Claude Fable 5.2
+- (**beads**) file the code review findings - ([09b01e5](https://github.com/chussenot/gitlab-ci-tool/commit/09b01e5b7ea7f74cf18dc71428db4f519b6d18cc)) - Claude, Claude Fable 5.2
+- (**beads**) close the tier-3 access bead - ([9d74714](https://github.com/chussenot/gitlab-ci-tool/commit/9d74714068f7a82c504804711ea76348f650f3f1)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([11e9892](https://github.com/chussenot/gitlab-ci-tool/commit/11e98926f0cc94fcd6b62dc734f41856c964ea9a)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([b5f64c2](https://github.com/chussenot/gitlab-ci-tool/commit/b5f64c2136bc26c36c78098adda9984bcbdfd91e)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([c2d6eff](https://github.com/chussenot/gitlab-ci-tool/commit/c2d6eff6aeb94bbc73dadc9a5b29395fed75fe6c)) - Claude, Claude Fable 5.2
+- (**beads**) close the input rule bug - ([bd533d5](https://github.com/chussenot/gitlab-ci-tool/commit/bd533d5e0ba8a17186df430fe30acfaddf22d74d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([cc80d0c](https://github.com/chussenot/gitlab-ci-tool/commit/cc80d0c1446ca39831281ba8e26cf2247e92fae1)) - Claude, Claude Fable 5.2
+- (**beads**) file the input rule if bug - ([6e06190](https://github.com/chussenot/gitlab-ci-tool/commit/6e0619004d2f3ebaf42c31e53408ffdc2c309671)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([ba39109](https://github.com/chussenot/gitlab-ci-tool/commit/ba39109edb65eb6a0679d9e7ecf8e8c272522977)) - Claude, Claude Fable 5.2
+- (**beads**) file the final slice 4 review findings - ([f77de78](https://github.com/chussenot/gitlab-ci-tool/commit/f77de78895af9f170e96f047d03439a4ae043729)) - Claude, Claude Fable 5.2
+- (**beads**) file the rules glob message follow-up - ([ecf6056](https://github.com/chussenot/gitlab-ci-tool/commit/ecf6056597f6034daf80e25ef21a6f9a21a5263a)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([a27aa8b](https://github.com/chussenot/gitlab-ci-tool/commit/a27aa8b33f561875ccd4c323741d61853ecd06e3)) - Claude, Claude Fable 5.2
+- (**beads**) file the masked-value redesign after the third review - ([a4073c6](https://github.com/chussenot/gitlab-ci-tool/commit/a4073c68afc45049726bfa6887cbd5852aa8cb94)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([28832ce](https://github.com/chussenot/gitlab-ci-tool/commit/28832ce887ff655b9339d10db750e8fd537c394f)) - Claude, Claude Fable 5.2
+- (**beads**) file the masked-value leaks found by the re-review - ([c826109](https://github.com/chussenot/gitlab-ci-tool/commit/c8261094690f762910967da33fbd2a255df95569)) - Claude, Claude Fable 5.2
+- (**beads**) record the state of gct-f1m.13 - ([30fecf0](https://github.com/chussenot/gitlab-ci-tool/commit/30fecf0dd2006e48146310d31e111037b78cd33a)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([4eaeca2](https://github.com/chussenot/gitlab-ci-tool/commit/4eaeca2e8474596c8febe896e16bfa703180f001)) - Claude, Claude Fable 5.2
+- (**beads**) record the owner decisions on gct-f1m.12 and gct-f1m.13 - ([7505e69](https://github.com/chussenot/gitlab-ci-tool/commit/7505e69328f1332602f5f02e6d4271ac5af5f967)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([3955c55](https://github.com/chussenot/gitlab-ci-tool/commit/3955c55703f803fd5ef663d14753934d4ac6d536)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d6f1257](https://github.com/chussenot/gitlab-ci-tool/commit/d6f1257d67ecd16efc5a06552cfad87b198f367b)) - Claude, Claude Fable 5.2
+- (**beads**) file the slice 4 exit review findings - ([f7196f3](https://github.com/chussenot/gitlab-ci-tool/commit/f7196f31d45df4c5b60a1d2a722e4e6899810a6a)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-f1m.5 and file two probe follow-ups - ([613eb29](https://github.com/chussenot/gitlab-ci-tool/commit/613eb2940f5161471295a0db3ed6d3645b84dca5)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e57843e](https://github.com/chussenot/gitlab-ci-tool/commit/e57843e073c81a9d45e5d4e8abe6b642aef63d02)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([db6a707](https://github.com/chussenot/gitlab-ci-tool/commit/db6a7077c695c5c0a5774b4beff7cc56cd85ed0a)) - Claude, Claude Fable 5.2
+- (**beads**) file the include edge gaps found by the docs pass - ([423cf92](https://github.com/chussenot/gitlab-ci-tool/commit/423cf9214116465c0aabca0f61438a9f018e3a9f)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([f82768a](https://github.com/chussenot/gitlab-ci-tool/commit/f82768a6952407e717ec91656e5646bee3cd3e18)) - Claude, Claude Fable 5.2
+- (**beads**) file the lock source gaps, start fixtures migration and docs - ([616c764](https://github.com/chussenot/gitlab-ci-tool/commit/616c76426c6eda30de3e3afa078ba469bfb37042)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([ea07fa3](https://github.com/chussenot/gitlab-ci-tool/commit/ea07fa33f5d5c6655ace6dde1c875a7312a85b7e)) - Claude, Claude Fable 5.2
+- (**beads**) note the gitrepo source landed with diff - ([aff42b2](https://github.com/chussenot/gitlab-ci-tool/commit/aff42b29272206b55684de2d859644c1ddd64715)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d329bf7](https://github.com/chussenot/gitlab-ci-tool/commit/d329bf75186627ac8963bfa307e15e9b6edbea90)) - Claude, Claude Fable 5.2
+- (**beads**) close the lockfile bead, start external includes and diff - ([c7b40d0](https://github.com/chussenot/gitlab-ci-tool/commit/c7b40d083a8c96858ed250c0039a9a92efbc3680)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([7e33715](https://github.com/chussenot/gitlab-ci-tool/commit/7e33715d61b5945981a9b395978f62136cd45884)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([bed3a7f](https://github.com/chussenot/gitlab-ci-tool/commit/bed3a7fd50a43a65f5ef0c64127c08824bf374a5)) - Claude, Claude Fable 5.2
+- (**beads**) file job-level inputs typing and start include:inputs - ([705b301](https://github.com/chussenot/gitlab-ci-tool/commit/705b301328a8b3d4143b053c4da3a40a46569029)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([2b70d7c](https://github.com/chussenot/gitlab-ci-tool/commit/2b70d7c801027b5e4bc29e1d8c1c2a1570879f08)) - Claude, Claude Fable 5.2
+- (**beads**) close the oracle stubs bead and start include:rules - ([2883f66](https://github.com/chussenot/gitlab-ci-tool/commit/2883f66ea89aafb67c6f17e68a198695febcb358)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d9ff6be](https://github.com/chussenot/gitlab-ci-tool/commit/d9ff6be03e64b8be3347a524a596bef3a4d553c9)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([8c0af4d](https://github.com/chussenot/gitlab-ci-tool/commit/8c0af4d0f44dd5d868976f71cf9ea6bbeb2b019a)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([3f1f76f](https://github.com/chussenot/gitlab-ci-tool/commit/3f1f76f2416ede4b761e0d1e98cb512afd8f92cf)) - Claude, Claude Fable 5.2
+- (**beads**) start the slice 4 implementation wave - ([5281a86](https://github.com/chussenot/gitlab-ci-tool/commit/5281a862351a1b4b9d142a5c4377d199a48dede0)) - Claude, Claude Fable 5.2
+- (**beads**) record interactions - ([a5bdef2](https://github.com/chussenot/gitlab-ci-tool/commit/a5bdef25ea9f881853a81a70190bd1958f1dd1d4)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 4 spec bead - ([562819e](https://github.com/chussenot/gitlab-ci-tool/commit/562819ed5b0b3da66f28d3586b5cbf0f8fdda38c)) - Claude, Claude Fable 5.2
+- (**beads**) file the oracle stubs gap found by the slice 4 fixtures - ([bfda389](https://github.com/chussenot/gitlab-ci-tool/commit/bfda38928831e147f386ae03e80f611eaf616c53)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([64c9bb9](https://github.com/chussenot/gitlab-ci-tool/commit/64c9bb9ef528e8e238edd8c5bc6d6dac25d689f5)) - Claude, Claude Fable 5.2
+- (**beads**) start slice 4 - ([d6969a2](https://github.com/chussenot/gitlab-ci-tool/commit/d6969a2157f33ce91360e29667c8ae415f6ea844)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([fd7ae87](https://github.com/chussenot/gitlab-ci-tool/commit/fd7ae871363423829b03b9a13332d05152e66463)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([ef54f69](https://github.com/chussenot/gitlab-ci-tool/commit/ef54f695ed2ef06219f991b215660f1efa5d06b6)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([640d5e0](https://github.com/chussenot/gitlab-ci-tool/commit/640d5e04ddf3fdd9705408cc04a4e6d6fd69120f)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([03079ff](https://github.com/chussenot/gitlab-ci-tool/commit/03079ff320f6f687e7b0cfdb7ca96775d8b85a6d)) - Claude, Claude Fable 5.2
+- (**beads**) close the release TypeError question with the live answer - ([2f70cbb](https://github.com/chussenot/gitlab-ci-tool/commit/2f70cbbfd8b19de67f6b6ff51a042750bc1ba73d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([4ca6bfd](https://github.com/chussenot/gitlab-ci-tool/commit/4ca6bfddd5bd351f5714828cd0156c3e9a03b244)) - Claude, Claude Fable 5.2
+- (**beads**) file the EE build-attributes gap and start the jobs key and ee/ clean-up - ([b3d59dd](https://github.com/chussenot/gitlab-ci-tool/commit/b3d59ddcdb381ba7e38a9a411beb6094bed22400)) - Claude, Claude Fable 5.2
+- (**beads**) record the wave's interactions - ([689db39](https://github.com/chussenot/gitlab-ci-tool/commit/689db390d6a235a04421854048345ea4177519c8)) - Claude, Claude Fable 5.2
+- (**beads**) file the remaining ee/ references in code - ([0526737](https://github.com/chussenot/gitlab-ci-tool/commit/0526737c990fb120ba9dd09b5b76108b4582c67f)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d923c91](https://github.com/chussenot/gitlab-ci-tool/commit/d923c9165f51614c5ac22b5efe4ef2d99d3618ec)) - Claude, Claude Fable 5.2
+- (**beads**) start the second slice 3 wave - ([9a13d20](https://github.com/chussenot/gitlab-ci-tool/commit/9a13d2029c52648ea23eadf7329934458e7809f4)) - Claude, Claude Fable 5.2
+- (**beads**) close the schema keys and remaining entries beads - ([400a5c1](https://github.com/chussenot/gitlab-ci-tool/commit/400a5c166db9281612fbc3291788b026b5209b1f)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d99bab6](https://github.com/chussenot/gitlab-ci-tool/commit/d99bab6ef1a57dd296251ffd1fbadcdcf30c63f7)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([24af776](https://github.com/chussenot/gitlab-ci-tool/commit/24af77666ae6ae4277b2a78e9c859fa8d2918150)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([26d01b7](https://github.com/chussenot/gitlab-ci-tool/commit/26d01b7db11ae0d80ef25a85dab6297582e4ab1e)) - Claude, Claude Fable 5.2
+- (**beads**) record the slice 3 owner decisions - ([3bddf8d](https://github.com/chussenot/gitlab-ci-tool/commit/3bddf8de20e4923fde5ba249c5a9031a76ff66ab)) - Claude, Claude Fable 5.2
+- (**beads**) start the slice 3 implementation wave - ([4991964](https://github.com/chussenot/gitlab-ci-tool/commit/4991964818a01a5779b7a5be0affab5dfd6ba5d3)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([5873697](https://github.com/chussenot/gitlab-ci-tool/commit/58736976505454ae209cfeabe2ab9b199568ed9e)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 3 fixtures bead - ([bc70b07](https://github.com/chussenot/gitlab-ci-tool/commit/bc70b07560b6c2cedc0732545e6d5c704d9baf69)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([570c8a0](https://github.com/chussenot/gitlab-ci-tool/commit/570c8a070ebcf0d37b568e45cbbdf0e14223f772)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([a7778ed](https://github.com/chussenot/gitlab-ci-tool/commit/a7778edb55f63d9e42a47c6826e7b852eeda93f0)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 2 exit gate - ([bc0309d](https://github.com/chussenot/gitlab-ci-tool/commit/bc0309d97664870ce56b7b92ec9747607ba43865)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 2 exit blockers and the slice 1 epic - ([96131d6](https://github.com/chussenot/gitlab-ci-tool/commit/96131d6dd7109d56d594ddccd9fb278481312601)) - Claude, Claude Fable 5.2
+- (**beads**) file the slice 2 exit review findings - ([9f3ed71](https://github.com/chussenot/gitlab-ci-tool/commit/9f3ed714d77b8c3516bcd1876d8c10d14ba3ebc8)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([742f862](https://github.com/chussenot/gitlab-ci-tool/commit/742f86225a6fcd915605e8991a83dcb715dfbf5f)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-auo.9 - ([5db5978](https://github.com/chussenot/gitlab-ci-tool/commit/5db5978b120283fd86704979c72574408dd6c701)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([0b8e033](https://github.com/chussenot/gitlab-ci-tool/commit/0b8e0339e5e97314966177e180d1184a1cc2aa90)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-mn1 - ([26dc243](https://github.com/chussenot/gitlab-ci-tool/commit/26dc243d7ba522cfe486bd6086b6815817bf16a0)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([bf4afc4](https://github.com/chussenot/gitlab-ci-tool/commit/bf4afc4a4b4154021e473112dafc0453959d8da9)) - Claude, Claude Fable 5.2
+- (**beads**) add gct-auo.13, the dependencies check in slice 2 - ([8547338](https://github.com/chussenot/gitlab-ci-tool/commit/854733818008a053659714345e9c6727a440c789)) - Claude, Claude Fable 5.2
+- (**beads**) hand the stage-8 entry point to gct-mn1 - ([a2d1125](https://github.com/chussenot/gitlab-ci-tool/commit/a2d1125056b8c9723c32c138956f81d23ece006c)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d0a47ff](https://github.com/chussenot/gitlab-ci-tool/commit/d0a47ff85aafcdb12d948cc8e28143e4c0f8e419)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e86b8bc](https://github.com/chussenot/gitlab-ci-tool/commit/e86b8bc65c6686a241700ae16feeb34ca7211b45)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-auo.1, hand its wiring notes to gct-mn1 - ([6e50864](https://github.com/chussenot/gitlab-ci-tool/commit/6e50864509ccb2d4f006ebcad4aea0add248e431)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-i59 - ([9875e88](https://github.com/chussenot/gitlab-ci-tool/commit/9875e88d3968587fc28a8afb3d42131b6a8ed60f)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([fb075e8](https://github.com/chussenot/gitlab-ci-tool/commit/fb075e80f8f312306f760eb6944373ca8692672f)) - Claude, Claude Fable 5.2
+- (**beads**) file the tier-2 findings (gct-auo.11, decision gct-tj3) - ([fc1d486](https://github.com/chussenot/gitlab-ci-tool/commit/fc1d486fa647b41f940783d976839551dfa794e8)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-6sa, record the wiring left for gct-i59 - ([976b5f2](https://github.com/chussenot/gitlab-ci-tool/commit/976b5f29d760f3c8a3d9c51dae7ace11387c6540)) - Claude, Claude Fable 5.2
+- (**beads**) close gct-kgc, file three oracle edge beads - ([390f95f](https://github.com/chussenot/gitlab-ci-tool/commit/390f95f6c2243baff1cd77fe58727f25ce63d85b)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([5dbc3ba](https://github.com/chussenot/gitlab-ci-tool/commit/5dbc3baf7d2803568183ecdddfdaeed7bb6b1a7d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([967c626](https://github.com/chussenot/gitlab-ci-tool/commit/967c6262ff78e583f381fb69198d5efbde6476dc)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([165a26f](https://github.com/chussenot/gitlab-ci-tool/commit/165a26f9b7e864557f8fc2078ee28e43f8e4d1c0)) - Claude, Claude Fable 5.2
+- (**beads**) file the oracle duration-mode bug - ([9b4e611](https://github.com/chussenot/gitlab-ci-tool/commit/9b4e611da728bb858bc363e1ab7ef5169f10433e)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([88856b1](https://github.com/chussenot/gitlab-ci-tool/commit/88856b1df508766f65f92a15dc417ce678b07b2a)) - Claude, Claude Fable 5.2
+- (**beads**) add gct-auo.9, check --format gitlab in slice 2 - ([17d542d](https://github.com/chussenot/gitlab-ci-tool/commit/17d542da59f82648a5314156d599fffa31408b9d)) - Claude, Claude Fable 5.2
+- (**beads**) record the tier-2 access evidence - ([d92f603](https://github.com/chussenot/gitlab-ci-tool/commit/d92f603dfe0f1129e83632f76e474877175b2a2b)) - Claude, Claude Fable 5.2
+- (**beads**) record that bridge and trigger cases stay later-slice - ([870df4e](https://github.com/chussenot/gitlab-ci-tool/commit/870df4edf38871205d2e071e4d9ab037aa8dbbfd)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([bc2d59a](https://github.com/chussenot/gitlab-ci-tool/commit/bc2d59a6ed26b97157549e4b69e50c099fd8a8ef)) - Claude, Claude Fable 5.2
+- (**beads**) pull the four logical checks into slice 2 - ([52139b6](https://github.com/chussenot/gitlab-ci-tool/commit/52139b6507563be76bdd9c7e0a5a509d043a279c)) - Claude, Claude Fable 5.2
+- (**beads**) file the follow-ups of the slice 2 spec - ([3708831](https://github.com/chussenot/gitlab-ci-tool/commit/37088318072cef9f1951fa9a062239e84795f079)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([3c53cc6](https://github.com/chussenot/gitlab-ci-tool/commit/3c53cc61ee99baeea6f15fccf3c9aad060d6fdad)) - Claude, Claude Fable 5.2
+- (**beads**) file what the fixture mining found - ([7fd46d1](https://github.com/chussenot/gitlab-ci-tool/commit/7fd46d169bf8bafe2db0d1d265dd7ac2e9803eed)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([26dec43](https://github.com/chussenot/gitlab-ci-tool/commit/26dec43b44248f26f0714928f7d156cb456c6f0b)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([c4c1a8a](https://github.com/chussenot/gitlab-ci-tool/commit/c4c1a8a302186d4a44a4b63fc0c794e3c5db57d9)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([8996807](https://github.com/chussenot/gitlab-ci-tool/commit/89968076ab33d46ab559992c4fe82699a187cf7c)) - Claude, Claude Fable 5.2
+- (**beads**) note what gct-311.3 still needs - ([6bc76cd](https://github.com/chussenot/gitlab-ci-tool/commit/6bc76cd29b6cfa00027540a11353553a8a80b9b9)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([3e9d207](https://github.com/chussenot/gitlab-ci-tool/commit/3e9d207fd8c5ab79d12020d85b29ccb137cf2297)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([370a57f](https://github.com/chussenot/gitlab-ci-tool/commit/370a57f2d2477a0221caec19dd251f9e0cf70be5)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 1 exit gate, start slice 2 - ([01f0b52](https://github.com/chussenot/gitlab-ci-tool/commit/01f0b520afa62899b1beb6f8731d99c82b647168)) - Claude, Claude Fable 5.2
+- (**beads**) record the interaction log - ([de75784](https://github.com/chussenot/gitlab-ci-tool/commit/de75784bd73ceda1a4dbf05865aa2c0e73883237)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([a18ee46](https://github.com/chussenot/gitlab-ci-tool/commit/a18ee46d4ea87ad8323019d78cdb7ae2feb3b735)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([2e57985](https://github.com/chussenot/gitlab-ci-tool/commit/2e5798588b772e107f6315c999048ab1ecd7fac5)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([c29589b](https://github.com/chussenot/gitlab-ci-tool/commit/c29589bbffe56d7be8df4badaf8724d229d18deb)) - Claude, Claude Fable 5.2
+- (**beads**) file the slice 1 exit review findings - ([c7b0ab4](https://github.com/chussenot/gitlab-ci-tool/commit/c7b0ab414e06768a9668f1b273d5581f4a7acc29)) - Claude, Claude Fable 5.2
+- (**beads**) file the two provenance invariant gaps - ([191cd1a](https://github.com/chussenot/gitlab-ci-tool/commit/191cd1a00a88a09daba41de7a769235eacfb6a25)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([e356ba5](https://github.com/chussenot/gitlab-ci-tool/commit/e356ba5ffc58baa66bea9b0b10c8849df0ab2b44)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([34f1da3](https://github.com/chussenot/gitlab-ci-tool/commit/34f1da37f9dba118616aeb6f30252d38186e375c)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([6d187e9](https://github.com/chussenot/gitlab-ci-tool/commit/6d187e9f4fe5929e037711ea10b5970eec6b7f63)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([0fcb4ed](https://github.com/chussenot/gitlab-ci-tool/commit/0fcb4ed4c7ee5784d7844656ad5ccb4903355870)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([7bb64ea](https://github.com/chussenot/gitlab-ci-tool/commit/7bb64eaa373ec2a8bd6b69cbfed81104d4a29a4d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([8a6e952](https://github.com/chussenot/gitlab-ci-tool/commit/8a6e9527b839ab306ea7ad10e285c4c8fcb7afde)) - Claude, Claude Fable 5.2
+- (**beads**) close the slice 0 exit gate - ([21957db](https://github.com/chussenot/gitlab-ci-tool/commit/21957dbbd68367d20b24d0d851f0feecb809f4dc)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([d7dd72e](https://github.com/chussenot/gitlab-ci-tool/commit/d7dd72e03a059e758259c6967874de5a326b8e34)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([2123810](https://github.com/chussenot/gitlab-ci-tool/commit/2123810156b972b0eb9ff8cca21450ab8364bc88)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([2b27604](https://github.com/chussenot/gitlab-ci-tool/commit/2b2760413eb9802889e4e9489627eeacf0e5990e)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([13e80cf](https://github.com/chussenot/gitlab-ci-tool/commit/13e80cfdb97e03368eebaab61d8914a9db777759)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([190829a](https://github.com/chussenot/gitlab-ci-tool/commit/190829a3c9d96583b98c893b31624dbab9e80e3a)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([aea169d](https://github.com/chussenot/gitlab-ci-tool/commit/aea169d287f518bf6291940ad8f31b697624c9d2)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([6ad6430](https://github.com/chussenot/gitlab-ci-tool/commit/6ad6430f51bac2201e347c61e389f938ff1336fd)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([98637b4](https://github.com/chussenot/gitlab-ci-tool/commit/98637b437616ac2f4cee55f7dfaed0fa9f3e633e)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([39efd29](https://github.com/chussenot/gitlab-ci-tool/commit/39efd294eea9d0b1c3651514f3a2c4e966e7bfb9)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([1deba38](https://github.com/chussenot/gitlab-ci-tool/commit/1deba38df1de5bc007e210aa0c80f67ff2233035)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([2262edf](https://github.com/chussenot/gitlab-ci-tool/commit/2262edffd3df50db50a4bf0620fccee80b5010f2)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([310d2a1](https://github.com/chussenot/gitlab-ci-tool/commit/310d2a1cdb0bbf213ab702559a048de1604c7c60)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([17cff96](https://github.com/chussenot/gitlab-ci-tool/commit/17cff964299d163f21a4bb75e5d6cca1c6354314)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([8e09520](https://github.com/chussenot/gitlab-ci-tool/commit/8e095205149de759bb9b1ab2430bf5eec90ca4ee)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([8c816ed](https://github.com/chussenot/gitlab-ci-tool/commit/8c816ed229571c9ad9bf5f4ef11ccb8edb3fc71d)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([429b323](https://github.com/chussenot/gitlab-ci-tool/commit/429b323189ce8e38b4143502c8219edc2beb2983)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([eabe708](https://github.com/chussenot/gitlab-ci-tool/commit/eabe7083feb153f07e26fcbd374d3bc89a0a4ff6)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([2bfc7c3](https://github.com/chussenot/gitlab-ci-tool/commit/2bfc7c3aaa184c78a2d95ba7b12c3c3419001f03)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([f5603db](https://github.com/chussenot/gitlab-ci-tool/commit/f5603dbfb99c3f68b488cce388c061a0ab768d0c)) - Claude, Claude Fable 5.2
+- (**beads**) close merged beads - ([30b26f0](https://github.com/chussenot/gitlab-ci-tool/commit/30b26f034bf4fe946286e505638c5abd579077c2)) - Claude, Claude Fable 5.2
+- (**beads**) record progress before merging - ([68c9df4](https://github.com/chussenot/gitlab-ci-tool/commit/68c9df45250dae82e20ed20b7669de158e199a20)) - Claude, Claude Fable 5.2
+- (**beads**) set each epic's estimate to the sum of its children - ([87d7dff](https://github.com/chussenot/gitlab-ci-tool/commit/87d7dff7232b22102affb8bd477307a042646d04)) - Claude, Claude Fable 5.2
+- (**beads**) give every bead a model, an effort and one job per field - ([d3f670e](https://github.com/chussenot/gitlab-ci-tool/commit/d3f670e06b6402e5fc97fd23e7dd97694a566b02)) - Claude, Claude Fable 5.2
+- (**beads**) plan every slice as epics, tasks and exit gates - ([6bdde13](https://github.com/chussenot/gitlab-ci-tool/commit/6bdde13e58950ae5e500680d1f21c23a374b16d5)) - Claude, Claude Fable 5.2
+- (**beads**) track the specification work and the open decisions - ([619631b](https://github.com/chussenot/gitlab-ci-tool/commit/619631bdd9e43dd40c9e3de30464af7ad4e50350)) - Claude, Claude Opus 5.5
+- (**pact**) record the release of the planning lease - ([5254773](https://github.com/chussenot/gitlab-ci-tool/commit/52547731a03e634a8db7a11e9d4006822a6a0ed8)) - Claude, Claude Fable 5.2
+- (**pact**) record the release of the planning lease - ([ac861ed](https://github.com/chussenot/gitlab-ci-tool/commit/ac861ed3d4f095cdb3f9f59a301a47bb6ef23c3c)) - Claude, Claude Fable 5.2
+- (**pact**) record the release of the planning lease - ([b2cabbc](https://github.com/chussenot/gitlab-ci-tool/commit/b2cabbc696085f3217dcdfefeb63251164935c3c)) - Claude, Claude Fable 5.2
+- (**pact**) track the coordination logs from the start - ([58986c4](https://github.com/chussenot/gitlab-ci-tool/commit/58986c4a2367fd85ebbeba4dd1d9271757c426d9)) - Claude, Claude Opus 5.5
+- merge cc/adoring-edison-6872zl - ([c8751db](https://github.com/chussenot/gitlab-ci-tool/commit/c8751dbae7b8d915afddcf56ee5d668e218b1969)) - Claude, Claude Opus 5.6
+- merge cc/adoring-edison-6872zl - ([0dfe8f6](https://github.com/chussenot/gitlab-ci-tool/commit/0dfe8f6f1c0fca38f6d649b341cf79e7b079cc90)) - Claude, Claude Opus 5.6
+- ignore worker worktrees and close the gitlabversion bead - ([1d5154a](https://github.com/chussenot/gitlab-ci-tool/commit/1d5154a70dabad8749863beb6966e2aae7ace287)) - Claude, Claude Fable 5.2
+- initialise beads, pact and OpenSpec - ([5eba40e](https://github.com/chussenot/gitlab-ci-tool/commit/5eba40e58463b6730467f5210d4fa383d9e34b5c)) - Claude, Claude Opus 5.5
+#### Style
+- (**cli**) write the CI Lint error split as a switch - ([286e57f](https://github.com/chussenot/gitlab-ci-tool/commit/286e57f296d299ce441617682954f996bed957fd)) - Claude, Claude Fable 5.2
+- (**include**) sort the imports of a test (gct-q3fx) - ([b5af60c](https://github.com/chussenot/gitlab-ci-tool/commit/b5af60cb6a0f0d0f92617279669602271ec2d9b9)) - Claude, Claude Opus 5.6
+- (**interp**) an if for the one spec:include guard left - ([76a534e](https://github.com/chussenot/gitlab-ci-tool/commit/76a534ee754b3e17582b43ca5370d246207fa027)) - Claude, Claude Opus 5.5
+- (**invariants**) gofmt the HTTP 500 inputs - ([0ccf221](https://github.com/chussenot/gitlab-ci-tool/commit/0ccf22162bcdacc97da1a0a7958088e8d19e053e)) - Claude, Claude Sonnet 5.6
+- (**vars**) sort an import - ([3c50db4](https://github.com/chussenot/gitlab-ci-tool/commit/3c50db482ec949efd2d03bf45f3480cd00a14e72)) - Claude, Claude Opus 5.6
+
+- - -
+
 
 Changelog generated by [cocogitto](https://github.com/cocogitto/cocogitto).
