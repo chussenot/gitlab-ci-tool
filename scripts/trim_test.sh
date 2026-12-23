@@ -4,6 +4,9 @@
 # the cache are both under this test's own temporary directory.
 set -euo pipefail
 
+# GNU find, touch and df, as in the cloud session: elsewhere the test says so and passes.
+[ "$(uname -s)" = Linux ] || { echo "skip trim_test.sh: it needs GNU find, touch and df"; exit 0; }
+
 script="$(cd "$(dirname "$0")" && pwd -P)/trim.sh"
 unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
