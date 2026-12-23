@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -129,24 +130,29 @@ func New() Context {
 	return Context{Profile: gitlabversion.DefaultProfile(), ServerFQDN: DefaultServerFQDN, ChangedPaths: None[[]string]()}
 }
 
-// maskable is Ci::Maskable::REGEX (app/models/concerns/ci/maskable.rb), what
-// GitLab requires of a masked variable that is expanded, as every context
-// variable is: a shorter value, or one outside the alphabet, could not be
-// masked in every form it takes in an output.
-var maskable = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
+// maskable and maskableRaw are Ci::Maskable::REGEX and MASK_AND_RAW_REGEX
+// (app/models/concerns/ci/maskable.rb:14 and 19), what GitLab requires of a
+// masked variable: the first of one that is expanded, the second of a raw one
+// (:23-24). Ruby's \S is every character but these six, the other Unicode spaces
+// included; Go's also takes \v.
+var (
+	maskable    = regexp.MustCompile(`\A[a-zA-Z0-9_+=/@:.~-]{8,}\z`)
+	maskableRaw = regexp.MustCompile(`\A[^ \t\n\v\f\r]{8,}\z`)
+)
 
 // file is the JSON form of a context file (evaluation-context spec). The tags
-// make it round-trip: a field left out stays out, a null stays null.
+// make it round-trip: a field left out stays out, a null stays null. The items of
+// a list are pointers so that listOf can tell a null from an empty string.
 type file struct {
-	Schema       *string              `json:"schema,omitempty"`
-	ServerFQDN   *string              `json:"server_fqdn,omitempty"`
-	Project      *fileProject         `json:"project,omitempty"`
-	Pipeline     *filePipeline        `json:"pipeline,omitempty"`
-	ChangedPaths json.RawMessage      `json:"changed_paths,omitempty"`
-	Diffs        map[string]*[]string `json:"diffs,omitempty"`
-	Files        *[]string            `json:"existing_files,omitempty"`
-	Inputs       json.RawMessage      `json:"inputs,omitempty"`
-	Variables    []fileVariable       `json:"variables,omitempty"`
+	Schema       *string               `json:"schema,omitempty"`
+	ServerFQDN   *string               `json:"server_fqdn,omitempty"`
+	Project      *fileProject          `json:"project,omitempty"`
+	Pipeline     *filePipeline         `json:"pipeline,omitempty"`
+	ChangedPaths json.RawMessage       `json:"changed_paths,omitempty"`
+	Diffs        map[string]*[]*string `json:"diffs,omitempty"`
+	Files        *[]*string            `json:"existing_files,omitempty"`
+	Inputs       json.RawMessage       `json:"inputs,omitempty"`
+	Variables    []fileVariable        `json:"variables,omitempty"`
 }
 
 type fileProject struct {
@@ -165,13 +171,13 @@ type filePipeline struct {
 }
 
 type fileMergeRequest struct {
-	IID          *int      `json:"iid,omitempty"`
-	SourceBranch *string   `json:"source_branch,omitempty"`
-	TargetBranch *string   `json:"target_branch,omitempty"`
-	EventType    *string   `json:"event_type,omitempty"`
-	Title        *string   `json:"title,omitempty"`
-	Draft        *bool     `json:"draft,omitempty"`
-	Labels       *[]string `json:"labels,omitempty"`
+	IID          *int       `json:"iid,omitempty"`
+	SourceBranch *string    `json:"source_branch,omitempty"`
+	TargetBranch *string    `json:"target_branch,omitempty"`
+	EventType    *string    `json:"event_type,omitempty"`
+	Title        *string    `json:"title,omitempty"`
+	Draft        *bool      `json:"draft,omitempty"`
+	Labels       *[]*string `json:"labels,omitempty"`
 }
 
 type fileVariable struct {
@@ -209,6 +215,9 @@ func Parse(data []byte) (Context, error) {
 	if dec.More() {
 		return Context{}, errors.New("more than one JSON value")
 	}
+	if err := checkNames(data); err != nil {
+		return Context{}, err
+	}
 	if f.Schema == nil || *f.Schema != Schema {
 		return Context{}, fmt.Errorf("field \"schema\": want %q", Schema)
 	}
@@ -238,7 +247,11 @@ func Parse(data []byte) (Context, error) {
 		return Context{}, err
 	}
 	if f.Files != nil {
-		c.ExistingFiles = *f.Files
+		files, err := listOf("existing_files", f.Files)
+		if err != nil {
+			return Context{}, err
+		}
+		c.ExistingFiles = files
 	}
 	var keys []string // of the pipeline variables, as written
 	for i, v := range f.Variables {
@@ -278,11 +291,63 @@ func inputsOffset(data []byte) int {
 		if dec.Decode(&v) != nil {
 			break
 		}
-		if name, _ := key.(string); strings.EqualFold(name, "inputs") { // as encoding/json matches fields
+		if name, _ := key.(string); name == "inputs" {
 			at = int(dec.InputOffset()) - len(v)
 		}
 	}
 	return at
+}
+
+// checkNames refuses a field name that is not written as defined: encoding/json,
+// which has already refused the unknown ones, matches a name whatever its case.
+func checkNames(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	var walk func(at string) error
+	walk = func(at string) error {
+		open, _ := dec.Token() // the file decoded: no token is an error
+		if open == nil {
+			return nil
+		}
+		for i := 0; dec.More(); i++ {
+			if open == json.Delim('[') { // variables
+				if err := walk(fmt.Sprintf("%s[%d]", at, i)); err != nil {
+					return err
+				}
+				continue
+			}
+			token, _ := dec.Token()
+			name, _ := token.(string)
+			field := strings.TrimPrefix(at+"."+name, ".")
+			if strings.Trim(name, "abcdefghijklmnopqrstuvwxyz_") != "" {
+				return fmt.Errorf("field %q: unknown name: every field name is in lower case", field)
+			}
+			var err error
+			switch name {
+			case "project", "pipeline", "merge_request", "variables":
+				err = walk(field)
+			default: // no field of the file in it
+				err = dec.Decode(new(json.RawMessage))
+			}
+			if err != nil {
+				return err
+			}
+		}
+		_, _ = dec.Token()
+		return nil
+	}
+	return walk("")
+}
+
+// listOf is the strings of the list given as field.
+func listOf(field string, items *[]*string) ([]string, error) {
+	out := make([]string, len(*items))
+	for i, s := range *items {
+		if s == nil {
+			return nil, fmt.Errorf("field %q: want a string, got null", fmt.Sprintf("%s[%d]", field, i))
+		}
+		out[i] = *s
+	}
+	return out, nil
 }
 
 // optional is the fact of a field that is given or not said.
@@ -340,7 +405,14 @@ func parsePipeline(f *filePipeline) (*Pipeline, error) {
 			return nil, fmt.Errorf("field \"pipeline.merge_request.draft\": GitLab reads it from the title, which says %t", !*m.Draft)
 		}
 		p.MergeRequest = &MergeRequest{IID: *m.IID, SourceBranch: *m.SourceBranch, TargetBranch: *m.TargetBranch,
-			EventType: optional(m.EventType), Title: optional(m.Title), Draft: optional(m.Draft), Labels: optional(m.Labels)}
+			EventType: optional(m.EventType), Title: optional(m.Title), Draft: optional(m.Draft)}
+		if m.Labels != nil {
+			labels, err := listOf("pipeline.merge_request.labels", m.Labels)
+			if err != nil {
+				return nil, err
+			}
+			p.MergeRequest.Labels = Value(labels)
+		}
 		return p, nil
 	}
 	if p.Branch == "" && p.Tag == "" {
@@ -359,7 +431,7 @@ func (c *Context) parseDiffs(f file) error {
 			c.ChangedPaths = Fact[[]string]{}
 		}
 	} else {
-		var paths *[]string
+		var paths *[]*string
 		if err := json.Unmarshal(f.ChangedPaths, &paths); err != nil {
 			return errors.New(`field "changed_paths": want an array of strings or null`)
 		}
@@ -367,20 +439,29 @@ func (c *Context) parseDiffs(f file) error {
 			if diffless {
 				return fmt.Errorf("field \"changed_paths\": a pipeline of source %q for this ref has no diff; leave it out or give null", c.Pipeline.Source)
 			}
-			c.ChangedPaths = Value(*paths)
+			list, err := listOf("changed_paths", paths)
+			if err != nil {
+				return err
+			}
+			c.ChangedPaths = Value(list)
 		} else if c.Pipeline != nil && c.Pipeline.MergeRequest != nil {
 			return errors.New(`field "changed_paths": a merge request always has a diff; give its files, or leave it out`)
 		}
 	}
-	for ref, paths := range f.Diffs {
+	for _, ref := range slices.Sorted(maps.Keys(f.Diffs)) {
+		paths := f.Diffs[ref]
 		if c.Diffs == nil {
 			c.Diffs = map[string]Fact[[]string]{}
 		}
 		if paths == nil {
 			c.Diffs[ref] = None[[]string]()
-		} else {
-			c.Diffs[ref] = Value(*paths)
+			continue
 		}
+		list, err := listOf("diffs."+ref, paths)
+		if err != nil {
+			return err
+		}
+		c.Diffs[ref] = Value(list)
 	}
 	return nil
 }
@@ -445,8 +526,12 @@ func (c *Context) parseVariable(i int, v fileVariable) (string, error) {
 		c.nulls[key] = true
 		return "", nil
 	}
-	if v.Masked && !maskable.MatchString(*value) {
-		return "", fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters from A-Z a-z 0-9 _ + = / @ : . ~ -", i, key)
+	accepts, want := maskable, "from A-Z a-z 0-9 _ + = / @ : . ~ - (any but spaces with raw: true)"
+	if v.Raw {
+		accepts, want = maskableRaw, "that are not spaces, for a raw variable"
+	}
+	if v.Masked && !accepts.MatchString(*value) {
+		return "", fmt.Errorf("field \"variables[%d]\": the value of %s cannot be masked: GitLab masks only a value of at least 8 characters %s", i, key, want)
 	}
 	if origin == "pipeline" {
 		key = strings.Trim(key, rubySpace) // Ci::PipelineVariableItem#key=

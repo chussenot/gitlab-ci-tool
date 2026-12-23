@@ -223,7 +223,8 @@ func (c Collection) Shown() Collection {
 // uppercased, and percent-encoded as a URL path segment, a URL path or a
 // query (a transport error's URL). It is defence in depth only: what the
 // tool prints about a location is derived from the location's masked
-// expansion (Shown), never masked after the fact.
+// expansion (Shown), never masked after the fact. The forms an output's quoting
+// gives a value are the cli's to know (quotedForms).
 func Scrub(s string, c Collection) string {
 	s = Mask(s, c)
 	for _, v := range c {

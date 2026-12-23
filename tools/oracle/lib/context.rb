@@ -35,7 +35,9 @@ class OracleContext
   # The variables Ci::PipelineTriggerService adds, and the sources of the pipelines it creates.
   GENERATED = %w[TRIGGER_PAYLOAD TRIGGER_REQUEST_BODY].freeze
   TRIGGER_API = %w[trigger pipeline].freeze
-  MASKABLE = %r{\A[a-zA-Z0-9_+=/@:.~-]{8,}\z} # Ci::Maskable::REGEX
+  # Ci::Maskable::REGEX, and MASK_AND_RAW_REGEX for a raw variable (app/models/concerns/ci/maskable.rb:14, 19, 23-24).
+  MASKABLE = %r{\A[a-zA-Z0-9_+=/@:.~-]{8,}\z}
+  MASKABLE_RAW = %r{\A\S{8,}\z}
   # Predefined variables a job adds: one entry of the context cannot give them for every job.
   OF_A_JOB = /\A(CI_(JOB|NODE|ENVIRONMENT|TRIGGER|RELEASE|TRACE)|CI_PIPELINE_TRIGGERED\z|KUBE)/
 
@@ -172,7 +174,7 @@ class OracleContext
       no.call('the environment_scope of a group variable needs a licence, so it is not recorded')
     end
     read_null(key, origin, no) if value.nil?
-    no.call('the masked value is not one GitLab masks') if entry['masked'] && !value.to_s.match?(MASKABLE)
+    no.call('the masked value is not one GitLab masks') if entry['masked'] && !value.to_s.match?(entry['raw'] ? MASKABLE_RAW : MASKABLE)
     no.call("GitLab does not mask a #{origin} variable") if entry['masked'] && %w[pipeline schedule].include?(origin)
     return entry unless origin == 'predefined'
 

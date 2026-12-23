@@ -216,8 +216,11 @@ the merged configuration and exits 1.
 ## Context file
 
 `--context FILE` reads a JSON object; a field not listed here, or another `schema`, is a
-usage error naming the file and the field (exit 3). The tool reads no environment variable
-but the token variable of `lock --allow-network`.
+usage error naming the file and the field (exit 3). Field names are matched with their case, all
+in lower case: `Pipeline` is not a field. A `null` inside a list of strings (`changed_paths`,
+`existing_files`, a list of `diffs`, `labels`) is a usage error too, naming the item
+(`changed_paths[0]`). The tool reads no environment variable but the token variable of
+`lock --allow-network`.
 
 ```json
 {"schema": "gitlab-ci-tool/context/v1",
@@ -382,7 +385,9 @@ local include still resolves, and every name the tool prints for it (messages, `
 form (`[MASKED]` then `x` up to its byte length). A wildcard built from a masked variable
 names each file it matched by that pattern; `where-used` still finds such a file by its
 path. A `masked` value must be one GitLab masks: at least 8 characters from `A-Z a-z 0-9`
-and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`); any other is a usage error (exit 3) whose
+and `_ + = / @ : . ~ -` (`Ci::Maskable::REGEX`) or, when the variable is `raw`, at least 8
+characters of any kind but the space, tab and line breaks of ASCII (`MASK_AND_RAW_REGEX`), so
+`secreté1` is accepted; any other is a usage error (exit 3) whose
 message names the variable, not its value. A variable
 read but not set is listed once in a `LINT008` info diagnostic; the result stays complete,
 for the context given.

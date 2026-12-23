@@ -375,10 +375,9 @@ func TestNearCrash(t *testing.T) {
 
 // TestMaskedBinaryLocation: GitLab masks the variables in the location of each
 // message about an included file, which raises for a masked non-ASCII value and
-// a non-ASCII !!binary location. No case can record it: neither recorder nor
-// context file takes such a value, which GitLab masks when the variable is raw
-// (Ci::Maskable::MASK_AND_RAW_REGEX). The answers are those of GitLab's code run
-// by hand on the two pinned Rubies, with the variable marked masked.
+// a non-ASCII !!binary location. The answers are recorded
+// (yaml/binary-include-masked-*, binary-include-raw-*, include-masked-value-*);
+// this adds the lint mode, which no case with a masked variable has.
 func TestMaskedBinaryLocation(t *testing.T) {
 	const crash = "Undefined error (00000000000000000000000000)"
 	for name, c := range map[string]struct{ include, value, masked, plain string }{
