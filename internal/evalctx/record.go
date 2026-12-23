@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // secret are the credentials of a job. Record writes neither their names nor a
@@ -24,8 +25,9 @@ var secret = strings.Fields(`
 	CI_TRIGGER_SHORT_TOKEN KUBE_TOKEN KUBE_CA_PEM KUBE_CA_PEM_FILE KUBECONFIG`)
 
 // jobOnly are the other variables a job has once it exists (Ci::Build and
-// Ci::Runner), or that the runner adds: rules see none of them. A name the
-// runner adds that is missing here is recorded by its key.
+// Ci::Runner), or that the runner adds: rules see none of them, but a variable
+// of the project with that name (Context.Hidden). A name the runner adds that is
+// missing here is recorded by its key.
 var jobOnly = strings.Fields(`
 	CI_PIPELINE_ID CI_PIPELINE_URL CI_JOB_ID CI_JOB_URL CI_JOB_STARTED_AT CI_JOB_STARTED_AT_SLUG CI_JOB_RETRY_COUNT
 	CI_REGISTRY_USER CI_DEPLOY_USER CI_DEPENDENCY_PROXY_USER CI_ENVIRONMENT_ID CI_ENVIRONMENT_SLUG CI_PAGES_URL
@@ -34,13 +36,21 @@ var jobOnly = strings.Fields(`
 	CI_CONCURRENT_ID CI_CONCURRENT_PROJECT_ID CI_JOB_IMAGE CI_JOB_STATUS CI_JOB_TIMEOUT CI_SHARED_ENVIRONMENT
 	CI_DISPOSABLE_ENVIRONMENT CI_SERVER_TLS_CA_FILE GITLAB_ENV`)
 
+// everyJob are the names of Table that every job has, with a value that is its
+// own or, for rules, not there yet.
+var everyJob = strings.Fields(`CI_JOB_NAME CI_JOB_NAME_SLUG CI_JOB_GROUP_NAME CI_JOB_STAGE CI_JOB_TAGS
+	CI_TRACEPARENT CI_TRACESTATE CI_NODE_TOTAL`)
+
 // nullable are the predefined variables whose value can be null in GitLab: the
 // runner writes "" for it, and `== null` is not `== ""`.
 var nullable = strings.Fields(`CI_PROJECT_DESCRIPTION CI_PROJECT_CLASSIFICATION_LABEL CI_PIPELINE_SCHEDULE_DESCRIPTION
 	CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_DIFF_BASE_SHA`)
 
-// written are the predefined variables that hold a text people write. The
-// runner expands a `$NAME` in one, so it can hold any variable's value.
+// written are the predefined variables that hold a text people write. GitLab
+// marks none of them raw, and expands a `$NAME` in most; the runner does in all
+// (lib/gitlab/ci/variables/collection.rb:187-198). So one can hold any variable's
+// value, and nothing in it tells that it is not the text that rules read, where a
+// `$NAME` is kept (Recording.literal).
 var written = strings.Fields(`CI_PROJECT_TITLE CI_PROJECT_DESCRIPTION CI_PROJECT_TOPICS CI_PIPELINE_SCHEDULE_DESCRIPTION
 	CI_COMMIT_MESSAGE CI_COMMIT_TITLE CI_COMMIT_DESCRIPTION CI_COMMIT_AUTHOR CI_COMMIT_TAG_MESSAGE
 	CI_MERGE_REQUEST_TITLE CI_MERGE_REQUEST_DESCRIPTION CI_MERGE_REQUEST_MILESTONE CI_MERGE_REQUEST_LABELS GITLAB_USER_NAME`)
@@ -66,6 +76,26 @@ type Recording struct {
 	Values, Masked []string
 	// ChangedPaths is the pipeline's diff; Unknown leaves it out.
 	ChangedPaths Fact[[]string]
+	// Commit and Tag are the git objects of the pipeline's commit and of its tag,
+	// as `git cat-file -p` prints them; "" when the clone does not have them.
+	Commit, Tag string
+}
+
+// literal reports whether the value a job has for name, one of written, is
+// certain to be the text GitLab has. For one that comes from git it is when the
+// git object holds no `$` and no `%`: there is then no reference to replace. The
+// format of a project's title takes neither (lib/gitlab/regex.rb:14).
+func (r Recording) literal(name string) bool {
+	text := ""
+	switch name {
+	case "CI_PROJECT_TITLE":
+		return true
+	case "CI_COMMIT_MESSAGE", "CI_COMMIT_TITLE", "CI_COMMIT_DESCRIPTION", "CI_COMMIT_AUTHOR":
+		text = r.Commit
+	case "CI_COMMIT_TAG_MESSAGE":
+		text = r.Tag
+	}
+	return text != "" && utf8.ValidString(text) && !strings.ContainsAny(text, "$%")
 }
 
 // Record is the context file of the pipeline of a job whose environment is env,
@@ -110,7 +140,7 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			DefaultBranch: str("CI_DEFAULT_BRANCH"), KubernetesActive: &active,
 		},
 		Pipeline: &filePipeline{Source: &source},
-		NotKnown: &[]*string{new(NotKnownInputs), new(NotKnownScoped)},
+		NotKnown: &[]*string{new(NotKnownInputs), new(NotKnownScoped), new(NotKnownHidden)},
 	}
 	if v, err := strconv.ParseBool(env["CI_COMMIT_REF_PROTECTED"]); err == nil {
 		f.Pipeline.RefProtected = &v
@@ -159,10 +189,19 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 	}
 	unvalued := func(name string) { f.Variables = append(f.Variables, fileVariable{Key: &name}) }
 	note := func(format string, args ...any) { notes = append(notes, fmt.Sprintf(format, args...)) }
+	var texts []string // of written, recorded without their values
 	for _, r := range Table {
 		name := r.Name
 		value, set := env[name]
-		if !recordable(name) || slices.Contains(asked, name) {
+		if slices.Contains(asked, name) {
+			continue
+		}
+		if !recordable(name) {
+			// Not every job has these: this one, or a variable of the project.
+			if set && !slices.Contains(secret, name) && !slices.Contains(everyJob, name) && (name != "CI_PIPELINE_TRIGGERED" || source != "trigger" || value != "true") {
+				unvalued(name)
+				note("%s is recorded without its value: a job cannot tell a variable of the project from its own; if the project has none, remove the entry", name)
+			}
 			continue
 		}
 		derived, _ := c.Derived(name)
@@ -189,6 +228,9 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 			note("GITLAB_USER_EMAIL is left out: it is a person's address; --value GITLAB_USER_EMAIL records it")
 		case value == "" && slices.Contains(nullable, name):
 			note("%s is left out: it is empty, and a job cannot tell an empty value from none", name)
+		case slices.Contains(written, name) && !opts.literal(name):
+			unvalued(name)
+			texts = append(texts, name)
 		default:
 			add(name, &value, false)
 		}
@@ -209,7 +251,7 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 		case slices.Contains(secret, name):
 			return nil, nil, fmt.Errorf("%s is a credential, which is never recorded", name)
 		case slices.Contains(jobOnly, name) || IsPredefined(name) && !recordable(name):
-			return nil, nil, fmt.Errorf("%s is a variable of the job: GitLab evaluates no rule with it", name)
+			return nil, nil, fmt.Errorf("%s is a variable of the job, which cannot tell a variable of the project from it: add the project's by hand, with its \"origin\"", name)
 		case !set:
 			return nil, nil, fmt.Errorf("%s is not set in this job", name)
 		case slices.Contains(late, name):
@@ -229,7 +271,10 @@ func Record(env map[string]string, opts Recording) (data []byte, notes []string,
 	}
 	note("a job does not see the pipeline's inputs: add them as \"inputs\" if there are any, then remove %q from \"not_known\"; until then a configuration that declares inputs is undecided", NotKnownInputs)
 	note("a job does not see the variables scoped to an environment: add them if there are any, then remove %q from \"not_known\"; until then the rules of a job with an environment that read a variable are undecided", NotKnownScoped)
-	note("a variable of the project with the name of one that GitLab or the runner sets for a job, such as CI_JOB_NAME or CI_REGISTRY_USER, is left out: add it by hand if there is one")
+	note("a job does not see a variable of the project that has the name of one GitLab or the runner sets for every job, such as CI_JOB_NAME or CI_REGISTRY_USER: add it if there is one, then remove %q from \"not_known\"; until then a rule that reads such a name is undecided", NotKnownHidden)
+	if len(texts) > 0 {
+		note("recorded without their values, in which a $NAME that rules read as it is may have been replaced (--value NAME records one that you know holds none): %s", strings.Join(texts, ", "))
+	}
 	if len(byName) > 0 {
 		note("recorded without their values (--value NAME records one): %s", strings.Join(byName, ", "))
 	}

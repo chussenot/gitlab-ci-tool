@@ -15,8 +15,7 @@ about a hundred variables, let a job of a real pipeline record them with
 
     The artifact can be downloaded by whoever may see the job's artifacts. It holds no token and
     no value of your own variables unless you ask for one, but it does hold the commit message and
-    author, the merge request's title and description, the names of all your variables, and the user's
-    login and name. See [what to check](#check-the-file-before-sharing-it).
+    author, the names of all your variables, and the user's login. See [what to check](#check-the-file-before-sharing-it).
 
 ## Add the job
 
@@ -63,7 +62,8 @@ record-context: GITLAB_USER_EMAIL is left out: it is a person's address; --value
 record-context: CI_PIPELINE_CREATED_AT is recorded without its value: a job cannot tell a variable of the project from GitLab's own, which rules do not see; if the project has none, remove the entry
 record-context: a job does not see the pipeline's inputs: add them as "inputs" if there are any, then remove "inputs" from "not_known"; until then a configuration that declares inputs is undecided
 record-context: a job does not see the variables scoped to an environment: add them if there are any, then remove "environment_scoped_variables" from "not_known"; until then the rules of a job with an environment that read a variable are undecided
-record-context: a variable of the project with the name of one that GitLab or the runner sets for a job, such as CI_JOB_NAME or CI_REGISTRY_USER, is left out: add it by hand if there is one
+record-context: a job does not see a variable of the project that has the name of one GitLab or the runner sets for every job, such as CI_JOB_NAME or CI_REGISTRY_USER: add it if there is one, then remove "variables_named_like_job_variables" from "not_known"; until then a rule that reads such a name is undecided
+record-context: recorded without their values, in which a $NAME that rules read as it is may have been replaced (--value NAME records one that you know holds none): CI_PROJECT_TOPICS, GITLAB_USER_NAME
 record-context: recorded without their values (--value NAME records one): DEPLOY_ENV, GOPATH, HOME, PATH, REGISTRY_TOKEN
 ```
 
@@ -87,12 +87,29 @@ A job cannot see which variables GitLab masks. For a value that no output of the
 secret by its name: a rule seldom needs more than to know that it is set, and you can edit the entry on your
 machine.
 
+### Titles, labels and descriptions
+
+Rules read the title `Fix $HOME` as it is written, but the job gets it with `$HOME` replaced, and nothing in
+what it gets shows that. So these are recorded by name only: the merge request's title, description, milestone and
+labels, the project's description and topics, the schedule's description and the user's name. If you know that
+the text holds no `$NAME` and no `%NAME%`, record it, in a merge request pipeline for example:
+
+```yaml
+    - gitlab-ci-tool record-context --value CI_MERGE_REQUEST_TITLE --value CI_MERGE_REQUEST_LABELS > context.json
+```
+
+A variable that the job does not have is an error, so name only those this pipeline sets. If the text does hold a
+`$NAME`, write its `value` in the file by hand, as GitLab shows it.
+
+The commit's message and author and the tag's message need no flag: the command reads them in the clone, and
+records them when they hold no `$` and no `%`.
+
 ## Add what no job can see
 
 The file holds this line, and while it does, what reads these facts is undecided (exit 2), never guessed:
 
 ```json
-"not_known": ["inputs", "environment_scoped_variables"]
+"not_known": ["inputs", "environment_scoped_variables", "variables_named_like_job_variables"]
 ```
 
 - **The pipeline's inputs** matter when your `.gitlab-ci.yml` has `spec:inputs`. Add those the pipeline was
@@ -102,23 +119,29 @@ The file holds this line, and while it does, what reads these facts is undecided
   variable, whatever its name. Look in the CI/CD settings of the project and of its groups. Add each one as an entry,
   for example `{"key": "URL", "value": "https://example.com", "environment_scope": "prod/*"}`, and remove
   `"environment_scoped_variables"` from the list. If there are none, only remove it.
+- **Variables of yours named like those of a job** matter for rules that read such a name, for example
+  `$CI_JOB_NAME`, `$CI_PIPELINE_ID` or `$CI_REGISTRY_USER` ([all of them](../reference/cli.md#names-of-a-job)). Rules
+  read yours, and the job cannot tell it from GitLab's own. Look in the CI/CD settings of the project, of its
+  groups and of the instance. Add each one with its `"origin"`, for example
+  `{"key": "CI_REGISTRY_USER", "value": "robot", "origin": "project"}`, and remove
+  `"variables_named_like_job_variables"` from the list. Most projects have none: then only remove it.
 
-Once both are removed, delete the whole line. Then look at the rest:
+Once all three are removed, delete the whole line. Then look at the rest:
 
 | Missing | What to do |
 |---|---|
 | The diff of `changes:compare_to` | Add `diffs`, with the output of `git diff --name-only REF...HEAD` |
 | `changed_paths`, when the log says that it is left out | The log gives git's reason; fetch the history, or add the paths by hand |
 | `CI_PIPELINE_NAME`, `CI_PIPELINE_CREATED_AT`, recorded without a value | Rules see them only when the project has a variable of that name. If it has none, remove the entry; if it has one, give its `value` and `"origin": "project"` |
-| A project variable with the name of one that GitLab or the runner sets for a job, such as `CI_JOB_NAME` or `CI_REGISTRY_USER` | Add it with `"origin": "project"`: the job cannot tell it from GitLab's own, so it is left out, and `simulate` does not warn you |
+| `CI_JOB_MANUAL`, `CI_NODE_INDEX`, `KUBE_NAMESPACE` and others that only some jobs have, recorded without a value | The same: remove the entry, or give the `value` and the `"origin"` of yours |
+| A branch or a tag with `$NAME` in its name | The job gets the name with `$NAME` replaced, and the command does not notice: write `pipeline` by hand |
 | A file variable | Add an entry with the content of the file and `"file": true` |
 
 The fields are in the [reference](../reference/cli.md#context-file).
 
 ## Check the file before sharing it
 
-- **Texts people wrote**: the commit message, the project's description, the merge request's title and
-  description. The command leaves out one that holds the value of a token or of one of your
+- **Texts people wrote**: the commit message, and the titles and descriptions you asked for. The command leaves out one that holds the value of a token or of one of your
   variables, but it cannot recognise a secret typed by hand, or a value under 8 characters.
 - **A variable of yours with the name of a predefined one**, such as `CI_REGISTRY_IMAGE`: the job
   cannot tell it from GitLab's, so its value is recorded.

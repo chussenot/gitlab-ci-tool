@@ -43,6 +43,13 @@ func runRecordContext(inv *invocation) (int, error) {
 	}
 	paths, why := changedPaths(inv.ctx, dir, env)
 	opts.ChangedPaths = paths
+	// Without the object, the texts from it are recorded without their values.
+	if sha := env["CI_COMMIT_SHA"]; sha != "" {
+		opts.Commit, _ = gitrepo.Object(inv.ctx, dir, sha)
+	}
+	if tag := env["CI_COMMIT_TAG"]; tag != "" {
+		opts.Tag, _ = gitrepo.Object(inv.ctx, dir, "refs/tags/"+tag)
+	}
 	data, notes, err := evalctx.Record(env, opts)
 	if err != nil {
 		return 0, failf("record-context: %v", err)

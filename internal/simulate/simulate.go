@@ -265,7 +265,7 @@ var (
 // (Context#mask_variables_from), or raised on it: d quotes the location of a
 // file, and an entry of the context leaves open whether its variable is masked.
 func (s *simulation) mayHoldMasked(d diag.Diagnostic) bool {
-	return s.opts.Context.ByKeyAlone() && d.Stage <= prov.StageIncluded &&
+	return s.opts.Context.MaskedNotKnown() && d.Stage <= prov.StageIncluded &&
 		(d.GitLabBinary || unspaced.MatchString(quoted.FindString(d.GitLab)))
 }
 

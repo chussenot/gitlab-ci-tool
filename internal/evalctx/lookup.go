@@ -17,6 +17,9 @@ import (
 // pipeline); or Unknown. field names the context field that does, or would.
 // Without a pipeline nothing is derived. The names of a job are internal/vars'.
 func (c Context) Derived(name string) (value Fact[string], field string) {
+	if slices.Contains(c.Hidden(), name) {
+		return Fact[string]{}, NotKnownHidden
+	}
 	p := c.Pipeline
 	if p == nil {
 		return Fact[string]{}, ""
@@ -205,7 +208,8 @@ func Slugify(s string) string {
 
 // entry is the variables entry GitLab's config_variables would take name
 // from: the last one that applies. Unknown: it is protected and the context
-// does not say whether the ref is, or its value is not given (NotGiven).
+// does not say whether the ref is, or its value is not given (NotGiven), or a
+// variable of the project may give it (Hidden).
 func (c Context) entry(name string) (Variable, State) {
 	if slices.Contains(c.NotGiven(), name) {
 		return Variable{}, Unknown
@@ -215,14 +219,20 @@ func (c Context) entry(name string) (Variable, State) {
 	if c.Pipeline != nil {
 		protected, known = c.Pipeline.RefProtected.Get()
 	}
+	hidden := slices.Contains(c.Hidden(), name)
 	for _, v := range slices.Backward(c.Variables) {
 		switch {
+		case hidden && v.Origin != "pipeline" && v.Origin != "schedule": // the project's wins over the rest
+			return Variable{}, Unknown
 		case v.Name != name, v.Scope != "" && v.Scope != "*", !inConfig(v): // no environment here
 		case !v.Protected, known == Given && protected:
 			return v, Given
 		case known != Given:
 			return Variable{}, Unknown
 		}
+	}
+	if hidden {
+		return Variable{}, Unknown
 	}
 	return Variable{}, Absent
 }
@@ -304,7 +314,10 @@ func Missing(fact, field string) (lack, give string) {
 	case fact == NotKnownInputs:
 		return lack, "give `inputs` (`{}` if there are none) and remove it from `not_known`"
 	case fact == Masked:
-		return lack, "give each variable that has only a `key` its value, and `masked` when GitLab masks it"
+		return lack, "give each variable that has only a `key` its value, and `masked` when GitLab masks it, and remove `" + NotKnownHidden + "` from `not_known`"
+	case field == NotKnownHidden:
+		return "the context does not determine " + fact,
+			"give the variable of the project with that name, if there is one, then remove `" + NotKnownHidden + "` from `not_known`"
 	case field == NotKnownScoped:
 		return "the context does not determine " + fact,
 			"give the variables of the environment scopes, if there are any, then remove `" + NotKnownScoped + "` from `not_known`"

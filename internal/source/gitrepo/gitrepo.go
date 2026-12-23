@@ -112,12 +112,19 @@ func ChangedPaths(ctx context.Context, dir, from, to string) ([]string, error) {
 	return paths, nil
 }
 
+// Object is the commit or tag object that name, a full SHA or a full ref name,
+// is in the repository holding dir, as git prints it.
+func Object(ctx context.Context, dir, name string) (string, error) {
+	out, err := git(ctx, dir, "cat-file", "-p", "--end-of-options", name)
+	return string(out), err
+}
+
 // git runs git in dir and returns its standard output. It reads the
 // repository at dir and nothing else, offline: every inherited GIT_*
 // variable (GIT_DIR, GIT_OBJECT_DIRECTORY, GIT_CONFIG_*, ...) is dropped, no
 // transport is allowed, so an object a partial clone lacks is an error, not
 // a fetch, and no terminal prompt is shown. The commands used (rev-parse,
-// ls-tree, cat-file blob, diff-tree) read no index and run no hook, pager, textconv or
+// ls-tree, cat-file, diff-tree) read no index and run no hook, pager, textconv or
 // external diff; core.fsmonitor is turned off all the same.
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "-c", "core.fsmonitor=false"}, args...)...)

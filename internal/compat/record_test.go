@@ -2,6 +2,7 @@ package compat
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -68,7 +69,7 @@ func complete(t *testing.T, data []byte, contextFile string, all bool) []byte {
 			f[field] = v
 		}
 	}
-	f["not_known"] = json.RawMessage(`["` + evalctx.NotKnownScoped + `"]`)
+	f["not_known"] = json.RawMessage(`["` + evalctx.NotKnownScoped + `", "` + evalctx.NotKnownHidden + `"]`)
 	if all {
 		delete(f, "not_known")
 		_ = json.Unmarshal(given["variables"], &own) // none: nil
@@ -116,6 +117,14 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 			continue // GitLab creates no pipeline with these variables, whatever the configuration
 		}
 		var values, masked []string // the case's own variables, which the job has
+		sent, texts := maps.Clone(env), []string{}
+		for _, name := range []string{"CI_PROJECT_DESCRIPTION", "CI_PROJECT_TOPICS", "CI_PIPELINE_SCHEDULE_DESCRIPTION", "CI_MERGE_REQUEST_TITLE",
+			"CI_MERGE_REQUEST_DESCRIPTION", "CI_MERGE_REQUEST_MILESTONE", "CI_MERGE_REQUEST_LABELS", "GITLAB_USER_NAME"} {
+			if v, set := env[name]; set {
+				sent[name] = os.Expand(v, func(name string) string { return env[name] }) // as the runner gives it
+				texts = append(texts, name)
+			}
+		}
 		for _, v := range facts.Variables {
 			value, set := env[v.Name]
 			switch {
@@ -129,10 +138,15 @@ func TestRecordedContextGivesThePipeline(t *testing.T) {
 		for _, mode := range []string{"by name", "with values", "completed"} {
 			all := mode != "by name"
 			rec := evalctx.Recording{ChangedPaths: facts.ChangedPaths} // as git gives them
+			rec.Commit = env["CI_COMMIT_MESSAGE"] + "\nauthor " + env["CI_COMMIT_AUTHOR"]
+			rec.Tag = env["CI_COMMIT_TAG_MESSAGE"] + "\ntag"
+			from := env // the texts as GitLab has them: the user writes them so
 			if all {
-				rec.Values, rec.Masked = values, masked
+				rec.Values, rec.Masked = slices.Concat(values, texts), masked
+			} else {
+				from = sent
 			}
-			data, _, err := evalctx.Record(env, rec)
+			data, _, err := evalctx.Record(from, rec)
 			if err != nil {
 				t.Errorf("%s: %v", name, err)
 				continue
