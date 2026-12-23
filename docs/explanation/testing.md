@@ -135,7 +135,7 @@ A pull request cannot mark a feature implemented by editing prose.
 | GitLab's own CI configuration | `.gitlab-ci.yml` + 82 files in `.gitlab/ci/` + 52 nested | Real-world, heavy use of `include:local`, `rules`, `!reference`, `needs`, matrices | MIT (outside `ee/`) |
 | Public template ecosystems | to-be-continuous, Salsa CI, freedesktop ci-templates, `gitlab.com/components/*` | Pinned snapshots, per-source licence recorded | varies |
 | Fuzz-found divergences | open-ended | Minimised by the differential fuzzer, then committed | ours |
-| GitLab docs examples | ~550 YAML blocks | **Not committed** until the CC BY-SA question is settled; used to pick inputs | CC BY-SA 4.0 |
+| GitLab docs examples | ~550 YAML blocks | **Not used.** GitLab's `doc/` content is excluded, as its `ee/` text is (decision `gct-czm`) | CC BY-SA 4.0 |
 
 Rule: **every discovered incompatibility becomes a compat case** before it is fixed.
 
