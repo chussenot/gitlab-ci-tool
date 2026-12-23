@@ -41,6 +41,10 @@ Where GitLab itself raises a Ruby error that nothing rescues, in any stage, the 
 - **WHEN** a job has `tags: [!!binary "w6k=", é]` and another job has an invalid `when`
 - **THEN** the GitLab view holds the catch-all error alone, the extended view names `Encoding::CompatibilityError`, and `check` exits 1; with `--mode lint` it exits 2 (fixture `keywords/binary-tags-raise`)
 
+#### Scenario: Array input of two encodings
+- **WHEN** an array input with `options: [a]` is given `[!!binary "w6k=", ü]`
+- **THEN** `check` exits 1 with the catch-all error alone, and with `--mode lint` it exits 2 (fixture `inputs/binary-array-options-raises`)
+
 ### Requirement: A message the CI Lint cannot write leaves its view empty
 In `lint` mode, when an error of the GitLab view or one of its first 25 warnings is not valid UTF-8, the GitLab view SHALL be empty and a `TOOL001` diagnostic SHALL say that the CI Lint answers HTTP 500, because its answer is JSON. In `pipeline` mode the message SHALL be reported with its bytes as they are.
 
