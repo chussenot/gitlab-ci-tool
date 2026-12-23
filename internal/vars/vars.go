@@ -40,6 +40,17 @@ type Variable struct {
 	Need string
 }
 
+// The values of Need that are not "variables" or the context field that
+// determines a predefined variable.
+const (
+	// NeedRefProtected: whether a protected variable exists.
+	NeedRefProtected = "pipeline.ref_protected"
+	// NeedEnvironment: whether a variable of an environment scope applies.
+	NeedEnvironment = "the environment name"
+	// NeedBinary: GitLab compares the value with UTF-8 text, or raises.
+	NeedBinary = "the text of a non-ASCII !!binary string"
+)
+
 // Collection is an ordered variable list, lowest precedence first.
 type Collection []Variable
 

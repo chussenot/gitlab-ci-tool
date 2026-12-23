@@ -1,0 +1,7 @@
+a:
+  script: x
+  rules:
+    - changes: {regexp: $NOT_DOCS}
+
+b:
+  script: x

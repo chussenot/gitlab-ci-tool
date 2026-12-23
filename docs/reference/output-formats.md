@@ -1,6 +1,6 @@
 ---
 title: Output formats
-description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used, check, diff and lock.
+description: The JSON envelope gitlab-ci-tool/v1, the provenance table of dump --provenance, and the data of includes, explain, trace, where-used, check, diff, lock and simulate.
 audience: users
 ---
 
@@ -32,7 +32,7 @@ code, in `internal/render` (`JSONEnvelope`, `ProvenanceJSON`) and `internal/expl
 | Member | Meaning |
 |---|---|
 | `schema` | Always `"gitlab-ci-tool/v1"` |
-| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `diff` or `lock` |
+| `command` | The command that produced the output: `check`, `dump`, `includes`, `explain`, `trace`, `where-used`, `diff`, `lock` or `simulate` |
 | `data` | The command's result, as described in the sections below; `null` when there is none |
 | `diagnostics` | Every diagnostic of the run, in evaluation order: the extended view, which contains the GitLab view. `[]` when there is none, and always for `diff`, which carries each side's in `data` |
 
@@ -45,7 +45,7 @@ the envelope, so standard output holds the whole result.
 |---|---|
 | `code` | The [diagnostic code](diagnostics.md), for example `SRC001` |
 | `severity` | `error`, `warning` or `info` |
-| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized` or `logic` |
+| `stage` | The stage that recorded it: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized`, `logic` or `simulate` |
 | `message` | The tool's wording |
 | `gitlab_message` | GitLab's exact text, or `null` when GitLab does not report the condition |
 | `reported` | `true` when it is part of the GitLab view |
@@ -336,3 +336,69 @@ or `null` on the side without the job. A **change** is `{"path", "status", "a", 
 
 The lists are sorted by key. A usage error, or a lockfile that cannot be read or written, prints
 no JSON: the message is on standard error and the exit code is 3.
+
+## 11. `simulate`
+
+```json
+{"context": {"label": "push.json", "source": "push", "ref": "main"},
+ "pipeline": {"outcome": "created", "message": null, "errors": []},
+ "workflow": <decision>,
+ "stages": ["build", "test"],
+ "jobs": [{"name": "build", "stage": "build", "position": <position>, "created": true,
+           "decision": <decision>, "when": {"value": "manual", "position": <position>},
+           "allow_failure": {"value": true, "position": null}}]}
+```
+
+| Member | Meaning |
+|---|---|
+| `context` | The context file as given, the pipeline's `source`, and its `ref`: the branch, the tag, or `refs/merge-requests/<iid>/head` |
+| `pipeline` | `outcome` is `created`, `filtered_by_workflow_rules`, `filtered_by_rules`, `config_error` or `undecided` ([what they mean](cli.md#simulate)). `errors` are GitLab's errors in its order, as far as they are certain, and `message` the text the pipeline holds: the errors joined by a newline, with `&`, `<` and `>` written as HTML entities, as GitLab stores them. It is `null` for `created` and `undecided`, when the tool does not reproduce the text, and when a job is undecided or something is not checked: GitLab's text may then hold more than `errors` |
+| `workflow` | The decision of `workflow:rules`, `null` when the configuration is invalid or not fully checked |
+| `stages` | The stages that hold a created job, in order |
+| `jobs` | Every job after `parallel`, by stage, then in the order of the configuration; `null` when the configuration is invalid or not fully checked |
+
+A job's `created` is `true`, `false`, or `null` when undecided. With the outcomes
+`config_error` and `filtered_by_rules` it says what the rules decide, though GitLab creates no
+pipeline. `decision` is `null` when the job was not evaluated: `workflow:rules` leaves the
+pipeline out, or is undecided. A created job also has `when` and `allow_failure`, and, when
+set, `start_in`, each `{"value", "position"}` with a `null` position for a value GitLab gives;
+`needs` when the job has any, and `dropped_needs`, the optional needs of jobs that are not
+created, each `{"job", "artifacts", "optional", "created", "position"}`; and `failure_reason`
+(`rules_parse_failure`) when GitLab creates it already failed.
+
+Only part of this is compared with GitLab. A recorded pipeline holds its outcome, its error,
+and for each created job the name, `stage`, `when`, `allow_failure` and `failure_reason`; the
+[compatibility cases](fixture-format.md) compare those. `start_in`, `needs`, `dropped_needs`,
+every position and every decision record come from reading GitLab's code and are checked by the
+tool's own tests only, as is what a matching rule does to a job's variables.
+
+A **decision** is:
+
+| Member | Meaning |
+|---|---|
+| `outcome` | `included` or `excluded` for `workflow`; `when:<value>` or `excluded` for a job; `undecided`; or `failed`, when a rule cannot be parsed |
+| `matched`, `position` | The index and the position of the rule that matched, `null` when none did |
+| `default` | `true` when nothing was written to decide, or only GitLab's default `only` did |
+| `clauses` | Every clause evaluated, in order, those of the rules that did not match included |
+
+A **clause** is `{"rule", "kind", "expression", "result", "reason", "variables",
+"comparisons", "files", "position"}`. `kind` is `if`, `changes`, `exists`, `only` or
+`except`; `result` is `"true"`, `"false"` or `"undecided"`, a string. `reason` says what the
+other members do not (no diff, the missing fact, GitLab's error), or is `null`. `files` are the
+files a `changes` or `exists` matched.
+
+- `variables`: `{"name", "state", "value", "source", "position", "shadowed"}` per variable or
+  context field read, in order. `state` is `defined`, `undefined` (GitLab reads null) or
+  `unknown`; `source` is the context field or entry, `job variables` or `global variables`;
+  `shadowed` lists `{"source", "position"}` for the definitions it hid, the strongest first.
+- `comparisons`: `{"left", "op", "right", "offset", "as_text", "result"}` per comparison
+  evaluated; what `&&` or `||` skipped is not there. An operand is `{"kind", "value",
+  "variable"}`: `kind` is `nil`, `string`, `bool`, `regexp` or `number`, and `variable` the
+  variable it was read from, or `null`. `offset` is the operator's byte offset in the
+  expression. `as_text` is `true` when the right side of `=~` is not a pattern, and GitLab
+  looks for the left side in it.
+
+A masked variable's value is `[MASKED]`, in an operand too.
+
+`explain --why-not JOB --format json` has the envelope's `command` `explain` and the `data`
+`{"job", "created", "decision", "pipeline", "workflow"}`, the same objects for one job.

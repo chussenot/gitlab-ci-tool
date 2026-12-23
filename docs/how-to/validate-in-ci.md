@@ -54,14 +54,15 @@ GitLab view
 
 Extended view
 -------------
-  .gitlab-ci.yml:5:11: warning TOOL001: rules:changes:compare_to is not evaluated: the include is neither kept nor dropped
+  .gitlab-ci.yml:5:11: warning RUL007: the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
 
 Not checked (the result may differ from GitLab's, so this configuration is not reported as valid):
-  - rules:changes:compare_to is not evaluated: the include is neither kept nor dropped
+  - the context does not give diffs["main"], which this include reads: it is neither kept nor dropped; give `diffs["main"]`
 ```
 
 A `SRC007` entry names an external include that is not in the lockfile: lock it
-([Lock external includes](lock-external-includes.md)) and the analysis goes on. A `TOOL001`
+([Lock external includes](lock-external-includes.md)) and the analysis goes on. A `RUL007`
+entry names a fact to give in the [context file](../reference/cli.md#context-file). A `TOOL001`
 entry is a feature the tool does not check yet; [What `check` does not check](../reference/cli.md#what-check-does-not-check)
 lists them, with the feature ids of the [compatibility matrix](../reference/gitlab-compatibility.md#matrix).
 You cannot make the tool check it without changing the configuration. Decide per pipeline:

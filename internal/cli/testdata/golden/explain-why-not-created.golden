@@ -1,0 +1,6 @@
+exit: 0
+--- stdout ---
+other is created: when on_success
+  decided by no rules, only or except
+--- stderr ---
+-: warning KEY016: jobs:deploy may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action

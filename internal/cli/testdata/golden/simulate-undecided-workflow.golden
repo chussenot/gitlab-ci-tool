@@ -1,0 +1,9 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  main.json: push, branch main
+workflow: undecided, by workflow:rules[0] at workflow-undecided.yml:3:11: if: $CI_OPEN_MERGE_REQUESTS is undecided (CI_OPEN_MERGE_REQUESTS is not given)
+
+no job was evaluated: a, b
+--- stderr ---
+workflow-undecided.yml:3:11: warning RUL007: the context does not give CI_OPEN_MERGE_REQUESTS, read by workflow:rules[0]: undecided; give `CI_OPEN_MERGE_REQUESTS` in `variables`, with the value null if GitLab does not set it

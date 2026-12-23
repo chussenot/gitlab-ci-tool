@@ -1,0 +1,11 @@
+exit: 0
+--- stdout ---
+deploy is not created: rules[1]
+  the rule is at why-not.yml:5:7, with when: never
+  rules[0] if: $CI_COMMIT_TAG at why-not.yml:4:11 is false
+    CI_COMMIT_TAG is not set
+  rules[1] if: $CI_COMMIT_BRANCH == "main" at why-not.yml:5:11 is true
+    "main" == "main" is true
+    CI_COMMIT_BRANCH="main" from --context main.json: pipeline.branch
+--- stderr ---
+-: warning KEY016: jobs:deploy may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action

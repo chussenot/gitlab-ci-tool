@@ -1,0 +1,9 @@
+exit: 0
+--- stdout ---
+a is not created: no rule of its rules matched
+  rules[0] if: $A == "x" && $B == "y" at expr-trace.yml:4:11 is false
+    "x" == "x" is true
+    "z" == "y" is false
+    A="x" from --context expr.json: project
+    B="z" from --context expr.json: pipeline
+--- stderr ---

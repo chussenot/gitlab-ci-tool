@@ -305,14 +305,15 @@ func TestTemplates(t *testing.T) {
 	}
 }
 
-// TestUnsupported: every out-of-scope form yields its own TOOL001, the
-// include is skipped and the result is incomplete.
+// TestUnsupported: every out-of-scope form yields its own TOOL001, and a fact
+// the context does not give RUL007; the include is skipped and the result is
+// incomplete.
 func TestUnsupported(t *testing.T) {
 	tests := []struct {
 		include string
 		feature string
 	}{
-		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", "include.rules"},
+		{"{local: a.yml, rules: [{changes: {paths: [a.yml], compare_to: main}}]}", ""},
 		{"{local: a.yml, rules: [{exists: {paths: [a.yml], project: g/p}}]}", "include.rules"},
 		{"{local: a.yml, inputs: {x: 1}}", "include.inputs"},
 	}
@@ -324,15 +325,15 @@ func TestUnsupported(t *testing.T) {
 			})
 			var tools []diag.Diagnostic
 			for _, d := range res.Diags.All() {
-				if d.Code == diag.TOOLUnsupported {
+				if d.Code.Info().Incomplete {
 					tools = append(tools, d)
 				}
 			}
-			if len(tools) != 1 || tools[0].Feature != tt.feature {
-				t.Fatalf("TOOL diagnostics %v, want one for %s\n%s", tools, tt.feature, dumpDiags(res.Diags))
+			if len(tools) != 1 || tools[0].Feature != tt.feature || (tt.feature == "") != (tools[0].Code == diag.RULMissingFact) {
+				t.Fatalf("incomplete diagnostics %v, want one for %q\n%s", tools, tt.feature, dumpDiags(res.Diags))
 			}
 			if !tools[0].Path.Equal(prov.KeyPath("include")) || tools[0].Span == nil {
-				t.Errorf("TOOL001 at %s %v", tools[0].Path, tools[0].Span)
+				t.Errorf("%s at %s %v", tools[0].Code, tools[0].Path, tools[0].Span)
 			}
 			if res.Complete {
 				t.Error("result complete")

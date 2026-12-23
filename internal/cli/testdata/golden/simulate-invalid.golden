@@ -1,0 +1,38 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "config_error",
+      "message": "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post",
+      "errors": [
+        "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post"
+      ]
+    },
+    "workflow": null,
+    "stages": [],
+    "jobs": null
+  },
+  "diagnostics": [
+    {
+      "code": "LOG001",
+      "severity": "error",
+      "stage": "logic",
+      "message": "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post",
+      "gitlab_message": "a job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post",
+      "reported": true,
+      "certain": true,
+      "path": "a.stage",
+      "span": {"doc": "invalid.yml", "start": {"line": 2, "col": 10, "offset": 12}, "end": {"line": 2, "col": 14, "offset": 16}},
+      "related": []
+    }
+  ]
+}
+--- stderr ---

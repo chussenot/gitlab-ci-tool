@@ -1,0 +1,14 @@
+exit: 2
+--- stdout ---
+pipeline: undecided
+context:  mr.json: merge_request_event, merge request !7 from topic into main
+workflow: included, no workflow:rules
+
+created
+  test
+    other: when on_success, by rules[0] at labels.yml:9:7: if: $CI_MERGE_REQUEST_IID is true (CI_MERGE_REQUEST_IID="7" from --context mr.json: pipeline.merge_request.iid)
+
+undecided
+  labelled: rules[0] at labels.yml:4:11: if: $CI_MERGE_REQUEST_LABELS =~ /bug/ is undecided (CI_MERGE_REQUEST_LABELS is not known: the context does not give pipeline.merge_request.labels)
+--- stderr ---
+labels.yml:4:11: warning RUL007: the context does not determine CI_MERGE_REQUEST_LABELS, read by rules[0] of the job labelled: undecided; give `pipeline.merge_request.labels`

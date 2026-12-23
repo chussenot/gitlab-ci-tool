@@ -1,0 +1,101 @@
+exit: 0
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "created",
+      "message": null,
+      "errors": []
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test"
+    ],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "short-circuit.yml",
+          "line": 2,
+          "col": 3,
+          "offset": 5,
+          "end_line": 5,
+          "end_col": 1,
+          "end_offset": 74
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "short-circuit.yml",
+            "line": 4,
+            "col": 7,
+            "offset": 30,
+            "end_line": 5,
+            "end_col": 1,
+            "end_offset": 74
+          },
+          "default": false,
+          "clauses": [
+            {
+              "rule": 0,
+              "kind": "if",
+              "expression": "$CI_COMMIT_BRANCH || $CI_COMMIT_MESSAGE",
+              "result": "true",
+              "reason": null,
+              "variables": [
+                {
+                  "name": "CI_COMMIT_BRANCH",
+                  "state": "defined",
+                  "value": "main",
+                  "source": "--context main.json: pipeline.branch",
+                  "position": null,
+                  "shadowed": []
+                }
+              ],
+              "comparisons": [],
+              "files": [],
+              "position": {
+                "doc": 0,
+                "file": "short-circuit.yml",
+                "line": 4,
+                "col": 11,
+                "offset": 34,
+                "end_line": 4,
+                "end_col": 50,
+                "end_offset": 73
+              }
+            }
+          ]
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
+--- stderr ---

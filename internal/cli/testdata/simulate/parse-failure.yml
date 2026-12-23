@@ -1,0 +1,8 @@
+a:
+  stage: build
+  script: x
+  rules:
+    - changes: {paths: [x], compare_to: nope}
+
+b:
+  script: x

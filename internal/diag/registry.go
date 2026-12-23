@@ -285,6 +285,26 @@ const (
 	// self-managed instance does not support.
 	LOGIdentityUnavailable Code = "LOG016"
 
+	// RULParse: a rule of a job raises Clause::ParseError.
+	RULParse Code = "RUL001"
+	// RULNeedMissing: a created job needs a job that is not created.
+	RULNeedMissing Code = "RUL002"
+	// RULNeedUnparsed: a created job needs a job whose rules raised.
+	RULNeedUnparsed Code = "RUL003"
+	// RULTooManyNeeds: a created job has more needs than ci_needs_size_limit.
+	RULTooManyNeeds Code = "RUL004"
+	// RULVariableExpansion: the variables of a created job refer to each other
+	// in a circle, or expand to more than 10 MB.
+	RULVariableExpansion Code = "RUL005"
+	// RULNullByte: an attribute of a created job holds a NUL byte.
+	RULNullByte Code = "RUL006"
+	// RULMissingFact: a decision reads a fact the context does not give. The
+	// include stage may emit it too.
+	RULMissingFact Code = "RUL007"
+	// RULWorkflowParse: a rule of `workflow:rules` raises Clause::ParseError,
+	// which GitLab swallows.
+	RULWorkflowParse Code = "RUL008"
+
 	// TOOLUnsupported: a feature the tool does not implement yet.
 	TOOLUnsupported Code = "TOOL001"
 	// TOOLInternal: a bug in the tool.
@@ -746,7 +766,7 @@ var registry = []Info{
 	{
 		Code: LINTUnsetVariables, Name: "LINTUnsetVariables", Severity: SeverityInfo,
 		Title:       "Variables not set in the context",
-		Description: "An include location, an `include:rules` expression or glob, or the `expand_vars` interpolation function read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once per run; the result is the one for the context given, and stays complete.",
+		Description: "An include location, an `include:rules` expression or glob, the `expand_vars` interpolation function or, in `simulate`, a rule read variables the `--context` file does not set. GitLab sees the same configuration as unset there: an unknown variable expands to an empty string in a location, is kept as written by `expand_vars` and is null in an expression. One diagnostic lists them all, once for the includes and once for the simulation; the result is the one for the context given, and stays complete.",
 	},
 	{
 		Code: LINTRemoteCache, Name: "LINTRemoteCache", Severity: SeverityInfo,
@@ -1112,6 +1132,64 @@ var registry = []Info{
 		Title:       "Identity needs Google Cloud support",
 		Description: "A job sets `identity: google_cloud` and the instance is self-managed: the feature is not available. Checked after the job's other logical checks (recorded: testdata/compat/keywords/identity-*.txtar).",
 		GitLab:      "<job> job: The google_cloud_support feature is not available",
+	},
+
+	// RUL: pipeline creation. GitLab joins the errors of every job, in stage
+	// order, with a newline into the pipeline's one error: the GitLab view holds
+	// it on the first diagnostic, the extended view each job's own message.
+	{
+		Code: RULParse, Name: "RULParse", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Rule that cannot be evaluated",
+		Description: "A clause of a job's rule fails while it is evaluated: `compare_to` names a ref that does not resolve, or a `regexp` is too long once its variables are expanded. GitLab refuses the pipeline when another job of the stage is created. When none is, it creates the job already failed (`rules_parse_failure`), which is not an error.",
+		GitLab:      "Failed to parse rule for <job>: <message>",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:275",
+	},
+	{
+		Code: RULNeedMissing, Name: "RULNeedMissing", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Needed job not in the pipeline",
+		Description: "A created job needs a job that its `rules`, `only` or `except` leave out, and the need is not `optional`. GitLab reads the job's own `needs`, not those of the rule that matched. The related site is what left the other job out.",
+		GitLab:      "'<job>' job needs '<name>' job, but '<name>' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:185",
+	},
+	{
+		Code: RULNeedUnparsed, Name: "RULNeedUnparsed", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Needed job whose rules cannot be evaluated",
+		Description: "A created job needs a job GitLab keeps only as failed, because its rules could not be evaluated and no other job of its stage is created.",
+		GitLab:      "'<job>' job needs '<name>' job, but the rules for '<name>' could not be evaluated: <message>",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:201",
+	},
+	{
+		Code: RULTooManyNeeds, Name: "RULTooManyNeeds", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Too many needs",
+		Description: "A created job's own `needs` lists more jobs than the instance's `ci_needs_size_limit`, 50 by default. Whether the needed jobs are created is then not checked.",
+		GitLab:      "<job>: one job can only need 50 others, but you have listed <n>. See needs keyword documentation for more details",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:173",
+	},
+	{
+		Code: RULVariableExpansion, Name: "RULVariableExpansion", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Variables that cannot be expanded",
+		Description: "The variables of a created job refer to each other in a circle, or expand to more than 10 MB. Every source counts, the predefined variables and the project's too, but not the `variables` of the rule that matched.",
+		GitLab:      "<job>: circular variable reference detected: [<names>]",
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:215",
+	},
+	{
+		Code: RULNullByte, Name: "RULNullByte", Severity: SeverityError, Stage: prov.StageSimulate,
+		Title:       "Null byte in a job",
+		Description: "A value or a key of a created job holds a null byte, which GitLab's database cannot store: usually a double-quoted YAML string with `\\0`.",
+		GitLab:      `<job>: contains a null byte. For escape codes, use "\e" or "\\033" instead of "\033".`,
+		Upstream:    "lib/gitlab/ci/pipeline/seed/build.rb:222",
+	},
+	{
+		Code: RULMissingFact, Name: "RULMissingFact", Severity: SeverityWarning, Stage: prov.StageSimulate,
+		Title:       "Fact the context does not give",
+		Description: "A rule, or an include, reads something GitLab knows and the `--context` file does not give: a predefined variable, the changed paths, the diff against a ref. The message names the field to add. What reads it is undecided, neither kept nor dropped, and the result is incomplete. It is not `TOOL001`: the tool can decide once the fact is given.",
+		Incomplete:  true,
+	},
+	{
+		Code: RULWorkflowParse, Name: "RULWorkflowParse", Severity: SeverityWarning, Stage: prov.StageSimulate,
+		Title:       "Workflow rule that cannot be evaluated",
+		Description: "A clause of `workflow:rules` fails while it is evaluated. GitLab does not say so: it filters the pipeline with the message it gives when no rule matches.",
+		Upstream:    "lib/gitlab/ci/pipeline/chain/evaluate_workflow_rules.rb",
 	},
 
 	// TOOL: the tool itself.

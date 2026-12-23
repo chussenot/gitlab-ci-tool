@@ -1,0 +1,10 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: never
+    - when: always
+
+deploy:
+  script: x
+  rules:
+    - if: $CI_COMMIT_BRANCH

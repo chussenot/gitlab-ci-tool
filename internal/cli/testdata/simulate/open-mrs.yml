@@ -1,0 +1,7 @@
+a:
+  script: x
+  rules:
+    - if: $CI_OPEN_MERGE_REQUESTS
+
+b:
+  script: x

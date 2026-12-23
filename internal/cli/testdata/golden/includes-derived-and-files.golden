@@ -1,7 +1,7 @@
 exit: 2
 --- stdout ---
 shape.yml
-  → local: $CI_COMMIT_TITLE.yml (include[1], line 6) not followed: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped
+  → local: $CI_COMMIT_TITLE.yml (include[1], line 6) not followed: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped; give `CI_COMMIT_TITLE` in `variables`, with the value null if GitLab does not set it
   → message.yml (include[0], line 2)
 --- stderr ---
-shape.yml:6:5: warning TOOL001: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped
+shape.yml:6:5: warning RUL007: the context does not give CI_COMMIT_TITLE, which this include reads: it is neither kept nor dropped; give `CI_COMMIT_TITLE` in `variables`, with the value null if GitLab does not set it

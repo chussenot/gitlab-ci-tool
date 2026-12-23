@@ -1,0 +1,57 @@
+exit: 3
+--- stdout ---
+--- stderr ---
+gitlab-ci-tool: explain --why-not needs a context with `pipeline`: give --context FILE
+
+gitlab-ci-tool: parse, validate and explain GitLab CI configuration offline.
+
+Usage:
+  gitlab-ci-tool <command> [flags] [FILE]
+
+Commands:
+  check [FILE]          Print the GitLab view and the extended view of the diagnostics
+                        (--format gitlab: the CI Lint API's JSON)
+  dump [FILE]           Print the configuration after a stage (--stage, --provenance)
+  includes [FILE]       Print the include graph (--format tree|dot|json)
+  explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
+  explain --why-not JOB Say which decision keeps a job out of the pipeline of --context
+  simulate [FILE]       Print the pipeline GitLab would create in the context of --context:
+                        the jobs it has, those it has not, and which rule decided
+  trace --job NAME [FILE]  Show the derivation of one job, key by key
+  where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
+  lock [FILE]           Write .gitlab-ci-tool.lock: pin every external include
+  diff A B              Compare two composed configurations, job by job, with the
+                        origin of each changed value (--rev A..B [FILE]: two git
+                        revisions, without the working tree)
+  version               Print the tool and pinned GitLab versions
+  help                  Print this help
+
+Flags of the configuration commands:
+  -C DIR                repository root (default .)
+  -f, --file FILE       entry file (default .gitlab-ci.yml); same as the FILE argument
+  --mode pipeline|lint  GitLab entry point to reproduce (default pipeline; lint with --format gitlab)
+  --format FORMAT       output format; text or json for every command, gitlab for check
+  --setting NAME=VALUE  override an application setting, or the Ruby (ruby=3.4.13) (repeatable)
+  --feature-flag NAME=BOOL  override a feature flag (repeatable)
+  --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
+                        CI variables include locations and include:rules read, the
+                        changed paths of rules:changes; without it, none are set.
+                        simulate and explain --why-not need it, with a pipeline
+  --locked              a stale lockfile is an error (exit 2), not a warning
+  --offline             use no network: the default of every command
+
+Flags of lock (no other command uses the network):
+  --allow-network       resolve requests not locked over the network
+  --allow-private-network  allow loopback, private and link-local addresses
+  --insecure-http       call the GitLab server over http://, on a loopback, private or
+                        link-local address only; needs both flags above
+  --update              resolve every request again
+  --token-env NAME      environment variable holding the GitLab token
+                        (default GITLAB_TOKEN; never written anywhere)
+
+Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
+            dump, trace, explain: stages 1-6; lock: every request
+            locked; diff: both sides, whether they differ or not;
+            simulate: everything decided, created or not),
+            1 certain error, 2 incomplete or undecided, 3 usage or internal
+            error.

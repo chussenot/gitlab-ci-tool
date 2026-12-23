@@ -41,6 +41,9 @@ Commands:
   dump [FILE]           Print the configuration after a stage (--stage, --provenance)
   includes [FILE]       Print the include graph (--format tree|dot|json)
   explain PATH [FILE]   Explain where one value comes from (build.image, build.script[1])
+  explain --why-not JOB Say which decision keeps a job out of the pipeline of --context
+  simulate [FILE]       Print the pipeline GitLab would create in the context of --context:
+                        the jobs it has, those it has not, and which rule decided
   trace --job NAME [FILE]  Show the derivation of one job, key by key
   where-used LOCATION [FILE]  Show what a source line (file.yml or file.yml:LINE) contributes to
   lock [FILE]           Write .gitlab-ci-tool.lock: pin every external include
@@ -49,8 +52,6 @@ Commands:
                         revisions, without the working tree)
   version               Print the tool and pinned GitLab versions
   help                  Print this help
-
-Not implemented in this slice: simulate.
 
 Flags of the configuration commands:
   -C DIR                repository root (default .)
@@ -61,7 +62,8 @@ Flags of the configuration commands:
   --feature-flag NAME=BOOL  override a feature flag (repeatable)
   --context FILE        evaluation context (JSON, schema gitlab-ci-tool/context/v1): the
                         CI variables include locations and include:rules read, the
-                        changed paths of rules:changes; without it, none are set
+                        changed paths of rules:changes; without it, none are set.
+                        simulate and explain --why-not need it, with a pipeline
   --locked              a stale lockfile is an error (exit 2), not a warning
   --offline             use no network: the default of every command
 
@@ -76,8 +78,10 @@ Flags of lock (no other command uses the network):
 
 Exit codes: 0 no error and complete analysis (check: stages 1-8, valid;
             dump, trace, explain: stages 1-6; lock: every request
-            locked; diff: both sides, whether they differ or not),
-            1 certain error, 2 incomplete, 3 usage or internal error.
+            locked; diff: both sides, whether they differ or not;
+            simulate: everything decided, created or not),
+            1 certain error, 2 incomplete or undecided, 3 usage or internal
+            error.
 `
 
 // usageError is a mistake in the command line: Main prints the message and the
@@ -136,15 +140,13 @@ var commands = []command{
 	{"dump", runDump},
 	{"includes", runIncludes},
 	{"explain", runExplain},
+	{"simulate", runSimulate},
 	{"trace", runTrace},
 	{"where-used", runWhereUsed},
 	{"lock", runLock},
 	{"diff", runDiff},
 	{"version", runVersion},
 }
-
-// notImplemented are the commands of later slices.
-var notImplemented = []string{"simulate"}
 
 // Main runs the command line args (without the program name) and returns the
 // exit code. It reads the working tree and writes only to stdout and stderr.
@@ -192,11 +194,6 @@ func dispatch(inv *invocation, args []string) (int, error) {
 		if c.name == name {
 			inv.args = rest
 			return c.run(inv)
-		}
-	}
-	for _, n := range notImplemented {
-		if n == name {
-			return 0, failf("%s is not implemented in this slice", name)
 		}
 	}
 	return 0, usagef("", "unknown command %q", name)

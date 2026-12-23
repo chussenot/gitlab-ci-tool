@@ -27,12 +27,13 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `help`, `--help`, `-h` | Print the usage to standard output, exit 0 |
 | `lock [FILE]` | Write `.gitlab-ci-tool.lock` and its content store: pin every external request of the configuration ([below](#lock)) |
 | `diff A B`, `diff --rev A..B [FILE]` | Compare two composed configurations job by job, naming where each changed value comes from on both sides ([below](#diff)) |
-| `simulate` | Not implemented in this slice: an error and exit 3 |
+| `simulate [FILE] --context FILE` | Print the pipeline GitLab would create in the context: its outcome, the jobs it has, those it has not, and the rule that decided each ([below](#simulate)) |
+| `explain --why-not JOB --context FILE` | Print the whole decision that leaves a job out of that pipeline, or keeps it in ([below](#simulate)) |
 
 ## Flags
 
 The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
-`where-used`, `lock`, `diff`) share these flags, which may come before or after the arguments.
+`where-used`, `lock`, `diff`, `simulate`) share these flags, which may come before or after the arguments.
 
 | Flag | Meaning |
 |---|---|
@@ -42,7 +43,7 @@ The configuration commands (`check`, `dump`, `includes`, `explain`, `trace`,
 | `--format` | `text` (default) or `json`. `includes` takes `tree` (the default, also spelled `text`), `dot` and `json`; `dump` takes `yaml` for `text`. `check` also takes `gitlab`, the CI Lint JSON (below) |
 | `--setting NAME=VALUE` | Override an application setting: `max_yaml_size_bytes`, `max_yaml_depth`, `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `ci_max_caches_per_job`. `ruby=VERSION` picks the Ruby GitLab runs on, one of `gitlab-pin.yaml` `ruby`: `3.3.14` (the default, as the omnibus image) or `3.4.13`. It changes how hashes are printed in messages (`{"a"=>1}` or `{"a" => 1}`), YAML parsing (Psych 5.1.2 raises on `0x_`; `Float()` refuses `1.`) and `merged_yaml` quoting (Psych 5.2.2 quotes `Y` and `N`); see [ADR-0011](../explanation/decisions/0011-ruby-version-is-a-profile-setting.md). Any other version is a usage error |
 | `--feature-flag NAME=BOOL` | Override a GitLab feature flag of the pinned profile |
-| `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown |
+| `--context FILE` | The [context file](#context-file): the variables and changed paths GitLab would know. Without it no variable is set and the changed paths are unknown. `simulate` and `explain --why-not` need it, with a `pipeline` |
 | `--locked` | A stale lockfile or template entry is an error that makes the result incomplete (exit 2), not a warning, and an unused entry a warning, not an info. `lock --locked` then writes nothing instead of resolving it again, not even to drop an entry that holds a masked value ([below](#lock)) |
 | `--offline` | Use no network. It is the default of every command; `lock --offline --allow-network` is a usage error |
 
@@ -100,6 +101,55 @@ On a configuration GitLab crashes on, `--mode pipeline` prints
 id of the request, different each time, so compare the text up to the parenthesis. The
 diagnostic's own message, which `--format gitlab` does not print, says that GitLab crashes.
 
+## simulate
+
+`simulate --context FILE` composes the configuration as `check` does in `pipeline` mode, then
+follows GitLab's creation of the pipeline the [context](#pipeline) describes: `workflow:rules`,
+the `rules` or `only`/`except` of each job, `needs` and variables. It creates nothing.
+
+```console
+$ gitlab-ci-tool simulate --context dev.json only-main.yml
+pipeline: created
+context:  dev.json: push, branch dev
+workflow: included, no workflow:rules
+
+created
+  test
+    other: when on_success, no rules, only or except
+
+not created
+  deploy: no rule of its rules matched: rules[0] if: $CI_COMMIT_BRANCH == "main" at only-main.yml:4:11 is false (CI_COMMIT_BRANCH="dev" from --context dev.json: pipeline.branch)
+```
+
+| Outcome | Meaning | Exit code |
+|---|---|---|
+| `created` | GitLab creates the pipeline | 0 |
+| `filtered_by_workflow_rules` | `workflow:rules` leaves the pipeline out | 0 |
+| `filtered_by_rules` | No job is left outside `.pre` and `.post` | 0 |
+| `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)). Or GitLab refuses the pipeline variables of the context, before it reads the configuration | 1 |
+| `undecided` | A decision reads a fact the context does not give (`RUL007` names it and says how to give it), or something the tool does not check (`TOOL001`). The jobs that are decided are still listed | 2 |
+
+An error of the decided jobs makes the outcome `config_error` even when another job is
+undecided. GitLab joins its errors in one message, which may then hold more: the output lists
+the certain errors and gives no `GitLab:` message.
+
+A job that GitLab creates already failed, because its rule cannot be parsed and no other job
+of its stage is created, is listed as created with `rules_parse_failure`. An optional need of
+a job that is not created is said to be dropped.
+
+A value GitLab does not know when it creates the pipeline can still matter: when another
+variable refers to a text the context does not give, such as `$CI_COMMIT_MESSAGE`, that text
+could refer back to it and make a circle, which is an error. The pipeline is then `undecided`.
+
+`explain --why-not JOB --context FILE` prints every clause GitLab evaluates for one job, with
+the comparisons of its expressions and the variables it reads. It exits 0 when the job's
+decision is made, whatever it is; 2 when it is not; 1 when the configuration is invalid; and
+3 when the configuration has no such job after `parallel`. It takes no `PATH`.
+
+Neither accepts `--mode lint` or `--format gitlab`. Not simulated: child pipelines, security
+policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
+`rules:exists:project` is reported not checked (`TOOL001`).
+
 ## Exit codes
 
 | Code | Meaning |
@@ -115,6 +165,9 @@ are, but for the entries that no request can match because of a masked value
 [below](#lock)), 2 when a request stays unresolved (likewise; without a lockfile it writes
 what it resolved), when the analysis is incomplete (it keeps the earlier pins it did
 not see), or when `--locked` meets a stale lockfile (it writes nothing at all), and 3 as above.
+
+`simulate` exits 0 when every decision is made, whether or not a pipeline or a job is created
+([above](#simulate)).
 
 `diff` exits with the worse of its two sides' `check` exit codes, 1 over 2 over 0, whether
 or not they differ; whether they differ is in its output.
@@ -157,7 +210,7 @@ place of an input's value in it (`written at  ctx.json:4:14`), and `where-used c
 the values that come from that line.
 `variables` are the configuration variables include locations and `include:rules` read.
 Each fact is given, known to be absent, or not known. An include that reads a fact the context
-does not know is neither kept nor dropped: a `TOOL001` diagnostic names the fact, `includes`
+does not know is neither kept nor dropped: a `RUL007` diagnostic names the fact, `includes`
 lists it as not followed, and the exit code is 2.
 
 ### pipeline
@@ -168,9 +221,9 @@ one of `branch`, `tag` and `merge_request` is given, `merge_request` exactly wit
 `merge_request_event`; it needs `iid`, `source_branch` and `target_branch`, and may give
 `event_type` (`detached` or `merged_result`), `title`, `draft` and `labels`. GitLab reads
 `draft` from the title, so the two must agree when both are given. `ref_protected`
-says whether the ref is protected. There is no `simulate` command yet: of the pipeline, only
-the variables below reach a result, through include locations, `include:rules` and
-`expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
+says whether the ref is protected. [`simulate`](#simulate) reads all of it; in the other
+commands only the variables below reach a result, through include locations, `include:rules`
+and `expand_vars`. `--mode lint` ignores `pipeline`, as CI Lint has none.
 
 With a `pipeline` the tool derives these variables, and only these:
 

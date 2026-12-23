@@ -1,0 +1,8 @@
+exit: 0
+--- stdout ---
+deploy is not created, as no job is: the pipeline is filtered by workflow:rules: workflow:rules[0]
+  the rule is at workflow-filtered.yml:3:7, with when: never
+  rules[0] if: $CI_COMMIT_BRANCH == "main" at workflow-filtered.yml:3:11 is true
+    "main" == "main" is true
+    CI_COMMIT_BRANCH="main" from --context main.json: pipeline.branch
+--- stderr ---

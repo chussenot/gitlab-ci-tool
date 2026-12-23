@@ -24,8 +24,7 @@ func FromYAML(n *tree.Node, source string) []Variable {
 			text := tree.TextOf(value, false) // the entries made it a String
 			v.Value, v.Origin = text.String(), value.Derivation()
 			if text.IsBinary() {
-				// GitLab compares it with UTF-8 text, or raises.
-				v.Value, v.Need = "", "the text of a non-ASCII !!binary string"
+				v.Value, v.Need = "", NeedBinary
 			}
 		}
 		if raw != nil {

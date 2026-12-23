@@ -1,0 +1,6 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "push", "branch": "main"},
+  "changed_paths": ["src/s3cr3t-value.go"],
+  "variables": [{"key": "TOKEN", "value": "s3cr3t-value", "masked": true}, {"key": "COPY", "value": "s3cr3t-value", "origin": "pipeline"}]
+}

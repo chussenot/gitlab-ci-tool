@@ -24,8 +24,8 @@ func (p Position) String() string {
 	return p.File + ":" + strconv.Itoa(int(p.Line)) + ":" + strconv.Itoa(int(p.Col))
 }
 
-// position converts a span, or returns nil for an invalid one.
-func (g *Graph) position(s prov.Span) *Position {
+// Position converts a span, or returns nil for an invalid one.
+func (g *Graph) Position(s prov.Span) *Position {
 	if !s.IsValid() {
 		return nil
 	}
@@ -38,7 +38,7 @@ func (g *Graph) position(s prov.Span) *Position {
 
 func (g *Graph) derivPos(d *prov.Derivation) *Position {
 	if sp, ok := d.Pos(); ok {
-		return g.position(sp)
+		return g.Position(sp)
 	}
 	return nil
 }
@@ -202,14 +202,14 @@ func (g *Graph) step(d *prov.Derivation, depth int) Step {
 		s.Cause = det.Cause.String()
 	case prov.ExtendsDetail:
 		for _, l := range det.Chain {
-			s.Chain = append(s.Chain, ExtendsLink{Name: l.Name, Pos: g.position(l.Pos)})
+			s.Chain = append(s.Chain, ExtendsLink{Name: l.Name, Pos: g.Position(l.Pos)})
 		}
 	case prov.ReferenceDetail:
 		s.Target = det.Target.Dotted()
-		s.Tag = g.position(det.Tag)
+		s.Tag = g.Position(det.Tag)
 	case prov.AliasDetail:
 		s.Anchor = det.Anchor
-		s.Tag = g.position(det.Alias)
+		s.Tag = g.Position(det.Alias)
 	case prov.IncludeMergeDetail:
 		for _, id := range det.Docs {
 			s.Docs = append(s.Docs, g.Name(id))
