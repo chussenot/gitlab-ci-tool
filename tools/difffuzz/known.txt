@@ -1,0 +1,3 @@
+# The divergences between the tool and GitLab that tools/difffuzz meets and that are understood
+# but not fixed: the signature summary.txt prints, then the reason on the next line, indented.
+# A divergence that is not listed fails the run.

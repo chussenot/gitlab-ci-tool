@@ -65,6 +65,9 @@ type LengthOpts struct {
 	// TooLong, TooShort and WrongLength replace the default messages;
 	// "%{count}" is replaced by the bound.
 	TooLong, TooShort, WrongLength string
+	// NilTooLong is an `allow_nil: false` written out: skip_nil_check? looks for
+	// an absent option, so nil fails the maximum.
+	NilTooLong bool
 }
 
 // Length is `length: {...}`, ActiveModel's LengthValidator: the length of a
@@ -99,7 +102,7 @@ func Length(o LengthOpts) Check {
 				continue
 			}
 			b := c.bound(p.n)
-			skipNil := i == 2 && !p.allowNil && !p.allowBlank // skip_nil_check?(:maximum)
+			skipNil := i == 2 && !p.allowNil && !p.allowBlank && !o.NilTooLong // skip_nil_check?(:maximum)
 			if (!isNil(v) || skipNil) && c.ok(length, b) {
 				continue
 			}

@@ -325,6 +325,53 @@ first case of a run pays about 180 ms of lazy loading). The 241 cases of
 `testdata/compat/` record in about 2 s. A case gives the same result alone or in a batch, in
 any order.
 
+## Fuzz the tool against the oracle
+
+[`tools/difffuzz`](../../tools/difffuzz) mutates the committed cases, records them with the
+oracle and compares ([what it is for](../explanation/testing.md#25-differential-fuzzing)):
+
+```sh
+mise run difffuzz -- -seed 1 -count 5000 -oracle "mise exec ruby@3.3.14 -- tools/oracle/oracle"
+```
+
+`-count` or `-duration` (such as `20m`) is the budget. About 100 inputs per second are compared
+on a 4-vCPU container. The exit status is 0 without an unknown divergence, and not 0 with one
+or when the run itself failed.
+
+**Read the run.** `dist/difffuzz/summary.txt` has the counts, then each divergence with the number
+of inputs that show it. Beside it, per divergence:
+
+| File | Holds |
+|---|---|
+| `<class>/<id>.txt` | what differs, the tool's answer, GitLab's, and the seed and input number |
+| `<class>/<id>.txtar` | the minimised input with GitLab's recording |
+| `<class>/<id>.found.txtar` | the input as it was found |
+
+| Class | Meaning |
+|---|---|
+| `accept-differs` | one side says valid, the other invalid: the worst one |
+| `syntax-text`, `syntax-position` | both report a YAML syntax error, with another text or at another place |
+| `error-differs` | both say invalid, with other errors |
+| `value-differs` | a value of the result (`merged`, `jobs`, ...) differs |
+| `tool-panic` | the tool panicked |
+
+The nightly run's files are in the `difffuzz-findings` artifact of
+[`difffuzz.yml`](../../.github/workflows/difffuzz.yml), which commits nothing. Its summary names the
+seed: the same `-seed` gives the same inputs here, and `-first N -count 1` input *N* alone, as long
+as the committed cases are the same.
+
+**Turn a finding into a case**, before the fix:
+
+1. Copy `<id>.txtar` to `testdata/compat/<area>/<name>.txtar`, and write its description, `area:`
+   and `features:` (they are still those of the case it was made from). Tidy the input.
+2. Run `tools/oracle/oracle record` on it: it adds the recording of the other Ruby, if that
+   differs. `go test ./internal/compat -run TestCompatReplay` now fails on the case.
+3. Fix the tool, from the rule in GitLab's source.
+
+When the fix has to wait, add the signature `summary.txt` prints and a reason to
+[`tools/difffuzz/known.txt`](../../tools/difffuzz/known.txt), and the case to
+`testdata/compat/known-differences.yaml`.
+
 ## Calibrate against a real GitLab (tier 2)
 
 Tier 2 ([ADR-0008](../explanation/decisions/0008-oracle-strategy.md)) proves the tier-1

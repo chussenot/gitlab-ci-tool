@@ -56,9 +56,9 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.raw-size` | `The provided YAML is too big` | Implemented | slice 1 |
 | `yaml.limits.parsed-size` | `The parsed YAML is too big` (Ruby `memsize_of`) | Partial (1 of 4 cases pass) | slice 1 (Partial at best) |
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
-| `yaml.errors` | Psych syntax error messages | Partial (13 of 13 cases pass; needs a valid and an invalid case) | slice 1 (category and position) |
+| `yaml.errors` | Psych syntax error messages | Partial (15 of 15 cases pass; needs a valid and an invalid case) | slice 1 (exact text since slice 6) |
 | `yaml.encoding` | BOM, CRLF, invalid UTF-8 | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (233 of 234 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (235 of 236 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (132 of 134 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Implemented | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |
@@ -70,7 +70,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `include.local` | `include: path`, `{local:}`, lists | Partial (97 of 98 cases pass) | slice 1 |
+| `include.local` | `include: path`, `{local:}`, lists | Partial (99 of 100 cases pass) | slice 1 |
 | `include.local.nested` | Nested includes, per-file loading | Implemented | slice 1 |
 | `include.merge-order` | `{}` ← includes in order ← own content; arrays replaced; `include:` deletion rule | Implemented | slice 1 |
 | `include.limits` | 150 includes (no de-duplication), total size | Implemented | slice 1 |
@@ -168,11 +168,11 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (224 of 242 cases pass; 16 of 242 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (23 of 27 cases pass; 2 of 27 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (69 of 73 cases pass; 4 of 73 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (70 of 74 cases pass; 4 of 74 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (14 of 16 cases pass; 2 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
 | `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (17 of 22 cases pass; 3 of 22 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
 | `workflow.rules` | `workflow:rules` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
-| `only-except` | `only` / `except` policies | Partial (22 of 22 cases pass; needs a valid and an invalid case) | slice 5 |
+| `only-except` | `only` / `except` policies | Implemented | slice 5 |
 | `variables.precedence` | Variable sources, precedence, expansion order | Partial (40 of 49 cases pass; 9 of 49 cases match so far, pipeline not compared) | slice 5 |
 | `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
@@ -268,7 +268,6 @@ These differences are deliberate. Each will have an entry in
 | A valid configuration whose pipeline has a job that holds a `!!binary` string that is not valid UTF-8 (`script: !!binary "//5B"`, for example), in any keyword but its name, its `stage` and its `needs` in the same pipeline | GitLab writes the definition of each job it creates as JSON and raises: the CI Lint with `dry_run` answers HTTP 500, after the errors of the jobs and before it sees that a pipeline is empty. It does the same for a `workflow:name` beside such a global variable, and, before the errors of the jobs, where non-ASCII `!!binary` text meets other non-ASCII text in a tag, a variable or `cache:key:files`. A few invalid strings (an overlong form, a surrogate, a code point above U+10FFFF) do not make it crash. What a real pipeline shows was not observed | `simulate`: not checked (`TOOL001`, exit 2), the job undecided, for every string that is not valid UTF-8. With the job left out by its rules, GitLab's answer. `check` reports the configuration valid, as the CI Lint without `dry_run` does. No recorded case covers it: `TestCrashOnInvalidUTF8` and `TestInvalidUTF8` in `internal/simulate` hold what GitLab 19.7.0-ee answered |
 | A valid configuration whose pipeline has a text that is not valid UTF-8 (a `!!binary` string) and that GitLab saves in a column of its own: the name of a job, its `stage`, the name of a job it `needs` in the same pipeline (a dropped optional need included), or the `workflow:name` once its variables are expanded | The CI Lint with `dry_run` accepts it, but it does not save the pipeline. The database of GitLab 19.7.0-ee is in UTF-8 and refuses each of these in a query (`invalid multibyte character`), and the step that saves the pipeline does not rescue that error. This rests on the database's refusal: no saved pipeline was observed | `simulate`: not checked (`TOOL001`, exit 2), and the job undecided when the text is one of a job. With the job left out by its rules, GitLab's answer. No recorded case covers it: `TestNameNotUTF8` in `internal/simulate` |
 | `<<: !reference [...]` | GitLab raises an uncaught `NoMethodError` (a 500) | Internal-error diagnostic |
-| Psych syntax error wording | The vendored libyaml port is not yet proven identical to libyaml 0.2.5 on every error path | Compared by category and position until a differential fuzz run is clean ([ADR-0004](../explanation/decisions/0004-yaml-parsing-layer.md)) |
 | Remote includes | GitLab may serve them from an instance-wide cache, so even GitLab is not deterministic | Content pinned in the lockfile ([ADR-0005](../explanation/decisions/0005-explicit-external-resolution.md)) |
 | `changes:regexp`, `exists:regexp` | GitLab uses Onigmo (Ruby regexps); Go has RE2 only | Patterns outside the common subset produce a `TOOL` diagnostic |
 | `changes:regexp` with `compare_to` | GitLab matches the bytes of the paths Gitaly returns, not their characters: `^.t./` does not match `été/a`, and a pattern that is not ASCII raises a Ruby error. Read in the code and run on Ruby, not on a GitLab instance | When a compared path is not ASCII, the clause produces a `TOOL` diagnostic |

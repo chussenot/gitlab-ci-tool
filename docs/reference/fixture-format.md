@@ -118,7 +118,7 @@ prints GitLab's object, not as a tag: `{"data": {"tag": "!reference", "style": 1
 
 Strings are recorded as GitLab produced them, with one normalisation: the address in a
 Ruby object's default `inspect` (`#<Gitlab::Ci::Config::Yaml::Tags::Reference:0x00007f…>`,
-also downcased inside error messages) is replaced by `0xXXXXXXXX`, in `errors`,
+also downcased inside error messages, or with the `<` as `\u003c` where one shows JSON) is replaced by `0xXXXXXXXX`, in `errors`,
 `warnings`, `merged` keys and values, `merged_yaml` and `jobs`. GitLab prints one when a
 `!reference` is used as a mapping key; the real address changes on every run.
 
@@ -131,7 +131,7 @@ recorder keeps the previous value when nothing else changed.
 |---|---|
 | `valid`, `stages`, `includes` | exact |
 | `errors`, `warnings` | exact, ordered; only the tool's GitLab view is compared |
-| YAML syntax errors | `category`: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column`; the wording is not compared. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
+| YAML syntax errors | exact: when `yaml_error` is recorded, the tool reports exactly one error, flagged as a YAML syntax error, at the same `line` and `column` and with the recorded text. This policy reads both `errors` and `yaml_error`, so it applies only when the tool implements both, and then covers both |
 | `merged`, `jobs`, `composed` | exact, key order included |
 | `pipeline` | exact: the outcome; the messages, in order; the created jobs, in order, each with its stage, `when`, `allow_failure`, `failure_reason`, `start_in` and `needs`. The tool's `needs` and `dropped_needs` are together the recorded list: `dropped_needs` must be exactly the optional needs of jobs that are not in the recorded pipeline, `needs` the others, both in GitLab's order, and each need's `created` must say whether the recorded pipeline has its job. `null` and `[]` differ. Nothing else GitLab decides at creation is recorded or compared: not why, nor variable values, tags, `workflow:name` or `auto_cancel` |
 | Ruby object addresses | in every compared string, `#<Name:0x<hex>>` (case-insensitive name) is compared as `#<Name:0xXXXXXXXX>`: the tool normalises its own output the same way before comparing |

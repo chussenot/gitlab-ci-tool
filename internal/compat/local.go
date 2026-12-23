@@ -59,8 +59,9 @@ import (
 // names why, for every case it does not claim in full.
 type LocalEngine struct{}
 
-// syntaxPosition is the end of a Psych syntax error message.
-var syntaxPosition = regexp.MustCompile(`at line (\d+) column (\d+)$`)
+// syntaxPosition is a Psych syntax error message, bare, after the names of the files, or
+// (a spec:include file's) before the errors about the inputs.
+var syntaxPosition = regexp.MustCompile(`\(<unknown>\): .*? at line (\d+) column (\d+)(?:, |$)`)
 
 // blockedFeatures are the feature ids of the TOOL diagnostics of a run, sorted.
 func blockedFeatures(res *engine.Result) []string {
@@ -160,7 +161,8 @@ func observe(res *engine.Result, prof gitlabversion.Profile) Observed {
 				continue
 			}
 			obs.Errors = append(obs.Errors, d.GitLab)
-			if d.Code == diag.YAMLSyntax && obs.YAMLError == nil {
+			// INPHeaderInclude carries the error of a spec:include file, whatever it is.
+			if (d.Code == diag.YAMLSyntax || d.Code == diag.INPHeaderInclude) && obs.YAMLError == nil {
 				if m := syntaxPosition.FindStringSubmatch(d.GitLab); m != nil {
 					line, _ := strconv.Atoi(m[1])
 					col, _ := strconv.Atoi(m[2])

@@ -57,3 +57,9 @@ func marker(line string) (string, bool) {
 	}
 	return name, true
 }
+
+// ParseArchive splits an archive into its comment and its members, unvalidated:
+// ParseCase reads the case it is.
+func ParseArchive(archive string) (comment string, files []File, err error) {
+	return parseTxtar(archive)
+}

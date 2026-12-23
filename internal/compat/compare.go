@@ -19,11 +19,10 @@ type Outcome struct {
 //
 //   - valid, stages, includes: exact;
 //   - errors, warnings: exact and ordered;
-//   - a recorded YAML syntax error (the category policy): the engine must
-//     report exactly one error, flagged as a YAML syntax error (YAMLError set),
-//     at the same line and column; the wording is not compared. This reads
-//     both errors and yaml_error, so it runs only when both are implemented,
-//     and then counts as comparing both;
+//   - a recorded YAML syntax error: the engine must report exactly one error,
+//     flagged as a YAML syntax error (YAMLError set), at the same line and
+//     column and with the same text. This reads both errors and yaml_error, so
+//     it runs only when both are implemented, and then counts as comparing both;
 //   - merged, jobs, composed: exact, object key order included;
 //   - pipeline: exact (design D9 of the pipeline simulation change).
 //
@@ -46,7 +45,7 @@ func Compare(exp *Expected, obs Observed) Outcome {
 	}
 	if exp.YAMLError != nil {
 		if mark(FieldYAMLError | FieldErrors) {
-			if d := compareSyntaxError(exp.YAMLError, obs); d != "" {
+			if d := compareSyntaxError(exp, obs); d != "" {
 				fail("%s", d)
 			}
 		}
@@ -122,9 +121,10 @@ func without(v Value, segs []prov.Segment) Value {
 	return Value{Kind: Object, Members: ms}
 }
 
-// compareSyntaxError is the category policy: exactly one error, a YAML
-// syntax error, at the recorded line and column.
-func compareSyntaxError(want *YAMLError, obs Observed) string {
+// compareSyntaxError wants exactly one error, a YAML syntax error, at the
+// recorded line and column and with the recorded text.
+func compareSyntaxError(exp *Expected, obs Observed) string {
+	want := exp.YAMLError
 	switch {
 	case obs.YAMLError == nil && len(obs.Errors) == 0:
 		return fmt.Sprintf("yaml_error: want a syntax error at line %d column %d, got no error", want.Line, want.Column)
@@ -135,13 +135,13 @@ func compareSyntaxError(want *YAMLError, obs Observed) string {
 	case want.Line != obs.YAMLError.Line || want.Column != obs.YAMLError.Column:
 		return fmt.Sprintf("yaml_error: want line %d column %d, got line %d column %d", want.Line, want.Column, obs.YAMLError.Line, obs.YAMLError.Column)
 	}
-	return ""
+	return diffStrings("errors", exp.Errors, obs.Errors)
 }
 
 // objectAddress is the oracle's OBJECT_ADDRESS (tools/oracle/lib/encode.rb).
 // The tool's own placeholder address (tree.ReferenceToS) counts as one, also
 // once GitLab's message formatting has downcased it.
-var objectAddress = regexp.MustCompile(`(#<[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-FxX]+`)
+var objectAddress = regexp.MustCompile(`(#(?:<|\\u003c)[A-Za-z_][A-Za-z0-9_:]*:0x)[0-9a-fA-FxX]+`)
 
 // normalizeAddresses replaces the address in a Ruby object's default inspect,
 // #<Name:0x00007f...>, by 0xXXXXXXXX, as the oracle does with GitLab's output

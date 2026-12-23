@@ -15,8 +15,10 @@ const changesUpstream = "lib/gitlab/ci/config/entry/rules/rule/changes.rb"
 // regexpMaxLength is Gitlab::Ci::Build::Rules::Rule::Clause::REGEXP_MAX_LENGTH.
 const regexpMaxLength = 255
 
-// rulesPathsLimit is the 50 paths `changes` and `exists` accept.
-var rulesPaths = entry.Length(entry.LengthOpts{Max: 50, TooLong: "has too many entries (maximum %{count})"})
+// rulesPaths is the 50 paths `changes` and `exists` accept.
+var rulesPaths = entry.Length(rulesPathsLimit)
+
+var rulesPathsLimit = entry.LengthOpts{Max: 50, TooLong: "has too many entries (maximum %{count})"}
 
 // regexpValid is regexp_is_valid, the compilation of a String short enough.
 // The patterns the tool evaluates (rubycompat/onigmo) are all valid, and those
@@ -77,6 +79,13 @@ var SimpleChanges = &entry.Def{
 	},
 }
 
+// complexPaths is the length option of ComplexChanges' paths, with `allow_nil: false` (changes.rb:47-51).
+func complexPaths() entry.Check {
+	o := rulesPathsLimit
+	o.NilTooLong = true
+	return entry.Length(o)
+}
+
 // ComplexChanges is Entry::Rules::Rule::Changes::ComplexChanges: {paths,
 // compare_to, regexp}.
 var ComplexChanges = &entry.Def{
@@ -87,7 +96,7 @@ var ComplexChanges = &entry.Def{
 		entry.Validates("config", entry.OnlyOneOfKeys("paths", "regexp")),
 		entry.Validates("compare_to", entry.Type(entry.ClassString)).AllowNil(),
 		entry.Validates("regexp", entry.Type(entry.ClassString), entry.Length(entry.LengthOpts{Max: regexpMaxLength})).AllowNil(),
-		entry.Validates("paths", entry.ArrayOfStrings(), rulesPaths).If(func(n *entry.Node) bool { return n.Has("paths") }),
+		entry.Validates("paths", entry.ArrayOfStrings(), complexPaths()).If(func(n *entry.Node) bool { return n.Has("paths") }),
 		entry.Validate(regexpValid),
 	},
 }

@@ -29,18 +29,21 @@ func each(fn func(p *pass, attr string, v *tree.Node)) Check { return Check{each
 // strings, that are not listed.
 func AllowedKeys(keys ...string) Check {
 	return each(func(p *pass, attr string, v *tree.Node) {
-		var unknown []*tree.Node
+		var unknown []tree.RubyString // to_s before the join: an Array key keeps its brackets
 		for _, k := range keysOf(v) {
 			if !contains(keys, p.toS(k)) {
-				unknown = append(unknown, k)
+				unknown = append(unknown, tree.TextOf(k, p.ruby34()))
 			}
 		}
 		if len(unknown) == 0 {
 			return
 		}
-		if s, ok := p.join(attr, unknown); ok {
-			p.add(diag.KEYUnknownKeys, attr, "contains unknown keys: "+s, v)
+		s, ok := tree.Join(unknown, ", ")
+		if !ok {
+			p.crash(attr, mixedMessage)
+			return
 		}
+		p.add(diag.KEYUnknownKeys, attr, "contains unknown keys: "+s.String(), v)
 	})
 }
 

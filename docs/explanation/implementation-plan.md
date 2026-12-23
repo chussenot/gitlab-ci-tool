@@ -144,7 +144,7 @@ must not report "valid" for something it has not validated. Slice 2 lifts it (se
 | The oracle's stub repository for local includes is harder than expected (Gitaly calls, batching) | medium | blocks recording | Stub at `Gitlab::Ci::Config::External::File::Local#fetch_local_content` level first; fall back to tier-2 Docker for include cases |
 | Ruby 3.4 changes Psych or `inspect` behaviour observed on 3.3 | medium | re-record | Slice 0 moves the oracle to 3.4.13 before any recording |
 | The immutable tree is too slow for large configurations | low | redesign | Benchmarks in slice 1; builder pattern; sharing by pointer |
-| The vendored libyaml port differs from libyaml 0.2.5 on some error paths | medium | message mismatch | Compare by category and position until the differential fuzz run is clean |
+| The vendored libyaml port differs from libyaml 0.2.5 on some error paths | medium | message mismatch | The differential fuzz run is clean (slice 6): compared by exact text |
 
 ### 3.7 Status
 
@@ -329,7 +329,7 @@ slice 1 reviews found the defects. Revise again at the slice 2 exit.
 | Repository licence | MIT, Apache-2.0 | Apache-2.0 (patent grant). Both are compatible with the vendored libyaml port (MIT) and with GitLab CE code outside `doc/` and `ee/` (MIT). The Go code translates GitLab's logic, so GitLab's MIT notice goes in `NOTICE` either way |
 | Target GitLab version | latest stable (19.7.x), or `master` | Latest stable, so goldens match what self-managed users run; re-pin each minor release |
 | Use of GitLab `doc/` (CC BY-SA 4.0) and `ee/` (EE licence) content in fixtures | include, exclude | Exclude from the repository; derive EE behaviour from black-box oracle output ([testing.md §3](testing.md#3-where-cases-come-from)) |
-| YAML syntax error wording | emulate libyaml text exactly, compare by category | Category and position now; exact text after a clean differential fuzz run |
+| YAML syntax error wording | emulate libyaml text exactly, compare by category | Exact text, since the clean differential fuzz run of slice 6; category and position before |
 | Tier-2 and tier-3 oracle access | Docker Hub (or a mirror) for GitLab EE images; a gitlab.com token and scratch project | Needed by slice 2 for calibration, not for slice 1 |
 
 ## 7. How the plan is tracked

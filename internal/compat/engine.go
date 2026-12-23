@@ -47,8 +47,8 @@ func (f Fields) Names() []string {
 }
 
 // YAMLError is a YAML syntax error as reported by the parser. Line and Column
-// take part in the comparison, the wording does not
-// (docs/reference/fixture-format.md, Comparison).
+// take part in the comparison; Problem and Context do not, the message in the
+// errors holds them (docs/reference/fixture-format.md, Comparison).
 type YAMLError struct {
 	Line    int
 	Column  int
@@ -69,8 +69,8 @@ type YAMLError struct {
 // may claim FieldStages and FieldJobs on the results it finds invalid, while
 // not claiming them on valid ones it cannot compose yet.
 //
-// On a recorded YAML syntax error, errors and yaml_error are compared together
-// (the category policy): they count as compared only when both are claimed.
+// On a recorded YAML syntax error, errors and yaml_error are compared together:
+// they count as compared only when both are claimed.
 type Observed struct {
 	// Implemented lists the fields this engine produces for this case.
 	Implemented Fields

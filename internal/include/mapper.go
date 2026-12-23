@@ -133,7 +133,7 @@ func (l *location) asWritten() string {
 			w.params = append(w.params, p)
 		}
 	}
-	return w.json()
+	return w.json(false)
 }
 
 // get returns the value under the Symbol key name, or nil (Ruby's nil for a
@@ -170,8 +170,8 @@ func (l *location) with(name string, value, shown *tree.Node) *location {
 	return &out
 }
 
-// json is location.to_json, as the Matcher prints it.
-func (l *location) json() string {
+// json is location.to_json, as the Matcher prints it, before escapeHTML.
+func (l *location) json(ruby34 bool) string {
 	var b strings.Builder
 	b.WriteByte('{')
 	for i, p := range l.params {
@@ -180,7 +180,7 @@ func (l *location) json() string {
 		}
 		writeJSONString(&b, p.name)
 		b.WriteByte(':')
-		writeJSON(&b, p.value)
+		writeJSON(&b, p.value, ruby34)
 	}
 	b.WriteByte('}')
 	return b.String()
@@ -269,7 +269,7 @@ func (p *processor) normalize(items []*location, lvl *level) []*location {
 					pr.name, _ = k.Str()
 					pr.sym = true
 				default:
-					pr.name = tree.KeyString(k)
+					pr.name = tree.KeyStringRuby(k, p.opts.Profile.RubyAtLeast("3.4"))
 				}
 				l.params = append(l.params, pr)
 			}
@@ -755,18 +755,20 @@ func (p *processor) matchClasses(locs []*location, lvl *level, classes []subkey,
 			f.shown = vars.Mask(fileLocation(l.view(), f.kind, ruby34), lvl.vars)
 			files = append(files, f)
 		case 0:
-			if !utf8.ValidString(l.json()) {
+			if !utf8.ValidString(l.json(ruby34)) {
 				p.crash(diag.YAMLBinaryJoin, l, lvl, "JSON::GeneratorError", "the error about an include entry with no location shows it as JSON, and it holds a !!binary string that is not valid UTF-8")
 				return nil
 			}
-			loc := vars.Mask(l.view().json(), lvl.vars)
+			loc := vars.Mask(l.view().json(ruby34), lvl.vars)
 			p.add(p.entryDiag(diag.INCNoSubkey, l, lvl).
-				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", loc, includeType, validSubkeys).
+				// GitLab escapes first, then masks: a masked value with one of these
+				// characters would show. The tool does not print it.
+				WithGitLabf("`%s` does not have a valid subkey for %s. Valid subkeys are: %s", escapeHTML.Replace(loc), includeType, validSubkeys).
 				WithMessagef("include entry %s names no location: use one of %s", loc, validSubkeys))
 		default:
 			p.add(p.entryDiag(diag.INCManySubkeys, l, lvl).
 				WithGitLabf("Each include must use only one of: %s", validSubkeys).
-				WithMessagef("include entry %s names several locations: use one of %s", vars.Mask(l.view().json(), lvl.vars), validSubkeys))
+				WithMessagef("include entry %s names several locations: use one of %s", vars.Mask(l.view().json(ruby34), lvl.vars), validSubkeys))
 		}
 	}
 	return files

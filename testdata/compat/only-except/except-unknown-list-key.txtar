@@ -1,0 +1,60 @@
+A list used as a key of `except` keeps its brackets in the message about unknown keys.
+area: only-except
+features: [only-except]
+source: hand-written
+-- case.yaml --
+mode: pipeline
+-- .gitlab-ci.yml --
+job:
+  script: x
+  except: {[$CI_COMMIT_BRANCH]: 1, [a, b]: 2, c: 3}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T13:59:38Z"
+  },
+  "valid": false,
+  "errors": [
+    "jobs:job:except config contains unknown keys: c, [\"$ci_commit_branch\"], [\"a\", \"b\"]"
+  ],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "job": {
+      "script": "x",
+      "except": {
+        "c": 3,
+        "[\"$CI_COMMIT_BRANCH\"]": 1,
+        "[\"a\", \"b\"]": 2
+      }
+    }
+  },
+  "merged_yaml": "---\njob:\n  script: x\n  except:\n    c: 3\n    '[\"$CI_COMMIT_BRANCH\"]': 1\n    '[\"a\", \"b\"]': 2\n",
+  "stages": null,
+  "jobs": null,
+  "composed": null,
+  "includes": []
+}
