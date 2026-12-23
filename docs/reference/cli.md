@@ -364,7 +364,9 @@ not known: `develop` and `refs/heads/develop` are two keys, so list each name th
 configuration uses. `diffs` is read in `--mode lint` too: CI Lint evaluates `compare_to` at the commit
 it reads, so for that commit's own branch give an empty list. A null `compare_to` compares with the
 default branch: it reads `project.default_branch` and the entry of `diffs` with that name, so in a
-pipeline of the default branch give that branch an empty list too. `existing_files` are the files `exists` matches in the analysed project; without
+pipeline of the default branch give that branch an empty list too. When `project.default_branch` is
+given, a `null` diff for it (also written `refs/heads/<name>` or `HEAD`) is a usage error: a
+repository always has its default branch. `existing_files` are the files `exists` matches in the analysed project; without
 it, the files under the root.
 
 ### variables
