@@ -314,7 +314,7 @@ Logical validations: stages, `needs`, `dependencies`, cycles. Stage: `logic`.
 | `LOG017` | error | GitLab crashes on the `job` of a `trigger:include` item | `Undefined error (<correlation id>)` |
 
 - **`LOG001`** (`diag.LOGStageUndefined`): A job's stage, written or the implicit `test`, is not in `stages` (`.pre` and `.post` included). GitLab raises at the first logical error: the GitLab view holds only the first, the extended view every one. Upstream: `lib/gitlab/ci/yaml_processor.rb:92`.
-- **`LOG002`** (`diag.LOGStageReserved`): A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar).
+- **`LOG002`** (`diag.LOGStageReserved`): A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar). When a recorded injection gives the stage, it is reported as not checked instead (`TOOL001`, `logic.stages`).
 - **`LOG003`** (`diag.LOGNeedUndefined`): A job (or one of its rules) needs a job that is not in the configuration; hidden jobs do not count. An `optional` need is skipped. Upstream: `lib/gitlab/ci/yaml_processor.rb:153`.
 - **`LOG004`** (`diag.LOGNeedNameTooLong`): A needed job's name is longer than 255 characters (Ci::BuildNeed::MAX_JOB_NAME_LENGTH). Upstream: `lib/gitlab/ci/yaml_processor.rb:158`.
 - **`LOG005`** (`diag.LOGNeedStageOrder`): A needed job's stage comes after the job's, or is not one of the stages. Upstream: `lib/gitlab/ci/yaml_processor.rb:167`.

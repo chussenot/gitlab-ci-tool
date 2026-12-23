@@ -61,6 +61,7 @@ var goldenCases = []goldenCase{
 	{"dump-injected-no-file", "injections", []string{"dump", "--stage", "injected"}, 0},
 	{"explain-injected", "injections", []string{"explain", "build.tags[0]", "--injections", "injections.json"}, 0},
 	{"check-injected", "injections", []string{"check", "--injections", "injections.json"}, 0},
+	{"check-injected-policy-stage", "injections", []string{"check", "--injections", "policy-stages.json"}, 2},
 	{"check-injections-bad", "injections", []string{"check", "--injections", "bad.json"}, 3},
 	// dump
 	{"dump-merged", "threefile", []string{"dump"}, 0},

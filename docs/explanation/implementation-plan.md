@@ -294,7 +294,8 @@ recorded, with `policy-inject` derivations, and the tool says when none were giv
 ([CLI reference](../reference/cli.md#recorded-injections)). **Not reproduced**: how GitLab EE
 combines a required template or a pipeline execution policy with a project's configuration
 (EE code, never recorded), scan execution policies' generated jobs, the reserved
-`.pipeline-policy-pre`/`-post` stages, and policy variable precedence.
+`.pipeline-policy-pre`/`-post` stages (an injected job there is reported as not checked), and
+policy variable precedence.
 
 ## 5. Rough effort
 

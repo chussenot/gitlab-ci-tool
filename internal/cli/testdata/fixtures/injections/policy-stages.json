@@ -1,0 +1,7 @@
+{
+  "schema": "gitlab-ci-tool/injections/v1",
+  "injections": [
+    {"kind": "execution_policy", "source": "Acme security", "merge": "over",
+     "content": "stages: [.pipeline-policy-pre, build]\nscan:\n  stage: .pipeline-policy-pre\n  script: [scan]\nreport:\n  stage: .pipeline-policy-post\n  script: [report]\n"}
+  ]
+}

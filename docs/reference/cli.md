@@ -95,9 +95,14 @@ Injections apply in file order after stage 5. Mappings merge key by key, the pro
 keeping their order and new keys coming after them; anything else, sequences included, is
 replaced by the winner. A changed `stages` list is wrapped in `.pre` and `.post` again. Each
 injected value has a `policy-inject` derivation without a position, and a replaced value an
-`override`. A mapping that only receives keys keeps its derivation. Policy jobs in
-`.pipeline-policy-pre` or `.pipeline-policy-post` are still refused (`LOG`), and the variable
-precedence and job renaming of policy pipelines are not modelled.
+`override`. A mapping that only receives keys keeps its derivation. The variable precedence and
+job renaming of policy pipelines are not modelled.
+
+A job whose `stage` an injection sets to `.pipeline-policy-pre` or `.pipeline-policy-post` is
+**not checked** (`TOOL001`, exit 2), whether or not `stages` lists that name: where GitLab
+places these reserved stages, and which jobs it accepts there, is EE behaviour no recording
+shows. The order of a `needs` or `dependencies` between such a job and another is not checked
+either. A job that the repository itself puts in one of them is refused (`LOG002`), as recorded.
 
 The diagnostic `TOOL003` (info, no effect on the exit code) says what happened. Without a
 file, `check`, `simulate` and `dump --stage injected` say the injections were not applied;

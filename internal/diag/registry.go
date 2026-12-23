@@ -1096,7 +1096,7 @@ var registry = []Info{
 	{
 		Code: LOGStageReserved, Name: "LOGStageReserved", Severity: SeverityError, Stage: prov.StageLogic,
 		Title:       "Reserved policy stage",
-		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar).",
+		Description: "A job's stage is `.pipeline-policy-pre` or `.pipeline-policy-post`, which EE reserves for Pipeline Execution Policies (recorded: testdata/compat/logic/ee-reserved-stage-*.txtar). When a recorded injection gives the stage, it is reported as not checked instead (`TOOL001`, `logic.stages`).",
 		GitLab:      "<job> job: chosen stage `<stage>` is reserved for Pipeline Execution Policies",
 	},
 	{
