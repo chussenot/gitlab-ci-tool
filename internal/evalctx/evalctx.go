@@ -471,6 +471,14 @@ func (c *Context) parseDiffs(f file) error {
 		}
 		c.Diffs[ref] = Value(list)
 	}
+	// The recorder refuses this too: a repository always has its default branch.
+	if b, s := c.DefaultBranch.Get(); s == Given {
+		for _, ref := range []string{b, "refs/heads/" + b, "HEAD"} {
+			if paths, ok := f.Diffs[ref]; ok && paths == nil {
+				return fmt.Errorf("field \"diffs.%s\": the default branch always resolves; give its changed files", ref)
+			}
+		}
+	}
 	return nil
 }
 

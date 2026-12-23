@@ -352,6 +352,7 @@ func (c *Case) Context() (evalctx.Context, error) {
 	// own branch, HEAD and the refs compare_to declares, and nothing else.
 	// shortcut: the pipeline's own commit SHA is not listed, add it when a case compares to it.
 	ectx.RefsComplete = true
+	ectx.DefaultBranch = evalctx.Value("main")
 	ectx.Diffs = map[string]evalctx.Fact[[]string]{"main": evalctx.Value([]string{}), "HEAD": evalctx.Value([]string{})}
 	if strings.TrimSpace(c.External) == "" {
 		return ectx, nil
