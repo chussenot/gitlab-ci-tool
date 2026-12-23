@@ -533,9 +533,6 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 		}
 		return tree.NewStr(s, tree.Meta{Span: v.Span(), Deriv: v.Derivation()}), nil
 	}
-	if isKind(v, tree.KindBytes) {
-		return nil, &Unsure{Feature: "inputs.types", What: "GitLab's JSON coercion of a binary String input value", Span: spanOf(v)}
-	}
 	if isKind(v, tree.KindSeq) && holdsBinary(v) {
 		return v, nil // its inspect has a \x escape, which Oj refuses
 	}
@@ -544,10 +541,13 @@ func (it *input) coerced(v *tree.Node, ruby34 bool) (*tree.Node, error) {
 		if holds(v, func(n *tree.Node) bool { return isKind(n, tree.KindMap) && n.Len() > 0 }) {
 			return v, nil // a Hash's inspect is not JSON: the Strings stay binary
 		}
-		// Else the parsed JSON holds text Strings. An inspect that is not JSON
-		// (nil, "#{", a control character) stays not checked below.
-		if t := asText(v); isJSON(t) {
-			v = t
+		if holds(v, ojRefuses) {
+			return v, nil
+		}
+		// Else parsed JSON holds text Strings. Any other inspect that is not
+		// JSON (NaN, Infinity) stays not checked below.
+		if isJSON(v) {
+			v = asText(v)
 		}
 	}
 	c, err := coerceJSON(v)
@@ -777,6 +777,23 @@ func asText(n *tree.Node) *tree.Node {
 		return tree.NewSeq(items, m)
 	}
 	return n
+}
+
+// refusedEscape is an escape of Ruby's inspect that Oj rejects: \#, \a, \v,
+// \e and, in a binary String, \x.
+var refusedEscape = regexp.MustCompile(`^"(?:[^\\]|\\[^#avex])*\\[#avex]`)
+
+// ojRefuses reports an item that makes Oj reject the inspect of the Array
+// holding it: nil, or a String inspected with a refusedEscape.
+func ojRefuses(n *tree.Node) bool {
+	if n.Kind() == tree.KindNull {
+		return true
+	}
+	if !isStr(n) {
+		return false
+	}
+	s, ok := inspect.Value(n, false)
+	return ok && refusedEscape.MatchString(s)
 }
 
 // isJSON reports whether n's inspect is a JSON text.
