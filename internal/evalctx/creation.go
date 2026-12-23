@@ -77,9 +77,25 @@ func (c Context) maybeGenerated(name string) bool {
 	return c.Pipeline != nil && slices.Contains(sourcesOfTriggerAPI, c.Pipeline.Source) && slices.Contains(generated, name)
 }
 
-// ByKeyAlone reports whether an entry has only a key: neither the value nor
-// whether GitLab masks it is known.
-func (c Context) ByKeyAlone() bool { return len(c.unknown) > 0 }
+// MaskedNotKnown reports whether the project may have a variable of which the
+// context does not say whether GitLab masks it: an entry has only a key, or
+// HiddenNotKnown.
+func (c Context) MaskedNotKnown() bool { return len(c.unknown) > 0 || c.HiddenNotKnown }
+
+// Hidden are the names of a job's own variables that a variable of the project
+// may have too, for all the context says: HiddenNotKnown, and no entry gives the
+// project's for every environment. One of the group or the instance does not
+// settle it, as the project's wins over it.
+func (c Context) Hidden() []string {
+	if !c.HiddenNotKnown {
+		return nil
+	}
+	return slices.DeleteFunc(slices.Concat(secret, jobOnly, everyJob), func(name string) bool {
+		return slices.ContainsFunc(c.Variables, func(v Variable) bool {
+			return v.Name == name && v.Origin == "project" && (v.Scope == "" || v.Scope == "*")
+		})
+	})
+}
 
 // NotGiven are the variables that may be set and whose values the context does
 // not hold: those of an entry with only a key, and the pipeline variables

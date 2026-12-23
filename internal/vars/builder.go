@@ -242,6 +242,11 @@ func (b Builder) build(job *Job, yaml []Variable, env evalctx.Fact[string]) Coll
 			}
 			c = append(c, out)
 		}
+		if origin == "project" {
+			for _, name := range b.Context.Hidden() {
+				c = append(c, Variable{Key: name, Source: b.entry(evalctx.Variable{Origin: "value not given"}).Source, Need: NeedHidden})
+			}
+		}
 		// Any name: GitLab reserves none. Only what comes after it is certain.
 		if _, state := env.Get(); origin == "project" && b.Context.ScopedNotKnown && state != evalctx.Absent {
 			c = append(c, Variable{any: true, Source: b.entry(evalctx.Variable{Origin: "environment scope not known"}).Source, Need: NeedScoped})

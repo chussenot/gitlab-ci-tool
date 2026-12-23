@@ -333,7 +333,7 @@ var bounds = []struct {
 // longest is how many bytes the unknown text of v can hold; 0 when v's value is
 // known.
 func longest(v vars.Variable) int {
-	if v.Need == "" || v.Need == vars.NeedBinary || v.MayExist() {
+	if v.Need == "" || v.Need == vars.NeedBinary || v.Need == vars.NeedHidden || v.MayExist() {
 		return 0
 	}
 	if v.Source == "predefined" {
@@ -479,8 +479,13 @@ func namesDepend(all, known vars.Collection, message, certain string) []vars.Var
 
 // unknownText reports whether v's value is not known and may hold a reference
 // that GitLab follows.
+// shortcut: a variable of the project named like one of a job (NeedHidden) is
+// taken to close no circle and to be short. GitLab checked that for the pipeline
+// that was recorded, or it would have had no job; a configuration written since
+// could make one with it. Reporting it would leave undecided each use of
+// $CI_PROJECT_DIR in a variable, until the user completes the file.
 func unknownText(v vars.Variable) bool {
-	return v.Need != "" && !v.MayExist() && !v.Raw && !plain.MatchString(v.Key)
+	return v.Need != "" && v.Need != vars.NeedHidden && !v.MayExist() && !v.Raw && !plain.MatchString(v.Key)
 }
 
 // nullBytes is Seed::Build#null_byte_errors, on the attributes the job has

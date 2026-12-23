@@ -86,6 +86,30 @@ func TestRecordContext(t *testing.T) {
 		t.Errorf("simulate: %s", transcript(got))
 	}
 
+	// The texts of the commit and the tag have a value when git shows that they
+	// hold no reference; the job's own are what the runner made of them.
+	git(dir, "tag", "-m", "Release", "v1")
+	git(dir, "tag", "light")
+	git(dir, "tag", "-m", "Release $NOPE", "v2")
+	git(dir, "commit", "-q", "--allow-empty", "-m", "Fix $NOPE")
+	dollar := git(dir, "rev-parse", "HEAD")
+	for name, tc := range map[string]struct {
+		dir   string
+		env   []string
+		entry string // without spaces
+	}{
+		"plain":         {dir, env("CI_COMMIT_MESSAGE=README.md"), `"CI_COMMIT_MESSAGE","value":"README.md"`},
+		"a reference":   {dir, env("CI_COMMIT_MESSAGE=Fix ", "CI_COMMIT_SHA="+dollar), `"CI_COMMIT_MESSAGE"}`},
+		"not a clone":   {t.TempDir(), env("CI_COMMIT_MESSAGE=README.md"), `"CI_COMMIT_MESSAGE"}`},
+		"tag":           {dir, env("CI_COMMIT_BRANCH=", "CI_COMMIT_TAG=v1", "CI_COMMIT_TAG_MESSAGE=Release"), `"CI_COMMIT_TAG_MESSAGE","value":"Release"`},
+		"light tag":     {dir, env("CI_COMMIT_BRANCH=", "CI_COMMIT_TAG=light", "CI_COMMIT_TAG_MESSAGE=README.md"), `"CI_COMMIT_TAG_MESSAGE","value":"README.md"`},
+		"tag reference": {dir, env("CI_COMMIT_BRANCH=", "CI_COMMIT_TAG=v2", "CI_COMMIT_TAG_MESSAGE=Release "), `"CI_COMMIT_TAG_MESSAGE"}`},
+	} {
+		if got := run(tc.dir, tc.env, "record-context"); got.code != 0 || !strings.Contains(strings.Join(strings.Fields(got.stdout), ""), tc.entry) {
+			t.Errorf("%s: %s", name, transcript(got))
+		}
+	}
+
 	for _, tc := range []struct {
 		env  []string
 		args []string

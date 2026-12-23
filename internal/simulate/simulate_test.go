@@ -507,6 +507,7 @@ func TestNotKnown(t *testing.T) {
 	const (
 		scoped = `"not_known": ["environment_scoped_variables"]`
 		inputs = `"not_known": ["inputs"]`
+		hidden = `"not_known": ["variables_named_like_job_variables"]`
 		main   = `rules: [{if: '$CI_COMMIT_BRANCH == "main"'}]}`
 		deploy = `"variables": [{"key": "DEPLOY", "value": "1", "origin": "`
 		env    = "a: {script: x, environment: prod, "
@@ -529,6 +530,15 @@ func TestNotKnown(t *testing.T) {
 		"such a job is left out":  {env + "variables: {B: $C}, rules: [{when: never}]}\nb: {script: x}", scoped, "created -a +b"},
 		"workflow:rules":          {"workflow: {" + main + "\na: {script: x}", scoped, "created +a"},
 		"an include":              {"include: [{local: a.yml, " + main + "]", scoped, "created +a"},
+		"a job's name":            {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"a\"'}]}\nb: {script: x, " + main, hidden, "undecided ?a +b"},
+		"a job's name, certain":   {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"a\"'}]}", "", "created +a"},
+		"a job's name, given":     {"a: {script: x, rules: [{if: '$CI_JOB_NAME == \"p\"'}]}", `"variables": [{"key": "CI_JOB_NAME", "value": "p", "origin": "project"}], ` + hidden, "created +a"},
+		"a runner's name":         {"a: {script: x, rules: [{if: $CI_RUNNER_ID}, {when: always}]}", hidden, "undecided ?a"},
+		"in a path":               {"a: {script: x, rules: [{exists: [$CI_PROJECT_DIR/a.yml]}]}\nb: {script: x}", hidden, "undecided ?a +b"},
+		"in a variable":           {"variables: {D: $CI_PROJECT_DIR/$CI_JOB_NAME}\na: {script: x, " + main, hidden, "created +a"},
+		"CI_JOB in the workflow":  {"workflow: {rules: [{if: $CI_JOB_NAME, when: never}, {when: always}]}\na: {script: x}", hidden, "created +a"},
+		"a name in the workflow":  {"workflow: {rules: [{if: $CI_PIPELINE_ID, when: never}, {when: always}]}\na: {script: x}", hidden, "undecided ?a"},
+		"a name in an include":    {"include: [{local: a.yml, rules: [{if: $CI_PIPELINE_ID}]}]\nb: {script: x}", hidden, "undecided"},
 		"inputs, declared":        {spec + "a: {script: x}", inputs, "undecided"},
 		"inputs, not declared":    {"a: {script: x}", inputs, "created +a"},
 		"inputs, an empty header": {"spec: {}\n---\na: {script: x}", inputs, "created +a"},

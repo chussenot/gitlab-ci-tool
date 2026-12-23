@@ -39,6 +39,7 @@ const Schema = "gitlab-ci-tool/context/v1"
 const (
 	NotKnownInputs = "inputs"
 	NotKnownScoped = "environment_scoped_variables"
+	NotKnownHidden = "variables_named_like_job_variables"
 )
 
 // DefaultServerFQDN is the server name when the context gives none.
@@ -107,6 +108,9 @@ type Context struct {
 	// InputsNotKnown and ScopedNotKnown: `not_known` names the pipeline inputs,
 	// and the variables of an environment scope: the file may lack some.
 	InputsNotKnown, ScopedNotKnown bool
+	// HiddenNotKnown: `not_known` names the variables of the project that have
+	// the name of one of a job (Hidden).
+	HiddenNotKnown bool
 	// ServerFQDN is the instance's host (with a non-default port and relative
 	// URL root); DefaultServerFQDN when the context gives none.
 	ServerFQDN string
@@ -283,8 +287,10 @@ func Parse(data []byte) (Context, error) {
 				c.InputsNotKnown = true
 			case name == NotKnownScoped:
 				c.ScopedNotKnown = true
+			case name == NotKnownHidden:
+				c.HiddenNotKnown = true
 			default:
-				return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, name)
+				return Context{}, fmt.Errorf("field \"not_known[%d]\": want %q, %q or %q, got %q", i, NotKnownInputs, NotKnownScoped, NotKnownHidden, name)
 			}
 		}
 	}
