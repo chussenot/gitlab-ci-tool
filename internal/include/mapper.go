@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/chussenot/gitlab-ci-tool/internal/diag"
@@ -21,6 +20,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/entry/keyword"
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
+	"github.com/chussenot/gitlab-ci-tool/internal/rubycompat/rstr"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
 	"github.com/chussenot/gitlab-ci-tool/internal/source"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
@@ -727,8 +727,8 @@ func matching(l *location, kind source.Kind, ruby34 bool) bool {
 	return false
 }
 
-// rubyBlankString is String#blank?: empty or only white space.
-func rubyBlankString(s string) bool { return strings.TrimFunc(s, unicode.IsSpace) == "" }
+// rubyBlankString is String#blank? (fast_blank's, as GitLab loads it).
+func rubyBlankString(s string) bool { return rstr.Blank(s) }
 
 // match is the Matcher: exactly one file class must match each location.
 func (p *processor) match(locs []*location, lvl *level) []*file {

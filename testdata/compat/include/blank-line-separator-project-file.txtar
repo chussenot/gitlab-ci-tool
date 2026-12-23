@@ -1,11 +1,13 @@
-An include that is one null byte: GitLab crashes on the check of its extension.
+A project include whose file is one line separator (U+2028): not blank for GitLab's String#blank?.
 area: include
 features: [include.local]
 source: hand-written
 -- case.yaml --
 mode: pipeline
 -- .gitlab-ci.yml --
-include: "\0"
+include:
+  project: group/other
+  file: "\u2028"
 job:
   script: echo
 -- expected/gitlab-src@v19.7.0-ee.json --
@@ -31,11 +33,11 @@ job:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T15:48:45Z"
+    "recorded_at": "2026-12-23T17:33:45Z"
   },
   "valid": false,
   "errors": [
-    "Undefined error (00000000000000000000000000)"
+    "Included file ` ` does not have YAML extension!"
   ],
   "warnings": [],
   "yaml_error": null,
