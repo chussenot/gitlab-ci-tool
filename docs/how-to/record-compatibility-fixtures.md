@@ -32,9 +32,9 @@ for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/s
 
 `setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
 gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
-`lib`, `ee/lib`, `gems`, `app/models`, `app/validators`, `config/locales`, the feature-flag definitions and
+`lib`, `ee/lib`, `gems`, `app/models`, `app/services/ci`, `app/validators`, `config/locales`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
-checkout, refuses a checkout at another commit, and runs `bundle install` into
+checkout (an older checkout needs `git sparse-checkout add app/services/ci` once), refuses a checkout at another commit, and runs `bundle install` into
 `ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads

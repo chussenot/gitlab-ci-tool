@@ -36,6 +36,8 @@ Working on the project:
   matter, navigation, the docs gates.
 - **[Cut a release](release.md)**: version and changelog with Cocogitto, then the
   release workflow.
+- **[Move the GitLab pin](move-the-gitlab-pin.md)**: read what a newer GitLab would
+  change, then re-pin.
 - **[Record compatibility fixtures](record-compatibility-fixtures.md)**: set up the
   tier-1 oracle (GitLab's own Ruby code) and record the expected results of
   `testdata/compat/` cases.
