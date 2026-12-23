@@ -139,6 +139,19 @@ The same package checks that every file of `.github/workflows/` is valid YAML wi
 never runs a workflow it cannot parse, and says so only on its own pages. It does not check
 the workflow syntax itself.
 
+## Cloud session limits
+
+- **Disk.** The allowance is about 70 GB; `df` shows a larger disk, and `Avail` near 0
+  is the signal. A full disk shows as `no space left on device` in `mise run check`
+  and can stop the GitLab container's database. The Go build cache grows with each
+  worktree (31 GB seen) and the container takes 17 GB. Safe while builds run:
+  `find /root/.cache/go-build -type f -mmin +120 -delete`. The durable fix is bead
+  `gct-gh8`.
+- **Restart.** The machine can restart in the middle of a session. The checkout,
+  worktrees, scratch directory, caches and subagents survive. Running commands stop,
+  and the `gct-tier2` container stays exited: run `docker start gct-tier2` (healthy
+  after about 3 minutes, API token and data kept), then rerun what was cut.
+
 ## Repository layout
 
 | Path | Contains |

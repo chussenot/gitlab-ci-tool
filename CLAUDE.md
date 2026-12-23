@@ -106,6 +106,9 @@ not checked or undecided (exit 2).
   commits both.
 - **Commit `.beads/issues.jsonl`** with the work it describes: it is how issues reach
   the next clone and cloud session.
+- **Facts every clone needs go in `docs/`**, not `bd remember`, whose memories stay
+  in one clone (`docs/explanation/agent-workflow.md`; cloud session limits in
+  `docs/reference/harness.md`).
 
 <!-- pact:begin hash:ee214b4e -->
 ## pact coordination protocol
