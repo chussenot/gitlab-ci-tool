@@ -87,7 +87,7 @@ class ContextTest < Minitest::Test
                          "-- .gitlab-ci.yml --\ntest: {script: x}\n")
         out, status = Open3.capture2e(File.join(__dir__, '../oracle'), 'run', path)
         refute status.success?, row['name']
-        assert_includes out, row['refused'], row['name']
+        assert_includes out, row['late'] || row['refused'], row['name']
       end
     end
   end

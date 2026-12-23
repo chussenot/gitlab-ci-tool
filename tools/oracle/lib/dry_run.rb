@@ -71,7 +71,7 @@ module OracleDryRun
       super(refs.values.to_h { |sha| [sha, files] }, refs: refs, default_branch: context.default_branch,
         full_path: OracleFake::PROJECT_PATH)
       @changed = { OracleFake::SHA => [] }
-      context.diffs.each { |ref, paths| changed("diffs: #{ref}", @refs[short(ref)], paths) }
+      context.diffs.each { |ref, paths| changed("diffs: #{ref}", ref == @mr_ref ? OracleFake::SHA : @refs[short(ref)], paths) }
       changed('changed_paths', mr ? @refs[mr['target_branch']] : OracleFake::BEFORE_SHA, context.changed_paths) if context.changed_paths.is_a?(Array)
     end
 
