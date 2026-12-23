@@ -50,10 +50,33 @@ func (s *secrets) add(ctx evalctx.Context) {
 			s.quoted = append(s.quoted, strings.NewReplacer(pairs...).Replace)
 			if broken != nil {
 				re := regexp.MustCompile(strings.Join(broken, "|"))
-				s.quoted = append(s.quoted, func(text string) string { return re.ReplaceAllLiteralString(text, mask) })
+				s.quoted = append(s.quoted, func(text string) string { return replaceOnSeparatorLines(text, re, mask) })
 			}
 		}
 	}
+}
+
+// replaceOnSeparatorLines is re.ReplaceAllLiteralString(text, mask) for a re
+// whose every match holds a line separator (hasSeparator) and no "\n": a masked
+// value holds no line break (evalctx) and no quoted form adds one. So re runs
+// on the lines that hold a separator only, not on the whole text once per value.
+func replaceOnSeparatorLines(text string, re *regexp.Regexp, mask string) string {
+	if !hasSeparator(text) {
+		return text
+	}
+	lines := strings.SplitAfter(text, "\n")
+	for i, line := range lines {
+		if hasSeparator(line) {
+			lines[i] = re.ReplaceAllLiteralString(line, mask)
+		}
+	}
+	return strings.Join(lines, "")
+}
+
+// hasSeparator reports whether s may hold what lineBreak matches in a form: U+2028
+// or U+2029, written or escaped.
+func hasSeparator(s string) bool {
+	return strings.Contains(s, "\u2028") || strings.Contains(s, "\u2029") || strings.Contains(s, `\u202`)
 }
 
 // quotedForms are the texts value has in an output that quotes it, the most
