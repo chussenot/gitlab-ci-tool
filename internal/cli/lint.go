@@ -87,7 +87,7 @@ func lintJobs(s *session) ([]lintJob, error) {
 			b, e = render.MergedJSON(n, s.prof)
 		}
 		if e != nil && err == nil {
-			err = failf("cannot render jobs: %v", e)
+			err = e
 		}
 		return b
 	}
@@ -111,6 +111,8 @@ func lintJobs(s *session) ([]lintJob, error) {
 	return jobs, err
 }
 
+var errNotUTF8 = fmt.Errorf("%w: a !!binary string that is not valid UTF-8 has no JSON form", render.ErrUnrepresentable)
+
 // apiValue is n as the API's to_json prints it: Symbols, binary Strings and
 // Hash keys are strings, and a !reference is its instance variables. A binary
 // String that is not valid UTF-8 is an error, as in GitLab.
@@ -121,7 +123,7 @@ func apiValue(n *tree.Node) (*tree.Node, error) {
 	case tree.KindSym, tree.KindBytes:
 		s, _ := n.Text()
 		if !utf8.ValidString(s) {
-			return nil, fmt.Errorf("%w: a !!binary string that is not valid UTF-8 has no JSON form", render.ErrUnrepresentable)
+			return nil, errNotUTF8
 		}
 		return tree.NewStr(s, m), nil
 	case tree.KindRef:
@@ -163,6 +165,19 @@ func lintAnswer(s *session, code int) ([]byte, int, error) {
 	if code, err = s.unrenderable(prov.StageMerged, err, code); err != nil {
 		return nil, 0, failf("cannot render the merged configuration: %v", err)
 	}
+	// The jobs come before the messages: a job that JSON cannot hold ends the
+	// answer, messages included (in lint mode).
+	var jobs []lintJob
+	if code == diag.ExitValid && s.res.Builds != nil {
+		jobs, err = lintJobs(s)
+		switch {
+		case errors.Is(err, errNotUTF8):
+			s.res.Diags.AnswerNotJSON("a job", s.res.Last, prov.Path{}, nil)
+			code, jobs = diag.ExitIncomplete, nil
+		case err != nil:
+			return nil, 0, failf("cannot render jobs: %v", err)
+		}
+	}
 	r := lintResult{MergedYAML: mergedYAML, Includes: includes, Valid: code == diag.ExitValid, Errors: []string{}, Warnings: []string{}}
 	for _, d := range s.res.Diags.GitLabView() {
 		switch {
@@ -176,11 +191,7 @@ func lintAnswer(s *session, code int) ([]byte, int, error) {
 	}
 	// GitLab prints [] for an invalid result; on exit 2 its jobs are unknown.
 	switch {
-	case code == diag.ExitValid && s.res.Builds != nil:
-		jobs, err := lintJobs(s)
-		if err != nil {
-			return nil, 0, err
-		}
+	case jobs != nil:
 		r.Jobs = &jobs
 	case code == diag.ExitInvalid:
 		r.Jobs = &[]lintJob{}
