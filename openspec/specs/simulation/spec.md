@@ -35,7 +35,7 @@ When the only error of a configuration is that it has no visible job, and `inclu
 - **THEN** the outcome is `undecided`, the error about the visible job is not certain, and `simulate` exits 2 (golden `simulate-include-left-out-unchecked-json`)
 
 ### Requirement: The pipeline has one outcome
-The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless an error of the decided jobs makes it `config_error` whatever the others do.
+The output SHALL give one outcome: `created`; `filtered_by_workflow_rules` or `filtered_by_rules`, GitLab's failure reasons, which a recording holds as a value, with GitLab's message; `config_error`, with GitLab's messages; `crash`; or `undecided`. While any job is undecided the outcome SHALL be `undecided`, unless a decided job makes it `config_error` or `crash` whatever the others do.
 
 #### Scenario: Created
 - **WHEN** at least one job outside `.pre` and `.post` is created, not already failed, and there is no error
@@ -154,7 +154,7 @@ When GitLab can raise an error it does not rescue while it creates a job the rul
 - **THEN** the outcome is `created` and `simulate` exits 0 (`TestInvalidUTF8` in `internal/simulate`)
 
 ### Requirement: Exit codes say whether the question was answered
-`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding); 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
+`simulate` SHALL exit 0 when every decision was made, whether or not a pipeline or a job is created; 1 on a certain error GitLab would report (an invalid configuration, refused pipeline variables, or a `config_error` while seeding) or a `crash`; 2 when something is undecided or was not checked and no error is certain; 3 on a usage or internal error.
 
 #### Scenario: Filtered pipeline
 - **WHEN** `workflow:rules` excludes the pipeline
@@ -278,3 +278,18 @@ GitLab hides the values of masked variables in the locations its include errors 
 #### Scenario: Every value is given
 - **WHEN** the entry `NAME` has a value and is not masked
 - **THEN** `message` is GitLab's text
+
+### Requirement: A null byte in an environment name is a crash
+When the expanded name of a job's environment holds a null byte, the outcome SHALL be `crash`, with the Ruby error in `errors`, a null `message` and `RUL010`, whatever the errors of the jobs, if GitLab builds the job's variables. It does so for a job that is created, and for any other whose rules evaluate an `if` or `only:variables`, or a `changes` or `exists` that refers to a variable. When that is not known, the outcome SHALL be `undecided`.
+
+#### Scenario: Created job
+- **WHEN** a created job has `environment: $E` and `E` is `"a\0b"`
+- **THEN** the outcome is `crash` and `simulate` exits 1 (fixture `variables/environment-null-byte-inside`; beside an error, `variables/environment-null-byte-beside-error`)
+
+#### Scenario: Job left out by an expression
+- **WHEN** an `if` without any variable leaves that job out
+- **THEN** the outcome is `crash` (fixture `variables/environment-null-byte-if-false`)
+
+#### Scenario: Job left out without its variables
+- **WHEN** `when: never`, or a glob without a reference, leaves that job out
+- **THEN** the outcome is that of the other jobs (fixture `variables/environment-null-byte-not-read`)

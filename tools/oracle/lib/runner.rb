@@ -22,7 +22,7 @@ module OracleRunner
     def self.===(error) = error.is_a?(ArgumentError) && error.message == 'input string invalid'
   end
 
-  # The ArgumentError of a file path that holds a null byte, and no other ArgumentError.
+  # The ArgumentError of a file path or an SQL value that holds a null byte, and no other ArgumentError.
   NULL_BYTE = Module.new do
     def self.===(error) = error.is_a?(ArgumentError) && error.message.end_with?('contains null byte')
   end
@@ -65,6 +65,10 @@ module OracleRunner
     raised_in(%w[lib/gitlab/ci/config/external/file/base.rb], NULL_BYTE),
     raised_in(%w[lib/gitlab/ci/config/entry/base_input.rb], without(:size)),
     raised_in(%w[lib/gitlab/ci/build/rules/rule.rb], without(:each))].freeze
+  # The one error accepted from the steps after Config::Process, which nothing rescues: no pipeline
+  # is created, and none says why. An environment name that holds a null byte, bound into the query
+  # for the scoped variables.
+  SEED_CRASH = raised_in(%w[app/models/concerns/has_environment_scope.rb], NULL_BYTE)
   # The request's correlation id (Labkit), different on every real request: fixed here.
   CORRELATION_ID = '00000000000000000000000000'
 

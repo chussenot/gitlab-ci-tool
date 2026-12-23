@@ -274,7 +274,11 @@ def calibrate(opts)
     failed[kase.name] = "context.json: #{e.message}"
   end
   answers = plans.empty? ? {} : ask_service(opts, plans)
-  plans.each_key { |name| answers.fetch(name)['failed']&.then { |why| failed[name] = why } }
+  cases.each do |kase|
+    why = answers.dig(kase.name, 'failed') or next
+    crash = Tier2DryRun.crash(kase, why)
+    crash ? answers[kase.name] = crash : failed[kase.name] = why
+  end
   answered = cases.select { |k| plans.key?(k.name) && !failed.key?(k.name) }
   diffs = answered.flat_map { |k| Tier2DryRun.compare(k, answers[k.name]) }
   report_calibration(opts, cases.size, answered.size, diffs, not_buildable, failed)

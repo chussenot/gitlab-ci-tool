@@ -41,7 +41,8 @@ end
 module OracleDryRun
   STEPS = %w[Build Validate::Repository Build::Associations Config::Content Config::Process EvaluateWorkflowRules Seed Populate
              PopulateMetadata StopDryRun].freeze
-  # The outcomes of the recording; another failure reason is one no case should meet.
+  # The outcomes GitLab gives a pipeline; another failure reason is one no case should meet. The
+  # recording has one more, `crash`: what OracleRunner::SEED_CRASH accepts, and no pipeline.
   OUTCOMES = %w[created filtered_by_workflow_rules filtered_by_rules config_error].freeze
   INSTANCE = { server_fqdn: URI(OracleStubs::INSTANCE_URL).host, full_path: OracleFake::PROJECT_PATH, sha: OracleFake::SHA }.freeze
 
@@ -190,7 +191,13 @@ module OracleDryRun
       Variables.new(ranked)
     end
 
-    def sanitize_sql_array(query) = query
+    # The values are bound in Ruby (ActiveRecord::Sanitization), each through PG::Connection#escape,
+    # which raises this on a String with a null byte: before any row is read.
+    def sanitize_sql_array((query, values))
+      raise ArgumentError, 'string contains null byte' if values.each_value.any? { |v| v.is_a?(String) && v.include?("\0") }
+
+      [query, values]
+    end
 
     private
 
@@ -577,8 +584,9 @@ module OracleDryRun
   # Returns YamlProcessor's result (nil when it raised)
   # and the recording's `pipeline`.
   def run(project)
-    command, pipeline = create(project)
-    [command.yaml_processor_result, answer(pipeline)]
+    command, pipeline, crash = create(project)
+    answer = crash ? { 'outcome' => 'crash', 'errors' => ["#{crash.class}: #{crash.message}"], 'jobs' => [] } : answer(pipeline)
+    [command.yaml_processor_result, answer]
   end
 
   # The variables GitLab gives a job of the case's pipeline that adds none of its own, as the job's
@@ -598,19 +606,23 @@ module OracleDryRun
     end
   end
 
-  # Runs the chain on the world's project: the command and the pipeline it built.
+  # Runs the chain on the world's project: the command, the pipeline it built and, when GitLab
+  # crashes while it seeds the jobs, the error.
   def create(project)
     context = project.context
     # Without this flag of the instance, no cluster is ever active.
     OracleStubs::STATE.flag_overrides['certificate_based_clusters'] = true if context.kubernetes_active
     pipeline = Pipeline.new
     command = command(project, context)
+    crash = nil
     with_pipeline_model do
       steps = STEPS.map { |s| Gitlab::Ci::Pipeline::Chain.const_get(s, false) }
       Gitlab::Ci::Pipeline::Chain::Sequence.new(pipeline, command, steps).build!
       check_predefined(context, project, pipeline)
+    rescue OracleRunner::SEED_CRASH => crash
+      nil
     end
-    [command, pipeline]
+    [command, pipeline, crash]
   end
 
   def command(project, context)

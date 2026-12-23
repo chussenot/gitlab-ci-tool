@@ -133,20 +133,28 @@ func (b Builder) Workflow(yaml []Variable) Collection {
 // the scoped ones.
 func (b Builder) Job(j Job, yaml []Variable) Collection {
 	env := evalctx.None[string]()
-	if j.Environment != nil {
-		simple, _ := b.build(&j, yaml, env).SortAndExpand()
-		name, refs := Expand(j.Environment.Name, simple)
+	switch name, known := b.Environment(j, yaml); {
+	case !known:
+		env = evalctx.Fact[string]{}
+	case !rstr.Blank(name): // `if environment.present?`
 		env = evalctx.Value(name)
-		for _, r := range refs {
-			if v, ok := simple.Get(r.Name); ok && v.Need != "" {
-				env = evalctx.Fact[string]{}
-			}
-		}
-		if rstr.Blank(name) && env != (evalctx.Fact[string]{}) { // `if environment.present?`
-			env = evalctx.None[string]()
-		}
 	}
 	return b.build(&j, yaml, env)
+}
+
+// Environment is Build::Context::Build#seed_environment: the expanded name of
+// j's environment, "" without one. known is false when it refers to a variable
+// that is not known, whose value name then lacks.
+func (b Builder) Environment(j Job, yaml []Variable) (name string, known bool) {
+	if j.Environment == nil {
+		return "", true
+	}
+	simple, _ := b.build(&j, yaml, evalctx.None[string]()).SortAndExpand()
+	name, refs := Expand(j.Environment.Name, simple)
+	return name, !slices.ContainsFunc(refs, func(r Ref) bool {
+		v, ok := simple.Get(r.Name)
+		return ok && v.Need != ""
+	})
 }
 
 // Ranks of the sources, lowest first, after predefined and yaml.

@@ -178,7 +178,7 @@ Every variable in a decision record SHALL give its value, the source it came fro
 - **THEN** the record names the context entry as the source, and the job's and the root's positions as shadowed (golden `simulate-shadowed-variable`)
 
 ### Requirement: A blank environment name sets no environment variables
-When the expanded name of a job's environment is empty or holds only ASCII white space and null bytes, `CI_ENVIRONMENT_NAME` and the variables beside it SHALL NOT be set in the job's rules.
+When the expanded name of a job's environment is empty or holds only ASCII white space, `CI_ENVIRONMENT_NAME` and the variables beside it SHALL NOT be set in the job's rules. A name that holds a null byte is a crash of GitLab (`simulation` spec).
 
 #### Scenario: Name that expands to a space
 - **WHEN** a job has `environment: $E` and `E` is one space

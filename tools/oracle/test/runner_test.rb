@@ -34,6 +34,26 @@ class RunnerTest < Minitest::Test
     end
   end
 
+  # Only from the query for the scoped variables, and only as the outcome `crash`.
+  def test_a_null_byte_in_an_environment_name_is_a_crash
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'case.txtar')
+      File.write(path, <<~TXTAR)
+        -- case.yaml --
+        mode: dry_run
+        -- context.json --
+        {"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"}}
+        -- .gitlab-ci.yml --
+        variables: {E: "a\\0b"}
+        job: {script: echo, environment: $E}
+      TXTAR
+      out, status = Open3.capture2e(RbConfig.ruby, File.join(__dir__, '../oracle'), 'run', path)
+      assert status.success?, out
+      assert_includes out, '"outcome": "crash"'
+      assert_includes out, '"ArgumentError: string contains null byte"'
+    end
+  end
+
   # The CI Lint has no answer there, and record says where GitLab raised.
   def test_a_crash_in_mode_lint_is_refused_with_its_place
     Dir.mktmpdir do |dir|

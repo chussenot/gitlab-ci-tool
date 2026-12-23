@@ -309,6 +309,8 @@ entries:
       - path: lib/gitlab/ci/pipeline/seed/stage.rb
       - path: lib/gitlab/ci/build/cache.rb
       - path: lib/gitlab/ci/pipeline/seed/build/cache.rb
+      - path: lib/gitlab/ci/build/context/build.rb
+      - path: app/models/concerns/has_environment_scope.rb
   - go: internal/simulate/binary.go
     note: "where a !!binary string makes GitLab raise while it creates a job (generate_checksum, cache_prefix, evaluate_runner_tags) or names the pipeline, and a null byte in cache:key:files_commits: all give TOOL"
     upstream:

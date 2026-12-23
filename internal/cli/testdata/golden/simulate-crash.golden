@@ -1,0 +1,20 @@
+exit: 1
+--- stdout ---
+pipeline: crash
+  GitLab raises ArgumentError: string contains null byte, and gives no message
+context:  main.json: push, branch main
+workflow: included, no workflow:rules
+
+GitLab creates no pipeline. What the rules decide:
+
+created
+  test
+    needs: when on_success, needs gone (not created), no rules, only or except
+  deploy
+    deploy: when on_success, no rules, only or except
+
+not created
+  gone: rules[0] at environment-null-byte.yml:2:27: when: never
+--- stderr ---
+environment-null-byte.yml:4:49: error RUL010: the name of the environment of the job deploy holds a null byte once its variables are expanded: GitLab itself crashes here (ArgumentError: string contains null byte), and creates no pipeline
+-: info TOOL003: server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given

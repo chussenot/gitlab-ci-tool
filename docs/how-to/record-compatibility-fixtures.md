@@ -722,7 +722,10 @@ Two parts of the repository stand-in decide results, so they follow production c
   for a `NoMethodError` alone the logical checks of `yaml_processor.rb` (a `trigger:include`
   `job` that is not a string), for a call of `size` alone `base_input.rb` (the `options` of an
   input), or, for a call of `each` alone, `build/rules/rule.rb` (a null rule of `include:rules`). The `ArgumentError` of a null byte in an include location is accepted from
-  `external/file/base.rb` in the same way. In mode `lint` the CI Lint API answers HTTP 500
+  `external/file/base.rb` in the same way. One error is accepted after `Config::Process`, in mode `dry_run`
+  (`SEED_CRASH`): the `ArgumentError` of a null byte in the name of an environment, from
+  `app/models/concerns/has_environment_scope.rb`. Nothing rescues it, so the recording has the outcome
+  `crash` and the error, and `tier2 calibrate` accepts the same error from the creation service. In mode `lint` the CI Lint API answers HTTP 500
   instead, so there is nothing to record and the case fails.
   `tools/oracle/test/runner_test.rb` checks that the same error from another file fails the case.
 - **Not reachable** without the network or the database: `include:template` content

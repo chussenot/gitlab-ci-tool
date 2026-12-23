@@ -127,6 +127,13 @@ module Tier2DryRun
     end
   end
 
+  # The service's answer to a case where it raised (`failed`): the outcome `crash` when the recording
+  # has the same error, else nil, a failure of the calibration.
+  def crash(kase, failed)
+    recorded = kase.recording&.fetch('pipeline', nil)
+    recorded if recorded && recorded['outcome'] == 'crash' && failed.start_with?("#{recorded['errors'].first} (")
+  end
+
   # What differs between the recording's `pipeline` and the service's answer: [] when equal. The
   # order of the jobs counts. A job's field that one side does not give is a difference, even from null.
   def compare(kase, answer)

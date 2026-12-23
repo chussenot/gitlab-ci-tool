@@ -639,7 +639,7 @@ func (c *checker) diags() {
 		if !d.Stage.IsValid() || d.Stage > res.Last {
 			add("diagnostic of stage %s from a run that ended at %s: %s", d.Stage, res.Last, d)
 		}
-		if d.Reported && d.GitLab == "" {
+		if d.Reported && d.GitLab == "" && info.GitLab != "" { // else GitLab says nothing: RUL010
 			add("reported without a GitLab message: %s", d)
 		}
 		if d.Reported && stopped {

@@ -203,9 +203,10 @@ not created
 | `filtered_by_workflow_rules` | `workflow:rules` leaves the pipeline out | 0 |
 | `filtered_by_rules` | No job is left outside `.pre` and `.post` | 0 |
 | `config_error` | The configuration is invalid, or GitLab reports an error while it creates the jobs: a job needs one that is not created, more than 50 needs, circular variables, a null byte, a rule that cannot be parsed ([`RUL` codes](diagnostics.md)). Or GitLab refuses the pipeline variables of the context, before it reads the configuration | 1 |
+| `crash` | GitLab raises an error that nothing rescues while it creates the jobs: there is no pipeline, not even a failed one, and no message. The output gives the Ruby error. The one crash that is certain here is a null byte in the expanded name of an environment ([`RUL010`](diagnostics.md)) | 1 |
 | `undecided` | A decision reads a fact the context does not give (`RUL007` names it and says how to give it), or something the tool does not check (`TOOL001`). The jobs that are decided are still listed | 2 |
 
-An error of the decided jobs makes the outcome `config_error` even when another job is
+A crash replaces the errors of every job. An error of the decided jobs makes the outcome `config_error` even when another job is
 undecided. GitLab joins its errors in one message, which may then hold more: the output lists
 the certain errors and gives no `GitLab:` message.
 
@@ -303,7 +304,7 @@ policies, permissions, plan limits other than the 50 needs, and `[skip ci]`. A
 `rules:exists:project` is reported not checked (`TOOL001`).
 
 Nor is a pipeline that GitLab can crash on, or cannot save, because of a `!!binary` string or a
-null byte. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
+null byte, but for the outcome `crash` above. The outcome is `undecided` and `TOOL001` names the job, the keyword and the
 cause (exit 2), unless GitLab gives an error of the jobs first. That is the case when:
 
 - a job the rules keep holds a string that is not valid UTF-8 in its script, its variables (the

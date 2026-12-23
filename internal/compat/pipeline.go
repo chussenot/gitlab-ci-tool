@@ -50,7 +50,7 @@ type PipelineNeed struct {
 	Created bool
 }
 
-var outcomes = []string{"created", "filtered_by_workflow_rules", "filtered_by_rules", "config_error"}
+var outcomes = []string{"created", "filtered_by_workflow_rules", "filtered_by_rules", "config_error", "crash"}
 
 // checkDryRun checks what only a dry_run case has, and that no other has it.
 func (c *Case) checkDryRun() error {

@@ -1,0 +1,169 @@
+exit: 1
+--- stdout ---
+{
+  "schema": "gitlab-ci-tool/v1",
+  "command": "simulate",
+  "data": {
+    "context": {
+      "label": "main.json",
+      "source": "push",
+      "ref": "main"
+    },
+    "pipeline": {
+      "outcome": "crash",
+      "message": null,
+      "errors": [
+        "ArgumentError: string contains null byte"
+      ]
+    },
+    "workflow": {
+      "outcome": "included",
+      "matched": null,
+      "position": null,
+      "default": true,
+      "clauses": []
+    },
+    "stages": [
+      "test",
+      "deploy"
+    ],
+    "jobs": [
+      {
+        "name": "gone",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "environment-null-byte.yml",
+          "line": 2,
+          "col": 7,
+          "offset": 29,
+          "end_line": 2,
+          "end_col": 42,
+          "end_offset": 64
+        },
+        "created": false,
+        "decision": {
+          "outcome": "excluded",
+          "matched": 0,
+          "position": {
+            "doc": 0,
+            "file": "environment-null-byte.yml",
+            "line": 2,
+            "col": 27,
+            "offset": 49,
+            "end_line": 2,
+            "end_col": 40,
+            "end_offset": 62
+          },
+          "default": false,
+          "clauses": []
+        }
+      },
+      {
+        "name": "needs",
+        "stage": "test",
+        "position": {
+          "doc": 0,
+          "file": "environment-null-byte.yml",
+          "line": 3,
+          "col": 8,
+          "offset": 72,
+          "end_line": 3,
+          "end_col": 34,
+          "end_offset": 98
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        },
+        "needs": [
+          {
+            "job": "gone",
+            "artifacts": true,
+            "optional": false,
+            "created": false,
+            "position": {
+              "doc": 0,
+              "file": "environment-null-byte.yml",
+              "line": 3,
+              "col": 28,
+              "offset": 92,
+              "end_line": 3,
+              "end_col": 32,
+              "end_offset": 96
+            }
+          }
+        ]
+      },
+      {
+        "name": "deploy",
+        "stage": "deploy",
+        "position": {
+          "doc": 0,
+          "file": "environment-null-byte.yml",
+          "line": 4,
+          "col": 9,
+          "offset": 107,
+          "end_line": 4,
+          "end_col": 52,
+          "end_offset": 150
+        },
+        "created": true,
+        "decision": {
+          "outcome": "when:on_success",
+          "matched": null,
+          "position": null,
+          "default": true,
+          "clauses": []
+        },
+        "when": {
+          "value": "on_success",
+          "position": null
+        },
+        "allow_failure": {
+          "value": false,
+          "position": null
+        }
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "RUL010",
+      "severity": "error",
+      "stage": "simulate",
+      "message": "the name of the environment of the job deploy holds a null byte once its variables are expanded: GitLab itself crashes here (ArgumentError: string contains null byte), and creates no pipeline",
+      "gitlab_message": null,
+      "reported": true,
+      "certain": true,
+      "path": "deploy.environment",
+      "span": {"doc": "environment-null-byte.yml", "start": {"line": 4, "col": 49, "offset": 147}, "end": {"line": 4, "col": 51, "offset": 149}},
+      "related": []
+    },
+    {
+      "code": "TOOL003",
+      "severity": "info",
+      "stage": "injected",
+      "message": "server-side injections (pipeline execution policies, required templates) were not applied: no --injections file was given",
+      "gitlab_message": null,
+      "reported": false,
+      "certain": true,
+      "path": "",
+      "span": null,
+      "related": []
+    }
+  ]
+}
+--- stderr ---
