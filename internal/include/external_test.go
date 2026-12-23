@@ -12,6 +12,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/gitlabversion"
 	"github.com/chussenot/gitlab-ci-tool/internal/include"
 	"github.com/chussenot/gitlab-ci-tool/internal/source/lock"
+	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
 
@@ -163,6 +164,34 @@ projects:
 	if len(incs) != 2 || incs[1].ContextProject != "g/lib" || incs[1].ContextSHA != strings.Repeat("a", 40) ||
 		incs[1].Blob != "http://localhost/g/lib/-/blob/"+strings.Repeat("a", 40)+"/common.yml" {
 		t.Errorf("includes %+v", incs)
+	}
+}
+
+// TestProjectExtraDerivations: every node of a project include's metadata,
+// written or added by GitLab (the keys, the default ref), has a valid
+// derivation.
+func TestProjectExtraDerivations(t *testing.T) {
+	ext := world(t, `
+projects:
+  g/lib:
+    refs: {HEAD: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', main: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+    commits:
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa':
+        ci.yml: "a: {script: x}\n"
+`)
+	for _, include := range []string{"{project: g/lib, file: ci.yml}", "{project: g/lib, ref: main, file: ci.yml}"} {
+		res := run(t, map[string]string{".gitlab-ci.yml": "include: " + include + "\n"}, ext)
+		incs := res.Graph.Includes()
+		if len(incs) != 1 || incs[0].Extra == nil || incs[0].Extra.Len() != 2 {
+			t.Fatalf("%s: includes %+v\n%s", include, incs, dumpDiags(res.Diags))
+		}
+		for k, v := range incs[0].Extra.All() {
+			for _, n := range []*tree.Node{k, v} {
+				if err := n.Derivation().Check(); err != nil {
+					t.Errorf("%s: %s: %v", include, k, err)
+				}
+			}
+		}
 	}
 }
 

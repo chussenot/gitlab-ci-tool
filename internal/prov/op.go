@@ -121,7 +121,7 @@ var opStages = [...][]Stage{
 	OpExtends:          {StageExtended},
 	OpReference:        {StageReferenced},
 	OpFlatten:          {StageComposed},
-	OpInject:           {StageMerged, StageComposed, StageNormalized},
+	OpInject:           {StageMerged, StageIncluded, StageComposed, StageNormalized},
 	OpDefault:          {StageComposed},
 	OpInheritVariables: {StageComposed},
 	OpNormalize:        {StageComposed, StageNormalized},
@@ -200,8 +200,9 @@ func (o Op) Stage() Stage {
 // AllowedIn reports whether a derivation of op o may be produced by stage s.
 // Most ops belong to one stage. OpOverride may come from any merge-like stage
 // (loaded for YAML merge keys, included, extended, injected, composed,
-// normalized); OpInject from edge stages (merged), composition (composed) or
-// normalisation (normalized); OpNormalize from composed or normalized.
+// normalized); OpInject from edge stages (merged), include metadata
+// (included), composition (composed) or normalisation (normalized);
+// OpNormalize from composed or normalized.
 func (o Op) AllowedIn(s Stage) bool {
 	if !o.IsValid() {
 		return false

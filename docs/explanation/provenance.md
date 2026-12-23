@@ -7,7 +7,7 @@ audience: contributors
 # Provenance model
 
 > Status: **partly built**. Stages 1-5 record provenance as described here (operations
-> `parse` through `reference` and `inject` for edge stages); the operations of stages 6-8
+> `parse` through `reference`, and `inject` for edge stages and include metadata); the operations of stages 6-8
 > are specified, not built. The model is binding: deviations require an ADR.
 
 Provenance is the reason this project exists. GitLab answers "what is the final
@@ -144,7 +144,7 @@ write the value, so `Derivation.Origins` does not follow it.
 | `extends` | extended | A job inherits a key from an `extends` base | base value | – | base job, full chain |
 | `reference` | referenced | `!reference [a, b]` is replaced | target value, then the tag's own derivation (the `extends` or `<<` route that brought the tag to the job; not an origin) | – | reference path, tag position |
 | `flatten` | entry (`composed`) | A keyword's nested sequences are flattened when its value is built (`script`, `rules`, `stages`) | the nested sequences | – | nesting depth |
-| `inject` | merged, composed, normalized | The engine synthesises a value GitLab also synthesises (`.pre`/`.post` stages, default stage list, `when: on_success`) | – | – | GitLab source reference |
+| `inject` | merged, included, composed, normalized | The engine synthesises a value GitLab also synthesises (`.pre`/`.post` stages, default stage list, `when: on_success`, the `project` and `ref` metadata of a project include) | – | – | GitLab source reference |
 | `default` | composed | A job inherits a key from `default:` | the `default:` value | – | key, `inherit:default` decision |
 | `inherit-variables` | composed | A job receives a global variable | the global variable | the job-level value, if any | `inherit:variables` decision |
 | `normalize` | composed, normalized | A shorthand is expanded to its canonical form (`image: x` → `{name: x}`, `needs: [a]` → `{job: [{name: a, artifacts: true, optional: false}]}`) | the shorthand | – | GitLab entry class |
