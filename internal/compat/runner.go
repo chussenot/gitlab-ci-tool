@@ -46,6 +46,8 @@ type CaseResult struct {
 	// reason of the engine adapter.
 	BlockedBy []string `json:"blocked_by,omitempty"`
 	Detail    string   `json:"detail,omitempty"`
+	// DryRun marks a case of mode dry_run, whose recording holds a pipeline.
+	DryRun bool `json:"dry_run,omitempty"`
 }
 
 // Report is the whole replay: the per-case results plus problems that belong
@@ -263,7 +265,7 @@ func Run(opts Options, engine Engine) (*Report, error) {
 // known-differences entry must name a case that is compared and mismatches:
 // on any other (passing, not implemented, unrecorded) the entry fails the case.
 func replay(c *Case, engine Engine, kd KnownDifference) CaseResult {
-	r := CaseResult{Case: c.Path, Area: c.Area, Features: c.Features}
+	r := CaseResult{Case: c.Path, Area: c.Area, Features: c.Features, DryRun: c.Mode == ModeDryRun}
 	if kd.ID != "" {
 		r.KnownDifference = kd.ID
 		listed := false

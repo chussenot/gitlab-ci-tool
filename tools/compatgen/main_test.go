@@ -32,11 +32,11 @@ func TestStatus(t *testing.T) {
 		// Compared fields match, but recorded fields are not compared yet:
 		// still Not implemented, with the evidence.
 		{"matches so far", []caseResult{{Status: "not-implemented", NotCompared: []string{"stages", "jobs"}}, {Status: "not-implemented", NotCompared: []string{"jobs"}}, {Status: "not-implemented"}},
-			"Not implemented (2 of 3 cases match so far, jobs, stages not compared yet)"},
+			"Not implemented (2 of 3 cases match so far, jobs, stages not compared)"},
 		{"all match so far", []caseResult{{Status: "not-implemented", NotCompared: []string{"stages", "jobs"}}, {Status: "not-implemented", NotCompared: []string{"jobs"}}},
-			"Composition matches, validation pending (2 of 2 cases match so far, jobs, stages not compared yet)"},
+			"Composition matches, validation pending (2 of 2 cases match so far, jobs, stages not compared)"},
 		{"some pass, some match so far", []caseResult{pass(no()), {Status: "not-implemented", NotCompared: []string{"jobs"}}},
-			"Partial (1 of 2 cases pass; 1 of 2 cases match so far, jobs not compared yet)"},
+			"Partial (1 of 2 cases pass; 1 of 2 cases match so far, jobs not compared)"},
 		{"a failure blocks Implemented", []caseResult{pass(yes()), pass(no()), {Status: "fail"}}, "Partial (2 of 3 cases pass)"},
 	}
 	for _, c := range cases {
@@ -131,12 +131,12 @@ func TestRenderStatuses(t *testing.T) {
 
 func TestSplice(t *testing.T) {
 	doc := "before\n" + beginMarker + "\nold\n" + endMarker + "\nafter\n"
-	got, err := splice(doc, "\nnew\n")
+	got, err := splice(doc, beginMarker, endMarker, "\nnew\n")
 	if want := "before\n" + beginMarker + "\n\nnew\n" + endMarker + "\nafter\n"; err != nil || got != want {
 		t.Fatalf("%q %v", got, err)
 	}
 	for _, bad := range []string{"none", beginMarker + "\n", endMarker + "\n" + beginMarker + "\n"} {
-		if _, err := splice(bad, "x"); err == nil {
+		if _, err := splice(bad, beginMarker, endMarker, "x"); err == nil {
 			t.Errorf("no error for %q", bad)
 		}
 	}
@@ -149,7 +149,7 @@ func TestRunCheckAndRewrite(t *testing.T) {
 	if err := os.WriteFile(res, []byte(`{"cases":[]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(doc, []byte("x\n"+beginMarker+"\nstale\n"+endMarker+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(doc, []byte("x\n"+beginMarker+"\nstale\n"+endMarker+"\n"+pipelinesBegin+"\n"+pipelinesEnd+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := run(res, doc, true); err == nil || !strings.Contains(err.Error(), "out of date") {
@@ -219,7 +219,7 @@ func TestCommittedCasesNameKnownFeatures(t *testing.T) {
 func TestReadsCompatResults(t *testing.T) {
 	res := filepath.Join(t.TempDir(), "r.json")
 	const sample = `{"pin":{"version":"19.7.0","tag":"","commit":"","edition":"ee","ruby":""},"engine":"compat.StubEngine",
-	 "cases":[{"case":"a.txtar","area":"include","features":["extends"],"valid":true,"status":"known-difference","known_difference":"kd-1","detail":"x"}],
+	 "cases":[{"case":"a.txtar","area":"include","features":["extends"],"valid":true,"status":"known-difference","known_difference":"kd-1","detail":"x","dry_run":true}],
 	 "problems":["p"]}`
 	if err := os.WriteFile(res, []byte(sample), 0o644); err != nil {
 		t.Fatal(err)
@@ -227,5 +227,30 @@ func TestReadsCompatResults(t *testing.T) {
 	cases, err := readResults(res)
 	if err != nil || len(cases) != 1 || cases[0].KnownDifference != "kd-1" {
 		t.Fatal(cases, err)
+	}
+}
+
+// The reasons of a pipeline are grouped, and its kind follows from them.
+func TestRenderPipelines(t *testing.T) {
+	blocked := func(name string, why ...string) caseResult {
+		return caseResult{Case: name, Status: "not-implemented", DryRun: true, BlockedBy: why}
+	}
+	got := renderPipelines([]caseResult{
+		blocked("c", "case.context.CI_C", "case.context.CI_A", "case.context.CI_B"),
+		blocked("a", "case.context.CI_A", "rules.regexp"),
+		blocked("b", "RUL007"),
+		blocked("d", "case.context.CI_A", "case.context.CI_B"),
+		blocked("e", "include.local"),
+		{Case: "equal", Status: "pass", DryRun: true},
+		{Case: "no-pipeline", Status: "not-implemented"},
+	})
+	want := "\n5 of 6 recorded pipelines are not compared.\n\n| Case | Kind | Reason |\n|---|---|---|\n" +
+		"| `a` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`); the context does not give `CI_A` |\n" +
+		"| `b` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |\n" +
+		"| `c` | the context leaves the fact out | the context does not give 3 facts (`CI_A`, `CI_B` and 1 more) |\n" +
+		"| `d` | the context leaves the fact out | the context does not give `CI_A` and `CI_B` |\n" +
+		"| `e` | the tool does not reproduce this yet | the tool does not check `include.local` |\n\n"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

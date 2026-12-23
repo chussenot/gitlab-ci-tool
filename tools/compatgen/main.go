@@ -1,10 +1,11 @@
-// Command compatgen regenerates the compatibility matrix in
+// Command compatgen regenerates the compatibility matrix and the list of
+// recorded pipelines that are not compared in
 // docs/reference/gitlab-compatibility.md from the per-case results written by
 // the replay test (internal/compat, COMPAT_RESULTS) and the feature catalogue
 // (features.txt). The status of a feature is computed, never written by hand
 // (docs/explanation/testing.md §2.4).
 //
-//	go run ./tools/compatgen            rewrite the generated section
+//	go run ./tools/compatgen            rewrite the generated sections
 //	go run ./tools/compatgen -check     fail if rewriting would change the file
 //
 // Standard library only. Run from the repository root (mise run compat-matrix).
@@ -28,6 +29,9 @@ var catalogueText string
 const (
 	beginMarker = "<!-- BEGIN GENERATED: compat-matrix (tools/compatgen) -->"
 	endMarker   = "<!-- END GENERATED: compat-matrix -->"
+
+	pipelinesBegin = "<!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->"
+	pipelinesEnd   = "<!-- END GENERATED: pipelines-not-compared -->"
 )
 
 // capped, when set, says why the feature is never better than Partial.
@@ -87,6 +91,7 @@ type caseResult struct {
 	KnownDifference string   `json:"known_difference"`
 	NotCompared     []string `json:"not_compared"`
 	BlockedBy       []string `json:"blocked_by"`
+	DryRun          bool     `json:"dry_run"`
 }
 
 type results struct {
@@ -148,7 +153,7 @@ func status(cases []caseResult) string {
 			names = append(names, f)
 		}
 		sort.Strings(names)
-		waitNote = fmt.Sprintf("%d of %d cases match so far, %s not compared yet", waiting, total, strings.Join(names, ", "))
+		waitNote = fmt.Sprintf("%d of %d cases match so far, %s not compared", waiting, total, strings.Join(names, ", "))
 	}
 	switch {
 	case pass == 0 && len(kds) == 0 && waitNote == "":
@@ -222,14 +227,75 @@ func render(groups []group, cases []caseResult) (string, error) {
 	return "\n" + strings.Join(parts, "\n") + "\n", nil
 }
 
-// splice replaces what lies between the markers.
-func splice(doc, body string) (string, error) {
-	b := strings.Index(doc, beginMarker)
-	e := strings.Index(doc, endMarker)
-	if b < 0 || e < 0 || e < b {
-		return "", fmt.Errorf("the page needs the lines %q and %q, in this order", beginMarker, endMarker)
+// reasons words the blocked_by of a pipeline in plain words, and says whether
+// all of them are facts the context leaves out: then giving the facts is enough.
+func reasons(blockedBy []string) (words string, contextOnly bool) {
+	var facts, other []string
+	contextOnly = len(blockedBy) > 0
+	for _, why := range blockedBy {
+		if name, ok := strings.CutPrefix(why, "case.context."); ok {
+			facts = append(facts, "`"+name+"`")
+			continue
+		}
+		switch why {
+		case "RUL007": // the include stage names the fact in its message only
+			other = append(other, "an include or a rule reads a fact the context does not give (`RUL007`)")
+			continue
+		case "rules.regexp":
+			other = append(other, "a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`)")
+		default:
+			other = append(other, "the tool does not check `"+why+"`")
+		}
+		contextOnly = false
 	}
-	return doc[:b+len(beginMarker)] + "\n" + body + doc[e:], nil
+	sort.Strings(facts)
+	const give = "the context does not give "
+	switch n := len(facts); {
+	case n == 1:
+		other = append(other, give+facts[0])
+	case n == 2:
+		other = append(other, give+facts[0]+" and "+facts[1])
+	case n > 2:
+		other = append(other, fmt.Sprintf("%s%d facts (%s, %s and %d more)", give, n, facts[0], facts[1], n-2))
+	}
+	if len(other) == 0 {
+		return "no reason given", false
+	}
+	return strings.Join(other, "; "), contextOnly
+}
+
+// renderPipelines lists the recorded pipelines (dry_run cases) that are not
+// compared, the ones internal/compat's TestPipelineParity logs.
+func renderPipelines(cases []caseResult) string {
+	total := 0
+	var rows []string
+	for _, c := range cases {
+		if !c.DryRun || c.Status == "unrecorded" {
+			continue
+		}
+		total++
+		if c.Status != "not-implemented" {
+			continue
+		}
+		words, contextOnly := reasons(c.BlockedBy)
+		kind := "the tool does not reproduce this yet"
+		if contextOnly {
+			kind = "the context leaves the fact out"
+		}
+		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s |\n", c.Case, kind, words))
+	}
+	sort.Strings(rows)
+	return fmt.Sprintf("\n%d of %d recorded pipelines are not compared.\n\n| Case | Kind | Reason |\n|---|---|---|\n%s\n", len(rows), total, strings.Join(rows, ""))
+}
+
+// splice replaces what lies between the markers.
+func splice(doc, begin, end, body string) (string, error) {
+	b := strings.Index(doc, begin)
+	e := strings.Index(doc, end)
+	if b < 0 || e < 0 || e < b {
+		return "", fmt.Errorf("the page needs the lines %q and %q, in this order", begin, end)
+	}
+	return doc[:b+len(begin)] + "\n" + body + doc[e:], nil
 }
 
 func run(resultsFile, docFile string, check bool) error {
@@ -249,7 +315,10 @@ func run(resultsFile, docFile string, check bool) error {
 	if err != nil {
 		return err
 	}
-	updated, err := splice(string(old), body)
+	updated, err := splice(string(old), beginMarker, endMarker, body)
+	if err == nil {
+		updated, err = splice(updated, pipelinesBegin, pipelinesEnd, renderPipelines(cases))
+	}
 	if err != nil {
 		return fmt.Errorf("%s: %w", docFile, err)
 	}

@@ -108,7 +108,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 |---|---|---|---|
 | `entry.framework` | Validation passes, gating, message format (lowercasing, locations) | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
 | `entry.classification` | Reserved keys, hidden jobs, `Job` / `Bridge` / unclassifiable | Partial (1 of 1 cases pass; needs a valid and an invalid case) | slice 2 |
-| `entry.regexp` | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | Partial (11 of 16 cases pass; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `entry.regexp` | RE2 syntax of a regular expression (`coverage`, `only` / `except` refs): `\C`, the Unicode groups of the pinned RE2, what the tool cannot decide | Partial (11 of 16 cases pass; 5 of 16 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 3 |
 | `default.inheritance` | Top-level → `default:`, shared-object inheritance, error duplication | Implemented | slice 2 |
 | `inherit` | `inherit:default`, `inherit:variables` | Implemented | slice 2 |
 | `implicit-defaults` | `stage: test`, implicit `only` | Not implemented | slice 2 |
@@ -135,10 +135,10 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `keyword.core.allow-failure` | `allow_failure:` boolean and `exit_codes` | Implemented | slice 2 |
 | `keyword.core.needs` | `needs:` structure (names, hashes with `job`, `artifacts`, `optional`, `pipeline`) | Implemented | slice 2 |
 | `keyword.core.rules` | `rules:` structure (`if`, `changes`, `exists`, `when`, `variables`, `allow_failure`) | Implemented | slice 2 |
-| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (65 of 66 cases pass; 1 of 66 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 2 |
+| `keyword.core.only-except` | `only:` / `except:` structure (refs, `variables`, `changes`, `kubernetes`) | Partial (65 of 66 cases pass; 1 of 66 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 2 |
 | `keyword.release` | `release:` (`tag_name`, `name`, `description`, `ref`, `released_at`, `milestones`, `assets`) | Partial (every case passes; no recorded case shows the `release` GitLab crashes on) | slice 3 |
 | `keyword.pages` | `pages:` job keyword and `publish:` | Implemented | slice 3 |
-| `keyword.coverage` | `coverage:` regular expression | Partial (18 of 22 cases pass; 4 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared yet) | slice 3 |
+| `keyword.coverage` | `coverage:` regular expression | Partial (18 of 22 cases pass; 4 of 22 cases match so far, composed, errors, jobs, stages, valid, warnings not compared) | slice 3 |
 | `keyword.hooks` | `hooks:` (`pre_get_sources_script`) | Implemented | slice 3 |
 | `keyword.id-tokens` | `id_tokens:` | Implemented | slice 3 |
 | `keyword.inputs` | Job `inputs:` | Implemented | slice 3 (structure), slice 4 (typing) |
@@ -165,15 +165,15 @@ flags and instance settings, recorded in each fixture's `stamp`.
 
 | Feature id | Feature | Status | Planned |
 |---|---|---|---|
-| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (211 of 230 cases pass; 17 of 230 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 |
-| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared yet) | slice 5 |
+| `simulate` | Outcome, messages and created jobs with stage, `when`, `allow_failure`, `failure_reason`, `needs`, `start_in` (O4) | Partial (211 of 230 cases pass; 17 of 230 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.job` | Job `rules`: the first match decides `when`, `allow_failure` and `variables` | Partial (21 of 25 cases pass; 2 of 25 cases match so far, pipeline not compared) | slice 5 |
 | `expr` | `rules:if` expression language | Implemented | slice 5 (`include.rules` needs part of it in slice 4) |
-| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 64 cases pass; 4 of 64 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 |
-| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (13 of 15 cases pass; 2 of 15 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 |
-| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (11 of 16 cases pass; 3 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared yet) | slice 5 (subset) |
-| `workflow.rules` | `workflow:rules` | Partial (18 of 22 cases pass; 2 of 22 cases match so far, pipeline not compared yet) | slice 5 |
+| `rules.changes` | `changes` with `File.fnmatch`, fail-open cases | Partial (60 of 64 cases pass; 4 of 64 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.exists` | `exists`, three glob classes, fail-open cases | Partial (13 of 15 cases pass; 2 of 15 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 |
+| `rules.regexp` | `changes:regexp`, `exists:regexp` (Onigmo) | Partial (11 of 16 cases pass; 3 of 16 cases match so far, composed, errors, jobs, pipeline, stages, valid, warnings not compared) | slice 5 (subset) |
+| `workflow.rules` | `workflow:rules` | Partial (18 of 22 cases pass; 2 of 22 cases match so far, pipeline not compared) | slice 5 |
 | `only-except` | `only` / `except` policies | Partial (23 of 23 cases pass; needs a valid and an invalid case) | slice 5 |
-| `variables.precedence` | Variable sources, precedence, expansion order | Partial (41 of 51 cases pass; 10 of 51 cases match so far, pipeline not compared yet) | slice 5 |
+| `variables.precedence` | Variable sources, precedence, expansion order | Partial (41 of 51 cases pass; 10 of 51 cases match so far, pipeline not compared) | slice 5 |
 | `needs.pruning` | `needs` checked against the created jobs: missing, optional, over the limit | Partial (36 of 36 cases pass; needs a valid and an invalid case) | slice 5 |
 | `variables.runtime-facts` | `CI_PIPELINE_IID` in a job rule, and rules reading other facts of the running instance | Partial (no recording shows their value) | slice 5 |
 | `variables.group-scope` | `environment_scope` of group variables | Partial (a licensed GitLab is needed to calibrate it) | slice 5 |
@@ -186,6 +186,41 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `corpus.gitlab-templates` | GitLab's own CI templates (`lib/gitlab/ci/templates/**`, 134 files), linted as the entry file; `merged` is compared on 116 of them (on 36 with the paths GitLab's entries rewrite in place in their jobs masked until the entry stage builds those jobs); the other 18 are unsupported: 17 include another template (`include: template:`), 1 declares `spec:` inputs | Implemented | slice 1 |
 
 <!-- END GENERATED: compat-matrix -->
+
+## Recorded pipelines not compared
+
+For these recorded pipelines `simulate` leaves something undecided, so the pipeline is not
+compared with GitLab's. Either the context of the case leaves out a fact a decision reads
+(several cases do so on purpose; giving the fact lets the tool decide), or the tool does not
+reproduce the behaviour yet.
+
+<!-- BEGIN GENERATED: pipelines-not-compared (tools/compatgen) -->
+
+19 of 230 recorded pipelines are not compared.
+
+| Case | Kind | Reason |
+|---|---|---|
+| `rules/compare-to-non-ascii-path.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `rules/regexp-look-ahead.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `rules/regexp-zero-bound.txtar` | the tool does not reproduce this yet | a regular expression, or a path it is matched against, that the tool does not evaluate (`rules.regexp`) |
+| `variables/merge-request-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
+| `variables/merge-request-no-changes.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_DIFF_BASE_SHA` and `CI_MERGE_REQUEST_DIFF_ID` |
+| `variables/predefined-merge-request.txtar` | the context leaves the fact out | the context does not give `CI_MERGE_REQUEST_LABELS` |
+| `variables/predefined-names-api.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
+| `variables/predefined-names-merge-request.txtar` | the context leaves the fact out | the context does not give 69 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 67 more) |
+| `variables/predefined-names-pipeline.txtar` | the context leaves the fact out | the context does not give 52 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 50 more) |
+| `variables/predefined-names-push-branch.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-push-tag.txtar` | the context leaves the fact out | the context does not give 52 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 50 more) |
+| `variables/predefined-names-schedule.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-trigger.txtar` | the context leaves the fact out | the context does not give 50 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 48 more) |
+| `variables/predefined-names-web.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
+| `variables/predefined-names-webide.txtar` | the context leaves the fact out | the context does not give 49 facts (`AUTO_DEVOPS_EXPLICITLY_ENABLED`, `CI_API_GRAPHQL_URL` and 47 more) |
+| `variables/trigger-payload-job-token.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
+| `variables/trigger-payload.txtar` | the context leaves the fact out | an include or a rule reads a fact the context does not give (`RUL007`) |
+| `workflow-rules/trigger.txtar` | the context leaves the fact out | the context does not give `CI_TRIGGER_SHORT_TOKEN` |
+| `workflow-rules/user-not-given.txtar` | the context leaves the fact out | the context does not give `GITLAB_USER_LOGIN` |
+
+<!-- END GENERATED: pipelines-not-compared -->
 
 ## Behaviours that must be reproduced
 
