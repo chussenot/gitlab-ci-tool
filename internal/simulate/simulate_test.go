@@ -479,7 +479,8 @@ func TestBounds(t *testing.T) {
 			none = append(none, r.Name)
 		}
 	}
-	if want := []string{"GITLAB_FEATURES", "CI_PROJECT_REPOSITORY_LANGUAGES", "CI_COMMIT_AUTHOR"}; !slices.Equal(none, want) {
+	// A pipeline always gives its tag, so CI_COMMIT_TAG is never unknown.
+	if want := []string{"GITLAB_FEATURES", "CI_PROJECT_REPOSITORY_LANGUAGES", "CI_COMMIT_AUTHOR", "CI_COMMIT_TAG"}; !slices.Equal(none, want) {
 		t.Errorf("no bound: %q, want %q", none, want)
 	}
 }
