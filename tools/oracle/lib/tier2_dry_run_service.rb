@@ -58,6 +58,8 @@ class State
     cluster(project) if plan['kubernetes']
     # Even a dry run makes this row when it is missing (Chain::Seed), which a read-only session refuses.
     Ci::Ref.find_or_create_by!(project_id: project.id, ref_path: plan['ref'])
+    # In the order of their numbers, as a project creates them: GitLab names the latest row first.
+    [*plan['open_merge_requests'], plan['merge_request']].compact.sort_by { |facts| facts['iid'] }.each { |facts| merge_request(project, facts) }
     { project: project.id, schedule: (schedule(project, plan).id if plan['source'] == 'schedule'),
       trigger: (trigger(project).id if plan['source'] == 'trigger'),
       merge_request: (merge_request(project, plan['merge_request']).id if plan['merge_request']) }

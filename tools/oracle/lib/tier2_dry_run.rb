@@ -36,10 +36,6 @@ module Tier2DryRun
     end
 
     context = OracleContext.new(kase.files.fetch(OracleContext::FILE), instance: INSTANCE, files: files.keys)
-    if (context.open_merge_requests - [context.merge_request&.fetch('iid')]).any?
-      # shortcut: tier2_dry_run_service.rb opens only a merge request pipeline's own; open these there to calibrate such a case.
-      raise NotBuildable, 'a branch with other open merge requests (CI_OPEN_MERGE_REQUESTS)'
-    end
     repo = repository(files, context)
     names = repo[:refs].keys.group_by { |ref| ref[%r{\Arefs/(\w+)/}, 1] }
                        .transform_values { |refs| refs.map { |ref| ref.sub(%r{\Arefs/\w+/}, '') } }
@@ -55,6 +51,9 @@ module Tier2DryRun
       'merge_request' => context.merge_request
     }
     plan['description'] = context.project_description if context.project_description
+    # Only when there are some: a plan without any keeps its digest, so its project.
+    open = open_merge_requests(context)
+    plan['open_merge_requests'] = open unless open.empty?
     # In the path, so that a changed case gets a new project and an unchanged one its old project.
     digest = Digest::SHA256.hexdigest(JSON.generate(plan.merge('refs' => repo[:refs])))[0, 8]
     slug = kase.name.delete_suffix('.txtar').downcase.gsub(/[^a-z0-9]+/, '-')
@@ -62,6 +61,15 @@ module Tier2DryRun
   end
 
   def ref_of(context) = context.tag ? "refs/tags/#{context.tag}" : "refs/heads/#{context.ref}"
+
+  # The merge requests open from the pipeline's branch besides its own (CI_OPEN_MERGE_REQUESTS), the
+  # oldest first. GitLab refuses two open ones with the same branches, so each gets a target branch
+  # of its own.
+  def open_merge_requests(context)
+    (context.open_merge_requests - [context.merge_request&.fetch('iid')]).sort.map do |iid|
+      { 'iid' => iid, 'source_branch' => context.ref, 'target_branch' => "calibration/open-#{iid}" }
+    end
+  end
 
   # A Git bundle whose head commit holds the case's files. The previous commit and every other ref
   # the context names are its parents, each with other content at the paths that changed since: so
@@ -75,6 +83,7 @@ module Tier2DryRun
     others = context.diffs.compact.to_h { |ref, paths| [full_ref(ref == 'HEAD' ? context.default_branch : ref), paths] }
     others["refs/heads/#{target}"] = changed if target && (context.changed_paths != :unknown || !others.key?("refs/heads/#{target}"))
     others["refs/heads/#{context.default_branch}"] ||= []
+    open_merge_requests(context).each { |mr| others["refs/heads/#{mr['target_branch']}"] ||= [] }
     others.delete(ref_of(context))
     before = 'refs/calibration/before' if context.source == 'push' && changed
     parents = before ? { before => changed }.merge(others) : others

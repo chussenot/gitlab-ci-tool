@@ -238,13 +238,27 @@ class Tier2DryRunTest < Minitest::Test
     refute_equal path, Tier2DryRun.plan(kase(files: FILES.merge('.gitlab-ci.yml' => "test: {script: y}\n")))['path']
   end
 
+  def test_open_merge_requests_of_a_pushed_branch
+    path = Tier2DryRun::INSTANCE[:full_path]
+    open = { variables: [{ key: 'CI_OPEN_MERGE_REQUESTS', value: "#{path}!9,#{path}!7", origin: 'predefined' }] }
+    plan = Tier2DryRun.plan(kase(open))
+    # The oldest first, as the project created them.
+    assert_equal [7, 9], plan['open_merge_requests'].map { |mr| mr['iid'] }
+    assert_equal({ 'iid' => 7, 'source_branch' => 'main', 'target_branch' => 'calibration/open-7' }, plan['open_merge_requests'].first)
+    with_clone(plan) { |git| assert_includes git.call('for-each-ref', '--format=%(refname)'), 'refs/heads/calibration/open-9' }
+    # The pipeline's own merge request is not opened twice, and a plan without any keeps its digest.
+    own = { source: 'merge_request_event', merge_request: { iid: 7, source_branch: 'feature', target_branch: 'main' } }
+    mine = Tier2DryRun.plan(kase({ pipeline: own }.merge(open)))
+    assert_equal 7, mine['merge_request']['iid']
+    assert_equal [9], mine['open_merge_requests'].map { |mr| mr['iid'] }
+    only = { variables: [{ key: 'CI_OPEN_MERGE_REQUESTS', value: "#{path}!7", origin: 'predefined' }] }
+    refute Tier2DryRun.plan(kase({ pipeline: own }.merge(only))).key?('open_merge_requests')
+    refute Tier2DryRun.plan(kase).key?('open_merge_requests')
+  end
+
   def test_what_the_container_cannot_be_put_in
     [kase(external: "remote: {}\n"), kase(files: { '.gitlab-ci.yml' => "test: {script: #{Tier2DryRun::INSTANCE[:sha]}}\n" }),
      kase.tap { |k| k.settings = { 'ci_max_includes' => 1 } }].each { |k| assert_raises(Tier2DryRun::NotBuildable) { Tier2DryRun.plan(k) } }
-    open = { variables: [{ key: 'CI_OPEN_MERGE_REQUESTS', value: "#{Tier2DryRun::INSTANCE[:full_path]}!7", origin: 'predefined' }] }
-    assert_raises(Tier2DryRun::NotBuildable) { Tier2DryRun.plan(kase(open)) }
-    own = { source: 'merge_request_event', merge_request: { iid: 7, source_branch: 'feature', target_branch: 'main' } }
-    assert_equal 7, Tier2DryRun.plan(kase({ pipeline: own }.merge(open)))['merge_request']['iid']
     # A context the recorder could not have accepted is a failure, not a case to leave out.
     assert_raises(OracleContext::Refused) { Tier2DryRun.plan(kase({ server_fqdn: 'gitlab.example.com' })) }
   end
