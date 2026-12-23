@@ -80,6 +80,8 @@ type session struct {
 	// lockFile is the lockfile read, nil when none.
 	lock     lock.Source
 	lockFile *lock.File
+	// entry is the root configuration file, in the repository.
+	entry string
 	// ectx is the evaluation context, and plan the pipeline it creates, nil
 	// unless config.simulate.
 	ectx evalctx.Context
@@ -211,7 +213,7 @@ func (c *config) run(inv *invocation, pos []string, stop prov.Stage) (*session, 
 	}
 	res := engine.Run(inv.ctx, engine.Options{Entry: filepath.ToSlash(entry), Mode: mode, Resolver: resolver, Profile: prof, Context: &ectx, Stop: stop, External: src})
 	t := docTable{reg: res.Registry, graph: res.Graph}
-	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, prof: prof, lock: src, lockFile: lf, ectx: ectx}
+	s := &session{res: res, table: t, names: render.DocNames(t), graph: explainGraph(res), format: c.format, entry: filepath.ToSlash(entry), prof: prof, lock: src, lockFile: lf, ectx: ectx}
 	if r, ok := src.(*lock.Reader); ok && lf != nil {
 		c.lockDiagnostics(s, r)
 	}

@@ -6,6 +6,11 @@
 # The format is a strict subset of YAML (tools/upstream parses it itself):
 #
 #   entries:
+  - go: internal/render/codequality.go
+    note: "the required fields of a Code Quality degradation, which the parser validates each entry against"
+    upstream:
+      - path: app/validators/json_schemas/codeclimate.json
+        lines: 1-35
 #     - go: internal/entry/keyword/image.go     # a file, or a package directory
 #       note: why, or what is partial           # optional
 #       upstream:

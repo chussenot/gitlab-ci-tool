@@ -1,0 +1,41 @@
+exit: 2
+--- stdout ---
+[
+  {
+    "description": "jobs:warns may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#warning-job-may-allow-multiple-pipelines-to-run-for-a-single-action",
+    "check_name": "KEY016",
+    "fingerprint": "ef47b46b1442d55d539834207a9ef366abf2b93e51e4cce4b35d436e055d6cf8",
+    "severity": "minor",
+    "location": {
+      "path": ".gitlab-ci.yml",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "jobs:unchecked:rules:rule if: CI expression construct a regular expression compared with \"a\" is not checked (unsupported feature expr): the analysis is incomplete from here",
+    "check_name": "TOOL001",
+    "fingerprint": "a2e3accd3b63b3247f443e902192e9a22f0b4ce27a1aba594098d581ecc3ef49",
+    "severity": "minor",
+    "location": {
+      "path": "ci/jobs.yml",
+      "lines": {
+        "begin": 8
+      }
+    }
+  },
+  {
+    "description": "broken job: chosen stage nope does not exist; available stages are .pre, build, test, deploy, .post",
+    "check_name": "LOG001",
+    "fingerprint": "5d53dd3027dde4024dc1c4b4d5b8ea12b77a86a3c6e6053d9b45c36df5b55364",
+    "severity": "major",
+    "location": {
+      "path": "ci/jobs.yml",
+      "lines": {
+        "begin": 10
+      }
+    }
+  }
+]
+--- stderr ---
