@@ -8,13 +8,16 @@
 // Input n of a seed number is always the same bytes. The run ends after -count
 // inputs or -duration, whichever comes first. It writes to -out:
 //
-//	summary.txt                     counts, and each divergence with its reason when known
+//	summary.txt                     counts, and each divergence and group of refused inputs with its reason when known
 //	<class>/<id>.txtar              the minimised input with GitLab's recording: a case, but for its header
 //	<class>/<id>.txt                what differs, both answers, and the input it was found with
 //	<class>/<id>.found.txtar        that input as it was found
 //
-// Exit status: 0 without an unknown divergence, 1 with one, 2 when the run
-// itself failed. A divergence is known when known.txt lists its signature.
+// An input the oracle refuses has no recording: class gitlab-crash when GitLab's own code
+// raised, refused otherwise.
+//
+// Exit status: 0 without an unknown divergence or crash of GitLab, 1 with one, 2 when the run
+// itself failed. Either is known when known.txt lists its signature.
 // How to read a run: docs/how-to/record-compatibility-fixtures.md.
 //
 // Standard library only. Run from the repository root (mise run difffuzz).
@@ -47,13 +50,13 @@ type fuzzer struct {
 
 func (z *fuzzer) logf(format string, a ...any) { fmt.Fprintf(z.log, "difffuzz: "+format+"\n", a...) }
 
-// finding is one divergence: every input with one signature.
+// finding is one divergence, or one group of refused inputs: every input with one signature.
 type finding struct {
 	verdict
 	count   int
 	seed, n uint64 // the smallest input that shows it
 	from    string // the case that input was made from
-	archive string // that input, recorded
+	archive string // that input, recorded unless the oracle refused it
 	minimal string
 }
 
@@ -68,7 +71,8 @@ type report struct {
 	syntaxSkip int // and the tool gives no answer
 	notChecked map[string]int
 	partial    int // inputs under notChecked
-	refused    map[string]int
+	refused    int // by the oracle
+	unwritable int // the mutated file cannot be an archive member
 	findings   []*finding
 	took       time.Duration
 }
@@ -108,7 +112,7 @@ func main() {
 	}
 }
 
-// run is a whole run; unknown is the number of divergences known.txt does not list.
+// run is a whole run; unknown is the number of divergences and crashes of GitLab known.txt does not list.
 func run(o options, engine compat.Engine, log io.Writer) (unknown int, err error) {
 	if o.batch < 1 || o.count <= 0 && o.duration <= 0 || strings.TrimSpace(o.command) == "" {
 		return 0, errors.New("give -count or -duration, a -batch of at least 1 and an -oracle")
@@ -147,7 +151,7 @@ func run(o options, engine compat.Engine, log io.Writer) (unknown int, err error
 		if err := writeFinding(o.out, f); err != nil {
 			return 0, err
 		}
-		if reasons[f.signature] == "" {
+		if reasons[f.signature] == "" && f.class != classRefused {
 			unknown++
 		}
 	}
@@ -160,7 +164,7 @@ func run(o options, engine compat.Engine, log io.Writer) (unknown int, err error
 }
 
 func (z *fuzzer) fuzz(seeds []seedCase, o options) (*report, error) {
-	rep := &report{seed: o.seed, notChecked: map[string]int{}, refused: map[string]int{}}
+	rep := &report{seed: o.seed, notChecked: map[string]int{}}
 	bySignature := map[string]*finding{}
 	start := time.Now()
 	for n := o.first; (o.count <= 0 || rep.inputs < o.count) && (o.duration <= 0 || time.Since(start) < o.duration); {
@@ -175,7 +179,7 @@ func (z *fuzzer) fuzz(seeds []seedCase, o options) (*report, error) {
 			if ok {
 				archives, from, ns = append(archives, archive), append(from, name), append(ns, n)
 			} else {
-				rep.refused["the mutated file cannot be written as an archive member"]++
+				rep.unwritable++
 			}
 			n++
 			rep.inputs++
@@ -185,15 +189,15 @@ func (z *fuzzer) fuzz(seeds []seedCase, o options) (*report, error) {
 			return nil, err
 		}
 		for i, rec := range recs {
-			if rec.refused != "" {
-				rep.refused[signature("", rec.refused)[2:]]++
-				continue
-			}
-			v, err := judge(rec.archive, z.pin, z.engine)
+			v, err := z.verdictOf(archives[i], rec)
 			if err != nil {
 				return nil, fmt.Errorf("input %d of seed %d (from %s): %w", ns[i], o.seed, from[i], err)
 			}
-			rep.add(v)
+			if rec.refused == "" {
+				rep.add(v)
+			} else {
+				rep.refused++
+			}
 			if v.class == "" {
 				continue
 			}
@@ -203,11 +207,11 @@ func (z *fuzzer) fuzz(seeds []seedCase, o options) (*report, error) {
 				bySignature[v.signature] = f
 			}
 			f.count++
-			if f.archive == "" || len(rec.archive) < len(f.archive) {
-				f.verdict, f.seed, f.n, f.from, f.archive = v, o.seed, ns[i], from[i], rec.archive
+			if archive := cmp.Or(rec.archive, archives[i]); f.archive == "" || len(archive) < len(f.archive) {
+				f.verdict, f.seed, f.n, f.from, f.archive = v, o.seed, ns[i], from[i], archive
 			}
 		}
-		z.logf("%d inputs, %d divergences, %s", rep.inputs, len(bySignature), time.Since(start).Round(time.Second))
+		z.logf("%d inputs, %d findings, %s", rep.inputs, len(bySignature), time.Since(start).Round(time.Second))
 	}
 	rep.took = time.Since(start)
 	for _, sig := range slices.Sorted(maps.Keys(bySignature)) {
@@ -252,17 +256,36 @@ func (r *report) summary(known map[string]string) string {
 		}
 	}
 	counts("not checked, in whole or in part (an input counts under each reason)", r.partial, r.notChecked)
-	counts("refused by the oracle", r.inputs-r.compared, r.refused)
-	fmt.Fprintf(&b, "divergences: %d\n", len(r.findings))
+	var refused, divergences []*finding
 	for _, f := range r.findings {
-		state := "UNKNOWN"
-		if why := known[f.signature]; why != "" {
-			state = "known: " + why
+		if f.refusal() {
+			refused = append(refused, f)
+		} else {
+			divergences = append(divergences, f)
 		}
-		fmt.Fprintf(&b, "  %6d  %s\n          %s.txtar  %s\n", f.count, f.signature, f.path(), state)
 	}
+	list := func(title string, total int, fs []*finding) {
+		fmt.Fprintf(&b, "%s: %d\n", title, total)
+		for _, f := range fs {
+			state := "UNKNOWN"
+			if why := known[f.signature]; why != "" {
+				state = "known: " + why
+			} else if f.class == classRefused {
+				state = "no crash of GitLab: does not fail the run"
+			}
+			fmt.Fprintf(&b, "  %6d  %s\n          %s.txtar  %s\n", f.count, f.signature, f.path(), state)
+		}
+	}
+	if r.unwritable > 0 {
+		fmt.Fprintf(&b, "not sent, the mutated file cannot be an archive member: %d\n", r.unwritable)
+	}
+	list("refused by the oracle", r.refused, refused)
+	list("divergences", len(divergences), divergences)
 	return b.String()
 }
+
+// refusal: the oracle recorded nothing for these inputs.
+func (f *finding) refusal() bool { return f.class == classCrash || f.class == classRefused }
 
 // path is where the finding is written, without the extension.
 func (f *finding) path() string {

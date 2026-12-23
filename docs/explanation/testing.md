@@ -132,8 +132,9 @@ A pull request cannot mark a feature implemented by editing prose.
 `tools/difffuzz` asks the tool and the tier-1 oracle the same question about inputs nobody
 wrote: a committed case with one file changed by one to three mutations of its YAML syntax or
 its bytes. It compares as the replay does, with two outcomes that are no divergence: what the
-tool says it does not check, and an input the oracle cannot answer (invalid UTF-8, mostly).
-Both are counted by reason. Every other difference is a divergence, minimised and written as a
+tool says it does not check, counted by reason, and an input the oracle refuses (invalid UTF-8,
+mostly), grouped by reason and by the place that raised. A group that is a crash of GitLab's own
+code fails the run like a divergence, unless `known.txt` lists it. Every other difference is a divergence, minimised and written as a
 case; one that `tools/difffuzz/known.txt` does not list, with a reason, fails the run.
 
 It is a driver, not a `go test -fuzz` target: the oracle needs seconds to load GitLab's code and
@@ -143,8 +144,8 @@ finds and changes nothing: turning a finding into a case is done
 [by hand](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle).
 
 Its limits: it compares under the default Ruby only; it mutates syntax and does not know the
-keywords; and where GitLab's own code raises, the recorder refuses the input, so what the tool
-answers there is not compared.
+keywords; and where GitLab's own code raises an exception the recorder does not accept, nothing is
+compared: the run only says whether the tool gave an answer there.
 
 ## 3. Where cases come from
 

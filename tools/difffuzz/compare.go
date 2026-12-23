@@ -20,7 +20,7 @@ const (
 	classPanic    = "tool-panic"
 )
 
-var classes = []string{classAccept, classText, classPosition, classError, classValue, classPanic}
+var classes = []string{classAccept, classText, classPosition, classError, classValue, classPanic, classCrash, classRefused}
 
 // verdict is the comparison of one recorded input.
 type verdict struct {
@@ -33,6 +33,14 @@ type verdict struct {
 	valid      bool     // GitLab accepts the input
 	tool       string   // the tool's answer, to read
 	gitlab     string   // GitLab's, to read
+}
+
+// verdictOf judges what the oracle made of archive.
+func (z *fuzzer) verdictOf(archive string, rec recording) (verdict, error) {
+	if rec.refused != "" {
+		return judgeRefused(archive, rec, z.pin, z.engine)
+	}
+	return judge(rec.archive, z.pin, z.engine)
 }
 
 // judge compares the engine's answer with the recording in archive, as the
