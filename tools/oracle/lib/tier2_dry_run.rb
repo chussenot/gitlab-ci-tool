@@ -120,7 +120,10 @@ module Tier2DryRun
     recorded = kase.recording&.fetch('pipeline', nil)
     return [Tier2::Diff.new(case_name: kase.name, field: 'recording', tier1: 'none', tier2: '')] unless recorded
 
-    a, b = [recorded, answer].map { |v| Tier2.normalize_addresses(v) }
+    a, b = [recorded, answer].map { |v| Tier2.normalize_addresses(v) }.map do |v|
+      # The id of the catch-all error is the request's correlation id: the recorder fixes it, a runner has none.
+      v['errors'].is_a?(Array) ? v.merge('errors' => v['errors'].map { |e| e.sub(Tier2::UNDEFINED_ERROR, 'Undefined error') }) : v
+    end
     diffs = %w[outcome errors].reject { |f| a[f] == b[f] }.map { |f| [f, a[f], b[f]] }
     left, right = [a, b].map { |v| v['jobs'].to_h { |j| [j['name'], j] } }
     (left.keys | right.keys).each do |n|

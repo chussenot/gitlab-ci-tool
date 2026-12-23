@@ -408,7 +408,9 @@ difference, shown as `(not given)`, even where the recording has `null`. The las
 that could not be asked because of an error (`failed:`), each case left out (`not buildable:`, with
 the reason) and the count. They are also in `calibration.txt` in the output directory. A difference
 or a failure exits 1. There is no list of explained differences: a difference is a wrong stand-in
-(`lib/dry_run.rb`), or a fact that the context does not say.
+(`lib/dry_run.rb`), or a fact that the context does not say. One thing is not compared: the id in
+GitLab's catch-all error, `Undefined error (<id>)`. It is the request's correlation id; the recorder
+writes a fixed one, and the `gitlab-rails runner` process has none.
 
 Nothing outside the group changes: the questions are asked in a read-only database session. What
 belongs to the whole instance is given to the runner's own process only:
