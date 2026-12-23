@@ -51,7 +51,7 @@ r7: {stage: b, script: x, when: manual, allow_failure: false}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T03:22:50Z"
+    "recorded_at": "2026-12-23T04:54:43Z"
   },
   "valid": true,
   "errors": [],
@@ -598,63 +598,81 @@ r7: {stage: b, script: x, when: manual, allow_failure: false}
         "stage": "a",
         "when": "manual",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "d",
         "stage": "a",
         "when": "delayed",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": "5 minutes"
       },
       {
         "name": "r",
         "stage": "a",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "r2",
         "stage": "a",
         "when": "delayed",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": "1 day"
       },
       {
         "name": "r3",
         "stage": "b",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "r4",
         "stage": "b",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "r5",
         "stage": "b",
         "when": "on_failure",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "r6",
         "stage": "b",
         "when": "manual",
         "allow_failure": true,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "r7",
         "stage": "b",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

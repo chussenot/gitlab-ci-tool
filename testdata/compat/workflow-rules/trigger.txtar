@@ -52,7 +52,7 @@ job-token: {script: x, rules: [{if: $CI_TRIGGER_SHORT_TOKEN}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T21:54:26Z"
+    "recorded_at": "2026-12-23T04:54:49Z"
   },
   "valid": true,
   "errors": [],
@@ -260,14 +260,18 @@ job-token: {script: x, rules: [{if: $CI_TRIGGER_SHORT_TOKEN}]}
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "job-token",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

@@ -43,7 +43,7 @@ no-branch: {script: x, rules: [{if: $CI_COMMIT_BRANCH}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T20:52:40Z"
+    "recorded_at": "2026-12-23T04:54:48Z"
   },
   "valid": true,
   "errors": [],
@@ -232,14 +232,18 @@ no-branch: {script: x, rules: [{if: $CI_COMMIT_BRANCH}]}
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "slug",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

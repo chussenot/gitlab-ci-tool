@@ -44,7 +44,7 @@ c: {stage: b, script: x, needs: [{job: par, parallel: {matrix: [{X: b}]}, option
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T03:22:49Z"
+    "recorded_at": "2026-12-23T04:54:41Z"
   },
   "valid": true,
   "errors": [],
@@ -385,21 +385,39 @@ c: {stage: b, script: x, needs: [{job: par, parallel: {matrix: [{X: b}]}, option
         "stage": "a",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "b",
         "stage": "b",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "par: [a]",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
       },
       {
         "name": "c",
         "stage": "b",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "par: [b]",
+            "artifacts": true,
+            "optional": true
+          }
+        ],
+        "start_in": null
       }
     ]
   }

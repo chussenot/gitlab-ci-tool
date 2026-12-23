@@ -44,7 +44,7 @@ refused: {stage: test, script: x, rules: [{exists: {regexp: '^$PATTERN'}}]}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T01:25:57Z"
+    "recorded_at": "2026-12-23T04:54:40Z"
   },
   "valid": true,
   "errors": [],
@@ -195,14 +195,18 @@ refused: {stage: test, script: x, rules: [{exists: {regexp: '^$PATTERN'}}]}
         "stage": "build",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "refused",
         "stage": "test",
         "when": "on_success",
         "allow_failure": true,
-        "failure_reason": "rules_parse_failure"
+        "failure_reason": "rules_parse_failure",
+        "needs": null,
+        "start_in": null
       }
     ]
   }

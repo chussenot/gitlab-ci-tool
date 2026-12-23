@@ -1,0 +1,511 @@
+Optional needs of jobs that are not created, between needs of created ones: GitLab keeps a record of each, in the order written.
+area: simulate
+features: [simulate, needs.pruning]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+stages: [build, test]
+a: {stage: build, script: x, rules: [{if: $CI_COMMIT_TAG}]}
+b: {stage: build, script: x}
+c: {stage: build, script: x}
+t:
+  stage: test
+  script: x
+  needs:
+    - {job: c, artifacts: false}
+    - {job: a, optional: true}
+    - {job: b, optional: true}
+    - {job: nowhere, optional: true, artifacts: false}
+u:
+  stage: test
+  script: x
+  rules:
+    - needs: [{job: a, optional: true}, b]
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:05Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "a": {
+      "stage": "build",
+      "script": "x",
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG"
+        }
+      ]
+    },
+    "b": {
+      "stage": "build",
+      "script": "x"
+    },
+    "c": {
+      "stage": "build",
+      "script": "x"
+    },
+    "t": {
+      "stage": "test",
+      "script": "x",
+      "needs": [
+        {
+          "job": "c",
+          "artifacts": false
+        },
+        {
+          "job": "a",
+          "optional": true
+        },
+        {
+          "job": "b",
+          "optional": true
+        },
+        {
+          "job": "nowhere",
+          "optional": true,
+          "artifacts": false
+        }
+      ]
+    },
+    "u": {
+      "stage": "test",
+      "script": "x",
+      "rules": [
+        {
+          "needs": [
+            {
+              "job": "a",
+              "optional": true
+            },
+            "b"
+          ]
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script: x\n  rules:\n  - if: \"$CI_COMMIT_TAG\"\nb:\n  stage: build\n  script: x\nc:\n  stage: build\n  script: x\nt:\n  stage: test\n  script: x\n  needs:\n  - job: c\n    artifacts: false\n  - job: a\n    optional: true\n  - job: b\n    optional: true\n  - job: nowhere\n    optional: true\n    artifacts: false\nu:\n  stage: test\n  script: x\n  rules:\n  - needs:\n    - job: a\n      optional: true\n    - b\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "if": "$CI_COMMIT_TAG"
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "b",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "c",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "t",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "c",
+          "artifacts": false,
+          "optional": false
+        },
+        {
+          "name": "a",
+          "artifacts": true,
+          "optional": true
+        },
+        {
+          "name": "b",
+          "artifacts": true,
+          "optional": true
+        },
+        {
+          "name": "nowhere",
+          "artifacts": false,
+          "optional": true
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "u",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "needs": {
+            "job": [
+              {
+                "name": "a",
+                "artifacts": true,
+                "optional": true
+              },
+              {
+                "name": "b",
+                "artifacts": true,
+                "optional": false
+              }
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "build",
+        "rules": [
+          {
+            "if": "$CI_COMMIT_TAG"
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "b": {
+        "name": {
+          "$sym": "b"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "c": {
+        "name": {
+          "$sym": "c"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "t": {
+        "name": {
+          "$sym": "t"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "c",
+              "artifacts": false,
+              "optional": false
+            },
+            {
+              "name": "a",
+              "artifacts": true,
+              "optional": true
+            },
+            {
+              "name": "b",
+              "artifacts": true,
+              "optional": true
+            },
+            {
+              "name": "nowhere",
+              "artifacts": false,
+              "optional": true
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "u": {
+        "name": {
+          "$sym": "u"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "needs": {
+              "job": [
+                {
+                  "name": "a",
+                  "artifacts": true,
+                  "optional": true
+                },
+                {
+                  "name": "b",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "b",
+        "stage": "build",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "c",
+        "stage": "build",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "t",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "c",
+            "artifacts": false,
+            "optional": false
+          },
+          {
+            "name": "a",
+            "artifacts": true,
+            "optional": true
+          },
+          {
+            "name": "b",
+            "artifacts": true,
+            "optional": true
+          },
+          {
+            "name": "nowhere",
+            "artifacts": false,
+            "optional": true
+          }
+        ],
+        "start_in": null
+      },
+      {
+        "name": "u",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "a",
+            "artifacts": true,
+            "optional": true
+          },
+          {
+            "name": "b",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
+      }
+    ]
+  }
+}

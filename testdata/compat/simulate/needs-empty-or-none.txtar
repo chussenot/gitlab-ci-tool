@@ -1,0 +1,791 @@
+A job without `needs` and one whose list names no job of the pipeline differ, though neither has a need.
+area: simulate
+features: [simulate, needs.pruning]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1",
+ "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+stages: [build, test]
+a: {stage: build, script: x}
+absent: {stage: test, script: x}
+empty: {stage: test, script: x, needs: []}
+other-pipeline: {stage: test, script: x, needs: [{pipeline: "1", job: a}]}
+rule-empty: {stage: test, script: x, needs: [a], rules: [{needs: []}]}
+rule-empty-alone: {stage: test, script: x, rules: [{needs: []}]}
+rule-over-empty: {stage: test, script: x, needs: [], rules: [{needs: [a]}]}
+trigger-empty: {stage: test, trigger: {include: child.yml}, needs: []}
+mirror: {stage: test, needs: {pipeline: other/project}}
+mirror-and-need: {stage: test, needs: [a, {pipeline: other/project}]}
+-- child.yml --
+c: {script: x}
+-- expected/gitlab-src@v19.7.0-ee.json --
+{
+  "stamp": {
+    "oracle": "gitlab-src",
+    "gitlab_version": "19.7.0",
+    "gitlab_commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27",
+    "edition": "ee",
+    "ruby": "3.3.14",
+    "psych": "5.1.2",
+    "libyaml": "0.2.5",
+    "feature_flags": {
+      "ci_check_limits_during_job_normalization": false,
+      "ci_config_fetch_timeout_override": false,
+      "ci_config_local_file_verbose_logging": false,
+      "ci_config_skip_unneeded_composed_validation": false,
+      "ci_pipeline_commit_lookup_raises_gitaly_errors": false,
+      "ci_pipeline_creation_logger": true,
+      "ci_pipeline_creation_step_duration_tracking": false,
+      "ci_pipeline_seed_timeout": true,
+      "ci_pipeline_seed_timeout_override": false,
+      "ci_spec_include_own_context": true,
+      "ci_yaml_dumper_quote_disallowed_scalars": false,
+      "dependency_firewall_native_enablement_proxy": false,
+      "required_pipelines": false
+    },
+    "settings": {
+      "auto_devops_enabled": true,
+      "ci_max_includes": 150,
+      "ci_max_total_yaml_size_bytes": 314572800,
+      "max_yaml_depth": 100,
+      "max_yaml_size_bytes": 2097152
+    },
+    "recorded_at": "2026-12-23T04:54:05Z"
+  },
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "yaml_error": null,
+  "merged": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "a": {
+      "stage": "build",
+      "script": "x"
+    },
+    "absent": {
+      "stage": "test",
+      "script": "x"
+    },
+    "empty": {
+      "stage": "test",
+      "script": "x",
+      "needs": []
+    },
+    "other-pipeline": {
+      "stage": "test",
+      "script": "x",
+      "needs": [
+        {
+          "pipeline": "1",
+          "job": "a"
+        }
+      ]
+    },
+    "rule-empty": {
+      "stage": "test",
+      "script": "x",
+      "needs": [
+        "a"
+      ],
+      "rules": [
+        {
+          "needs": []
+        }
+      ]
+    },
+    "rule-empty-alone": {
+      "stage": "test",
+      "script": "x",
+      "rules": [
+        {
+          "needs": []
+        }
+      ]
+    },
+    "rule-over-empty": {
+      "stage": "test",
+      "script": "x",
+      "needs": [],
+      "rules": [
+        {
+          "needs": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "trigger-empty": {
+      "stage": "test",
+      "trigger": {
+        "include": "child.yml"
+      },
+      "needs": []
+    },
+    "mirror": {
+      "stage": "test",
+      "needs": {
+        "pipeline": "other/project"
+      }
+    },
+    "mirror-and-need": {
+      "stage": "test",
+      "needs": [
+        "a",
+        {
+          "pipeline": "other/project"
+        }
+      ]
+    }
+  },
+  "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script: x\nabsent:\n  stage: test\n  script: x\nempty:\n  stage: test\n  script: x\n  needs: []\nother-pipeline:\n  stage: test\n  script: x\n  needs:\n  - pipeline: '1'\n    job: a\nrule-empty:\n  stage: test\n  script: x\n  needs:\n  - a\n  rules:\n  - needs: []\nrule-empty-alone:\n  stage: test\n  script: x\n  rules:\n  - needs: []\nrule-over-empty:\n  stage: test\n  script: x\n  needs: []\n  rules:\n  - needs:\n    - a\ntrigger-empty:\n  stage: test\n  trigger:\n    include: child.yml\n  needs: []\nmirror:\n  stage: test\n  needs:\n    pipeline: other/project\nmirror-and-need:\n  stage: test\n  needs:\n  - a\n  - pipeline: other/project\n",
+  "stages": [
+    ".pre",
+    "build",
+    "test",
+    ".post"
+  ],
+  "jobs": [
+    {
+      "stage_idx": 1,
+      "stage": "build",
+      "name": "a",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "absent",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "empty",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "other-pipeline",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "cross_dependencies": [
+          {
+            "pipeline": "1",
+            "job": "a",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rule-empty",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "a",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "rules": [
+        {
+          "needs": {}
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rule-empty-alone",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "needs": {}
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "rule-over-empty",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "rules": [
+        {
+          "needs": {
+            "job": [
+              {
+                "name": "a",
+                "artifacts": true,
+                "optional": false
+              }
+            ]
+          }
+        }
+      ],
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "script": [
+          "x"
+        ]
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "trigger-empty",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "dag"
+      },
+      "options": {
+        "trigger": {
+          "include": "child.yml"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "mirror",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "bridge_needs": {
+          "pipeline": "other/project"
+        }
+      }
+    },
+    {
+      "stage_idx": 2,
+      "stage": "test",
+      "name": "mirror-and-need",
+      "allow_failure": false,
+      "when": "on_success",
+      "job_variables": [],
+      "root_variables_inheritance": true,
+      "needs_attributes": [
+        {
+          "name": "a",
+          "artifacts": true,
+          "optional": false
+        }
+      ],
+      "only": {
+        "refs": [
+          "branches",
+          "tags"
+        ]
+      },
+      "scheduling_type": {
+        "$sym": "stage"
+      },
+      "options": {
+        "bridge_needs": {
+          "pipeline": "other/project"
+        }
+      }
+    }
+  ],
+  "composed": {
+    "stages": [
+      ".pre",
+      "build",
+      "test",
+      ".post"
+    ],
+    "jobs": {
+      "a": {
+        "name": {
+          "$sym": "a"
+        },
+        "stage": "build",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "absent": {
+        "name": {
+          "$sym": "absent"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "empty": {
+        "name": {
+          "$sym": "empty"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "other-pipeline": {
+        "name": {
+          "$sym": "other-pipeline"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "cross_dependency": [
+            {
+              "pipeline": "1",
+              "job": "a",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "rule-empty": {
+        "name": {
+          "$sym": "rule-empty"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "needs": {}
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {
+          "job": [
+            {
+              "name": "a",
+              "artifacts": true,
+              "optional": false
+            }
+          ]
+        },
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "rule-empty-alone": {
+        "name": {
+          "$sym": "rule-empty-alone"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "needs": {}
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "rule-over-empty": {
+        "name": {
+          "$sym": "rule-over-empty"
+        },
+        "stage": "test",
+        "rules": [
+          {
+            "needs": {
+              "job": [
+                {
+                  "name": "a",
+                  "artifacts": true,
+                  "optional": false
+                }
+              ]
+            }
+          }
+        ],
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "script": [
+          "x"
+        ],
+        "ignore": false,
+        "needs": {},
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "trigger-empty": {
+        "name": {
+          "$sym": "trigger-empty"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "trigger": {
+          "include": "child.yml"
+        },
+        "needs": {},
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "dag"
+        }
+      },
+      "mirror": {
+        "name": {
+          "$sym": "mirror"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "needs": {
+          "bridge": [
+            {
+              "pipeline": "other/project"
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      },
+      "mirror-and-need": {
+        "name": {
+          "$sym": "mirror-and-need"
+        },
+        "stage": "test",
+        "job_variables": {},
+        "root_variables_inheritance": true,
+        "only": {
+          "refs": [
+            "branches",
+            "tags"
+          ]
+        },
+        "needs": {
+          "job": [
+            {
+              "name": "a",
+              "artifacts": true,
+              "optional": false
+            }
+          ],
+          "bridge": [
+            {
+              "pipeline": "other/project"
+            }
+          ]
+        },
+        "ignore": false,
+        "scheduling_type": {
+          "$sym": "stage"
+        }
+      }
+    }
+  },
+  "includes": [],
+  "pipeline": {
+    "outcome": "created",
+    "errors": [],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "build",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "absent",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "empty",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [],
+        "start_in": null
+      },
+      {
+        "name": "other-pipeline",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [],
+        "start_in": null
+      },
+      {
+        "name": "rule-empty",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "a",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
+      },
+      {
+        "name": "rule-empty-alone",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "rule-over-empty",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "a",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
+      },
+      {
+        "name": "trigger-empty",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [],
+        "start_in": null
+      },
+      {
+        "name": "mirror",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
+      },
+      {
+        "name": "mirror-and-need",
+        "stage": "test",
+        "when": "on_success",
+        "allow_failure": false,
+        "failure_reason": null,
+        "needs": [
+          {
+            "name": "a",
+            "artifacts": true,
+            "optional": false
+          }
+        ],
+        "start_in": null
+      }
+    ]
+  }
+}

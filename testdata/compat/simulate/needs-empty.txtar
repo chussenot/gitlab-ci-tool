@@ -43,7 +43,7 @@ b: {stage: b, script: x, needs: []}
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-23T03:22:49Z"
+    "recorded_at": "2026-12-23T04:56:21Z"
   },
   "valid": true,
   "errors": [],
@@ -184,14 +184,18 @@ b: {stage: b, script: x, needs: []}
         "stage": "a",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "b",
         "stage": "b",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": [],
+        "start_in": null
       }
     ]
   }

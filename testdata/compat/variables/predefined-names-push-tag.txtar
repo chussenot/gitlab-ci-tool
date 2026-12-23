@@ -191,7 +191,7 @@ STAGING_ENABLED: {script: x, rules: [{if: $STAGING_ENABLED, when: always}, {if: 
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T19:45:13Z"
+    "recorded_at": "2026-12-23T04:54:46Z"
   },
   "valid": true,
   "errors": [],
@@ -9525,462 +9525,594 @@ STAGING_ENABLED: {script: x, rules: [{if: $STAGING_ENABLED, when: always}, {if: 
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_API_GRAPHQL_URL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_API_V4_URL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_AUTHOR",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_BEFORE_SHA",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_DESCRIPTION",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_MESSAGE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_MESSAGE_IS_TRUNCATED",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_REF_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_REF_PROTECTED",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_REF_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_SHA",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_SHORT_SHA",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_TAG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_TAG_MESSAGE",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_TIMESTAMP",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_TITLE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_COMMIT_USER_LOGIN",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_CONFIG_PATH",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_CONFIG_REF_URI",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_DEFAULT_BRANCH",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_DEFAULT_BRANCH_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_DEPENDENCY_PROXY_SERVER",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_JOB_GROUP_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_JOB_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_JOB_NAME_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_JOB_STAGE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_NODE_TOTAL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PIPELINE_IID",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PIPELINE_SOURCE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_ID",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_NAMESPACE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_NAMESPACE_ID",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_NAMESPACE_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_PATH",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_PATH_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_REPOSITORY_LANGUAGES",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_ROOT_NAMESPACE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_ROOT_NAMESPACE_SLUG",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_TITLE",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_TOPICS",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_URL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_PROJECT_VISIBILITY",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_FQDN",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_HOST",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_PORT",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_PROTOCOL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_REVISION",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_SHELL_SSH_HOST",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_SHELL_SSH_PORT",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_URL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_VERSION",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_VERSION_MAJOR",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_VERSION_MINOR",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_SERVER_VERSION_PATCH",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "CI_TEMPLATE_REGISTRY_HOST",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_CI",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_FEATURES",
         "stage": "test",
         "when": "manual",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_USER_EMAIL",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_USER_ID",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_USER_LOGIN",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "GITLAB_USER_NAME",
         "stage": "test",
         "when": "always",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }

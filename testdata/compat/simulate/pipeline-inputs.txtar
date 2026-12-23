@@ -50,7 +50,7 @@ spec:
       "max_yaml_depth": 100,
       "max_yaml_size_bytes": 2097152
     },
-    "recorded_at": "2026-12-22T19:44:04Z"
+    "recorded_at": "2026-12-23T04:54:42Z"
   },
   "valid": true,
   "errors": [],
@@ -173,14 +173,18 @@ spec:
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       },
       {
         "name": "from-context 2/2",
         "stage": "test",
         "when": "on_success",
         "allow_failure": false,
-        "failure_reason": null
+        "failure_reason": null,
+        "needs": null,
+        "start_in": null
       }
     ]
   }
