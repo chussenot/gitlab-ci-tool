@@ -41,6 +41,13 @@ Where GitLab itself raises a Ruby error that nothing rescues, in any stage, the 
 - **WHEN** a job has `tags: [!!binary "w6k=", é]` and another job has an invalid `when`
 - **THEN** the GitLab view holds the catch-all error alone, the extended view names `Encoding::CompatibilityError`, and `check` exits 1; with `--mode lint` it exits 2 (fixture `keywords/binary-tags-raise`)
 
+### Requirement: A message the CI Lint cannot write leaves its view empty
+In `lint` mode, when an error of the GitLab view or one of its first 25 warnings is not valid UTF-8, the GitLab view SHALL be empty and a `TOOL001` diagnostic SHALL say that the CI Lint answers HTTP 500, because its answer is JSON. In `pipeline` mode the message SHALL be reported with its bytes as they are.
+
+#### Scenario: Need that is not UTF-8
+- **WHEN** a job has `needs: [!!binary "//5B"]`
+- **THEN** `check --mode lint` exits 2 with nothing in the GitLab view, and `--mode pipeline` exits 1 with the undefined need
+
 ### Requirement: The extended view adds what GitLab hides
 The extended view SHALL hold every diagnostic, including those found after GitLab would have stopped, with the tool's message, original case, sequence indexes, source positions, the include chain and related definitions, de-duplicated.
 

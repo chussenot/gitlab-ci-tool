@@ -191,6 +191,9 @@ func Run(ctx context.Context, opts Options) *Result {
 		res.Diags.Add(diag.Unsupported("simulate", prov.StageSimulate, prov.Path{}, nil).
 			WithMessagef("GitLab creates no pipeline with the variables of this context, whatever the configuration: %s", c.VariablesError))
 	}
+	if opts.Mode == include.ModeLint {
+		res.Diags.CheckLintAnswer(prof.MaxWarnings)
+	}
 	res.Complete = !r.internal && !res.Diags.Incomplete() && res.Complete
 	res.ExitCode = res.Diags.ExitCode(res.Complete)
 	return res
