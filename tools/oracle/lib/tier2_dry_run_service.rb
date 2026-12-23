@@ -145,6 +145,23 @@ class State
   end
 end
 
+# What a recording holds of a job. A field the model does not give is left out, never written as
+# null: the comparison names it (Tier2DryRun.compare).
+def job_answer(stage, job)
+  # A job that did not fail reads `unknown_failure`, the enum's zero.
+  answer = { name: job.name, stage: stage.name, when: job.when, allow_failure: !!job.allow_failure, failure_reason: (job.failure_reason if job.failed?) }
+  needs = job.needs.map { |need| { name: need.name, artifacts: need.artifacts, optional: need.optional } }
+  # As OracleDryRun.needs: null is a job ordered by its stage, [] one that waits for nothing.
+  none = { 'stage' => nil, 'dag' => [] }
+  if needs.any? then answer[:needs] = needs
+  elsif none.key?(job.scheduling_type) then answer[:needs] = none[job.scheduling_type]
+  end
+  # The definition the seed gave the job; Ci::Metadatable#options would answer {} without one.
+  options = job.temp_job_definition&.config&.dig(:options)
+  answer[:start_in] = options[:start_in] if options
+  answer
+end
+
 def ask(user, plan, ids)
   InProcess.flags = plan['flags']
   InProcess.instance_rows = plan['variables']['instance'].map { |row| Ci::InstanceVariable.new(State.owned(row)).tap(&:readonly!) }
@@ -158,10 +175,7 @@ def ask(user, plan, ids)
     .execute(plan['source'].to_sym, ignore_skip_ci: true, dry_run: true, inputs: plan['inputs'], **options).payload
   outcome = pipeline.failure_reason.presence || 'created'
   jobs = (outcome == 'created' ? pipeline.stages : []).flat_map do |stage|
-    stage.statuses.map do |job|
-      # A job that did not fail reads `unknown_failure`, the enum's zero.
-      { name: job.name, stage: stage.name, when: job.when, allow_failure: !!job.allow_failure, failure_reason: (job.failure_reason if job.failed?) }
-    end
+    stage.statuses.map { |job| job_answer(stage, job) }
   end
   { outcome: outcome, errors: pipeline.error_messages.map(&:content), jobs: jobs }
 ensure

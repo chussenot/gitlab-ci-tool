@@ -170,7 +170,9 @@ end
 
 class Tier2DryRunTest < Minitest::Test
   FILES = { '.gitlab-ci.yml' => "test: {script: x}\n", 'src/a é.go' => "package a\n" }.freeze
-  JOB = { 'name' => 'test', 'stage' => 'test', 'when' => 'on_success', 'allow_failure' => false, 'failure_reason' => nil }.freeze
+  JOB = { 'name' => 'test', 'stage' => 'test', 'when' => 'on_success', 'allow_failure' => false, 'failure_reason' => nil,
+          'needs' => nil, 'start_in' => nil }.freeze
+  NEED = { 'name' => 'lint', 'artifacts' => true, 'optional' => false }.freeze
   CREATED = { 'outcome' => 'created', 'errors' => [], 'jobs' => [JOB, JOB.merge('name' => 'lint')] }.freeze
 
   def setup
@@ -249,10 +251,50 @@ class Tier2DryRunTest < Minitest::Test
     end
     assert_empty fields.call({})
     assert_equal ['outcome', 'errors', 'job test', 'job lint'], fields.call('outcome' => 'config_error', 'errors' => ['x'], 'jobs' => [])
-    JOB.except('name').each_key { |f| assert_equal ['job test'], fields.call('jobs' => [JOB.merge(f => 'other'), CREATED['jobs'][1]]), f }
+    JOB.except('name').each_key { |f| assert_equal ["job test: #{f}"], fields.call('jobs' => [JOB.merge(f => 'other'), CREATED['jobs'][1]]), f }
     assert_equal ['job more'], fields.call('jobs' => CREATED['jobs'] + [JOB.merge('name' => 'more')])
     assert_equal ['order of the jobs'], fields.call('jobs' => CREATED['jobs'].reverse)
     assert_equal ['order of the jobs'], fields.call('jobs' => CREATED['jobs'] + [JOB]) # twice the same name
     assert_equal ['recording'], fields.call({}, kase(recording: {}))
+  end
+
+  def test_each_difference_of_a_need_shows
+    recorded = { 'pipeline' => CREATED.merge('jobs' => [JOB.merge('needs' => [NEED, NEED.merge('name' => 'b')])]) }
+    fields = ->(needs) { Tier2DryRun.compare(kase(recording: recorded), CREATED.merge('jobs' => [JOB.merge('needs' => needs)])).map(&:field) }
+    other = NEED.merge('name' => 'b')
+    assert_empty fields.call([NEED, other])
+    [nil, [], [NEED], [other, NEED], [NEED, other.merge('optional' => true)], [NEED, other.merge('artifacts' => false)], [NEED, other.except('optional')]]
+      .each { |needs| assert_equal ['job test: needs'], fields.call(needs), needs.inspect }
+  end
+
+  # Null is an answer; no answer is not, whichever side lacks it.
+  def test_a_field_gitlab_does_not_give_is_a_difference
+    diffs = lambda do |recorded, answered|
+      Tier2DryRun.compare(kase(recording: { 'pipeline' => CREATED.merge('jobs' => [recorded]) }), CREATED.merge('jobs' => [answered]))
+                 .map { |d| [d.field, d.tier1, d.tier2] }
+    end
+    Tier2DryRun::JOB_FIELDS.each do |f|
+      assert_equal [["job test: #{f}", JOB[f], '(not given)']], diffs.call(JOB, JOB.except(f))
+      assert_equal [["job test: #{f}", '(not given)', JOB[f]]], diffs.call(JOB.except(f), JOB)
+      assert_equal [["job test: #{f}", '(not given)', '(not given)']], diffs.call(JOB.except(f), JOB.except(f))
+    end
+  end
+
+  # The part of the service's file that reads a job, on stand-ins for GitLab's records.
+  def test_what_the_service_reads_of_a_job
+    service = File.read(File.join(__dir__, '../lib/tier2_dry_run_service.rb'))
+    reader = Class.new { class_eval(service[/^def job_answer.*?^end$/m]) }.new
+    need = Struct.new(:name, :artifacts, :optional)
+    job = Struct.new(:name, :when, :allow_failure, :failure_reason, :needs, :scheduling_type, :temp_job_definition) { def failed? = false }
+    answer = lambda do |needs, scheduling_type, config|
+      definition = Struct.new(:config).new(config) if config
+      made = job.new('test', 'on_success', false, 'unknown_failure', needs, scheduling_type, definition)
+      JSON.parse(JSON.generate(reader.job_answer(Struct.new(:name).new('test'), made)))
+    end
+    assert_equal JOB, answer.call([], 'stage', { options: {} })
+    assert_equal JOB.merge('needs' => [], 'start_in' => '1 day'), answer.call([], 'dag', { options: { start_in: '1 day' } })
+    assert_equal JOB.merge('needs' => [NEED]), answer.call([need.new('lint', true, false)], 'stage', { options: {} })
+    assert_equal JOB.except('needs'), answer.call([], nil, { options: {} })
+    [nil, {}].each { |config| assert_equal JOB.except('start_in'), answer.call([], 'stage', config) }
   end
 end

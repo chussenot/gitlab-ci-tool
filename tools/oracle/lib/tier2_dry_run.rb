@@ -18,6 +18,8 @@ module Tier2DryRun
   BLANK_SHA = '0' * 40
   UNSAID = 'a-change-the-context-does-not-name'
   ORIGINS = %w[project group instance pipeline schedule].freeze
+  JOB_FIELDS = %w[stage when allow_failure failure_reason needs start_in].freeze
+  NOT_GIVEN = '(not given)'
   NotBuildable = Class.new(StandardError)
 
   module_function
@@ -112,7 +114,7 @@ module Tier2DryRun
   end
 
   # What differs between the recording's `pipeline` and the service's answer: [] when equal. The
-  # order of the jobs counts.
+  # order of the jobs counts. A job's field that one side does not give is a difference, even from null.
   def compare(kase, answer)
     recorded = kase.recording&.fetch('pipeline', nil)
     return [Tier2::Diff.new(case_name: kase.name, field: 'recording', tier1: 'none', tier2: '')] unless recorded
@@ -120,7 +122,14 @@ module Tier2DryRun
     a, b = [recorded, answer].map { |v| Tier2.normalize_addresses(v) }
     diffs = %w[outcome errors].reject { |f| a[f] == b[f] }.map { |f| [f, a[f], b[f]] }
     left, right = [a, b].map { |v| v['jobs'].to_h { |j| [j['name'], j] } }
-    (left.keys | right.keys).each { |n| diffs << ["job #{n}", left[n], right[n]] unless left[n] == right[n] }
+    (left.keys | right.keys).each do |n|
+      next diffs << ["job #{n}", left[n], right[n]] unless left[n] && right[n]
+
+      JOB_FIELDS.each do |f|
+        l, r = [left[n], right[n]].map { |job| job.fetch(f, NOT_GIVEN) }
+        diffs << ["job #{n}: #{f}", l, r] if l != r || l == NOT_GIVEN
+      end
+    end
     diffs << ['order of the jobs', left.keys, right.keys] if diffs.empty? && a['jobs'] != b['jobs']
     diffs.map { |field, tier1, tier2| Tier2::Diff.new(case_name: kase.name, field: field, tier1: tier1, tier2: tier2) }
   end
