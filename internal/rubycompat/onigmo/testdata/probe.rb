@@ -3,7 +3,7 @@
 # recorded-<ruby>.json, which TestRecorded replays. Run it once per Ruby the
 # profile supports (ADR-0011):
 #
-#   GEM_PATH=/root/oracle/gems/bundle/ruby/3.3.0 ruby -E UTF-8 \
+#   GEM_PATH=$ORACLE_BUNDLE_PATH/ruby/3.3.0 ruby -E UTF-8 \
 #     internal/rubycompat/onigmo/testdata/probe.rb /root/oracle/gitlab \
 #     > internal/rubycompat/onigmo/testdata/recorded-3.3.14.json
 #

@@ -47,6 +47,8 @@ jobs:
           docker rm "$id"
           git config --global --add safe.directory "$RUNNER_TEMP/gitlab"
           GITLAB_DIR="$RUNNER_TEMP/gitlab" mise run upstream-check
+      - name: The recorder loads the library versions GitLab pins
+        run: docker run --rm -v "$PWD:/work" --entrypoint ruby gitlab-ci-tool-oracle tools/oracle/test/bundle_test.rb
       - name: record --check
         run: docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record --check testdata/compat
       # Mining the pin again must give back the committed cases: names, headers and inputs.

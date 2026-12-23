@@ -30,10 +30,13 @@ lock.each_line do |line|
   end
 end
 
+# The last line: default gems the recorder loads, which without a line here would be Ruby's own
+# version, not the one GitLab locks (test/bundle_test.rb names a missing one).
 DIRECT = %w[
   activesupport activemodel actionview railties zeitwerk json json_schemer re2
   gitlab_chronic_duration gitlab-chronic oj nokogiri toml-rb yajl-ruby batch-loader
   addressable bigdecimal rake request_store rack ostruct httparty ipaddress gettext_i18n_rails
+  cgi date net-http openssl resolv strscan timeout zlib
 ].freeze
 
 closure = []
@@ -41,7 +44,7 @@ queue = DIRECT.dup
 until queue.empty?
   name = queue.shift
   next if closure.include?(name)
-  next unless specs.key?(name) # a default gem GitLab does not lock (psych, erb, ...)
+  next unless specs.key?(name) # a default gem GitLab does not lock (psych, stringio, ...)
 
   closure << name
   queue.concat(specs[name][:deps])

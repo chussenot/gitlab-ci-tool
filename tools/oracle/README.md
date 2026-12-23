@@ -35,6 +35,7 @@ Setup, recording, the stubs and their limits:
 | `tier2`, `lib/tier2.rb` | Tier 2: the corpus through a real GitLab EE container's CI Lint API, compared with the recordings (how-to, "Calibrate against a real GitLab") |
 | `lib/tier2_dry_run.rb`, `lib/tier2_dry_run_service.rb` | `tier2 calibrate`: the `dry_run` cases as real state in that container, asked of GitLab's pipeline creation service. The first file runs here, the second inside the container |
 | `test/tier2_test.rb` | Unit tests of both comparisons: `ruby tools/oracle/test/tier2_test.rb` |
-| `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs all four |
+| `test/minispec_test.rb` | Unit tests of the miner: `ruby tools/oracle/test/minispec_test.rb`. `mise run oracle-tier2-test` runs these four |
+| `test/bundle_test.rb` | Every library the recorder loads that GitLab's `Gemfile.lock` pins is at GitLab's version. Needs `GITLAB_DIR` and the installed gems, so `mise run oracle-check` runs it: `ruby tools/oracle/test/bundle_test.rb` |
 | `Dockerfile` | The same, pinned, as a container |
 | `spike-o4/` | What stays of the spike behind `lib/dry_run.rb`: its results ([README](spike-o4/README.md)) |
