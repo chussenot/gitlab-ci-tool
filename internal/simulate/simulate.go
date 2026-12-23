@@ -33,6 +33,7 @@ import (
 	"github.com/chussenot/gitlab-ci-tool/internal/evalctx"
 	"github.com/chussenot/gitlab-ci-tool/internal/prov"
 	"github.com/chussenot/gitlab-ci-tool/internal/rules"
+	"github.com/chussenot/gitlab-ci-tool/internal/sanitize"
 	"github.com/chussenot/gitlab-ci-tool/internal/tree"
 	"github.com/chussenot/gitlab-ci-tool/internal/vars"
 )
@@ -263,11 +264,11 @@ func (s *simulation) fail(errs []string) {
 		s.plan.Errors = append(s.plan.Errors, s.scrub(e))
 	}
 	text := strings.Join(errs, "\n")
-	if _, ok := Sanitize(text); !ok {
+	if _, ok := sanitize.Sanitize(text); !ok {
 		s.tool("simulate", "GitLab removes what looks like HTML from the pipeline's error: its text is not reproduced", prov.Path{}, prov.Span{})
 	}
 	if len(s.facts)+len(s.tools) == 0 {
-		s.plan.Message, _ = Sanitize(s.scrub(text)) // in this order: sanitize escapes what a raw value may hold
+		s.plan.Message, _ = sanitize.Sanitize(s.scrub(text)) // in this order: sanitize escapes what a raw value may hold
 	}
 }
 
@@ -416,7 +417,7 @@ func (s *simulation) report() {
 	for i, e := range s.errs {
 		d := e.diag.WithMessage(s.scrub(e.message))
 		if s.plan.Message != "" { // else GitLab's text is not known, nor what is left in it of each error
-			own, _ := Sanitize(s.scrub(e.message))
+			own, _ := sanitize.Sanitize(s.scrub(e.message))
 			d = d.WithGitLab(own)
 			if i == 0 { // GitLab's one error; the List leaves the others to the extended view
 				d = d.WithGitLab(s.plan.Message)

@@ -153,7 +153,10 @@ reports. When the configuration also has something that is not checked, the outc
 
 When GitLab refuses the pipeline variables of the context, `RUL009` gives its error. It is the
 only error of the GitLab view, as GitLab does not read the configuration then. `check` says with
-`TOOL001` that GitLab creates no pipeline, and exits 2.
+`TOOL001` that GitLab creates no pipeline, and exits 2. Both quote the error as GitLab shows it,
+through its HTML sanitizer: the repeated key `a<b>&` reads `a&amp;`. When the tool does not
+reproduce the sanitized text, `check` quotes the error as it is before that and says so, and
+`simulate` gives no `GitLab:` message.
 
 A text the context does not give can still matter: when a variable of a created job refers to
 one, such as `$CI_PROJECT_DESCRIPTION`, that text could refer back to it and make a circle,
