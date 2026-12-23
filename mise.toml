@@ -154,6 +154,10 @@ description = "Fail when a workload of internal/bench passes its time or allocat
 env = { BENCH_BUDGETS = "1" }
 run = "go test -count=1 -v -run '^TestBudgets$' ./internal/bench"
 
+[tasks.corpus]
+description = "Fetch the real-world configurations testdata/corpus/sources.json pins (network, third-party hosts) and run check twice on each: fails on a crash or two different answers, not on an invalid file; not in `check`"
+run = ["mise run build", "go run ./tools/corpus"]
+
 [tasks."bench-overhead"]
 description = "Measure what provenance costs: engine.Run end to end with and without derivations (-tags provstub, which is not correct and only for this)"
 run = [

@@ -1,0 +1,42 @@
+# Runs `check` on the real-world configurations testdata/corpus/sources.json pins
+# (testing.md §3), and measures GitLab's own, every night. Not on a pull request: it
+# fetches from third-party hosts, whose outages would fail unrelated changes.
+name: corpus
+
+on:
+  schedule:
+    - cron: "23 4 * * *" # every night, 04:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MISE_VERSION: "2026.12.10" # keep in step with ci.yml
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - name: check every pinned source
+        run: |
+          set -o pipefail
+          mise run corpus -- -cache "$RUNNER_TEMP/corpus" | tee corpus.txt
+      # A figure, not a gate: it has no budget yet.
+      - name: GitLab's own configuration, timed
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          GITLAB_MONOREPO_DIR="$RUNNER_TEMP/corpus/gitlab" go test -run '^$' -bench '^BenchmarkMonorepo$' -benchmem -count 5 ./internal/bench | tee -a corpus.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: corpus
+          path: corpus.txt
+          retention-days: 90
+          if-no-files-found: error

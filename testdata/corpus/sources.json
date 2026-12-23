@@ -1,0 +1,128 @@
+{
+  "sources": [
+    {
+      "name": "gitlab",
+      "url": "https://gitlab.com/gitlab-org/gitlab.git",
+      "commit": "24e7b59576fedc489a5978f804cf02eb20fb3a8c",
+      "licence": "MIT",
+      "sparse": [
+        "/.gitlab-ci.yml",
+        "/.gitlab/",
+        "/LICENSE"
+      ],
+      "entries": [
+        ".gitlab-ci.yml"
+      ]
+    },
+    {
+      "name": "tbc-python",
+      "url": "https://gitlab.com/to-be-continuous/python.git",
+      "commit": "575e72993a57943a6ae2829c79a462a896f562e4",
+      "licence": "LGPL-3.0-or-later",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/gitlab-ci-python-aws-codeartifact.yml",
+        "templates/gitlab-ci-python-gcp.yml",
+        "templates/gitlab-ci-python-pypi.yml",
+        "templates/gitlab-ci-python-vault.yml",
+        "templates/gitlab-ci-python.yml"
+      ]
+    },
+    {
+      "name": "tbc-docker",
+      "url": "https://gitlab.com/to-be-continuous/docker.git",
+      "commit": "28d31886ef35d1c6609cd6cca078943b049ce876",
+      "licence": "LGPL-3.0-or-later",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/gitlab-ci-docker-acr.yml",
+        "templates/gitlab-ci-docker-ecr.yml",
+        "templates/gitlab-ci-docker-gcp.yml",
+        "templates/gitlab-ci-docker-vault.yml",
+        "templates/gitlab-ci-docker.yml"
+      ]
+    },
+    {
+      "name": "salsa-ci",
+      "url": "https://salsa.debian.org/salsa-ci-team/pipeline.git",
+      "commit": "4e19510296b9669db9b4823dc68b988e82ad9d60",
+      "licence": "FSFAP",
+      "entries": [
+        ".gitlab-ci.yml",
+        "salsa-ci.yml",
+        "pipeline-jobs.yml"
+      ]
+    },
+    {
+      "name": "freedesktop-ci-templates",
+      "url": "https://gitlab.freedesktop.org/freedesktop/ci-templates.git",
+      "commit": "c458da425bce8e793e3edc41cf8bbd9980f906a4",
+      "licence": "MIT",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/alpine.yml",
+        "templates/arch.yml",
+        "templates/centos.yml",
+        "templates/ci-fairy.yml",
+        "templates/debian.yml",
+        "templates/fedora.yml",
+        "templates/freebsd.yml",
+        "templates/opensuse.yml",
+        "templates/rocky.yml",
+        "templates/ubuntu.yml"
+      ]
+    },
+    {
+      "name": "component-sast",
+      "url": "https://gitlab.com/components/sast.git",
+      "commit": "732d5e0a4861257ff3dafa4106affb0cbeda6a4f",
+      "licence": "MIT",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/iac-sast.yml",
+        "templates/sast.yml"
+      ]
+    },
+    {
+      "name": "component-secret-detection",
+      "url": "https://gitlab.com/components/secret-detection.git",
+      "commit": "392989657ca555eaa1af8b85b7008ee3525b44e2",
+      "licence": "MIT",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/secret-detection.yml"
+      ]
+    },
+    {
+      "name": "component-opentofu",
+      "url": "https://gitlab.com/components/opentofu.git",
+      "commit": "bb56c6b13b0e2273ad9a3335057b267afd603344",
+      "licence": "MIT",
+      "entries": [
+        ".gitlab-ci.yml",
+        "templates/__internal_id_tokens_base_job.yml",
+        "templates/__internal_image_base_job.yml",
+        "templates/apply.yml",
+        "templates/custom-command.yml",
+        "templates/delete-state.yml",
+        "templates/destroy.yml",
+        "templates/detect-drift.yml",
+        "templates/fetch-mr-plan.yml",
+        "templates/fmt.yml",
+        "templates/full-pipeline.yml",
+        "templates/graph.yml",
+        "templates/job-templates.yml",
+        "templates/module-release.yml",
+        "templates/plan.yml",
+        "templates/policy-enforcement.yml",
+        "templates/provider-release.yml",
+        "templates/publish-policy-bundle.yml",
+        "templates/test.yml",
+        "templates/validate-plan-apply.yml",
+        "templates/validate-plan-destroy.yml",
+        "templates/validate-plan.yml",
+        "templates/validate.yml"
+      ]
+    }
+  ]
+}
