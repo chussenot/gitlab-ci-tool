@@ -8,9 +8,8 @@ audience: contributors
 
 > Status: **design, partly built**. Stages 1-8 (load and interpolate, include, extends,
 > reference, edge stages, entries, normalisation, logical checks), the lockfile and its
-> sources, `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
-> [command line reference](../reference/cli.md) exist; `simulate` does
-> not. Where a sketch below differs from the code, the code is right and the
+> sources, `simulate`, `prov`, `tree`, `diag`, `render`, `explain` and the commands in the
+> [command line reference](../reference/cli.md) exist. Where a sketch below differs from the code, the code is right and the
 > section says so. The research behind each choice is in [research/](research/index.md); decisions are in [decisions/](decisions/index.md).
 > The order of work is in [implementation-plan.md](implementation-plan.md).
 
@@ -74,7 +73,7 @@ immutable tree to an immutable tree, plus diagnostics.
             │                               [6 entry] ─▶ [7 normalize] ─▶ [8 logic] ─▶ Result       │
             │                               entry/keyword  normalize        logic                  │
             └───────────────────────────────────────────────────────────────────────────────────────┘
-                     simulate.Run(Result, Context) ─▶ workflow rules ─▶ job rules ─▶ pipeline plan
+                     simulate.Run(Result, Options) ─▶ workflow rules ─▶ job rules ─▶ pipeline plan
 ```
 
 | # | Stage | Package | GitLab counterpart | Output | GitLab error mode | Our recovery | `dump --stage` |
@@ -147,7 +146,7 @@ internal/
     inspect/                 Ruby to_s / inspect formatting used by interpolation
     rstr/                    String and Symbol inspect, Float to_s, below tree
   explain/                   provenance queries: origin, trace, why-not, include chain
-  simulate/                  pipeline-creation simulation (later)
+  simulate/                  pipeline-creation simulation: workflow:rules, job rules, only/except, needs
   render/                    text, JSON, GitLab-Lint JSON, deterministic YAML emitter
   compat/                    replays the recorded compatibility cases (test support)
   invariants/                provenance, determinism and erasure invariants on engine runs; config generator, fuzz target (test support)
@@ -464,7 +463,8 @@ accept `--format text|json`. JSON output is versioned (`"schema": "gitlab-ci-too
 | `dump --stage STAGE` | The tree after a stage: `loaded`, `included`, `extended`, `referenced`, `merged`, `composed`, `normalized`. `--provenance` annotates each value. |
 | `diff A B` / `diff --rev A..B` | Semantic diff of the composed configuration between two files or two git revisions, job by job, with the provenance of each changed value. Intended for merge request review of shared templates. |
 | `lock` | Resolve external includes (with `--allow-network`) and write `.gitlab-ci-tool.lock`. |
-| `simulate --context FILE` | Later. Evaluate `workflow:rules` and job rules against an explicit context: which jobs would run and why. |
+| `simulate --context FILE` | Evaluate `workflow:rules`, job rules, `only`/`except` and `needs` against an explicit context: which jobs GitLab would create and why. |
+| `explain --why-not JOB --context FILE` | The whole decision that leaves one job out of that pipeline, or keeps it in. |
 | `version` | Tool version and the pinned GitLab version, edition and feature-flag profile. |
 
 Global flags: `--mode pipeline|lint`, `--context FILE`, `--feature-flag NAME=BOOL`,
@@ -483,7 +483,8 @@ What the commands print today is in the [command line reference](../reference/cl
 the [first tutorial](../tutorials/first-provenance.md). `check --format gitlab` and `where-used LOCATION` were added after the first sketch above;
 `check` exits 0 only when stages 1 to 8 ran and nothing was left unchecked.
 `--allow-network` is a flag of `lock` only; `--context` is read by every configuration
-command, for the variables, inputs and changed paths that include processing needs.
+command, for the variables, inputs and changed paths that include processing needs;
+`simulate` and `explain --why-not` require it.
 
 ## 8. Cross-cutting concerns
 

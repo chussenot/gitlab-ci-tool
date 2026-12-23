@@ -1,0 +1,23 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+stages: [build, test, deploy]
+
+compile:
+  stage: build
+  script: [make]
+
+lint:
+  stage: test
+  script: [make lint]
+  rules:
+    - changes: [src/**/*]
+
+deploy:
+  stage: deploy
+  needs: [compile]
+  script: [make deploy]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual

@@ -1,0 +1,5 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {"source": "push", "branch": "feature"},
+  "changed_paths": ["docs/index.md"]
+}
