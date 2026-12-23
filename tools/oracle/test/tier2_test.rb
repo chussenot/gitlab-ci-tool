@@ -241,6 +241,10 @@ class Tier2DryRunTest < Minitest::Test
   def test_what_the_container_cannot_be_put_in
     [kase(external: "remote: {}\n"), kase(files: { '.gitlab-ci.yml' => "test: {script: #{Tier2DryRun::INSTANCE[:sha]}}\n" }),
      kase.tap { |k| k.settings = { 'ci_max_includes' => 1 } }].each { |k| assert_raises(Tier2DryRun::NotBuildable) { Tier2DryRun.plan(k) } }
+    open = { variables: [{ key: 'CI_OPEN_MERGE_REQUESTS', value: "#{Tier2DryRun::INSTANCE[:full_path]}!7", origin: 'predefined' }] }
+    assert_raises(Tier2DryRun::NotBuildable) { Tier2DryRun.plan(kase(open)) }
+    own = { source: 'merge_request_event', merge_request: { iid: 7, source_branch: 'feature', target_branch: 'main' } }
+    assert_equal 7, Tier2DryRun.plan(kase({ pipeline: own }.merge(open)))['merge_request']['iid']
     # A context the recorder could not have accepted is a failure, not a case to leave out.
     assert_raises(OracleContext::Refused) { Tier2DryRun.plan(kase({ server_fqdn: 'gitlab.example.com' })) }
   end

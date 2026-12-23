@@ -36,6 +36,10 @@ module Tier2DryRun
     end
 
     context = OracleContext.new(kase.files.fetch(OracleContext::FILE), instance: INSTANCE, files: files.keys)
+    if (context.open_merge_requests - [context.merge_request&.fetch('iid')]).any?
+      # shortcut: tier2_dry_run_service.rb opens only a merge request pipeline's own; open these there to calibrate such a case.
+      raise NotBuildable, 'a branch with other open merge requests (CI_OPEN_MERGE_REQUESTS)'
+    end
     repo = repository(files, context)
     names = repo[:refs].keys.group_by { |ref| ref[%r{\Arefs/(\w+)/}, 1] }
                        .transform_values { |refs| refs.map { |ref| ref.sub(%r{\Arefs/\w+/}, '') } }

@@ -50,8 +50,9 @@ class OracleContext
 
   # changed_paths: the paths, nil when GitLab has no diff, :unknown when the file does not say.
   # not_set: the variables of the trigger API the file says the pipeline does not have.
+  # open_merge_requests: the iids CI_OPEN_MERGE_REQUESTS names, the latest first.
   attr_reader :source, :branch, :tag, :merge_request, :ref_protected, :default_branch, :kubernetes_active,
-    :changed_paths, :diffs, :inputs, :variables, :not_set
+    :changed_paths, :diffs, :inputs, :variables, :not_set, :open_merge_requests
 
   # instance: what the recorder's GitLab always is (server_fqdn, full_path, sha); files: the
   # repository files of the case.
@@ -67,6 +68,8 @@ class OracleContext
     fixed('server_fqdn', doc['server_fqdn'], instance.fetch(:server_fqdn))
     project = fields('project', doc['project'] || {})
     %w[full_path sha].each { |k| fixed("project.#{k}", project[k], instance.fetch(k.to_sym)) }
+    @full_path = instance.fetch(:full_path)
+    @open_merge_requests = []
     @default_branch = project['default_branch'] || 'main'
     @kubernetes_active = project['kubernetes_active']
     unless doc['existing_files'].nil? || doc['existing_files'].sort == files.sort
@@ -226,7 +229,20 @@ class OracleContext
     # No agent is authorised in the recorder's GitLab, so no job has a KUBECONFIG.
     no.call('it depends on the job, so the recorder cannot check it') if key.match?(OF_A_JOB) && [key, value] != ['KUBECONFIG', nil]
     no.call('raw, masked and file are what GitLab makes them') if entry.values_at('raw', 'masked', 'file').any?
+    @open_merge_requests = read_open_merge_requests(value, no) if key == 'CI_OPEN_MERGE_REQUESTS' && value
     entry
+  end
+
+  # The merge requests the recorder opens from the pipeline's branch, so that GitLab gives the variable
+  # this value: Ci::Pipeline#open_merge_requests_refs (app/models/ci/pipeline.rb:1425-1437).
+  def read_open_merge_requests(refs, no)
+    no.call("it names merge requests from a branch, and the recorder's repository has no branch of the tag's name") if tag
+    iids = refs.split(',', -1).map { |ref| ref[/\A#{Regexp.escape(@full_path)}!([1-9]\d*)\z/, 1]&.to_i }
+    if iids.empty? || iids.include?(nil)
+      no.call("want #{@full_path}!<iid>, joined with commas: the recorder's merge requests are of its one project")
+    end
+    no.call('GitLab names at most 4 merge requests, each once, the latest first') unless iids.size <= 4 && iids == iids.uniq.sort.reverse
+    iids
   end
 
   def read_null(key, origin, no)

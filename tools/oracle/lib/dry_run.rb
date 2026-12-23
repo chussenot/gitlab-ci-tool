@@ -270,8 +270,16 @@ module OracleDryRun
     OracleBorrow.defs(self, 'app/models/project.rb', :predefined_variables, :predefined_project_variables,
       :predefined_ci_server_variables, :pages_variables, :api_variables, :ci_template_variables,
       :container_registry_variables, :dependency_proxy_variables, :auto_devops_variables, :full_path_slug,
-      :protected_for?, :deployment_variables)
+      :protected_for?, :deployment_variables, :to_reference_base)
     OracleBorrow.defs(self, 'app/models/concerns/deployment_platform.rb', :deployment_platform)
+  end
+
+  # A relation over open merge requests, the latest first: one project numbers them as it creates them.
+  class OpenMergeRequests < Array
+    def opened = self
+    def limit(count) = self.class.new(first(count))
+    def order(id:) = id == :desc ? self : raise(OracleFake::Unmodelled, "oracle: a query of another pin: order id #{id}")
+    def preload(*) = self
   end
 
   # A merge request of the project itself.
@@ -310,8 +318,20 @@ module OracleDryRun
     def diff_head_sha = OracleFake::SHA
     # merge_request_diff.modified_paths: the diff's files, which are text in the database.
     def modified_paths(**) = project.repository.diff_stats(diff_base_sha, diff_head_sha).paths.map { |p| p.force_encoding('UTF-8') }
+    # Those open from a branch: the pipeline's own and the ones CI_OPEN_MERGE_REQUESTS names. The context
+    # does not say their target branches, and nothing here reads them.
+    def self.where(source_project_id:, source_branch:)
+      project = OracleFake::World.current.project
+      context = project.context
+      unless [source_project_id, source_branch] == [project.id, context.ref]
+        raise OracleFake::Unmodelled, "oracle: the merge requests of #{source_branch} are not modelled"
+      end
+
+      iids = context.open_merge_requests | [context.merge_request&.fetch('iid')].compact
+      OpenMergeRequests.new(iids.sort.reverse.map { |iid| new(project, { 'iid' => iid, 'source_branch' => source_branch }) })
+    end
     def self.merge_request_ref?(ref) = ref&.start_with?('refs/merge-requests/') || false
-    OracleBorrow.defs(self, 'app/models/merge_request.rb', :'self.draft?', :draft?, :predefined_variables,
+    OracleBorrow.defs(self, 'app/models/merge_request.rb', :'self.draft?', :draft?, :'self.reference_prefix', :to_reference, :predefined_variables,
       :source_project_variables, :changed_paths, :ref_path, :merge_ref_path, :truncate_mr_description)
     alias_method :work_in_progress?, :draft?
   end
@@ -404,9 +424,9 @@ module OracleDryRun
       self.pipeline_artifacts_pipeline_variables = Artifact.new(stored)
     end
     def git_author_login = nil
-    # shortcut: the merge request of the context is the only open one, let CI_OPEN_MERGE_REQUESTS in
-    # `variables` say it when a case needs a push to a branch that has one.
-    def open_merge_requests_refs = merge_request ? ["#{project.full_path}!#{merge_request.iid}"] : []
+    # What open_merge_requests_refs names: the context's own merge request, and those its entry
+    # CI_OPEN_MERGE_REQUESTS gives (MergeRequest.where).
+    MAX_OPEN_MERGE_REQUESTS_REFS = OracleStubs.git_constant('app/models/ci/pipeline.rb', 'MAX_OPEN_MERGE_REQUESTS_REFS')
     Enums::Ci::Pipeline.sources.each_key { |s| define_method(:"#{s}?") { source == s.to_s } }
     OracleBorrow.defs(self, 'app/models/ci/pipeline.rb', :before_sha, :short_sha, :protected_ref?, :variables_builder,
       :source_ref, :source_ref_slug, :source_ref_path, :ci_config_ref_uri, :merge_request?, :merge_request_ref?,
@@ -414,7 +434,8 @@ module OracleDryRun
       :merge_request_diff, :merge_request_diff_sha, :only_workload_variables?, :push_details, :git_ref, :branch_updated?,
       :changed_paths, :modified_paths, :modified_paths_since, :all_worktree_paths, :top_level_worktree_paths,
       :git_commit_message, :git_commit_title, :git_commit_full_title, :git_commit_description, :git_commit_timestamp,
-      :git_author_full_text, :read_variables_from_pipeline_artifact, :protected_for_merge_request?, :default_branch?, :has_kubernetes_active?, :freeze_period?)
+      :git_author_full_text, :read_variables_from_pipeline_artifact, :protected_for_merge_request?, :default_branch?, :has_kubernetes_active?, :freeze_period?,
+      :related_merge_requests, :open_merge_requests_refs)
   end
 
   # --- GitLab's constants, once ----------------------------------------------------------
