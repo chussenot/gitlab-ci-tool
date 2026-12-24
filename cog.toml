@@ -29,7 +29,8 @@ post_bump_hooks = []
 
 [changelog]
 path = "CHANGELOG.md"
-template = "remote"
+# The release section, without the Co-Authored-By names (changelog.tera).
+template = "changelog.tera"
 remote = "github.com"
 owner = "chussenot"
 repository = "gitlab-ci-tool"
