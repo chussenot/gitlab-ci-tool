@@ -95,6 +95,51 @@ $ gitlab-ci-tool lock --context ci-context.json --allow-network --allow-private-
 The token then crosses the network unencrypted, so `lock` refuses to call a server whose
 address is not loopback, private or link-local (`SRC013`).
 
+### Example: a self-hosted instance
+
+A configuration includes files of a private project of `gitlab.example.com`, an instance on
+a private address:
+
+```yaml
+include:
+  - project: 'platform/building-blocks'
+    ref: 'v1.4.0'
+    file: 'blocks/lint/block.yml'
+```
+
+Run without a context file, `lock` asks `gitlab.com`, which does not know the project. The
+message does not name the server it asked, so it reads as a missing token alone:
+
+```console
+$ gitlab-ci-tool lock --allow-network
+.gitlab-ci.yml:2:5: error SRC013: project-file platform/building-blocks@v1.4.0:blocks/lint/block.yml: could not be resolved, nothing was locked: project platform/building-blocks is not visible, or its repository not readable, without a token; the pipeline's user may see it, so nothing is recorded (set the token with --token-env) (include chain: .gitlab-ci.yml → blocks/lint/block.yml)
+.gitlab-ci-tool.lock: 0 entries, written
+```
+
+1. Name the instance in a context file, `ci-context.json`:
+
+   ```json
+   {"schema": "gitlab-ci-tool/context/v1", "server_fqdn": "gitlab.example.com"}
+   ```
+
+2. Lock with that context, a token of a user who can read the project, and, since the
+   address is private, `--allow-private-network`:
+
+   ```console
+   $ GITLAB_TOKEN=… gitlab-ci-tool lock --context ci-context.json --allow-network --allow-private-network
+   .gitlab-ci-tool.lock: 1 entries, written
+   ```
+
+3. Give `check` the same context: the lockfile records the context it was resolved for, and
+   is stale for any other.
+
+   ```console
+   $ gitlab-ci-tool check --context ci-context.json
+   ```
+
+Commit `ci-context.json` with the lockfile and the store, so that the job that
+[checks in CI](#check-in-ci) passes it too.
+
 GitLab may read a GitLab-maintained component (`gitlab.com/components/…`) from a bundle its
 instance holds, not from the project. `lock` finds `~latest` and partial versions of such a
 component in the instance's public bundle list. When the list does not settle which version
