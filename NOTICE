@@ -33,6 +33,7 @@ No code from doc/ or ee/ is ported or copied. GitLab's notice:
 The 134 files of testdata/compat/templates/ are verbatim copies of GitLab's CI
 templates (lib/gitlab/ci/templates/**/*.gitlab-ci.yml at the pinned commit; none
 comes from ee/), used as test inputs. They are under the GitLab MIT notice above.
+So is the one template in examples/03-external-includes/.gitlab-ci-tool/store/.
 
 The cases of testdata/compat/keywords/ with a `source: spec-mined:<path>` header use
 configurations taken from, or wrapped around values taken from, GitLab's MIT-licensed

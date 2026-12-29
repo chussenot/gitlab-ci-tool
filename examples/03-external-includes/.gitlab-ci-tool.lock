@@ -1,0 +1,66 @@
+{
+  "lockfile_version": 1,
+  "tool": "v1.0.0",
+  "gitlab": {
+    "version": "19.7.0",
+    "edition": "ee",
+    "commit": "e550935b1397d0dc9aac49ed0f18e585e5732e27"
+  },
+  "context_digest": null,
+  "generated_at": "2026-12-29T12:00:00Z",
+  "entries": [
+    {
+      "key": "project-file acme/ci-templates@v2.3.0:deploy.yml",
+      "type": "project-file",
+      "request": {
+        "project": "acme/ci-templates",
+        "ref": "v2.3.0",
+        "file": "deploy.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "project": "acme/ci-templates",
+        "sha": "4f0c2b7d9e1a3c5f7b8d0e2a4c6f8091b3d5e7fa",
+        "file": "deploy.yml"
+      },
+      "digest": "sha256:70b843655e03c501dcf97367ef106e028c30daf08ef3e103c8902b757d12d1f3",
+      "size": 70,
+      "assumptions": [
+        "download_code"
+      ],
+      "resolved_at": "2026-12-29T12:00:00Z"
+    },
+    {
+      "key": "remote https://ci.example.com/notify.yml",
+      "type": "remote",
+      "request": {
+        "url": "https://ci.example.com/notify.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "url": "https://ci.example.com/notify.yml"
+      },
+      "digest": "sha256:3f1e4888f6aa57e132f669a150f1fd8fcbde8a99c2313f54b901ba879a16a1cd",
+      "size": 47,
+      "assumptions": [],
+      "resolved_at": "2026-12-29T12:00:00Z"
+    },
+    {
+      "key": "template Workflows/MergeRequest-Pipelines.gitlab-ci.yml",
+      "type": "template",
+      "request": {
+        "name": "Workflows/MergeRequest-Pipelines.gitlab-ci.yml"
+      },
+      "outcome": "found",
+      "resolved": {
+        "name": "Workflows/MergeRequest-Pipelines.gitlab-ci.yml",
+        "path": "templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml",
+        "gitlab_version": "19.7.0"
+      },
+      "digest": "sha256:65f996679ec6ca93df58936f034d464440a1df6ac42902ba182f845eda3a5ef7",
+      "size": 702,
+      "assumptions": [],
+      "resolved_at": "2026-12-29T12:00:00Z"
+    }
+  ]
+}

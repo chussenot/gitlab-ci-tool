@@ -1,0 +1,2 @@
+.go:
+  image: golang:1.26

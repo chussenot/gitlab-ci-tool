@@ -1,0 +1,16 @@
+include:
+  - local: ci/defaults.yml
+  - local: ci/deploy.yml
+
+stages: [test, deploy]
+
+unit-test:
+  stage: test
+  script:
+    - !reference [.setup, script]
+    - make test
+
+deploy-staging:
+  extends: .deploy
+  image: alpine:edge
+  environment: staging
