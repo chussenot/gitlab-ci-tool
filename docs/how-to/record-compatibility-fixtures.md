@@ -35,7 +35,9 @@ gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It i
 `lib`, `ee/lib`, `gems`, `app/models`, `app/services/ci`, `app/validators`, `config/locales`, the feature-flag definitions and
 two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
 checkout (an older checkout needs `git sparse-checkout add app/services/ci` once), refuses a checkout at another commit, and runs `bundle install` into
-`ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
+`ORACLE_BUNDLE_PATH`. Last it answers one small `dry_run` case, so that git fetches the files the
+oracle reads outside the sparse directories: no later run needs the network. It never writes into
+the work tree of the GitLab checkout.
 
 The gems come from [`tools/oracle/Gemfile`](../../tools/oracle/Gemfile), which reads
 GitLab's own `Gemfile.lock` and pins every gem it needs, transitive ones included, to
