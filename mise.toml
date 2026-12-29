@@ -113,12 +113,13 @@ description = "go vet, then golangci-lint (.golangci.yml)"
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks."lint-scripts"]
-description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/ and the commit-msg hook, at warning severity, then the self-tests of scripts/trim.sh, scripts/release-notes.sh and of the hook"
+description = "shellcheck every script in scripts/, .claude/hooks/ and tools/oracle/ and the commit-msg hook, at warning severity, then the self-tests of scripts/trim.sh, scripts/release-notes.sh, of the hook and of tools/oracle/fetch"
 run = [
-  "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup .beads/hooks/commit-msg",
+  "shellcheck --severity=warning scripts/*.sh .claude/hooks/*.sh tools/oracle/setup tools/oracle/fetch tools/oracle/retry tools/oracle/test/*.sh .beads/hooks/commit-msg",
   "scripts/trim_test.sh",
   "scripts/commit-msg_test.sh",
   "scripts/release-notes_test.sh",
+  "tools/oracle/test/fetch_test.sh",
 ]
 
 [tasks."oracle-tier2-test"]

@@ -31,9 +31,10 @@ for v in 3.3.14 3.4.13; do PATH="$(mise where ruby@$v)/bin:$PATH" tools/oracle/s
 ```
 
 `setup` prepares the Ruby on `PATH`, so it runs once per Ruby; Bundler keeps each Ruby's
-gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, clones GitLab (blobless, sparse:
+gems apart (`ruby/3.3.0`, `ruby/3.4.0`) under the one `ORACLE_BUNDLE_PATH`. It is idempotent. It checks that the Ruby is one of the pin, fetches GitLab with
+`tools/oracle/fetch` (the pinned commit alone, sparse:
 `lib`, `ee/lib`, `gems`, `app/models`, `app/services/ci`, `app/validators`, `config/locales`, the feature-flag definitions and
-two initializer directories) and checks out the pinned commit if `GITLAB_DIR` has no
+two initializer directories) if `GITLAB_DIR` has no
 checkout (an older checkout needs `git sparse-checkout add app/services/ci` once), refuses a checkout at another commit, and runs `bundle install` into
 `ORACLE_BUNDLE_PATH`. It never writes into the GitLab checkout.
 
@@ -68,6 +69,10 @@ docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=3.4.13 -t gitla
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle record testdata/compat              # first
 docker run --rm -v "$PWD:/work" gitlab-ci-tool-oracle:ruby-3.4.13 record testdata/compat
 ```
+
+Each build fetches GitLab from gitlab.com, which often refuses while it is busy; `fetch` then
+tries again for about ten minutes. To fetch it once for both images, run
+`GITLAB_DIR=DIR/gitlab tools/oracle/fetch` and add `--build-context gitlab-checkout=DIR` to each build.
 
 The Dockerfile pins each Ruby's base image by digest, one `FROM` line per Ruby, so a
 re-pushed tag does not change the image. To move to a newer base, or to a new Ruby at a

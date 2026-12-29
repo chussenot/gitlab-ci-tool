@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# retry COMMAND...: run COMMAND until it succeeds, five times over about ten minutes, and exit
+# as the last try did. For the git requests to gitlab.com, which refuses them while it is busy.
+# RETRY_WAITS holds the pauses, in seconds.
+set -uo pipefail
+
+for pause in ${RETRY_WAITS-30 60 120 240}; do
+  "$@" && exit 0
+  echo "retry: exit $? from: $*; next try in ${pause}s" >&2
+  sleep "$pause"
+done
+exec "$@"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prepare the tier-1 oracle for the Ruby on PATH (run it once per pinned Ruby): check
-# the Ruby, fetch the pinned GitLab checkout if it is
-# missing, and install the oracle's gems (GitLab's own locked versions) into a private
-# bundle path. Idempotent. Usage and variables: docs/how-to/record-compatibility-fixtures.md.
+# the Ruby, fetch the pinned GitLab checkout if it is missing (tools/oracle/fetch), and
+# install the oracle's gems (GitLab's own locked versions) into a private bundle path.
+# Idempotent. Usage and variables: docs/how-to/record-compatibility-fixtures.md.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,9 +13,8 @@ pin_value() { sed -n "s/^$1: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *\$/\1/p" "$pin"; }
 
 want_rubies="$(pin_value ruby)" # the pinned Rubies, default first (ADR-0011)
 commit="$(pin_value commit)"
-: "${GITLAB_DIR:?set GITLAB_DIR to where the pinned GitLab checkout is (or should be cloned)}"
+: "${GITLAB_DIR:?set GITLAB_DIR to where the pinned GitLab checkout is (or should be fetched)}"
 : "${ORACLE_BUNDLE_PATH:=${XDG_CACHE_HOME:-$HOME/.cache}/gitlab-ci-tool/oracle/bundle}"
-: "${GITLAB_REPO:=https://gitlab.com/gitlab-org/gitlab.git}"
 
 have_ruby="$(ruby -e 'print RUBY_VERSION')"
 case " $want_rubies " in
@@ -26,24 +25,9 @@ case " $want_rubies " in
   ;;
 esac
 
-# The directories the oracle reads. Files outside them (a few service constants) are
-# read with `git show`, so a blobless clone fetches them on demand.
-sparse=(lib ee/lib gems app/models app/services/ci app/validators config/locales config/feature_flags ee/config/feature_flags
-  config/initializers config/initializers_before_autoloader spec/lib/gitlab/ci spec/lib/gitlab/config
-  ee/app/models ee/app/validators)
-
-if [ ! -d "$GITLAB_DIR/.git" ]; then
-  git clone --filter=blob:none --no-checkout "$GITLAB_REPO" "$GITLAB_DIR"
-  git -C "$GITLAB_DIR" sparse-checkout set --cone "${sparse[@]}"
-  git -C "$GITLAB_DIR" checkout --detach "$commit"
-fi
-head="$(git -C "$GITLAB_DIR" rev-parse HEAD)"
-if [ "$head" != "$commit" ]; then
-  echo "setup: $GITLAB_DIR is at $head, not the pinned $commit" >&2
-  exit 1
-fi
-
 export GITLAB_DIR
+"$here/fetch"
+
 export BUNDLE_GEMFILE="$here/Gemfile"
 export BUNDLE_PATH="$ORACLE_BUNDLE_PATH"
 export BUNDLE_FROZEN=true
