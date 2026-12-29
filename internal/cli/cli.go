@@ -54,6 +54,7 @@ Commands:
                         origin of each changed value (--rev A..B [FILE]: two git
                         revisions, without the working tree)
   record-context        In a CI job: print the context file of its pipeline, for --context
+  completion SHELL      Print the completion script of bash, zsh or fish
   version               Print the tool and pinned GitLab versions
   help                  Print this help
 
@@ -162,6 +163,7 @@ var commands = []command{
 	{"lock", runLock},
 	{"diff", runDiff},
 	{"record-context", runRecordContext},
+	{"completion", runCompletion},
 	{"version", runVersion},
 }
 

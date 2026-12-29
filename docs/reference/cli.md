@@ -31,6 +31,7 @@ The design is in [Architecture §7](../explanation/architecture.md#7-command-lin
 | `simulate [FILE] --context FILE` | Print the pipeline GitLab would create in the context: its outcome, the jobs it has, those it has not, and the rule that decided each ([below](#simulate)) |
 | `explain --why-not JOB --context FILE` | Print the whole decision that leaves a job out of that pipeline, or keeps it in ([below](#simulate)) |
 | `record-context` | In a job of a GitLab pipeline, print the context file of that pipeline ([below](#record-context)) |
+| `completion bash\|zsh\|fish` | Print the completion script of that shell ([below](#completion)) |
 
 ## Flags
 
@@ -784,6 +785,27 @@ error. A side GitLab's `Config` fails on (a YAML or include error) is not compar
 prints its error after `Not compared:` and exits 1. Where the CI Lint would answer HTTP 500
 (`--mode lint`), it shows no error, and the line says so instead. Identical configurations print
 `No difference`. `--format json` is described in [Output formats](output-formats.md#9-diff).
+
+## completion
+
+`gitlab-ci-tool completion bash|zsh|fish` prints the completion script of that shell to
+standard output and reads no file. No shell, another shell or more than one is a usage
+error (exit 3).
+
+The script completes the commands, the flags each command accepts, the values of `--mode`,
+`--format` (those of the command) and `dump --stage`, a file after `-f`, `--context`,
+`--injections` and as the `FILE` argument, and a directory after `-C`. It does not complete
+a value read from the configuration, such as a job name after `--job`, nor, in bash, the
+`--flag=value` spelling.
+
+| Shell | For the current session | For every session |
+|---|---|---|
+| bash | `source <(gitlab-ci-tool completion bash)` | That line in `~/.bashrc`, or the script as `gitlab-ci-tool` in `~/.local/share/bash-completion/completions/` |
+| zsh | `source <(gitlab-ci-tool completion zsh)`, after `compinit` | That line in `~/.zshrc` after `compinit`, or the script as `_gitlab-ci-tool` in a directory of `$fpath` |
+| fish | `gitlab-ci-tool completion fish \| source` | The script as `gitlab-ci-tool.fish` in `~/.config/fish/completions/` |
+
+`mise run install` installs the three scripts for every user
+([harness](harness.md)).
 
 ## What `check` does not check
 

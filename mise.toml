@@ -84,9 +84,22 @@ echo "dist/gitlab-ci-tool ($version)"
 """
 
 [tasks.install]
-description = "Build the binary and install it into /usr/bin (asks for sudo)"
+description = "Build the binary and install it, with its shell completions, under /usr (asks for sudo)"
 depends = ["build"]
-run = "sudo install -m 0755 dist/gitlab-ci-tool /usr/bin/gitlab-ci-tool"
+# A completion script is written only where the shell's directory exists.
+run = """
+sudo install -m 0755 dist/gitlab-ci-tool /usr/bin/gitlab-ci-tool
+for target in \
+  bash:/usr/share/bash-completion/completions/gitlab-ci-tool \
+  zsh:/usr/share/zsh/vendor-completions/_gitlab-ci-tool \
+  zsh:/usr/share/zsh/site-functions/_gitlab-ci-tool \
+  fish:/usr/share/fish/vendor_completions.d/gitlab-ci-tool.fish; do
+  file="${target#*:}"
+  [ -d "$(dirname "$file")" ] || continue
+  dist/gitlab-ci-tool completion "${target%%:*}" | sudo tee "$file" >/dev/null
+  echo "$file"
+done
+"""
 
 [tasks.test]
 description = "Run the test suite with the race detector"
