@@ -27,7 +27,7 @@ case " $want_rubies " in
 esac
 
 # The directories the oracle reads. Files outside them (a few service constants) are
-# read with `git show`, so a blobless clone fetches them on demand.
+# read with `git show`: a blobless clone fetches them on demand, and the last step here does.
 sparse=(lib ee/lib gems app/models app/services/ci app/validators config/locales config/feature_flags ee/config/feature_flags
   config/initializers config/initializers_before_autoloader spec/lib/gitlab/ci spec/lib/gitlab/config
   ee/app/models ee/app/validators)
@@ -48,4 +48,22 @@ export BUNDLE_GEMFILE="$here/Gemfile"
 export BUNDLE_PATH="$ORACLE_BUNDLE_PATH"
 export BUNDLE_FROZEN=true
 bundle install --quiet
+
+# One dry_run case reads every file the oracle ever reads: git keeps what it fetches for it, so
+# no later run needs the network (each run of the container would fetch them again).
+probe="$(mktemp -d)"
+trap 'rm -rf "$probe"' EXIT
+cat >"$probe/probe.txtar" <<'EOF'
+The oracle starts.
+area: rules
+features: [simulate]
+source: hand-written
+-- case.yaml --
+mode: dry_run
+-- context.json --
+{"schema": "gitlab-ci-tool/context/v1", "pipeline": {"source": "push", "branch": "main"}}
+-- .gitlab-ci.yml --
+job: {script: x}
+EOF
+"$here/oracle" run "$probe/probe.txtar" >/dev/null
 echo "setup: oracle ready (Ruby $have_ruby, GitLab $commit, gems in $ORACLE_BUNDLE_PATH)"

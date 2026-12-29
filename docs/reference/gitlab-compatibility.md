@@ -60,7 +60,7 @@ flags and instance settings, recorded in each fixture's `stamp`.
 | `yaml.limits.depth` | Depth limit | Implemented | slice 1 |
 | `yaml.errors` | Psych syntax error messages | Partial (15 of 15 cases pass; needs a valid and an invalid case) | slice 1 (exact text since slice 6) |
 | `yaml.encoding` | BOM, CRLF | Implemented | slice 1 |
-| `header.spec` | `spec:` header validation | Partial (255 of 256 cases pass) | slice 4 |
+| `header.spec` | `spec:` header validation | Partial (258 of 259 cases pass) | slice 4 |
 | `inputs.types` | `string`, `number`, `boolean`, `array`, options, regex | Partial (155 of 158 cases pass) | slice 4 |
 | `inputs.defaults` | Defaults, rules-selected defaults | Partial (65 of 66 cases pass) | slice 4 |
 | `interp.blocks` | `$[[ inputs.x ]]` in values and keys, type preservation, splicing | Implemented | slice 4 |

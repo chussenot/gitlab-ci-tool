@@ -72,6 +72,7 @@ func TestErrors(t *testing.T) {
 func TestNotChecked(t *testing.T) {
 	for in, feature := range map[string]string{
 		"spec:\n  include: [a.yml]\n---\njob:\n  script: x\n":                                                                                                       "spec.include",
+		"spec:\n  include: ''\n---\njob:\n  script: x\n":                                                                                                            "spec.include",
 		"spec:\n  inputs:\n    v:\n      type: number\n      default: 0.12345678901234567\n---\nj: $[[ inputs.v ]]\n":                                               "inputs.types",
 		"spec:\n  inputs:\n    n: {type: array, default: [3]}\n    v:\n      rules: [{if: '$[[ inputs.n ]]', default: a}, {default: b}]\n---\nj: $[[ inputs.v ]]\n": "expr",
 		"spec:\n  inputs:\n    v:\n      rules: [{if: $inputs, default: a}, {default: b}]\n---\nj: $[[ inputs.v ]]\n":                                               "expr",
