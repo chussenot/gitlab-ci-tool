@@ -59,8 +59,7 @@ fixed key order. The same files and arguments always give the same bytes.
 
 The shape of every JSON output, and the fields of each command's `data`, are in
 [Output formats](output-formats.md). A worked run of each command is in the
-[first tutorial](../tutorials/first-provenance.md), and of `simulate` in the
-[second](../tutorials/first-simulation.md).
+[tour](../tutorials/command-tour.md), on the projects of [`examples/`](../../examples/README.md).
 
 ## Recorded injections
 

@@ -1,0 +1,9 @@
+include: ci/base-v1.yml
+
+build:
+  extends: .go
+  script: [make build]
+
+unit-test:
+  extends: .go
+  script: [make test]

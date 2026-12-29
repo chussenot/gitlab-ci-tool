@@ -21,7 +21,8 @@ mise exec ruby@3.3.14 -- ruby tools/oracle/drift all --ref vX.Y.Z-ee   # a Ruby 
 ```
 
 `all` copies the oracle side to `dist/drift/root` with its pin moved, fetches the candidate into
-`dist/drift/gitlab` with `tools/oracle/setup` (network), records and compares. Each step is also a
+`dist/drift/gitlab` with `tools/oracle/setup` (network; a request gitlab.com refuses is tried again for about ten
+minutes), records and compares. Each step is also a
 command of its own (`mise run drift -- upstream --candidate DIR`). The repository is not changed.
 
 Each step writes `<step>.json` and `<step>.md` in `dist/drift/`; `summary.md` joins them. A step
@@ -74,6 +75,8 @@ Then update what ports the old version:
   (`upstream-check` compares both byte for byte);
 - the [compatibility page](../reference/gitlab-compatibility.md): its target line and limits by
   hand, the matrix with `mise run compat-matrix`;
+- the lockfile of `examples/03-external-includes`:
+  `go test ./internal/cli -run TestExampleLockfile -update`;
 - `testdata/compat/known-differences.yaml`, and the version named in documentation and
   comments (`git grep` for the old version and commit).
 

@@ -10,19 +10,12 @@ In this tutorial you build a small GitLab CI project of three files, ask
 `gitlab-ci-tool` how its configuration is composed, and follow one value back to the line
 that wrote it. It takes about ten minutes. Each step ends with what you should see.
 
-You need a checkout of this repository with the toolchain installed
-([Set up a development environment](../how-to/development.md)). Nothing else, and no network.
+You need the `gitlab-ci-tool` binary on your `PATH`
+([Install gitlab-ci-tool](../how-to/install.md)). Nothing else, and no network.
 
 ## 1. Create the project
 
-From the root of your checkout, build the binary and put it on your path for this shell:
-
-```console
-$ mise run build
-$ export PATH="$PWD/dist:$PATH"
-```
-
-Check that it runs:
+Check that the tool runs:
 
 ```console
 $ gitlab-ci-tool version
@@ -31,7 +24,7 @@ $ gitlab-ci-tool version
 You should see two lines: the tool version, then `gitlab 19.7.0-ee` and a commit, the
 GitLab release the tool reproduces.
 
-Now make a project outside the checkout, with three files.
+Now make a project with three files, in a new directory.
 
 ```console
 $ mkdir -p /tmp/threefile/templates && cd /tmp/threefile

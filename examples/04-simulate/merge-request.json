@@ -1,0 +1,8 @@
+{
+  "schema": "gitlab-ci-tool/context/v1",
+  "pipeline": {
+    "source": "merge_request_event",
+    "merge_request": {"iid": 7, "source_branch": "feature", "target_branch": "main"}
+  },
+  "changed_paths": ["docs/index.md"]
+}

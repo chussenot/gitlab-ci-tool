@@ -16,7 +16,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `fmt-check` | Fails if a Go file is not `gofmt`-clean | `ci` |
 | `fmt` | Formats the Go code | |
 | `lint` | `go vet`, then `golangci-lint` ([`.golangci.yml`](../../.golangci.yml)) | `ci` |
-| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh`, `.claude/hooks/*.sh` and the `commit-msg` hook, then the self-tests of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)), of `scripts/release-notes.sh` ([`scripts/release-notes_test.sh`](../../scripts/release-notes_test.sh)) and of the hook ([`scripts/commit-msg_test.sh`](../../scripts/commit-msg_test.sh)) | `ci` |
+| `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh`, `.claude/hooks/*.sh`, the shell scripts of `tools/oracle/` and the `commit-msg` hook, then the self-tests of `tools/oracle/fetch`, of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)), of `scripts/release-notes.sh` ([`scripts/release-notes_test.sh`](../../scripts/release-notes_test.sh)) and of the hook ([`scripts/commit-msg_test.sh`](../../scripts/commit-msg_test.sh)) | `ci` |
 | `test` | `go test -race` on every package | `ci` |
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
 | `install` | Builds, then with `sudo` copies the binary to `/usr/bin/gitlab-ci-tool` and writes its bash, zsh and fish [completion](cli.md#completion) scripts, each where the shell's directory under `/usr/share` exists | none |
@@ -31,7 +31,6 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-budgets` | Fails when a workload of `internal/bench` passes its time or allocation [budget](../explanation/testing.md#71-budgets); not in `check`, where the load of the machine would decide | `bench` (nightly) |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | `bench` (nightly) |
-| `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `difffuzz` | The differential fuzzer (`tools/difffuzz`): `mise run difffuzz -- -seed 1 -count 5000`. Needs the oracle; [how to run it and read a run](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle) | `difffuzz` (nightly) |
 | `corpus` | Fetches the sources [`testdata/corpus/sources.json`](../../testdata/corpus/sources.json) pins into the user cache directory (`-- -cache DIR` to change it), builds, and runs `check` twice on each entry file (`tools/corpus`): fails on a crash, an internal error, two different answers, a fetch that fails, or a verdict or first error code other than the manifest records (`-- -update` rewrites them). Needs the network; not in `check` ([testing §3](../explanation/testing.md#3-where-cases-come-from)) | `corpus` (nightly) |
 | `docs-serve` | Local preview with live reload | |
@@ -71,10 +70,24 @@ workflow), and the Ponytail plugin (its marketplace tag in
 | [`oracle-test.yml`](../../.github/workflows/oracle-test.yml) | pull requests touching `tools/oracle/` or `testdata/compat/keywords/`, by hand | `test`: `tier2_test.rb`, `txtar_test.rb`, `minispec_test.rb`, `drift_test.rb` and `context_test.rb` of `tools/oracle/test/`, in the pinned Ruby 3.3 image. No GitLab container, so the test of `context_test.rb` that needs a checkout is skipped |
 | [`oracle-recheck.yml`](../../.github/workflows/oracle-recheck.yml) | weekly, by hand | `record-check`, on each pinned Ruby in the oracle image: `bundle_test.rb`, `runner_test.rb`, `record --check`, and `context_test.rb` with Ruby's default json and with the bundle's (a skip fails it). On Ruby 3.3 also `upstream-check` and the spec miner |
 | [`bench.yml`](../../.github/workflows/bench.yml) | nightly, by hand | `budgets`: `bench-budgets`, then `bench-overhead`, whose numbers are kept 90 days as the artifact `bench` |
-| [`corpus.yml`](../../.github/workflows/corpus.yml) | nightly, by hand | `corpus`: the `corpus` task, then `BenchmarkMonorepo` on the fetched GitLab configuration; both outputs are the artifact `corpus`, kept 90 days. Not on a pull request: it fetches from third-party hosts |
+| [`corpus.yml`](../../.github/workflows/corpus.yml) | nightly, by hand | `corpus`: the `corpus` task, then `BenchmarkMonorepo` on the fetched GitLab configuration; both outputs are the artifact `corpus`, kept 90 days. Not on a pull request: it fetches from third-party hosts. The sources are kept in the Actions cache ([below](#what-the-workflows-fetch-from-gitlabcom)) |
 | [`oracle-drift.yml`](../../.github/workflows/oracle-drift.yml) | weekly, by hand (input `ref`) | `drift`: the steps of `tools/oracle/drift` against the candidate tag, in oracle images built at the pin and at the candidate. Summary as job summary, results as the artifact `drift`. Read-only; no pull request |
 | [`difffuzz.yml`](../../.github/workflows/difffuzz.yml) | nightly, by hand | `difffuzz`: the differential fuzzer for 30 minutes on Ruby 3.3.14 in the oracle image, the run number as the seed. The findings are the `difffuzz-findings` artifact; an unknown divergence fails the job. It pushes nothing and opens no issue |
 | [`release.yml`](../../.github/workflows/release.yml) | tags `vX.Y.Z` and `vX.Y.Z-*` | `verify`: tag on `main`, changelog section exists. `build`: six targets, archives, `SHA256SUMS`. `publish`: provenance attestation (public repositories), GitHub release |
+
+### What the workflows fetch from gitlab.com
+
+gitlab.com refuses many anonymous git requests for `gitlab-org/gitlab` ("unable to handle this
+request due to load"), so the workflows ask rarely and try again:
+
+- `oracle-recheck.yml`, `oracle-drift.yml` and `difffuzz.yml` take the GitLab checkout from
+  [`.github/actions/oracle-checkout`](../../.github/actions/oracle-checkout/action.yml): the
+  Actions cache, else `tools/oracle/fetch`. It is fetched again after a re-pin, after a change to
+  the directories or files the recorder reads, or once GitHub drops an entry unused for 7 days.
+- `corpus.yml` caches the sources of the last run that passed; `tools/corpus` fetches a commit
+  only when it lacks it.
+- `tools/oracle/fetch`, `tools/oracle/drift` (the tag list) and `tools/corpus` try a git request
+  five times over about ten minutes. A refusal of all five fails the job: start it again later.
 
 Actions are pinned to commit SHAs; Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml))
 proposes updates weekly.
@@ -199,6 +212,7 @@ the workflow syntax itself.
 |---|---|
 | `cmd/gitlab-ci-tool/` | The binary's entry point |
 | `docs/` | This documentation, in four Diátaxis sections |
+| `examples/` | Six small projects that use every command; `internal/cli/tutorial_test.go` runs the commands of their `README.md` |
 | `openspec/` | Specifications (`specs/`) and changes in progress (`changes/`) |
 | `.beads/` | Issue tracker configuration and its committed export, `issues.jsonl` |
 | `.pact/` | pact's event and message logs (committed) and its runtime state (ignored) |

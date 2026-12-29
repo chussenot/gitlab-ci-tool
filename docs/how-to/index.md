@@ -13,6 +13,8 @@ instead of explaining inline.
 
 Using the tool:
 
+- **[Install gitlab-ci-tool](install.md)**: from a release archive, with `go install` or
+  from a checkout.
 - **[Find where a value comes from](find-where-a-value-comes-from.md)**: `explain`,
   `trace` and `where-used`.
 - **[See what a stage did](see-what-a-stage-did.md)**: `dump --stage`, and comparing two

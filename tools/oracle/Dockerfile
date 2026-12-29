@@ -19,6 +19,10 @@
 ARG RUBY_VERSION=3.3.14
 FROM ruby:3.3.14-slim-bookworm@sha256:744c94e7385039298982293fbca6c837213440f3e9e684bd7449c37feafbfa82 AS ruby-3.3.14
 FROM ruby:3.4.13-slim-bookworm@sha256:1485de241ece6ca3bab3b2c89c5ada167037b49c2e0ffa69e444bd2edba9c97c AS ruby-3.4.13
+# Empty, so tools/oracle/setup fetches GitLab. A checkout that tools/oracle/fetch made on the
+# host in DIR/gitlab takes its place with `--build-context gitlab-checkout=DIR`; DIR, because
+# GitLab's own .dockerignore would apply to a context that is the checkout itself.
+FROM scratch AS gitlab-checkout
 FROM ruby-${RUBY_VERSION}
 
 ARG GITLAB_COMMIT=e550935b1397d0dc9aac49ed0f18e585e5732e27
@@ -31,6 +35,7 @@ ENV GITLAB_DIR=/opt/gitlab \
     ORACLE_BUNDLE_PATH=/opt/oracle-bundle
 
 COPY gitlab-pin.yaml /opt/gitlab-ci-tool/gitlab-pin.yaml
+COPY --from=gitlab-checkout / /opt/
 COPY tools/oracle /opt/gitlab-ci-tool/tools/oracle
 RUN grep -q "commit: ${GITLAB_COMMIT}" /opt/gitlab-ci-tool/gitlab-pin.yaml \
  && /opt/gitlab-ci-tool/tools/oracle/setup \

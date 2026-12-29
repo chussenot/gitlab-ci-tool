@@ -1,6 +1,6 @@
 # Re-records the compatibility corpus in memory against the pinned GitLab code and fails
 # when a committed expectation differs (a hand edit, or drift): testing.md §6. Also mines the
-# keyword cases again and fails when that changes one. Slow (it clones GitLab and installs
+# keyword cases again and fails when that changes one. Slow (it fetches GitLab and installs
 # its gems), so it is scheduled, never on a pull request.
 #
 # Of tools/oracle/test/, in the image on each Ruby: bundle_test.rb, runner_test.rb and
@@ -34,8 +34,11 @@ jobs:
       - name: The matrix lists the pinned Rubies
         run: |
           grep -qx 'ruby: "3.3.14 3.4.13"' gitlab-pin.yaml
+      - uses: ./.github/actions/oracle-checkout
+        with:
+          path: ${{ runner.temp }}/pin
       - name: Build the oracle image
-        run: docker build -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=${{ matrix.ruby }} -t gitlab-ci-tool-oracle .
+        run: docker build --build-context gitlab-checkout="$RUNNER_TEMP/pin" -f tools/oracle/Dockerfile --build-arg RUBY_VERSION=${{ matrix.ruby }} -t gitlab-ci-tool-oracle .
       # The only gate with a GitLab checkout: upstream files, line ranges and the
       # entry-class inventory (every entry file of the pin is mapped or listed as
       # unsupported). The plain CI job runs upstream-check without a checkout.
@@ -45,12 +48,7 @@ jobs:
           version: ${{ env.MISE_VERSION }}
       - name: upstream-check against the image's checkout
         if: matrix.ruby == '3.3.14'
-        run: |
-          id="$(docker create gitlab-ci-tool-oracle)"
-          docker cp "$id:/opt/gitlab" "$RUNNER_TEMP/gitlab"
-          docker rm "$id"
-          git config --global --add safe.directory "$RUNNER_TEMP/gitlab"
-          GITLAB_DIR="$RUNNER_TEMP/gitlab" mise run upstream-check
+        run: GITLAB_DIR="$RUNNER_TEMP/pin/gitlab" mise run upstream-check
       - name: The recorder loads the library versions GitLab pins
         run: docker run --rm -v "$PWD:/work" --entrypoint ruby gitlab-ci-tool-oracle tools/oracle/test/bundle_test.rb
       - name: The recorder tells a crash of GitLab from a gap of its own

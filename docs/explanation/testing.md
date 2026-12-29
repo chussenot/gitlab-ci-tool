@@ -172,7 +172,7 @@ as that repository states it, and the entry files. Of GitLab, only `.gitlab-ci.y
 `.gitlab/` and `LICENSE` are checked out, so no file of its `ee/` or `doc/` is fetched.
 
 `mise run corpus` (`tools/corpus`) fetches each commit shallow into a cache outside the
-repository, verifies it, and runs `check` twice on every entry file. It fails when a run
+repository (trying again when the host refuses), verifies it, and runs `check` twice on every entry file. It fails when a run
 crashes or reports an internal error (a panic, `TOOL002`, exit 3), when the two runs differ
 in exit code or output, when a fetch fails, or when a file's answer is not the one the
 manifest records. It does **not** require a file to be valid: there is no oracle for these
