@@ -45,3 +45,7 @@ gitlab-crash: NoMethodError: undefined method `map' for an instance of Float at 
   the `options` of an input are a decimal number: reachable; the tool gives no answer (inputs.types), so none is wrong
 gitlab-crash: TypeError: no implicit conversion of nil into String at gems/gitlab-utils/lib/gitlab/untrusted_regexp.rb:28; the tool does not check it
   the `regex` of an input is null: reachable; the tool gives no answer (inputs.types), so none is wrong
+
+# A refusal fails no run: listed for the reason it is one.
+refused: OracleRunner::CaseError: mode lint has no answer where GitLab crashes: NoMethodError: undefined method `=~' for an instance of Integer at tools/oracle/lib/stubs.rb:331
+  a `release:ref` that is a number: the stub is the text of Commit.reference_valid? (app/models/commit.rb:198), so GitLab crashes too; recorded in mode pipeline (keywords/release-ref-integer-raises), and the tool gives no answer (keyword.release)
