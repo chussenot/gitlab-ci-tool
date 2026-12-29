@@ -43,7 +43,18 @@ audience: contributors
 Add it to `nav` in [`mkdocs.yml`](../../mkdocs.yml), under its section, and link
 it from the section's `index.md`.
 
-## 4. Run the gates
+## 4. Show commands that are run
+
+`internal/cli/tutorial_test.go` runs the `$ gitlab-ci-tool ...` lines in the `console` blocks of the
+tutorials and of `examples/*/README.md`, and fails when a page and the tool disagree. In those pages:
+
+- show the whole output of a command, or none. A command shown without output must exit 0;
+- show another exit code with `$ echo $?` and the code on the next line;
+- `$ cd DIR` on its own line moves the commands after it, and ` # ` starts a comment.
+
+For a new page, or another number of commands, change the test too: it holds the count for each page.
+
+## 5. Run the gates
 
 ```bash
 mise run check-docs   # front matter, sections, nav <-> files

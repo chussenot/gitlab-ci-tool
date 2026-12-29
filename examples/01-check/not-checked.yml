@@ -1,0 +1,5 @@
+include:
+  - remote: https://ci.example.com/lint.yml
+
+build:
+  script: [make build]

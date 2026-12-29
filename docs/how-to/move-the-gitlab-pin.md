@@ -74,6 +74,8 @@ Then update what ports the old version:
   (`upstream-check` compares both byte for byte);
 - the [compatibility page](../reference/gitlab-compatibility.md): its target line and limits by
   hand, the matrix with `mise run compat-matrix`;
+- the lockfile of `examples/03-external-includes`:
+  `go test ./internal/cli -run TestExampleLockfile -update`;
 - `testdata/compat/known-differences.yaml`, and the version named in documentation and
   comments (`git grep` for the old version and commit).
 

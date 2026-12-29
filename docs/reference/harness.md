@@ -31,7 +31,6 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `bench` | Baseline benchmarks of `internal/bench` (`engine.Run` end to end, each stage), five runs each, with `-benchmem`; results in [testing §7](../explanation/testing.md#7-performance) | |
 | `bench-budgets` | Fails when a workload of `internal/bench` passes its time or allocation [budget](../explanation/testing.md#71-budgets); not in `check`, where the load of the machine would decide | `bench` (nightly) |
 | `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | `bench` (nightly) |
-| `bench-overhead` | `engine.Run` benchmarks with and without derivations (`-tags provstub`, a build that is wrong on purpose and exists only for this) | |
 | `difffuzz` | The differential fuzzer (`tools/difffuzz`): `mise run difffuzz -- -seed 1 -count 5000`. Needs the oracle; [how to run it and read a run](../how-to/record-compatibility-fixtures.md#fuzz-the-tool-against-the-oracle) | `difffuzz` (nightly) |
 | `corpus` | Fetches the sources [`testdata/corpus/sources.json`](../../testdata/corpus/sources.json) pins into the user cache directory (`-- -cache DIR` to change it), builds, and runs `check` twice on each entry file (`tools/corpus`): fails on a crash, an internal error, two different answers, a fetch that fails, or a verdict or first error code other than the manifest records (`-- -update` rewrites them). Needs the network; not in `check` ([testing §3](../explanation/testing.md#3-where-cases-come-from)) | `corpus` (nightly) |
 | `docs-serve` | Local preview with live reload | |
@@ -199,6 +198,7 @@ the workflow syntax itself.
 |---|---|
 | `cmd/gitlab-ci-tool/` | The binary's entry point |
 | `docs/` | This documentation, in four Diátaxis sections |
+| `examples/` | Six small projects that use every command; `internal/cli/tutorial_test.go` runs the commands of their `README.md` |
 | `openspec/` | Specifications (`specs/`) and changes in progress (`changes/`) |
 | `.beads/` | Issue tracker configuration and its committed export, `issues.jsonl` |
 | `.pact/` | pact's event and message logs (committed) and its runtime state (ignored) |

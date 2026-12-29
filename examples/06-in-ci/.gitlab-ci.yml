@@ -1,0 +1,20 @@
+stages: [verify, build]
+
+ci-config-quality:
+  stage: verify
+  image: golang:1.27
+  variables:
+    GITLAB_CI_TOOL_VERSION: v1.0.0
+  script:
+    - go install "github.com/chussenot/gitlab-ci-tool/cmd/gitlab-ci-tool@$GITLAB_CI_TOOL_VERSION"
+    - gitlab-ci-tool check --format codequality > gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+  allow_failure:
+    exit_codes: [2]
+
+build:
+  stage: build
+  script: [make build]

@@ -27,7 +27,7 @@ kind of question.
 
 | Section | Answers | Start with |
 |---|---|---|
-| [Tutorials](tutorials/index.md) | "I am new: walk me through it" | [See where every value of a job comes from](tutorials/first-provenance.md) |
-| [How-to guides](how-to/index.md) | "How do I do this?" | [Find where a value comes from](how-to/find-where-a-value-comes-from.md) |
+| [Tutorials](tutorials/index.md) | "I am new: walk me through it" | [Tour: the commands in the order you use them](tutorials/command-tour.md) |
+| [How-to guides](how-to/index.md) | "How do I do this?" | [Install gitlab-ci-tool](how-to/install.md) |
 | [Reference](reference/index.md) | "What are the facts?" | [Command line](reference/cli.md) |
 | [Explanation](explanation/index.md) | "Why is it like this?" | [Architecture](explanation/architecture.md) and the [Phase 0 study](explanation/research/index.md) |

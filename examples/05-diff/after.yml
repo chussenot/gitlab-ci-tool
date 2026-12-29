@@ -1,0 +1,13 @@
+include: ci/base-v2.yml
+
+build:
+  extends: .go
+  script: [make build]
+
+unit-test:
+  extends: .go
+  script: [make test, make coverage]
+
+lint:
+  extends: .go
+  script: [make lint]

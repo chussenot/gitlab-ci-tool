@@ -1,0 +1,9 @@
+stages: [build]
+
+build:
+  stage: build
+  script: [make build]
+
+nightly:
+  stage: nightly
+  script: [make e2e]

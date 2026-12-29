@@ -1,0 +1,19 @@
+stages: [build, test, deploy]
+
+build:
+  stage: build
+  image: golang:1.27
+  script: [make build]
+  artifacts:
+    paths: [dist/]
+
+unit-test:
+  stage: test
+  image: golang:1.27
+  script: [make test]
+
+deploy-staging:
+  stage: deploy
+  needs: [build, unit-tests]
+  script: [./deploy.sh staging]
+  environment: staging

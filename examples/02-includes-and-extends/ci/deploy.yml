@@ -1,0 +1,5 @@
+.deploy:
+  stage: deploy
+  image: alpine:3.22
+  script:
+    - ./deploy.sh $CI_ENVIRONMENT_NAME

@@ -11,7 +11,8 @@ no error. The exit codes and flags are in the [command line](../reference/cli.md
 
 ## Gate on the exit code
 
-Run it from the repository root, in a job that has the binary:
+Run it from the repository root, in a job that has the binary ([`examples/06-in-ci`](../../examples/06-in-ci/README.md)
+has one to copy):
 
 ```console
 $ gitlab-ci-tool check

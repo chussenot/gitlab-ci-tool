@@ -1,0 +1,7 @@
+default:
+  image: golang:1.27
+  tags: [docker]
+
+.setup:
+  script:
+    - make deps
