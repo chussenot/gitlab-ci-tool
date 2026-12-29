@@ -21,7 +21,7 @@
 min_version = "2026.12.10"
 
 [settings]
-# locked = true
+locked = true
 
 [tools]
 # Go, the language of the tool. go.mod's `go` line is the language floor the
