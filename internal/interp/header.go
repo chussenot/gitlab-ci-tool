@@ -220,7 +220,8 @@ type header struct {
 	// inputs is header.spec_entry.value[:inputs] (nil when absent): a Map of
 	// input name to the input's config.
 	inputs *tree.Node
-	// include is spec_entry.value[:include] when present? (nil otherwise).
+	// include is spec:include when spec_entry.value[:include].present? (nil
+	// otherwise): that value is a list, so a blank string is present.
 	include *tree.Node
 	// component is spec_component_value: the names spec:component lists.
 	component []string
@@ -251,7 +252,7 @@ func composeHeader(doc *tree.Node, prof gitlabversion.Profile) header {
 	if in := res.Root.Child("spec").Child("inputs"); in.Specified() {
 		h.inputs = in.Value()
 	}
-	if inc := res.Root.Child("spec").Child("include"); inc.Specified() && !entry.Blank(inc.Config()) {
+	if inc := res.Root.Child("spec").Child("include"); inc.Specified() && !entry.Blank(inc.Value()) {
 		h.include = inc.Config()
 	}
 	if c := res.Root.Child("spec").Child("component").Config(); isKind(c, tree.KindSeq) {
