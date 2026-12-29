@@ -67,10 +67,12 @@ nav:
   - Home: index.md
   - Tutorials:
       - tutorials/index.md
+      - "Tour: the commands in the order you use them": tutorials/command-tour.md
       - See where every value of a job comes from: tutorials/first-provenance.md
       - See which jobs a pipeline would have: tutorials/first-simulation.md
   - How-to guides:
       - how-to/index.md
+      - Install gitlab-ci-tool: how-to/install.md
       - Find where a value comes from: how-to/find-where-a-value-comes-from.md
       - See what a stage did: how-to/see-what-a-stage-did.md
       - Validate a configuration in CI: how-to/validate-in-ci.md

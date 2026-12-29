@@ -25,6 +25,9 @@ Not checked (the result may differ from GitLab's, so this configuration is not r
   - remote https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml: not in .gitlab-ci-tool.lock; run gitlab-ci-tool lock --allow-network (include chain: .gitlab-ci.yml → https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml)
 ```
 
+[`examples/03-external-includes`](../../examples/03-external-includes/README.md) has such a configuration, with
+its lockfile.
+
 `template:` includes need no lockfile: they come from the GitLab templates bundled with the
 tool. `artifact:` includes are not locked; GitLab rejects them outside a child pipeline.
 

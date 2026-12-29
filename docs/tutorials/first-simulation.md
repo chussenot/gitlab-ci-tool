@@ -10,16 +10,14 @@ In this tutorial you describe a push to `gitlab-ci-tool` in a small context file
 jobs GitLab would create for it. It takes about ten minutes. Each step ends with what you should
 see. Nothing is run and nothing is sent anywhere.
 
-You need a checkout of this repository with the toolchain installed
-([Set up a development environment](../how-to/development.md)). Nothing else, and no network.
+You need the `gitlab-ci-tool` binary on your `PATH`
+([Install gitlab-ci-tool](../how-to/install.md)). Nothing else, and no network.
 
-## 1. Build the tool and create the project
+## 1. Create the project
 
-From the root of your checkout:
+Make a new directory:
 
 ```console
-$ mise run build
-$ export PATH="$PWD/dist:$PATH"
 $ mkdir -p /tmp/pipeline && cd /tmp/pipeline
 ```
 

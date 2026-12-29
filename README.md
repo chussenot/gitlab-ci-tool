@@ -64,13 +64,13 @@ include: templates/base.yml
   script: [make]
 ```
 
-the tool answers "where does `build.image` come from?" (real output):
+the tool answers "where does `build.image` come from?" (real output, without the tree of operations that follows it):
 
 ```
 $ gitlab-ci-tool explain build.image
 build.image = "golang:1.25"
   written at  .gitlab-ci.yml:4:10
-  overrides   "alpine" (by extends at .gitlab-ci.yml:4:10)
+  overrides   "alpine" (by extends)
     written at  templates/base.yml:2:10
     include     templates/base.yml ← templates/language.yml (include[0]) ← .gitlab-ci.yml (include[0])
     via         extends build → .go-template (.gitlab-ci.yml:3:12) → .base-template (templates/language.yml:3:12)
@@ -85,6 +85,12 @@ derivation of a whole job (`trace --job build`) and what a source line reaches
 includes (`project`, `remote`, `component`) are pinned in a committed lockfile, so every
 command but `lock` runs offline. `simulate` says which jobs a pipeline would
 have in a given context, and which rule decided. Commands give identical output for identical input, and support JSON. The tool never runs jobs.
+
+## Examples
+
+[`examples/`](examples/README.md) has six small projects that together use every command. The
+[tour](docs/tutorials/command-tour.md) goes through them in the order you would use the commands on your
+own project. To get the binary, see [Install gitlab-ci-tool](docs/how-to/install.md).
 
 ## How it works
 
@@ -106,10 +112,10 @@ The documentation is in [`docs/`](docs/index.md), sorted on the four
 
 | Section | Start with |
 |---|---|
-| [How-to guides](docs/how-to/index.md) | [Find where a value comes from](docs/how-to/find-where-a-value-comes-from.md), [Set up a development environment](docs/how-to/development.md), [Cut a release](docs/how-to/release.md) |
+| [How-to guides](docs/how-to/index.md) | [Install gitlab-ci-tool](docs/how-to/install.md), [Find where a value comes from](docs/how-to/find-where-a-value-comes-from.md), [Set up a development environment](docs/how-to/development.md), [Cut a release](docs/how-to/release.md) |
 | [Reference](docs/reference/index.md) | [Command line](docs/reference/cli.md), [GitLab compatibility](docs/reference/gitlab-compatibility.md), [Development harness](docs/reference/harness.md) |
 | [Explanation](docs/explanation/index.md) | [Architecture](docs/explanation/architecture.md), [Provenance model](docs/explanation/provenance.md), [Decisions](docs/explanation/decisions/index.md), [Phase 0 study](docs/explanation/research/index.md), [Agent workflow](docs/explanation/agent-workflow.md) |
-| [Tutorials](docs/tutorials/index.md) | [See where every value of a job comes from](docs/tutorials/first-provenance.md), [See which jobs a pipeline would have](docs/tutorials/first-simulation.md) |
+| [Tutorials](docs/tutorials/index.md) | [Tour: the commands in the order you use them](docs/tutorials/command-tour.md), [See where every value of a job comes from](docs/tutorials/first-provenance.md), [See which jobs a pipeline would have](docs/tutorials/first-simulation.md) |
 
 ## Contributing
 
