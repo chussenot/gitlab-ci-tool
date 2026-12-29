@@ -3,6 +3,21 @@ All notable changes to this project will be documented in this file. See [conven
 
 - - -
 
+## [v1.1.0](https://github.com/chussenot/gitlab-ci-tool/releases/tag/v1.1.0) - 2026-12-29
+
+#### Build system
+- (**mise**) add an install task for /usr/bin - ([14e9b24](https://github.com/chussenot/gitlab-ci-tool/commit/14e9b248d7530aa55e89bffc9aad3be4b1e8984c)) - Clement Hussenot
+
+#### Features
+- (**cli**) add a completion command for bash, zsh and fish (gct-s80q) - ([f63ed3c](https://github.com/chussenot/gitlab-ci-tool/commit/f63ed3cda1cdb771fbe2883cd7d9c12962677af6)) - Clement Hussenot
+
+#### Miscellaneous Chores
+- Add the beads and pact events - ([b309549](https://github.com/chussenot/gitlab-ci-tool/commit/b309549b536c3e65e63ff3b11a5f9ff615f2d568)) - Clement Hussenot
+
+
+- - -
+
+
 ## [v1.0.0](https://github.com/chussenot/gitlab-ci-tool/releases/tag/v1.0.0) - 2026-12-29
 
 #### Bug Fixes

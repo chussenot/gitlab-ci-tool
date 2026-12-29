@@ -19,7 +19,7 @@ Run with `mise run <task>`. Defined in [`mise.toml`](../../mise.toml).
 | `lint-scripts` | `shellcheck --severity=warning` on `scripts/*.sh`, `.claude/hooks/*.sh`, the shell scripts of `tools/oracle/` and the `commit-msg` hook, then the self-tests of `tools/oracle/fetch`, of `scripts/trim.sh` ([`scripts/trim_test.sh`](../../scripts/trim_test.sh)), of `scripts/release-notes.sh` ([`scripts/release-notes_test.sh`](../../scripts/release-notes_test.sh)) and of the hook ([`scripts/commit-msg_test.sh`](../../scripts/commit-msg_test.sh)) | `ci` |
 | `test` | `go test -race` on every package | `ci` |
 | `build` | Builds `dist/gitlab-ci-tool`, stamped with `git describe` | `ci` |
-| `install` | Builds, then copies the binary to `/usr/bin/gitlab-ci-tool` with `sudo` | none |
+| `install` | Builds, then with `sudo` copies the binary to `/usr/bin/gitlab-ci-tool` and writes its bash, zsh and fish [completion](cli.md#completion) scripts, each where the shell's directory under `/usr/share` exists | none |
 | `check-docs` | Front matter, Diátaxis sections, `nav` against the files ([`scripts/check-docs.sh`](../../scripts/check-docs.sh)) | `docs` |
 | `docs-build` | Strict MkDocs build into `site/` | `docs` |
 | `compat-matrix` | Replay the compatibility cases, then regenerate the matrix in `gitlab-compatibility.md` (`tools/compatgen`) | `go` (as `compat-matrix-check`) |
