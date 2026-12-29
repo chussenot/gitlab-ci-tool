@@ -83,6 +83,11 @@ go build -trimpath -ldflags "-s -w -X main.version=${version}" -o dist/gitlab-ci
 echo "dist/gitlab-ci-tool ($version)"
 """
 
+[tasks.install]
+description = "Build the binary and install it into /usr/bin (asks for sudo)"
+depends = ["build"]
+run = "sudo install -m 0755 dist/gitlab-ci-tool /usr/bin/gitlab-ci-tool"
+
 [tasks.test]
 description = "Run the test suite with the race detector"
 # -race needs cgo, so it is switched back on for this task alone.
