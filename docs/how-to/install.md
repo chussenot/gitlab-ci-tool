@@ -80,3 +80,15 @@ You should see `gitlab-ci-tool` and the version you installed, then the GitLab r
 reproduces. [Command line](../reference/cli.md#version) says how a build gets its version.
 
 Then follow the [tour of the commands](../tutorials/command-tour.md).
+
+## Shell completion
+
+`completion` prints the completion script of your shell. For the current session:
+
+```bash
+source <(gitlab-ci-tool completion bash)   # zsh: completion zsh, after compinit
+gitlab-ci-tool completion fish | source    # fish
+```
+
+To keep it, and for where each shell reads the script from, see
+[`completion`](../reference/cli.md#completion).

@@ -38,6 +38,7 @@ In the order you use them:
 | `explain --why-not` | Why is this job absent? | [Step 9](command-tour.md#9-which-jobs-would-run-simulate) | [`04-simulate`](../../examples/04-simulate/README.md) |
 | `diff` | What does my change do to each job? | [Step 10](command-tour.md#10-what-does-my-change-do-diff) | [`05-diff`](../../examples/05-diff/README.md) |
 | `check` in a job | Is every push still valid? | [Step 11](command-tour.md#11-run-it-in-ci) | [`06-in-ci`](../../examples/06-in-ci/README.md) |
+| `completion` | How do I get tab completion in my shell? | - | [Install](../how-to/install.md#shell-completion) |
 
 One more command, `record-context`, runs only in a GitLab job and writes the context file that
 `simulate` reads: [Record a context file from a pipeline](../how-to/record-a-context-file.md).

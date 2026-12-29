@@ -88,7 +88,7 @@ have in a given context, and which rule decided. Commands give identical output 
 
 ## Examples
 
-[`examples/`](examples/README.md) has six small projects that together use every command. The
+[`examples/`](examples/README.md) has six small projects that together use every command except `completion` (shell set-up). The
 [tour](docs/tutorials/command-tour.md) goes through them in the order you would use the commands on your
 own project. To get the binary, see [Install gitlab-ci-tool](docs/how-to/install.md).
 

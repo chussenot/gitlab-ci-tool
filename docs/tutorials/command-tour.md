@@ -1,12 +1,12 @@
 ---
 title: "Tour: the commands in the order you use them"
-description: One guided pass through every command of gitlab-ci-tool on the six projects of examples/, from version to a job that runs check in CI.
+description: One guided pass through every command of gitlab-ci-tool that reads a configuration, on the six projects of examples/, from version to a job that runs check in CI.
 audience: users
 ---
 
 # Tour: the commands in the order you use them
 
-In this tutorial you run every command of `gitlab-ci-tool` once, in the order you would reach
+In this tutorial you run every command of `gitlab-ci-tool` that reads a configuration once, in the order you would reach
 for them on a project of your own, on the small projects of the
 [`examples/`](../../examples/) directory. It takes about twenty minutes. Every output below is
 what you should see.
@@ -661,7 +661,8 @@ last lines of the job, `allow_failure`, make an exit code of 2, something not ch
 
 ## What you did
 
-You used every command, in this order: `version`, `check`, `includes`, `dump`, `explain`, `trace`,
+You used every command but `completion`, which sets up your shell
+([Install](../how-to/install.md#shell-completion)), in this order: `version`, `check`, `includes`, `dump`, `explain`, `trace`,
 `where-used`, `lock`, `simulate`, `diff`, then `check` again in a job.
 
 Next, on your own project:

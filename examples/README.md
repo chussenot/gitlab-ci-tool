@@ -1,12 +1,13 @@
 ---
 title: Examples
-description: Six small projects that together use every command of gitlab-ci-tool, in the order you would use them.
+description: Six small projects that together use every command of gitlab-ci-tool except completion, in the order you would use them.
 audience: users
 ---
 
 # Examples
 
-Six small projects that together use every command. Each has a `README.md` with its commands in order.
+Six small projects that together use every command except `completion`, which sets up your shell
+([Install](../docs/how-to/install.md#shell-completion)). Each has a `README.md` with its commands in order.
 The [tour](../docs/tutorials/command-tour.md) goes through all of them and shows every output. To get
 the binary, see [Install gitlab-ci-tool](../docs/how-to/install.md).
 
