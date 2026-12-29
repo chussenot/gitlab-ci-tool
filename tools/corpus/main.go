@@ -118,6 +118,23 @@ func git(dir string, args ...string) (string, error) {
 	return strings.TrimSpace(out.String()), nil
 }
 
+// waits are the pauses before the further tries of a git command that needs the network:
+// gitlab.com refuses requests while it is busy. The sources of a run share them, so a host
+// that stays down costs a run these pauses once.
+var waits = []time.Duration{30 * time.Second, time.Minute, 2 * time.Minute, 4 * time.Minute}
+
+func gitRetry(dir string, args ...string) error {
+	for {
+		_, err := git(dir, args...)
+		if err == nil || len(waits) == 0 {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "corpus: %v; next try in %s\n", err, waits[0])
+		time.Sleep(waits[0])
+		waits = waits[1:]
+	}
+}
+
 // fetch leaves dir holding exactly s.Commit, fetching it only when the cache lacks it.
 func fetch(s source, dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -140,11 +157,12 @@ func fetch(s source, dir string) error {
 		if len(s.Sparse) > 0 {
 			args = append(args, "--filter=blob:none")
 		}
-		if _, err := git(dir, append(args, "origin", s.Commit)...); err != nil {
+		if err := gitRetry(dir, append(args, "origin", s.Commit)...); err != nil {
 			return err
 		}
 	}
-	if _, err := git(dir, "checkout", "-q", "--force", "--detach", s.Commit); err != nil {
+	// A sparse source fetches its files here.
+	if err := gitRetry(dir, "checkout", "-q", "--force", "--detach", s.Commit); err != nil {
 		return err
 	}
 	if _, err := git(dir, "clean", "-q", "-ffdx"); err != nil {
