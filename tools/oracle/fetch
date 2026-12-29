@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Fetch GitLab at the commit of gitlab-pin.yaml into GITLAB_DIR: that commit alone, only the
+# files the oracle reads, each git request tried again when gitlab.com refuses it. A checkout
+# that is already there is checked and left as it is. `fetch key` prints a name for what a
+# checkout holds, for a cache.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+commit="$(sed -n 's/^commit: *"\{0,1\}\([^" ]*\).*$/\1/p' "$here/../../gitlab-pin.yaml")"
+# The directories the oracle reads.
+sparse=(lib ee/lib gems app/models app/services/ci app/validators config/locales config/feature_flags ee/config/feature_flags
+  config/initializers config/initializers_before_autoloader spec/lib/gitlab/ci spec/lib/gitlab/config
+  ee/app/models ee/app/validators)
+# The files the recorder names: it reads those outside these directories with `git show`.
+files="$(grep -ohE '\b(app|config|db|ee|lib)/[a-z0-9_/]+\.(rb|sql)\b' "$here"/lib/*.rb | sort -u)"
+
+if [ "${1-}" = key ]; then
+  echo "$commit-$(printf '%s\n' "${sparse[@]}" "$files" | sha256sum | cut -c1-16)"
+  exit
+fi
+: "${GITLAB_DIR:?set GITLAB_DIR to where the pinned GitLab checkout is (or should be fetched)}"
+: "${GITLAB_REPO:=https://gitlab.com/gitlab-org/gitlab.git}"
+
+# --git-dir: GITLAB_DIR may lie inside another repository.
+at() { git --git-dir="$GITLAB_DIR/.git" rev-parse -q --verify HEAD 2>/dev/null || true; }
+
+if [ -z "$(at)" ]; then
+  if [ ! -e "$GITLAB_DIR/.git" ] && [ -n "$(ls -A "$GITLAB_DIR" 2>/dev/null)" ]; then
+    echo "fetch: $GITLAB_DIR is neither empty nor a git checkout" >&2
+    exit 1
+  fi
+  git init -q "$GITLAB_DIR"
+  git -C "$GITLAB_DIR" config remote.origin.url "$GITLAB_REPO"
+  git -C "$GITLAB_DIR" sparse-checkout set --cone "${sparse[@]}"
+  "$here/retry" git -C "$GITLAB_DIR" fetch -q --depth=1 --no-tags --filter=blob:none origin "$commit"
+  # Fetched now, so that no recording needs the network, and before the checkout, whose HEAD
+  # says that all is there.
+  for file in $files; do
+    if git -C "$GITLAB_DIR" rev-parse -q --verify "$commit:$file" >/dev/null; then
+      "$here/retry" git -C "$GITLAB_DIR" cat-file -e "$commit:$file"
+    fi
+  done
+  "$here/retry" git -C "$GITLAB_DIR" checkout -q --detach "$commit"
+fi
+if [ "$(at)" != "$commit" ]; then
+  echo "fetch: $GITLAB_DIR is at $(at), not the pinned $commit" >&2
+  exit 1
+fi

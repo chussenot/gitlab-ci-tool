@@ -6,7 +6,14 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
+
+func setWaits(t *testing.T, w ...time.Duration) {
+	old := waits
+	waits = w
+	t.Cleanup(func() { waits = old })
+}
 
 // The committed manifest loads: every commit is full, every source has a licence and
 // every entry a recorded verdict, with a code when it is invalid.
@@ -39,6 +46,7 @@ func TestSaveLoad(t *testing.T) {
 
 // A local repository stands for a source and a shell script for the binary: no network.
 func TestRun(t *testing.T) {
+	setWaits(t)
 	origin := t.TempDir()
 	if err := os.WriteFile(filepath.Join(origin, "a.yml"), []byte("a: {script: x}\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -96,5 +104,23 @@ func TestRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A git that fails twice stands for a busy host.
+func TestGitRetry(t *testing.T) {
+	bin := t.TempDir()
+	const script = "#!/bin/sh\necho x >>\"$2/calls\"\n[ $(wc -l <\"$2/calls\") -gt 2 ] || { echo busy >&2; exit 128; }\n"
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	setWaits(t, 1, 1, 1)
+	if err := gitRetry(t.TempDir(), "fetch"); err != nil || len(waits) != 1 {
+		t.Fatalf("err %v, %d pauses left, want none and 1", err, len(waits))
+	}
+	// The next command has one pause left, so two tries.
+	if err := gitRetry(t.TempDir(), "fetch"); err == nil || !strings.Contains(err.Error(), "busy") {
+		t.Fatalf("got %v, want the last error", err)
 	}
 }

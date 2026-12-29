@@ -1,0 +1,41 @@
+# GitLab at the commit of a gitlab-pin.yaml, from the cache or from gitlab.com
+# (tools/oracle/fetch), for a workflow that builds the oracle image:
+#   docker build --build-context gitlab-checkout=<path> -f tools/oracle/Dockerfile .
+# gitlab.com refuses many of these requests, so a commit is fetched once and then kept.
+name: oracle-checkout
+description: The GitLab checkout of the oracle, cached
+
+inputs:
+  root:
+    description: The directory that holds gitlab-pin.yaml and tools/oracle
+    default: .
+  path:
+    description: The directory that gets the checkout, as gitlab/
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+      run: |
+        key="$("$ROOT/tools/oracle/fetch" key)"
+        echo "key=oracle-checkout-$key" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.path }}/gitlab
+        key: ${{ steps.key.outputs.key }}
+    - shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        GITLAB_DIR: ${{ inputs.path }}/gitlab
+      run: '"$ROOT/tools/oracle/fetch"'
+    # Saved here and not at the end of the job, which a finding of the fuzzer fails.
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.path }}/gitlab
+        key: ${{ steps.key.outputs.key }}

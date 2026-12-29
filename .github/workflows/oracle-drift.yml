@@ -36,23 +36,22 @@ jobs:
         env:
           REF: ${{ inputs.ref || 'latest' }} # never interpolated into the script
         run: ruby tools/oracle/drift prepare --no-fetch --ref "$REF" --out "$OUT"
-      # The candidate is fetched the way the pin is: tools/oracle/setup, in the oracle image.
-      - name: Build the oracle images, at the pin and at the candidate
+      # The candidate is fetched the way the pin is, by the copy of tools/oracle at its commit.
+      - uses: ./.github/actions/oracle-checkout
+        with:
+          path: ${{ runner.temp }}/pin
+      - uses: ./.github/actions/oracle-checkout
+        with:
+          root: dist/drift/root
+          path: ${{ runner.temp }}/candidate
+      - name: Build the oracle images at the candidate
         id: trees
         run: |
           set -euo pipefail
           commit="$(jq -r .commit "$OUT/candidate.json")"
-          docker build -f tools/oracle/Dockerfile -t oracle-pin .
           for v in $(sed -n 's/^ruby: *"\(.*\)"$/\1/p' gitlab-pin.yaml); do
-            docker build -f "$OUT/root/tools/oracle/Dockerfile" --build-arg RUBY_VERSION="$v" \
+            docker build --build-context gitlab-checkout="$RUNNER_TEMP/candidate" -f "$OUT/root/tools/oracle/Dockerfile" --build-arg RUBY_VERSION="$v" \
               --build-arg GITLAB_COMMIT="$commit" -t "oracle-candidate:$v" "$OUT/root"
-          done
-          first="$(sed -n 's/^ruby: *"\([^ "]*\).*/\1/p' gitlab-pin.yaml)"
-          for side in "base oracle-pin" "candidate oracle-candidate:$first"; do
-            read -r name image <<<"$side"
-            id="$(docker create "$image")"
-            docker cp "$id:/opt/gitlab" "$RUNNER_TEMP/$name"
-            docker rm "$id"
           done
       - name: 1. Re-record the cases at the candidate
         run: |
@@ -67,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           for step in upstream flags messages; do
-            ruby tools/oracle/drift "$step" --base "$RUNNER_TEMP/base" --candidate "$RUNNER_TEMP/candidate" --out "$OUT"
+            ruby tools/oracle/drift "$step" --base "$RUNNER_TEMP/pin/gitlab" --candidate "$RUNNER_TEMP/candidate/gitlab" --out "$OUT"
           done
       - name: 6 and the summary
         if: ${{ !cancelled() && steps.trees.outcome == 'success' }}

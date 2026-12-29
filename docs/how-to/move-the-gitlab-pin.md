@@ -21,7 +21,8 @@ mise exec ruby@3.3.14 -- ruby tools/oracle/drift all --ref vX.Y.Z-ee   # a Ruby 
 ```
 
 `all` copies the oracle side to `dist/drift/root` with its pin moved, fetches the candidate into
-`dist/drift/gitlab` with `tools/oracle/setup` (network), records and compares. Each step is also a
+`dist/drift/gitlab` with `tools/oracle/setup` (network; a request gitlab.com refuses is tried again for about ten
+minutes), records and compares. Each step is also a
 command of its own (`mise run drift -- upstream --candidate DIR`). The repository is not changed.
 
 Each step writes `<step>.json` and `<step>.md` in `dist/drift/`; `summary.md` joins them. A step

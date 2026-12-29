@@ -82,7 +82,7 @@ def prepare(opts)
   ref = opts[:ref] or abort('drift: prepare needs --ref TAG')
   commit = opts[:commit] || (ref == PIN['tag'] ? PIN['commit'] : nil)
   if ref == 'latest' || !commit
-    remote, status = Open3.capture2('git', 'ls-remote', '--tags', opts[:repo], 'v*-ee*')
+    remote, status = Open3.capture2(File.join(__dir__, 'retry'), 'git', 'ls-remote', '--tags', opts[:repo], 'v*-ee*')
     abort("drift: cannot list the tags of #{opts[:repo]}") unless status.success?
     ref = Drift.latest_tag(remote) if ref == 'latest'
     commit = Drift.tag_commits(remote)[ref] or abort("drift: no tag #{ref} in #{opts[:repo]}")
